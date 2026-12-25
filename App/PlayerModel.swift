@@ -15,6 +15,7 @@ final class PlayerModel: ObservableObject {
     private var currentIsLive = false
     private var loadTask: Task<Void, Never>?
     private var loadNumber = 0
+    private var busy = false  // a load runs or a recovery waits; only one recovery at a time
 
     private var message = "none"
     private var starts = 0
@@ -29,6 +30,8 @@ final class PlayerModel: ObservableObject {
 
     init(engine: AetherEngine) {
         self.engine = engine
+        // No background audio mode here: let the engine release the video in the background.
+        engine.backgroundPlaybackEnabled = false
 
         // The engine asks for a fresh load when it cannot revive a live source itself.
         engine.liveSourceReset
@@ -42,7 +45,20 @@ final class PlayerModel: ObservableObject {
                 guard let self, let info else { return }
                 // Kind and code only: the full text can contain the address.
                 self.message = "\(info.kind.rawValue) \(info.underlyingDomain ?? "") \(info.underlyingCode.map(String.init) ?? "")"
+                // Some live losses arrive only as an error, without liveSourceReset.
+                if self.engine.errorInfo != nil { self.retune() }
             }
+            .store(in: &cancellables)
+
+        // A live channel has no end of its own: the server closed the stream.
+        engine.$state
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] state in if state == .ended { self?.retune() } }
+            .store(in: &cancellables)
+
+        NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in self?.reopenAfterBackground() }
             .store(in: &cancellables)
 
         Timer.publish(every: 1, on: .main, in: .common)
@@ -64,12 +80,14 @@ final class PlayerModel: ObservableObject {
         stalls = 0
         retunes = 0
         lastRetune = nil
+        message = "none"
         load(url)
     }
 
     func stop() {
         loadTask?.cancel()
         loadNumber += 1
+        busy = false
         currentURL = nil
         engine.stop()
     }
@@ -84,36 +102,46 @@ final class PlayerModel: ObservableObject {
         Task { await engine.seek(to: target) }
     }
 
-    private func load(_ url: URL) {
+    private func load(_ url: URL, atCurrentPosition: Bool = false) {
         loadTask?.cancel()
         loadNumber += 1
         let number = loadNumber
-        message = "none"
+        busy = true
         let options = currentIsLive
             ? LoadOptions(isLive: true, liveJoinProfile: .fastZap, maxConcurrentSourceRequests: 1, heldSourceConnection: true)
             : LoadOptions()
         loadTask = Task { [weak self, engine] in
             do {
-                _ = try await engine.load(url: url, options: options)
+                if atCurrentPosition {
+                    try await engine.reloadAtCurrentPosition()
+                } else {
+                    _ = try await engine.load(url: url, options: options)
+                }
                 guard let self, self.loadNumber == number, !Task.isCancelled else { return }
-                engine.play()
+                self.busy = false
+                if !atCurrentPosition { engine.play() }
             } catch is CancellationError {
-                return
+                if let self, self.loadNumber == number { self.busy = false }
             } catch {
                 guard let self, self.loadNumber == number else { return }
-                let e = error as NSError
-                self.message = "Load failed: \(e.domain) \(e.code)"
+                self.busy = false
+                if engine.errorInfo == nil {
+                    let e = error as NSError
+                    self.message = "Load failed: \(e.domain) \(e.code)"
+                }
+                self.retune()
             }
         }
     }
 
     private func retune() {
-        guard currentIsLive, let url = currentURL else { return }
+        guard currentIsLive, !busy, let url = currentURL else { return }
         let wait = lastRetune.map { max(0, Self.retuneSpacing - Date().timeIntervalSince($0)) } ?? 0
         guard retunes < Self.retuneLimit else {
-            message = "Live recovery gave up after \(retunes) attempts"
+            if !message.hasPrefix("Gave up") { message = "Gave up after \(retunes) recoveries: \(message)" }
             return
         }
+        busy = true
         retunes += 1
         let number = loadNumber
         lastRetune = Date().addingTimeInterval(wait)
@@ -122,6 +150,12 @@ final class PlayerModel: ObservableObject {
             guard let self, self.loadNumber == number, self.currentURL == url else { return }
             self.load(url)
         }
+    }
+
+    /// The engine released the video while the app was in the background; the app has to load it again.
+    private func reopenAfterBackground() {
+        guard !busy, let url = currentURL, engine.state == .paused, engine.playbackBackend == .none else { return }
+        load(url, atCurrentPosition: !currentIsLive)
     }
 
     private func tick() {

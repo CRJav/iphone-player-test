@@ -20,6 +20,7 @@ targets:
         CFBundleDisplayName: Player Test
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        LSRequiresIPhoneOS: true
         UILaunchScreen: {}
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
@@ -36,3 +37,8 @@ targets:
         TARGETED_DEVICE_FAMILY: "1"
         SWIFT_VERSION: "5.0"
         OTHER_LDFLAGS: ["$(inherited)", "-ObjC", "-lc++"]
+schemes:
+  PlayerTest:
+    build:
+      targets:
+        PlayerTest: all
