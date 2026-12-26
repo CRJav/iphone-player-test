@@ -1016,7 +1016,7 @@
     <string name="settings_notifications_disabled_in_app">Известията в момента са деактивирани в Nuvio.</string>
     <string name="settings_notifications_episode_release_alerts">Известия за излизане на епизоди</string>
     <string name="settings_notifications_episode_release_alerts_description">Планирай локални известия, когато е наличен нов епизод от запазен сериал.</string>
-    <string name="settings_notifications_permission_disabled">Системните известия за Nuvio са деактивирани. Активирайте ги, за да получавате известия и тестови уведомления.</string>
+    <string name="settings_notifications_permission_disabled">Системните известия за JavsiosApp са деактивирани. Активирайте ги, за да получавате известия и тестови уведомления.</string>
     <string name="settings_notifications_scheduled_count">%1$d известия за излизане са планирани в момента на това устройство.</string>
     <string name="settings_notifications_section_alerts">ИЗВЕСТИЯ</string>
     <string name="settings_notifications_section_test">ТЕСТ</string>

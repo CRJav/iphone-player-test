@@ -981,7 +981,7 @@
     <string name="settings_notifications_disabled_in_app">Nuvio-তে বর্তমানে বিজ্ঞপ্তি নিষ্ক্রিয় করা হয়েছে।</string>
     <string name="settings_notifications_episode_release_alerts">পর্ব প্রকাশের অ্যালার্ট</string>
     <string name="settings_notifications_episode_release_alerts_description">সংরক্ষিত শোয়ের জন্য একটি নতুন পর্ব উপলব্ধ হলে স্থানীয় বিজ্ঞপ্তিগুলো নির্ধারণ করুন।</string>
-    <string name="settings_notifications_permission_disabled">Nuvio-এর জন্য সিস্টেম বিজ্ঞপ্তি নিষ্ক্রিয় করা হয়েছে। অ্যালার্ট এবং পরীক্ষার বিজ্ঞপ্তি পেতে সেগুলো চালু করুন।</string>
+    <string name="settings_notifications_permission_disabled">JavsiosApp-এর জন্য সিস্টেম বিজ্ঞপ্তি নিষ্ক্রিয় করা হয়েছে। অ্যালার্ট এবং পরীক্ষার বিজ্ঞপ্তি পেতে সেগুলো চালু করুন।</string>
     <string name="settings_notifications_scheduled_count">এই ডিভাইসে বর্তমানে %1$dটি রিলিজ অ্যালার্ট নির্ধারিত আছে।</string>
     <string name="settings_notifications_section_alerts">অ্যালার্ট</string>
     <string name="settings_notifications_section_test">পরীক্ষা</string>

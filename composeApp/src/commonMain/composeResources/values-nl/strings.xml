@@ -1001,7 +1001,7 @@
     <string name="settings_notifications_disabled_in_app">Meldingen zijn momenteel uitgeschakeld in Nuvio.</string>
     <string name="settings_notifications_episode_release_alerts">Meldingen bij nieuwe afleveringen</string>
     <string name="settings_notifications_episode_release_alerts_description">Plan lokale meldingen wanneer een nieuwe aflevering van een opgeslagen serie beschikbaar komt.</string>
-    <string name="settings_notifications_permission_disabled">Systeemmeldingen zijn uitgeschakeld voor Nuvio. Schakel ze in om meldingen en testmeldingen te ontvangen.</string>
+    <string name="settings_notifications_permission_disabled">Systeemmeldingen zijn uitgeschakeld voor JavsiosApp. Schakel ze in om meldingen en testmeldingen te ontvangen.</string>
     <string name="settings_notifications_scheduled_count">%1$d releasemeldingen staan momenteel gepland op dit apparaat.</string>
     <string name="settings_notifications_section_alerts">MELDINGEN</string>
     <string name="settings_notifications_section_test">TEST</string>

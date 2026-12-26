@@ -802,7 +802,7 @@
     <string name="settings_notifications_disabled_in_app">Notificările sunt în prezent dezactivate în Nuvio.</string>
     <string name="settings_notifications_episode_release_alerts">Alerte de lansare episoade</string>
     <string name="settings_notifications_episode_release_alerts_description">Programează notificări locale atunci când un nou episod dintr-un serial salvat devine disponibil.</string>
-    <string name="settings_notifications_permission_disabled">Notificările de sistem sunt dezactivate pentru Nuvio. Activează-le pentru a primi alerte și notificări de test.</string>
+    <string name="settings_notifications_permission_disabled">Notificările de sistem sunt dezactivate pentru JavsiosApp. Activează-le pentru a primi alerte și notificări de test.</string>
     <string name="settings_notifications_scheduled_count">%1$d alerte de lansare sunt programate în prezent pe acest dispozitiv.</string>
     <string name="settings_notifications_section_alerts">ALERTE</string>
     <string name="settings_notifications_section_test">TEST</string>

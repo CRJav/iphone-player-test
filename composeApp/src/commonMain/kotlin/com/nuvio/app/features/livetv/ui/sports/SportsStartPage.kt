@@ -95,16 +95,21 @@ private class StartCard(val face: SportCardFace, val league: League?, val severa
 /** [others]: the sports behind More sports. */
 private class StartPage(val cards: List<StartCard>, val others: List<Sport>)
 
-/** [onlyOnMyChannels]: the setting, when there are channels to go by. It leaves out the same games as on a sport's page. */
+/**
+ * [schedule]: SportsRepository.scheduledEvents. [onlyOnMyChannels]: the setting, when there are
+ * channels to go by. It leaves out the same games as on a sport's page.
+ */
 private fun buildStartPage(
     known: List<SportsEvent>,
+    schedule: List<SportsEvent>,
     follows: SportsFollows,
     settings: SportsSettings,
     matches: Map<String, List<ChannelMatch>>,
     onlyOnMyChannels: Boolean,
     now: Long,
 ): StartPage {
-    val (shown, leftOut) = if (!onlyOnMyChannels) known to emptyList<SportsEvent>() else known.partition { ev ->
+    val real = SportCards.realEvents(known, schedule, now)
+    val (shown, leftOut) = if (!onlyOnMyChannels) real to emptyList<SportsEvent>() else real.partition { ev ->
         ev.state == GameState.POST || !lookedForChannels(ev, now) || !matches[ev.id].isNullOrEmpty() || isMine(ev, follows)
     }
     val today = SportsDates.dayStart(0, now) until SportsDates.dayStart(1, now)
@@ -144,13 +149,14 @@ internal fun SportsStartPage(
 ) {
     val updatedAt by SportsRepository.updatedAt.collectAsStateWithLifecycle()
     val extraLeagues by SportsCatalog.extraVersion.collectAsStateWithLifecycle()
+    val schedule by SportsRepository.scheduledEvents.collectAsStateWithLifecycle()
     // Goes through every known game: not on the main thread. The last page stays while the next one is made.
     val hasChannels = LiveTvRepository.channels.collectAsStateWithLifecycle().value.isNotEmpty()
     val onlyMine = settings.onlyOnMyChannels && hasChannels && matches.isNotEmpty()
     // The matches only change the page while they filter it.
     val filterMatches = matches.takeIf { onlyMine }.orEmpty()
-    val page by produceState<StartPage?>(null, known, follows, settings, filterMatches, onlyMine, extraLeagues, now / 60_000L) {
-        value = withContext(Dispatchers.Default) { buildStartPage(known, follows, settings, filterMatches, onlyMine, now) }
+    val page by produceState<StartPage?>(null, known, schedule, follows, settings, filterMatches, onlyMine, extraLeagues, now / 60_000L) {
+        value = withContext(Dispatchers.Default) { buildStartPage(known, schedule, follows, settings, filterMatches, onlyMine, now) }
     }
     val shown = page ?: return
     val loaded = known.isNotEmpty() && (updatedAt > 0L || !loading)
@@ -237,7 +243,7 @@ private fun WideLiveCard(card: StartCard, matches: Map<String, List<ChannelMatch
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(NuvioTokens.Space.s8),
         ) {
-            CardTeam(sides[0], sides[0].rankedName, logo = 62.dp, textSize = 16, modifier = Modifier.weight(1f))
+            CardTeam(sides[0], ranked = true, logo = 62.dp, textSize = 16, modifier = Modifier.weight(1f))
             val showScore = ev.hasScore && !settings.hideScores
             BasicText(
                 text = if (showScore) scoreText(sides) else if (sport.homeFirst) "v" else "at",
@@ -248,7 +254,7 @@ private fun WideLiveCard(card: StartCard, matches: Map<String, List<ChannelMatch
                 overflow = TextOverflow.Ellipsis,
                 autoSize = TextAutoSize.StepBased(minFontSize = 14.sp, maxFontSize = if (showScore) 38.sp else 20.sp),
             )
-            CardTeam(sides[1], sides[1].rankedName, logo = 62.dp, textSize = 16, modifier = Modifier.weight(1f))
+            CardTeam(sides[1], ranked = true, logo = 62.dp, textSize = 16, modifier = Modifier.weight(1f))
         }
         // Your channels with the game when they're known, else the networks the feed names.
         val channels = matches[ev.id].orEmpty().let { found ->
@@ -280,8 +286,8 @@ private fun SmallCard(card: StartCard, settings: SportsSettings, now: Long, use2
         ) {
             CardHeading(card, titleSize = 15, showMark = true)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(NuvioTokens.Space.s6)) {
-                CardTeam(sides[0], sides[0].team.name, logo = 50.dp, textSize = 13, modifier = Modifier.weight(1f))
-                CardTeam(sides[1], sides[1].team.name, logo = 50.dp, textSize = 13, modifier = Modifier.weight(1f))
+                CardTeam(sides[0], ranked = false, logo = 50.dp, textSize = 13, modifier = Modifier.weight(1f))
+                CardTeam(sides[1], ranked = false, logo = 50.dp, textSize = 13, modifier = Modifier.weight(1f))
             }
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                 // Fútbol covers many leagues: the logo alone doesn't say which.
@@ -330,7 +336,9 @@ private fun MoreSportsCard(card: StartCard, others: List<Sport>, onClick: () -> 
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(NuvioTokens.Space.s8, Alignment.CenterHorizontally),
         ) {
-            others.take(3).forEach { SportSymbol(it, null, 36.dp) }
+            // Not a sport with a card of its own (WNBA's basketball, say), and no symbol twice.
+            val symbols = others.filter { sport -> SportCards.all.none { it.sport == sport } }.distinctBy { it.icon }
+            symbols.take(3).forEach { SportSymbol(it, null, 36.dp) }
         }
         BottomLine(stringResource(Res.string.sports_start_more_line))
     }
@@ -380,10 +388,10 @@ private fun CardHeading(card: StartCard, titleSize: Int, showMark: Boolean, live
 }
 
 @Composable
-private fun CardTeam(side: Side, name: String, logo: Dp, textSize: Int, modifier: Modifier) {
+private fun CardTeam(side: Side, ranked: Boolean, logo: Dp, textSize: Int, modifier: Modifier) {
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(NuvioTokens.Space.s4)) {
         TeamLogo(side.team, logo)
-        Text(name, style = cardText(textSize, FontWeight.SemiBold), textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        TeamName(side, ranked, cardText(textSize, FontWeight.SemiBold).copy(textAlign = TextAlign.Center), minSize = textSize - 3, maxLines = 1)
     }
 }
 

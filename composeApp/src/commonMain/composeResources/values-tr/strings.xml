@@ -905,7 +905,7 @@
     <string name="settings_notifications_disabled_in_app">Nuvio'da bildirimler şu anda kapalı.</string>
     <string name="settings_notifications_episode_release_alerts">Yeni bölüm bildirimleri</string>
     <string name="settings_notifications_episode_release_alerts_description">Kaydettiğin bir dizinin yeni bölümü yayınlandığında yerel bildirim planla.</string>
-    <string name="settings_notifications_permission_disabled">Nuvio için sistem bildirimleri kapalı. Uyarıları ve test bildirimlerini almak için aç.</string>
+    <string name="settings_notifications_permission_disabled">JavsiosApp için sistem bildirimleri kapalı. Uyarıları ve test bildirimlerini almak için aç.</string>
     <string name="settings_notifications_scheduled_count">Bu cihazda şu anda %1$d yayın bildirimi planlı.</string>
     <string name="settings_notifications_section_alerts">UYARILAR</string>
     <string name="settings_notifications_section_test">TEST</string>

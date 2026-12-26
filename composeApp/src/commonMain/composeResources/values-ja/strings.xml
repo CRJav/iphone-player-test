@@ -1001,7 +1001,7 @@
     <string name="settings_notifications_disabled_in_app">Nuvioで通知が無効になっています。</string>
     <string name="settings_notifications_episode_release_alerts">エピソード公開アラート</string>
     <string name="settings_notifications_episode_release_alerts_description">保存済みシリーズの新しいエピソードが公開されたときにローカル通知をスケジュールします。</string>
-    <string name="settings_notifications_permission_disabled">Nuvioのシステム通知が無効になっています。アラートとテスト通知を受け取るには有効にしてください。</string>
+    <string name="settings_notifications_permission_disabled">JavsiosAppのシステム通知が無効になっています。アラートとテスト通知を受け取るには有効にしてください。</string>
     <string name="settings_notifications_scheduled_count">このデバイスで現在 %1$d 件の公開アラートがスケジュールされています。</string>
     <string name="settings_notifications_section_alerts">アラート</string>
     <string name="settings_notifications_section_test">テスト</string>

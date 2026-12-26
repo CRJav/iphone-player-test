@@ -1039,7 +1039,7 @@
     <string name="settings_meta_trailers_description">預告片列與播放捷徑。</string>
     <string name="settings_notifications_episode_release_alerts">集數上線提醒</string>
     <string name="settings_notifications_episode_release_alerts_description">已儲存節目有新集數時，排定本機通知。</string>
-    <string name="settings_notifications_permission_disabled">Nuvio 的系統通知已停用。請啟用以接收提醒與測試通知。</string>
+    <string name="settings_notifications_permission_disabled">JavsiosApp 的系統通知已停用。請啟用以接收提醒與測試通知。</string>
     <string name="settings_notifications_section_alerts">提醒</string>
     <string name="community_section_title">社群</string>
     <string name="community_section_description">認識在行動版、電視版與網頁版上打造並支持 Nuvio 的人們。</string>

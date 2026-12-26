@@ -581,7 +581,7 @@
     <string name="settings_notifications_disabled_in_app">Benachrichtigungen sind in Nuvio derzeit deaktiviert.</string>
     <string name="settings_notifications_episode_release_alerts">Episode-Release-Benachrichtigungen</string>
     <string name="settings_notifications_episode_release_alerts_description">Lokale Benachrichtigungen planen, wenn eine neue Episode für eine gespeicherte Serie verfügbar wird.</string>
-    <string name="settings_notifications_permission_disabled">System-Benachrichtigungen sind für Nuvio deaktiviert. Aktiviere sie, um Benachrichtigungen und Tests zu erhalten.</string>
+    <string name="settings_notifications_permission_disabled">System-Benachrichtigungen sind für JavsiosApp deaktiviert. Aktiviere sie, um Benachrichtigungen und Tests zu erhalten.</string>
     <string name="settings_notifications_scheduled_count">%1$d Release-Benachrichtigungen sind derzeit auf diesem Gerät geplant.</string>
     <string name="settings_notifications_section_alerts">BENACHRICHTIGUNGEN</string>
     <string name="settings_notifications_section_test">TEST</string>

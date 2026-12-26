@@ -1,5 +1,8 @@
 package com.nuvio.app.features.livetv.sports
 
+import com.nuvio.app.features.livetv.model.EpgProgram
+import com.nuvio.app.features.livetv.record.RecordingRules
+import kotlin.math.abs
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.sports_card_boxing
 import nuvio.composeapp.generated.resources.sports_card_college_basketball
@@ -63,6 +66,10 @@ internal object SportCards {
     private const val NEVER_STARTED_MS = 3 * HOUR
     /** A date without a time counts until this long after that day began (as the feeds do). */
     private const val DATE_ONLY_MS = 30 * HOUR
+    /** A guide listing this close to a scheduled event's start can be that event (as in the repository). */
+    private const val SAME_EVENT_MS = 3 * HOUR
+    /** A wrestling show the guide has at another time (a late showing) starts within this of the schedule's (as in the repository). */
+    private const val SHIFTED_SHOW_MS = 30 * HOUR
 
     private fun card(id: String, nameRes: StringResource, sport: Sport, colorA: Long, colorB: Long, leagueId: String) =
         SportCard(id, nameRes, sport, colorA, colorB) { it.id == leagueId }
@@ -127,10 +134,110 @@ internal object SportCards {
     }
 
     /**
+     * [known] (SportsRepository.listingKnown) without TV reruns, for the start cards only. A guide
+     * listing stays when its title is marked live or new, or when it's the airing of an event in
+     * [schedule] (SportsRepository.scheduledEvents, see [airingsOf]), at that airing's own time; a
+     * scheduled event whose place another listing took comes back. One with a date only doesn't when
+     * its airing is over: nothing else says that it's finished. Everything not from the guide stays
+     * as it is.
+     */
+    fun realEvents(known: List<SportsEvent>, schedule: List<SportsEvent>, now: Long): List<SportsEvent> {
+        // Every airing of a league together: one show's airings can be spread over several guide events.
+        val programs = known.filter { it.source == EventSource.GUIDE }.groupBy { it.leagueId }
+            .mapValues { (_, events) -> events.flatMap { ev -> ev.guideHits.map { it.second } } }
+        val scheduled = schedule.map { fx -> fx to airingsOf(fx, programs[fx.leagueId].orEmpty()) }
+        val byLeague = scheduled.groupBy { (fx, _) -> fx.leagueId }
+            .mapValues { (_, entries) -> entries.flatMap { it.second }.toSet() }
+        // [known] itself can still have one with a date only whose airing, the evening before by the device's days, is over.
+        val finished = scheduled.filter { (fx, airings) -> !fx.hasTime && airings.isNotEmpty() && airings.all { it.stopMs <= now } }
+            .mapTo(HashSet()) { (fx, _) -> fx.id }
+        val kept = known.mapNotNull { ev ->
+            when {
+                ev.source == EventSource.GUIDE -> realAiring(ev, byLeague[ev.leagueId].orEmpty(), now)
+                ev.id in finished -> null
+                else -> ev
+            }
+        }
+        val listed = kept.filter { it.source == EventSource.GUIDE }.groupBy { it.leagueId }
+        val missing = scheduled.filter { (fx, airings) ->
+            listed[fx.leagueId].orEmpty().none { ev ->
+                (!fx.hasTime || ev.state != GameState.POST) && ev.guideHits.any { it.second in airings }
+            }
+        }.map { it.first }
+        return SportsEventListings.withContext(kept, missing, now)
+    }
+
+    /**
+     * A guide event at the time of its real airing (marked live or new, or in [scheduled]): the one
+     * on or next, else the last; null when it has none.
+     */
+    private fun realAiring(ev: SportsEvent, scheduled: Set<EpgProgram>, now: Long): SportsEvent? {
+        val airings = ev.guideHits.map { it.second }.filter { p -> markedLiveOrNew(p.title) || p in scheduled }
+        val p = airings.filter { it.stopMs > now }.minByOrNull { it.startMs } ?: airings.maxByOrNull { it.stopMs } ?: return null
+        val state = when {
+            now >= p.stopMs -> GameState.POST
+            now >= p.startMs -> GameState.LIVE
+            else -> GameState.PRE
+        }
+        return ev.copy(startMs = p.startMs, endMs = p.stopMs, state = state)
+    }
+
+    /**
+     * Only the title counts (the guide's own "new" tag is put there when it's read). A rerun often
+     * keeps the first showing's description, "live coverage of…" included. "Live Event" is a name.
+     */
+    private fun markedLiveOrNew(title: String): Boolean =
+        RecordingRules.isNewTitle(title) || SportsCatalog.hasWord(SportsCatalog.norm(title).replace(" live event ", " "), "live")
+
+    /**
+     * The airings of [fx] among [programs], its league's in the guide. Several channels showing it
+     * at the same time are one airing.
+     *  - With a time: the ones naming it that start close to its start and before its end, so not the
+     *    repeat right after it. A wrestling show with none close by, repeats included, is on at
+     *    another time: only the closest airing (the earlier of two) counts then.
+     *  - With a date only: the first one naming it that day.
+     */
+    private fun airingsOf(fx: SportsEvent, programs: List<EpgProgram>): Set<EpgProgram> {
+        if (!fx.hasTime) {
+            val day = SportsDates.dayOf(fx.startMs)
+            // parseFixtures keeps a UTC date as that day on the device, but a US evening fight is on
+            // the day before there: its UTC day counts too.
+            val utcDay = if (fx.id.startsWith("fx:")) SportsDates.parseIso(SportsDates.localIsoDate(fx.startMs)) else null
+            val sameDay = programs.filter { p ->
+                (SportsDates.dayOf(p.startMs) == day || (utcDay != null && p.startMs in utcDay until utcDay + 24 * HOUR)) && names(p, fx)
+            }
+            val first = sameDay.minOfOrNull { it.startMs }
+            return sameDay.filter { it.startMs == first }.toSet()
+        }
+        val near = programs.filter { abs(it.startMs - fx.startMs) <= SAME_EVENT_MS && names(it, fx) }
+        if (near.isNotEmpty()) {
+            val end = fx.endMs ?: (fx.startMs + SAME_EVENT_MS)
+            return near.filter { it.startMs < end }.toSet()
+        }
+        if (SportsCatalog.league(fx.leagueId)?.sport != Sport.WRESTLING) return emptySet()
+        val shifted = programs.filter { abs(it.startMs - fx.startMs) <= SHIFTED_SHOW_MS && names(it, fx) }
+        val closest = shifted.minWithOrNull(compareBy<EpgProgram>({ abs(it.startMs - fx.startMs) }, { it.startMs }))?.startMs
+        return shifted.filter { it.startMs == closest }.toSet()
+    }
+
+    /** Whether [p] names both of [fx]'s fighters, or its show. */
+    private fun names(p: EpgProgram, fx: SportsEvent): Boolean {
+        val sport = SportsCatalog.league(fx.leagueId)?.sport
+        val fight = if (sport == Sport.FIGHTING) SportsCatalog.fightSides(fx.title) else null
+        if (fight != null) {
+            val text = SportsCatalog.norm(p.title + " " + p.description.orEmpty())
+            return fight.first.any { SportsCatalog.hasWord(text, it) } && fight.second.any { SportsCatalog.hasWord(text, it) }
+        }
+        val listed = SportsCatalog.norm(wrestlingHeadline(SportsMatcher.cleanTitle(p.title)))
+        val planned = SportsCatalog.norm(wrestlingHeadline(fx.title))
+        return SportsCatalog.hasWord(listed, planned.trim()) || (sport == Sport.WRESTLING && SportsCatalog.hasWord(planned, listed.trim()))
+    }
+
+    /**
      * What every card shows, in [ordered]'s order: a live game, else the next two-team game, else the
      * event on now or next, else nothing. More sports always has [SportCardKind.NOTHING].
      *
-     * [events]: SportsRepository.listingKnown. It has the page's days (a week back to a week ahead,
+     * [events]: SportsRepository.listingKnown, through [realEvents]. It has the page's days (a week back to a week ahead,
      * every league) and, for what you follow and the data files' leagues, the weeks after them;
      * SportsRepository.events alone would miss a fight card or race further ahead. An event beyond
      * what's loaded gives NOTHING, never a guessed date. While [events] is empty the games haven't

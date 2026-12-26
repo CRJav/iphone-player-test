@@ -402,7 +402,7 @@
         <item quantity="one">след %1$d мин</item>
         <item quantity="other">след %1$d мин</item>
     </plurals>
-    <string name="livetv_sports_in_hours_mins">след %1$d ч %2$d</string>
+    <string name="livetv_sports_in_hours_mins">след %1$d ч %2$d мин</string>
     <plurals name="livetv_sports_in_days">
         <item quantity="one">след %1$d ден</item>
         <item quantity="other">след %1$d дни</item>

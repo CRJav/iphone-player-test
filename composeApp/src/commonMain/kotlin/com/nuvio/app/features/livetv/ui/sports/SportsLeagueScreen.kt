@@ -260,7 +260,7 @@ internal fun LazyListScope.leagueTableItems(
     item(key = "meta") {
         val tokens = MaterialTheme.nuvio
         Text(
-            listOfNotNull(table.season, table.source, stringResource(Res.string.livetv_sports_table_updated, SportsDates.shortDayLabel(table.fetchedAt))).joinToString(" · "),
+            listOfNotNull(table.season, table.source, stringResource(Res.string.livetv_sports_table_updated, SportsDates.dayChipLabel(table.fetchedAt))).joinToString(" · "),
             style = MaterialTheme.typography.labelSmall, color = tokens.colors.textMuted, modifier = Modifier.padding(horizontal = sidePadding, vertical = NuvioTokens.Space.s4),
         )
     }

@@ -240,11 +240,13 @@ private fun SportCardSide(side: Side, ev: SportsEvent, sport: Sport, follows: Sp
             if (follows.followsTeam(ev.leagueId, side.team.id)) {
                 Icon(Icons.Filled.Star, contentDescription = stringResource(Res.string.livetv_sports_you_follow_team), tint = SportsFollowYellow, modifier = Modifier.size(14.dp))
             }
-            Text(
-                side.rankedName,
-                style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp),
-                color = if (dim) muted else Color.White, fontWeight = if (dim) FontWeight.Medium else FontWeight.Bold,
-                textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false),
+            TeamName(
+                side, ranked = true,
+                style = MaterialTheme.typography.titleSmall.copy(
+                    fontSize = 15.sp, color = if (dim) muted else Color.White,
+                    fontWeight = if (dim) FontWeight.Medium else FontWeight.Bold, textAlign = TextAlign.Center,
+                ),
+                minSize = 12, maxLines = 2, modifier = Modifier.weight(1f, fill = false),
             )
             OffenseMarker(side, sport, showOffense = !hideScores && ev.state == GameState.LIVE)
         }

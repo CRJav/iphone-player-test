@@ -992,7 +992,7 @@
     <string name="settings_notifications_disabled_in_app">Obavijesti su trenutačno onemogućene u Nuviju.</string>
     <string name="settings_notifications_episode_release_alerts">Upozorenja o izlasku epizoda</string>
     <string name="settings_notifications_episode_release_alerts_description">Zakažite lokalne obavijesti kada nova epizoda spremljene serije postane dostupna.</string>
-    <string name="settings_notifications_permission_disabled">Sustavne obavijesti su onemogućene za Nuvio. Omogućite ih za primanje upozorenja i probnih obavijesti.</string>
+    <string name="settings_notifications_permission_disabled">Sustavne obavijesti su onemogućene za JavsiosApp. Omogućite ih za primanje upozorenja i probnih obavijesti.</string>
     <string name="settings_notifications_scheduled_count">%1$d upozorenja o izlasku trenutačno je zakazano na ovom uređaju.</string>
     <string name="settings_notifications_section_alerts">UPOZORENJA</string>
     <string name="settings_notifications_section_test">TESTIRANJE</string>

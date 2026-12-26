@@ -394,7 +394,7 @@
     <plurals name="livetv_sports_in_min">
         <item quantity="other">dalam %1$d mnt</item>
     </plurals>
-    <string name="livetv_sports_in_hours_mins">dalam %1$d j %2$d</string>
+    <string name="livetv_sports_in_hours_mins">dalam %1$d j %2$d mnt</string>
     <plurals name="livetv_sports_in_days">
         <item quantity="other">dalam %1$d hari</item>
     </plurals>

@@ -1013,7 +1013,7 @@
     <string name="settings_notifications_disabled_in_app">As notificações estão atualmente desativadas no Nuvio.</string>
     <string name="settings_notifications_episode_release_alerts">Alertas de lançamento de episódios</string>
     <string name="settings_notifications_episode_release_alerts_description">Agendar notificações locais quando um novo episódio de uma série guardada ficar disponível.</string>
-    <string name="settings_notifications_permission_disabled">As notificações do sistema estão desativadas para o Nuvio. Ativa-as para receber alertas e notificações de teste.</string>
+    <string name="settings_notifications_permission_disabled">As notificações do sistema estão desativadas para o JavsiosApp. Ativa-as para receber alertas e notificações de teste.</string>
     <string name="settings_notifications_scheduled_count">Estão atualmente agendados %1$d alertas de lançamento neste dispositivo.</string>
     <string name="settings_notifications_section_alerts">ALERTAS</string>
     <string name="settings_notifications_section_test">TESTE</string>

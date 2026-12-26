@@ -354,6 +354,7 @@ fun SportsScreen(
     if (screenActive) GameAlertsOffer()
 }
 
+/** [time]: shown only where it fits beside the buttons; a phone has its own clock right above. */
 @Composable
 internal fun SportsHubHeader(
     title: String,
@@ -383,11 +384,10 @@ internal fun SportsHubHeader(
                 },
             )
             if (!inlineClock) {
-                SportsHubClock(
-                    time,
-                    busy,
-                    Modifier.align(Alignment.End).padding(end = NuvioTokens.Space.s12, bottom = NuvioTokens.Space.s4),
-                )
+                // Always there, so the page doesn't jump when the loading mark comes and goes.
+                Box(Modifier.align(Alignment.End).padding(end = NuvioTokens.Space.s16).size(NuvioTokens.Space.s12)) {
+                    if (busy) NuvioLoadingIndicator(size = NuvioTokens.Space.s12)
+                }
             }
         }
     }
@@ -840,7 +840,7 @@ private fun AllEventsTab(
                     -1 -> stringResource(Res.string.livetv_sports_yesterday)
                     0 -> stringResource(Res.string.livetv_sports_today)
                     1 -> stringResource(Res.string.livetv_sports_tomorrow)
-                    else -> SportsDates.shortDayLabel(repo.dayStart(offset) + 12 * 3_600_000L)
+                    else -> SportsDates.dayChipLabel(repo.dayStart(offset) + 12 * 3_600_000L)
                 }
                 Chip(label, selected = day == offset, onClick = { day = offset })
             }

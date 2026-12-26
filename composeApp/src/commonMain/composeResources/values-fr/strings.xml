@@ -1051,7 +1051,7 @@
     <string name="settings_meta_trailers_description">Rangée de bandes-annonces et raccourcis de lecture</string>
     <string name="settings_notifications_episode_release_alerts">Alertes de sortie d’épisodes</string>
     <string name="settings_notifications_episode_release_alerts_description">Programme des notifications locales lorsqu’un nouvel épisode d’une série enregistrée devient disponible.</string>
-    <string name="settings_notifications_permission_disabled">Les notifications système sont désactivées pour Nuvio. Activez-les pour recevoir des alertes et des notifications de test.</string>
+    <string name="settings_notifications_permission_disabled">Les notifications système sont désactivées pour JavsiosApp. Activez-les pour recevoir des alertes et des notifications de test.</string>
     <string name="settings_notifications_section_alerts">ALERTES</string>
     <string name="community_section_title">Communauté</string>
     <string name="community_section_description">Découvrez les personnes qui construisent et soutiennent Nuvio sur Mobile, TV et Web.</string>

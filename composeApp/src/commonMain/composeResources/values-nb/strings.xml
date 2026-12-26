@@ -1688,7 +1688,7 @@ Du bruker denne funksjonen helt på eget ansvar. P2P kan deaktiveres når som he
     <string name="settings_notifications_disabled_in_app">Varsler er for øyeblikket deaktivert i Nuvio.</string>
     <string name="settings_notifications_episode_release_alerts">Episodeutgivelsesvarsler</string>
     <string name="settings_notifications_episode_release_alerts_description">Send lokale varsler når en ny episode for en lagret serie blir tilgjengelig.</string>
-    <string name="settings_notifications_permission_disabled">Systemvarsler er deaktivert for Nuvio. Skru dem på for å motta varsler.</string>
+    <string name="settings_notifications_permission_disabled">Systemvarsler er deaktivert for JavsiosApp. Skru dem på for å motta varsler.</string>
     <string name="settings_notifications_scheduled_count">%1$d utgivelsesvarsler er planlagt på denne enheten.</string>
     <string name="settings_notifications_section_alerts">VARSLER</string>
     <string name="settings_notifications_section_test">TEST</string>

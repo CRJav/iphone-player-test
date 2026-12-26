@@ -453,7 +453,7 @@
     <string name="settings_notifications_disabled_in_app">Le notifiche sono attualmente disabilitate in Nuvio.</string>
     <string name="settings_notifications_episode_release_alerts">Avvisi uscita episodi</string>
     <string name="settings_notifications_episode_release_alerts_description">Programma notifiche locali quando è disponibile un nuovo episodio di una serie salvata.</string>
-    <string name="settings_notifications_permission_disabled">Le notifiche di sistema sono disabilitate per Nuvio. Abilitale per ricevere avvisi e notifiche di test.</string>
+    <string name="settings_notifications_permission_disabled">Le notifiche di sistema sono disabilitate per JavsiosApp. Abilitale per ricevere avvisi e notifiche di test.</string>
     <string name="settings_notifications_scheduled_count">%1$d avvisi di uscita sono attualmente programmati su questo dispositivo.</string>
     <string name="settings_notifications_section_alerts">AVVISI</string>
     <string name="settings_notifications_section_test">TEST</string>

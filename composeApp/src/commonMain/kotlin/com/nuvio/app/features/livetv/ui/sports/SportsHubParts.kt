@@ -51,7 +51,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
@@ -81,6 +80,8 @@ import com.nuvio.app.features.livetv.sports.SportsVideos
 import com.nuvio.app.features.livetv.sports.Standings
 import com.nuvio.app.features.livetv.sports.StandingsRow
 import com.nuvio.app.features.livetv.sports.StandingsView
+import com.nuvio.app.features.livetv.sports.videoKindRes
+import com.nuvio.app.features.livetv.sports.withNeutralName
 import com.nuvio.app.features.livetv.ui.ChannelLogo
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.combine
@@ -108,6 +109,7 @@ import nuvio.composeapp.generated.resources.livetv_sports_standings_league
 import nuvio.composeapp.generated.resources.livetv_sports_table_team
 import nuvio.composeapp.generated.resources.livetv_sports_table_top4_note
 import nuvio.composeapp.generated.resources.livetv_sports_you_follow_team
+import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import nuvio.composeapp.generated.resources.livetv_sports_open_name
@@ -166,19 +168,6 @@ internal fun SportsPullToRefresh(loading: Boolean, onRefresh: () -> Unit, conten
 }
 
 // ------------------------------------------------------------------ the big card
-
-/** The big card's colours: the first team's on the left, the second's on the right (a league's colour for an event). */
-internal fun featuredBrush(sides: List<Side>, league: League?): Brush {
-    if (sides.size == 2) {
-        val a = bandColor(bandBase(sides[0].team))
-        val b = bandColor(bandBase(sides[1].team))
-        return Brush.linearGradient(listOf(a, lerpDark(a), lerpDark(b), b))
-    }
-    val c = bandColor(leagueColor(league))
-    return Brush.linearGradient(listOf(c, lerpDark(c)))
-}
-
-private fun lerpDark(c: Color): Color = androidx.compose.ui.graphics.lerp(c, Color(0xFF0B0E14), 0.55f)
 
 /**
  * The big swipe card: a game at a time (live first), in the teams' colours, with the score or the
@@ -534,7 +523,7 @@ internal fun LeagueTablePreview(league: League, follows: SportsFollows, hideScor
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.heightIn(min = 22.dp)) {
             Text("#", style = MaterialTheme.typography.labelSmall, color = tokens.colors.textMuted, modifier = Modifier.width(26.dp))
             Text(stringResource(Res.string.livetv_sports_table_team), style = MaterialTheme.typography.labelSmall, color = tokens.colors.textMuted, modifier = Modifier.weight(1f))
-            columns.forEach { c -> Text(c.label, style = MaterialTheme.typography.labelSmall, color = tokens.colors.textMuted, textAlign = TextAlign.End, modifier = Modifier.width(38.dp)) }
+            columns.forEach { c -> Text(c.label, style = MaterialTheme.typography.labelSmall, color = tokens.colors.textMuted, textAlign = TextAlign.End, maxLines = 1, softWrap = false, modifier = Modifier.width(PreviewColumnWidth)) }
         }
         var last = 0
         rows.forEach { r ->
@@ -547,15 +536,17 @@ internal fun LeagueTablePreview(league: League, follows: SportsFollows, hideScor
                     .background(if (mine) tokens.colors.background.copy(alpha = 0.5f) else Color.Transparent),
             ) {
                 Text(r.pos.toString(), style = MaterialTheme.typography.labelMedium, color = tokens.colors.textMuted, modifier = Modifier.width(26.dp).padding(start = NuvioTokens.Space.s4))
-                Box(Modifier.size(20.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.92f)), contentAlignment = Alignment.Center) {
-                    r.logo?.let { AsyncImage(model = it, contentDescription = null, modifier = Modifier.fillMaxSize().padding(2.dp), contentScale = ContentScale.Fit) }
+                // The team takes all the width the columns leave, so every row's numbers sit under their labels.
+                Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(20.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.92f)), contentAlignment = Alignment.Center) {
+                        r.logo?.let { AsyncImage(model = it, contentDescription = null, modifier = Modifier.fillMaxSize().padding(2.dp), contentScale = ContentScale.Fit) }
+                    }
+                    Spacer(Modifier.width(NuvioTokens.Space.s8))
+                    Text(r.shortName.ifBlank { r.name }, style = MaterialTheme.typography.bodySmall, color = tokens.colors.textPrimary, fontWeight = if (mine) FontWeight.Bold else FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                    if (mine) Icon(Icons.Filled.Star, contentDescription = stringResource(Res.string.livetv_sports_you_follow_team), tint = Color(0xFFF5C400), modifier = Modifier.padding(start = NuvioTokens.Space.s4).size(12.dp))
                 }
-                Spacer(Modifier.width(NuvioTokens.Space.s8))
-                Text(r.shortName.ifBlank { r.name }, style = MaterialTheme.typography.bodySmall, color = tokens.colors.textPrimary, fontWeight = if (mine) FontWeight.Bold else FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                if (mine) Icon(Icons.Filled.Star, contentDescription = stringResource(Res.string.livetv_sports_you_follow_team), tint = Color(0xFFF5C400), modifier = Modifier.padding(start = NuvioTokens.Space.s4).size(12.dp))
-                Spacer(Modifier.weight(1f))
                 columns.forEachIndexed { i, c ->
-                    Text(r.values[c.key] ?: "–", style = MaterialTheme.typography.bodySmall, color = tokens.colors.textPrimary, fontWeight = if (i == columns.lastIndex) FontWeight.Bold else FontWeight.Normal, textAlign = TextAlign.End, modifier = Modifier.width(38.dp))
+                    Text(r.values[c.key] ?: "–", style = MaterialTheme.typography.bodySmall, color = tokens.colors.textPrimary, fontWeight = if (i == columns.lastIndex) FontWeight.Bold else FontWeight.Normal, textAlign = TextAlign.End, maxLines = 1, softWrap = false, modifier = Modifier.width(PreviewColumnWidth))
                 }
             }
         }
@@ -575,6 +566,9 @@ private fun previewRows(table: Standings, follows: SportsFollows, leagueFallback
 
 /** The last three columns, which hold games played, the difference and the points (or W, L, PCT). */
 private fun previewColumns(table: Standings) = table.columns.takeLast(3)
+
+/** One width for every label and value: fits "1.000", "-12.5" and "W10". */
+private val PreviewColumnWidth = 46.dp
 
 // ------------------------------------------------------------------ highlights
 
@@ -613,7 +607,11 @@ internal fun playGameHighlights(
             actions.onOpenGame(ev)
             return@launch
         }
-        val channel = runCatching { repo.playableVideo(pick.channel) }.getOrNull()
+        val video = if (!settings.hideScores) pick else pick.withNeutralName(
+            ev, ev.ordered(SportsCatalog.league(ev.leagueId)?.sport ?: Sport.OTHER),
+            getString(videoKindRes((pick.how as? MatchReason.Video)?.kind ?: VideoKind.REPLAY)),
+        )
+        val channel = runCatching { repo.playableVideo(video.channel) }.getOrNull()
         if (channel != null) actions.onPlay(channel, ev.title)
         else {
             NuvioToastController.show(cantPlayText)

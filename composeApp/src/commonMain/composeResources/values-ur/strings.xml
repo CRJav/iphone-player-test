@@ -981,7 +981,7 @@
     <string name="settings_notifications_disabled_in_app">Nuvio میں نوٹیفکیشنز اس وقت غیر فعال ہیں۔</string>
     <string name="settings_notifications_episode_release_alerts">قسط جاری ہونے کی اطلاعات</string>
     <string name="settings_notifications_episode_release_alerts_description">محفوظ کی گئی سیریز کی نئی قسط دستیاب ہونے پر مقامی نوٹیفکیشنز شیڈول کریں۔</string>
-    <string name="settings_notifications_permission_disabled">Nuvio کے لیے سسٹم نوٹیفکیشنز غیر فعال ہیں۔ الرٹس اور ٹیسٹ نوٹیفکیشنز وصول کرنے کے لیے انہیں فعال کریں۔</string>
+    <string name="settings_notifications_permission_disabled">JavsiosApp کے لیے سسٹم نوٹیفکیشنز غیر فعال ہیں۔ الرٹس اور ٹیسٹ نوٹیفکیشنز وصول کرنے کے لیے انہیں فعال کریں۔</string>
     <string name="settings_notifications_scheduled_count">اس ڈیوائس پر اس وقت %1$d ریلیز الرٹس شیڈول ہیں۔</string>
     <string name="settings_notifications_section_alerts">الرٹس</string>
     <string name="settings_notifications_section_test">ٹیسٹ</string>

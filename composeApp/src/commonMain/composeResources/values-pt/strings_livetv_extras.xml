@@ -422,7 +422,7 @@
         <item quantity="one">em %1$d min</item>
         <item quantity="other">em %1$d min</item>
     </plurals>
-    <string name="livetv_sports_in_hours_mins">em %1$d h %2$d</string>
+    <string name="livetv_sports_in_hours_mins">em %1$d h %2$d min</string>
     <plurals name="livetv_sports_in_days">
         <item quantity="one">em %1$d dia</item>
         <item quantity="other">em %1$d dias</item>

@@ -705,7 +705,7 @@
     <string name="settings_notifications_disabled_in_app">Notifikasi saat ini dinonaktifkan di Nuvio.</string>
     <string name="settings_notifications_episode_release_alerts">Peringatan rilis episode</string>
     <string name="settings_notifications_episode_release_alerts_description">Jadwalkan notifikasi lokal ketika episode baru untuk serial yang disimpan tersedia.</string>
-    <string name="settings_notifications_permission_disabled">Notifikasi sistem dinonaktifkan untuk Nuvio. Aktifkan untuk menerima peringatan dan uji notifikasi.</string>
+    <string name="settings_notifications_permission_disabled">Notifikasi sistem dinonaktifkan untuk JavsiosApp. Aktifkan untuk menerima peringatan dan uji notifikasi.</string>
     <string name="settings_notifications_scheduled_count">%1$d peringatan rilis saat ini dijadwalkan di perangkat ini.</string>
     <string name="settings_notifications_section_alerts">PERINGATAN</string>
     <string name="settings_notifications_section_test">UJI COBA</string>

@@ -323,6 +323,17 @@ internal object SportsRepository {
         SportsEventListings.withContext(all, context, LiveTvClock.nowMs())
     }.flowOn(Dispatchers.Default).stateIn(scope, SharingStarted.Eagerly, emptyList())
 
+    /**
+     * The schedules of the leagues otherwise found only in the guide (boxing, WWE…). [known] leaves
+     * out an event whose place a guide listing took; the start cards need it to tell a real event
+     * from a rerun (see [SportCards.realEvents]).
+     */
+    val scheduledEvents: StateFlow<List<SportsEvent>> = combine(fixtureData, tsdbData) { fixtures, tsdb ->
+        SportsCatalog.all.filter { it.guideOnly }.flatMap { l ->
+            tsdb[l.id]?.events.orEmpty().ifEmpty { fixtures[l.id]?.events.orEmpty() }
+        }
+    }.flowOn(Dispatchers.Default).stateIn(scope, SharingStarted.Eagerly, emptyList())
+
     /** Saved reminder IDs keep their matching context even when their cards are hidden again. */
     private val reminderContext = combine(fixtureData, guideData,
         follows.map { it.reminders.mapTo(HashSet()) { reminder -> reminder.eventId } }.distinctUntilChanged()

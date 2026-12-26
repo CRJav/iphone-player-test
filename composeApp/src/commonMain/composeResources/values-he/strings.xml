@@ -1031,7 +1031,7 @@ Therefore, duplicate the values-he directory as values-iw. Keep both directories
     <string name="settings_notifications_disabled_in_app">ההתראות כבויות כרגע ב-Nuvio.</string>
     <string name="settings_notifications_episode_release_alerts">התראות על שחרור פרקים</string>
     <string name="settings_notifications_episode_release_alerts_description">תזמון התראות מקומיות כשפרק חדש של סדרה שנשמרה הופך לזמין.</string>
-    <string name="settings_notifications_permission_disabled">התראות המערכת כבויות עבור Nuvio. יש להפעיל אותן כדי לקבל התראות והתראות בדיקה.</string>
+    <string name="settings_notifications_permission_disabled">התראות המערכת כבויות עבור JavsiosApp. יש להפעיל אותן כדי לקבל התראות והתראות בדיקה.</string>
     <string name="settings_notifications_scheduled_count">%1$d התראות שחרור מתוזמנות כעת במכשיר זה.</string>
     <string name="settings_notifications_section_alerts">התראות</string>
     <string name="settings_notifications_section_test">בדיקה</string>

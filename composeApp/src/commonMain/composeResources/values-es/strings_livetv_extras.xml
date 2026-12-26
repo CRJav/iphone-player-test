@@ -410,7 +410,7 @@
         <item quantity="many">en %1$d min</item>
         <item quantity="other">en %1$d min</item>
     </plurals>
-    <string name="livetv_sports_in_hours_mins">en %1$d h %2$d</string>
+    <string name="livetv_sports_in_hours_mins">en %1$d h %2$d min</string>
     <plurals name="livetv_sports_in_days">
         <item quantity="one">en %1$d día</item>
         <item quantity="many">en %1$d días</item>

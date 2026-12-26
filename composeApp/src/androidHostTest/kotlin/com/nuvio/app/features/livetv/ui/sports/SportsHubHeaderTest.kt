@@ -24,7 +24,7 @@ import org.robolectric.annotation.Config
 class SportsHubHeaderTest {
     @get:Rule val compose = createComposeRule()
 
-    @Test fun clockKeepsItsOwnSpaceOnPhonesAndSharesTheHeaderOnTablets() {
+    @Test fun clockIsLeftOutOnPhonesAndSharesTheHeaderOnTablets() {
         val width = mutableStateOf(320.dp)
         compose.setContent {
             NuvioTheme {
@@ -38,15 +38,14 @@ class SportsHubHeaderTest {
                 }
             }
         }
-        val clock = compose.onNodeWithText("9:59 PM").assertIsDisplayed()
+        val clock = compose.onNodeWithText("9:59 PM")
+        clock.assertDoesNotExist()
         val firstAction = compose.onNodeWithTag("multiview").assertIsDisplayed()
         val lastAction = compose.onNodeWithTag("settings").assertIsDisplayed()
         compose.onNodeWithText("Sports").assertIsDisplayed()
-        val phoneClock = clock.fetchSemanticsNode().boundsInRoot
-        assertTrue(phoneClock.top >= lastAction.fetchSemanticsNode().boundsInRoot.bottom)
 
         compose.runOnIdle { width.value = 760.dp }
-        val tabletClock = clock.fetchSemanticsNode().boundsInRoot
+        val tabletClock = clock.assertIsDisplayed().fetchSemanticsNode().boundsInRoot
         val action = firstAction.fetchSemanticsNode().boundsInRoot
         assertTrue(tabletClock.right <= action.left)
         assertTrue(tabletClock.center.y in action.top..action.bottom)

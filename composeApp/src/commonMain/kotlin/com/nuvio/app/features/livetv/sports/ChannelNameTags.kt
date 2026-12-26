@@ -39,7 +39,9 @@ internal object ChannelNameTags {
             "[0-9]{3,4}[pi](?:[0-9]{2,3}(?:fps)?)?|[0-9]{3,4}[x×][0-9]{3,4}|[0-9]{2,3}(?:[.][0-9]{1,3})?fps)",
         RegexOption.IGNORE_CASE
     )
-    private const val EDGE = "[](){}|/•·,:;*-–— "
+    private const val BRACKETS = "[](){}"
+    private const val SEPARATORS = "|/•·,:;*-–— "
+    private const val EDGE = BRACKETS + SEPARATORS
 
     /** The name without its picture-quality words; unchanged when that would leave under 2 letters. */
     fun withoutQualityWords(name: String): String {
@@ -54,22 +56,45 @@ internal object ChannelNameTags {
         }
         val words = spaced.split(' ').filter { it.isNotEmpty() }
         val kept = mutableListOf<String>()
+        // A dropped word's brackets stay: in "(NZ HD)" the last one closes "(NZ".
+        fun drop(word: String) { word.filter { it in BRACKETS }.takeIf { it.isNotEmpty() }?.let { kept += it } }
         var i = 0
         while (i < words.size) {
             val plain = com.nuvio.app.features.livetv.ui.ChannelNameSort.foldFancy(words[i]).trim { it in EDGE }
             val next = words.getOrNull(i + 1)?.let { com.nuvio.app.features.livetv.ui.ChannelNameSort.foldFancy(it).trim { c -> c in EDGE } }
             when {
                 // "Ultra HD", "Full HD"
-                (plain.equals("ultra", true) || plain.equals("full", true)) && next.equals("hd", true) -> i += 2
-                plain.isNotEmpty() && plain.split('/', '-').all { QUALITY_WORD.matches(it) } -> i++
+                (plain.equals("ultra", true) || plain.equals("full", true)) && next.equals("hd", true) -> { drop(words[i]); drop(words[i + 1]); i += 2 }
+                plain.isNotEmpty() && plain.split('/', '-').all { QUALITY_WORD.matches(it) } -> { drop(words[i]); i++ }
                 else -> { kept += words[i]; i++ }
             }
         }
         val out = kept.joinToString(" ")
-            .replace(Regex("[(\\[{]\\s*[)\\]}]"), " ")      // brackets left empty
+            .replace(Regex("[(\\[{][(\\[{\\s)\\]}]*[)\\]}]"), " ")      // brackets left empty
+            .let(::withoutLoneBrackets)      // after it: "[US ()]" loses its last one there
+            .replace(Regex("([(\\[{])\\s+")) { it.groupValues[1] }
+            .replace(Regex("\\s+([)\\]}])")) { it.groupValues[1] }
             .replace(Regex("\\s+"), " ")
-            .trim { it in EDGE }
+            .trim { it in SEPARATORS }
         return if (out.count { it.isLetterOrDigit() } >= 2) out else name.trim()
+    }
+
+    /** [s] without the brackets that have no partner. */
+    private fun withoutLoneBrackets(s: String): String {
+        val open = ArrayList<Int>()
+        val lone = HashSet<Int>()
+        for (i in s.indices) {
+            val c = s[i]
+            when (c) {
+                '(', '[', '{' -> open.add(i)
+                ')', ']', '}' -> {
+                    val partner = if (c == ')') '(' else if (c == ']') '[' else '{'
+                    if (open.isNotEmpty() && s[open.last()] == partner) open.removeAt(open.lastIndex) else lone.add(i)
+                }
+            }
+        }
+        lone.addAll(open)
+        return if (lone.isEmpty()) s else s.filterIndexed { i, _ -> i !in lone }
     }
 
     private fun Char.isRaised(): Boolean = code == 0x00B2 || code == 0x00B3 || code == 0x00B9 ||

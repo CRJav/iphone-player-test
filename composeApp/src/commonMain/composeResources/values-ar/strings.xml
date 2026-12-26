@@ -996,7 +996,7 @@
     <string name="settings_notifications_disabled_in_app">الإشعارات معطلة حاليًا في Nuvio.</string>
     <string name="settings_notifications_episode_release_alerts">تنبيهات صدور الحلقات</string>
     <string name="settings_notifications_episode_release_alerts_description">جدولة إشعارات محلية عند توفر حلقة جديدة من مسلسل محفوظ.</string>
-    <string name="settings_notifications_permission_disabled">إشعارات النظام معطلة لـ Nuvio. فعّلها لتلقي التنبيهات والإشعارات التجريبية.</string>
+    <string name="settings_notifications_permission_disabled">إشعارات النظام معطلة لـ JavsiosApp. فعّلها لتلقي التنبيهات والإشعارات التجريبية.</string>
     <string name="settings_notifications_scheduled_count">يوجد حاليًا %1$d تنبيه صدور مجدول على هذا الجهاز.</string>
     <string name="settings_notifications_section_alerts">التنبيهات</string>
     <string name="settings_notifications_section_test">اختبار</string>

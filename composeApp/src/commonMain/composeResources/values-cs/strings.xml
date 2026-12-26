@@ -776,7 +776,7 @@
     <string name="settings_notifications_disabled_in_app">Oznámení jsou momentálně v Nuvio zakázána.</string>
     <string name="settings_notifications_episode_release_alerts">Upozornění na vydání epizody</string>
     <string name="settings_notifications_episode_release_alerts_description">Naplánovat lokální upozornění, když bude k dispozici nová epizoda u uloženého pořadu.</string>
-    <string name="settings_notifications_permission_disabled">Systémová oznámení jsou pro Nuvio vypnutá. Povolte je, abyste mohli dostávat upozornění a zkušební oznámení.</string>
+    <string name="settings_notifications_permission_disabled">Systémová oznámení jsou pro JavsiosApp vypnutá. Povolte je, abyste mohli dostávat upozornění a zkušební oznámení.</string>
     <string name="settings_notifications_scheduled_count">Momentálně je na tomto zařízení naplánováno %1$d upozornění na vydání.</string>
     <string name="settings_notifications_section_alerts">UPOZORNĚNÍ</string>
     <string name="settings_notifications_section_test">TEST</string>

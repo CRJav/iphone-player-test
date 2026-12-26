@@ -434,7 +434,7 @@
         <item quantity="many">بعد %1$d دقيقة</item>
         <item quantity="other">بعد %1$d دقيقة</item>
     </plurals>
-    <string name="livetv_sports_in_hours_mins">بعد %1$d س %2$d</string>
+    <string name="livetv_sports_in_hours_mins">بعد %1$d س %2$d د</string>
     <plurals name="livetv_sports_in_days">
         <item quantity="zero">اليوم</item>
         <item quantity="one">بعد %1$d يوم</item>

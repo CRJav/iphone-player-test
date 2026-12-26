@@ -943,7 +943,7 @@
     <string name="settings_notifications_disabled_in_app">Уведомления в настоящее время отключены в Nuvio.</string>
     <string name="settings_notifications_episode_release_alerts">Оповещения о выходе эпизода</string>
     <string name="settings_notifications_episode_release_alerts_description">Запланируйте локальные уведомления, когда станет доступен новый выпуск сохраненного шоу.</string>
-    <string name="settings_notifications_permission_disabled">Системные уведомления отключены для Nuvio. Разрешите им получать оповещения и тестовые уведомления.</string>
+    <string name="settings_notifications_permission_disabled">Системные уведомления отключены для JavsiosApp. Разрешите им получать оповещения и тестовые уведомления.</string>
     <string name="settings_notifications_scheduled_count">На этом устройстве в настоящее время запланированы оповещения о выпуске %1$d.</string>
     <string name="settings_notifications_section_alerts">ПРЕДУПРЕЖДЕНИЯ</string>
     <string name="settings_notifications_section_test">ТЕСТ</string>

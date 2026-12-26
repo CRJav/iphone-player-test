@@ -1048,7 +1048,7 @@
     <string name="settings_meta_trailers_description">Fileira de trailers e atalhos de reprodução.</string>
     <string name="settings_notifications_episode_release_alerts">Alertas de lançamento de episódios</string>
     <string name="settings_notifications_episode_release_alerts_description">Agende notificações locais quando um novo episódio de uma série salva se tornar disponível.</string>
-    <string name="settings_notifications_permission_disabled">Notificações do sistema estão desativadas para o Nuvio. Ative-as para receber alertas e testar notificações.</string>
+    <string name="settings_notifications_permission_disabled">Notificações do sistema estão desativadas para o JavsiosApp. Ative-as para receber alertas e testar notificações.</string>
     <string name="settings_notifications_section_alerts">ALERTAS</string>
     <string name="community_section_title">Comunidade</string>
     <string name="community_section_description">Veja as pessoas que constroem e apoiam o Nuvio em Mobile, TV e Web.</string>

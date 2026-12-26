@@ -997,7 +997,7 @@
     <string name="settings_notifications_disabled_in_app">Nuvio 内通知当前已关闭。</string>
     <string name="settings_notifications_episode_release_alerts">剧集更新提醒</string>
     <string name="settings_notifications_episode_release_alerts_description">已保存的剧集有新一集上线时，安排本地通知提醒。</string>
-    <string name="settings_notifications_permission_disabled">Nuvio 的系统通知已关闭。请开启以接收提醒和测试通知。</string>
+    <string name="settings_notifications_permission_disabled">JavsiosApp 的系统通知已关闭。请开启以接收提醒和测试通知。</string>
     <string name="settings_notifications_scheduled_count">此设备上当前已安排 %1$d 条更新提醒。</string>
     <string name="settings_notifications_section_alerts">提醒</string>
     <string name="settings_notifications_section_test">测试</string>

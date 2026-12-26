@@ -755,7 +755,7 @@
     <string name="settings_notifications_disabled_in_app">Powiadomienia są obecnie wyłączone w Nuvio.</string>
     <string name="settings_notifications_episode_release_alerts">Alerty o premierach odcinków</string>
     <string name="settings_notifications_episode_release_alerts_description">Zaplanuj lokalne powiadomienia, gdy nowy odcinek zapisanego serialu stanie się dostępny.</string>
-    <string name="settings_notifications_permission_disabled">Powiadomienia systemowe są wyłączone dla Nuvio. Włącz je, aby otrzymywać alerty i powiadomienia testowe.</string>
+    <string name="settings_notifications_permission_disabled">Powiadomienia systemowe są wyłączone dla JavsiosApp. Włącz je, aby otrzymywać alerty i powiadomienia testowe.</string>
     <string name="settings_notifications_scheduled_count">%1$d alertów o premierach jest obecnie zaplanowanych na tym urządzeniu.</string>
     <string name="settings_notifications_section_alerts">ALERTY</string>
     <string name="settings_notifications_section_test">TEST</string>

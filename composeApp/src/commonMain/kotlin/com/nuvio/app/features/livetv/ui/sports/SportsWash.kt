@@ -48,7 +48,10 @@ internal fun sportsWashColors(sides: List<Side>): Pair<Color, Color>? {
     return first to (if (other != null && !tooClose(first, other)) other else second)
 }
 
-/** Black and navy lightened, white and very light made grey, other bright colours toned down for white text. */
+/**
+ * Black and navy lightened, white and very light made grey, other bright colours toned down for
+ * white text, and glaring ones (Everton's pure blue) calmed by [calmer].
+ */
 private fun washColor(c: Color): Color {
     val high = maxOf(c.red, c.green, c.blue)
     val low = minOf(c.red, c.green, c.blue)
@@ -58,12 +61,28 @@ private fun washColor(c: Color): Color {
         if (high < 0.12f || saturation < 0.25f) return WashBlack
         out = c.times((0.62f / high).coerceAtLeast(1f))
     }
+    out = out.calmer()
     val light = out.luminance()
     return when {
         light <= TOO_LIGHT -> out
         saturation < 0.25f -> WashGrey
         else -> out.times((TOO_LIGHT / light).pow(1f / 2.2f))
     }
+}
+
+/**
+ * The same hue with a limit on brightness and saturation. Lower limits the closer it is to pure
+ * blue: that has almost no luminance, so [TOO_LIGHT] never catches it.
+ */
+private fun Color.calmer(): Color {
+    val high = maxOf(red, green, blue)
+    if (high <= 0f) return this
+    val pureBlue = (((blue - maxOf(red, green)) / high - 0.5f) / 0.5f).coerceIn(0f, 1f)
+    val brightness = minOf(high, 0.86f - 0.2f * pureBlue)
+    val saturation = (high - minOf(red, green, blue)) / high
+    val keep = if (saturation > 0f) minOf(1f, (0.95f - 0.15f * pureBlue) / saturation) else 1f
+    fun part(v: Float) = (brightness * (1f - (high - v) / high * keep)).coerceIn(0f, 1f)
+    return Color(red = part(red), green = part(green), blue = part(blue))
 }
 
 /** The same hue, lighter or darker. */

@@ -101,7 +101,7 @@ internal fun PickYourTeamsSheet(settings: SportsSettings, follows: SportsFollows
     }
     LaunchedEffect(Unit) { if (!follows.setUp) repo.markSetUp() }
     PickYourTeamsSheet(leagues, follows, repo::teams, repo::toggleTeam, onDismiss, onToggleLeague = { repo.togglePin(it.id) },
-        onSetLeagues = { list, on -> repo.setPins(list.map { it.id }, on) })
+        onSetLeagues = { list, on -> repo.setPins(list.map { it.id }, on) }, hideScores = settings.hideScores)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -116,6 +116,8 @@ internal fun PickYourTeamsSheet(
     onToggleLeague: ((League) -> Unit)? = null,
     /** Following (or not) every league of a sport in one go (as on TV). */
     onSetLeagues: ((List<League>, Boolean) -> Unit)? = null,
+    /** No records: they give results away. */
+    hideScores: Boolean = false,
 ) {
     val tokens = MaterialTheme.nuvio
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -235,7 +237,7 @@ internal fun PickYourTeamsSheet(
                             ) {
                                 items(teams, key = { it.key }) { team ->
                                     val teamLeague = if (searching) leagues.firstOrNull { it.id == team.leagueId } else null
-                                    TeamPickerCard(team, teamLeague, follows.followedTeam(team) != null) { onToggle(team) }
+                                    TeamPickerCard(team, teamLeague, follows.followedTeam(team) != null, hideScores) { onToggle(team) }
                                 }
                             }
                         }
@@ -251,13 +253,13 @@ private fun SportChip(sport: Sport, selected: Sport?, modifier: Modifier = Modif
 }
 
 @Composable
-private fun TeamPickerCard(team: TeamInfo, league: League?, followed: Boolean, onToggle: () -> Unit) {
+private fun TeamPickerCard(team: TeamInfo, league: League?, followed: Boolean, hideScores: Boolean, onToggle: () -> Unit) {
     val tokens = MaterialTheme.nuvio
     val shape = tokens.shapes.compactCard
     val interaction = remember { MutableInteractionSource() }
     val highlighted by interaction.collectIsFocusedAsState()
     val state = stringResource(if (followed) Res.string.livetv_sports_following else Res.string.livetv_sports_follow)
-    val detail = listOfNotNull(league?.short, team.location?.takeUnless { team.fullName.contains(it, ignoreCase = true) }, team.record)
+    val detail = listOfNotNull(league?.short, team.location?.takeUnless { team.fullName.contains(it, ignoreCase = true) }, team.record.takeUnless { hideScores })
         .filter { it.isNotBlank() }.joinToString(" · ")
     Row(
         Modifier.fillMaxWidth().heightIn(min = 62.dp).clip(shape)

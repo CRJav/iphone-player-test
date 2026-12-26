@@ -106,6 +106,7 @@ import com.nuvio.app.features.livetv.sports.MatchReason
 import com.nuvio.app.features.livetv.sports.VideoKind
 import com.nuvio.app.features.livetv.sports.text
 import com.nuvio.app.features.livetv.sports.videoKindText
+import com.nuvio.app.features.livetv.sports.withNeutralName
 import com.nuvio.app.features.livetv.sports.SportsAddonSource
 import com.nuvio.app.features.livetv.sports.ChannelRegions
 import com.nuvio.app.features.livetv.sports.GameExtras
@@ -485,9 +486,7 @@ private fun GameBody(ev: SportsEvent, gameActions: SportsActions, active: Boolea
     }
     // A video's own title can give the result away: with scores hidden it's the kind and the teams, in the player too.
     val replays = if (!hide) foundReplays else foundReplays.map { m ->
-        val kind = videoKindText((m.how as? MatchReason.Video)?.kind ?: VideoKind.REPLAY)
-        val teams = if (sides.size == 2) sides.joinToString(" – ") { it.team.name } else ev.title
-        m.copy(channel = m.channel.copy(name = "$kind: $teams"))
+        m.withNeutralName(ev, sides, videoKindText((m.how as? MatchReason.Video)?.kind ?: VideoKind.REPLAY))
     }
     val videoScope = androidx.compose.runtime.rememberCoroutineScope()
     val vodAddons = repo.vodAddons.collectAsStateWithLifecycle().value[ev.id]
@@ -1059,7 +1058,7 @@ private fun AgainRow(title: String, subtitle: String, tag: String, full: Boolean
         horizontalArrangement = Arrangement.spacedBy(NuvioTokens.Space.s12),
     ) {
         Box(
-            modifier = Modifier.width(88.dp).height(50.dp).clip(RoundedCornerShape(NuvioTokens.Radius.md)).background(featuredBrush(sides, null)),
+            modifier = Modifier.width(88.dp).height(50.dp).clip(RoundedCornerShape(NuvioTokens.Radius.md)).sportsCardBackground(sides, null, "gradient"),
             contentAlignment = Alignment.Center,
         ) {
             Box(Modifier.size(28.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.55f)), contentAlignment = Alignment.Center) {
@@ -1069,9 +1068,17 @@ private fun AgainRow(title: String, subtitle: String, tag: String, full: Boolean
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(NuvioTokens.Space.s2)) {
             Text(title, style = MaterialTheme.typography.bodyMedium, color = tokens.colors.textPrimary, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(subtitle, style = MaterialTheme.typography.labelSmall, color = tokens.colors.textMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            SportsBadge(tag, if (full) tokens.colors.accent.copy(alpha = 0.22f) else tokens.colors.surfaceElevated, if (full) tokens.colors.accent else tokens.colors.textSecondary)
+            ReplayTag(tag, full)
         }
     }
+}
+
+/** A replay row's tag: a badge for a full game, else plain text in line with the text above it (a badge there has the row's own colour, so only its padding would show). */
+@Composable
+private fun ReplayTag(text: String, full: Boolean) {
+    val tokens = MaterialTheme.nuvio
+    if (full) SportsBadge(text, tokens.colors.accent.copy(alpha = 0.22f), tokens.colors.accent)
+    else Text(text, style = MaterialTheme.typography.labelSmall, color = tokens.colors.textSecondary, fontWeight = FontWeight.Black, maxLines = 1, modifier = Modifier.padding(vertical = NuvioTokens.Space.s2))
 }
 
 /** A replay or highlight: a tile in the teams' colours, its name, where it's from and how long, and a tag. */
@@ -1094,7 +1101,7 @@ private fun ReplayRow(m: ChannelMatch, sides: List<Side>, onPlay: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(NuvioTokens.Space.s12),
     ) {
         Box(
-            modifier = Modifier.width(88.dp).height(50.dp).clip(RoundedCornerShape(NuvioTokens.Radius.md)).background(featuredBrush(sides, null)),
+            modifier = Modifier.width(88.dp).height(50.dp).clip(RoundedCornerShape(NuvioTokens.Radius.md)).sportsCardBackground(sides, null, "gradient"),
             contentAlignment = Alignment.Center,
         ) {
             Box(Modifier.size(28.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.55f)), contentAlignment = Alignment.Center) {
@@ -1105,7 +1112,7 @@ private fun ReplayRow(m: ChannelMatch, sides: List<Side>, onPlay: () -> Unit) {
             Text(m.channel.name, style = MaterialTheme.typography.bodyMedium, color = tokens.colors.textPrimary, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(listOfNotNull(m.how.text(), m.quality).joinToString(" · "), style = MaterialTheme.typography.labelSmall, color = tokens.colors.textMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
             tag?.let { (text, full) ->
-                SportsBadge(stringResource(text), if (full) tokens.colors.accent.copy(alpha = 0.22f) else tokens.colors.surfaceElevated, if (full) tokens.colors.accent else tokens.colors.textSecondary)
+                ReplayTag(stringResource(text), full)
             }
         }
     }

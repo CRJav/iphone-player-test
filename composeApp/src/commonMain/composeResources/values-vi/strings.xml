@@ -1051,7 +1051,7 @@
     <string name="settings_meta_trailers_description">Thanh trailer và phím tắt phát lại</string>
     <string name="settings_notifications_episode_release_alerts">Thông báo tập mới</string>
     <string name="settings_notifications_episode_release_alerts_description">Gửi thông báo cục bộ khi có một tập mới của chương trình đã lưu.</string>
-    <string name="settings_notifications_permission_disabled">Thông báo cho Nuvio hiện đang bị tắt. Vui lòng bật thông báo để nhận các cảnh báo và gửi thông báo kiểm tra</string>
+    <string name="settings_notifications_permission_disabled">Thông báo cho JavsiosApp hiện đang bị tắt. Vui lòng bật thông báo để nhận các cảnh báo và gửi thông báo kiểm tra</string>
     <string name="settings_notifications_section_alerts">THÔNG BÁO</string>
     <string name="community_section_title">Cộng đồng</string>
     <string name="community_section_description">Gặp gỡ đội ngũ phát triển và tài trợ Nuvio trên Mobile, TV và Web</string>

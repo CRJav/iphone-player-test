@@ -1009,7 +1009,7 @@
     <string name="settings_notifications_disabled_in_app">Сповіщення зараз вимкнено в Nuvio.</string>
     <string name="settings_notifications_episode_release_alerts">Сповіщення про вихід серій</string>
     <string name="settings_notifications_episode_release_alerts_description">Планувати локальні сповіщення, коли виходить нова серія збереженого серіалу.</string>
-    <string name="settings_notifications_permission_disabled">Системні сповіщення для Nuvio вимкнено. Увімкніть їх, щоб отримувати нагадування та тестові сповіщення.</string>
+    <string name="settings_notifications_permission_disabled">Системні сповіщення для JavsiosApp вимкнено. Увімкніть їх, щоб отримувати нагадування та тестові сповіщення.</string>
     <string name="settings_notifications_scheduled_count">На цьому пристрої зараз заплановано сповіщень про вихід: %1$d.</string>
     <string name="settings_notifications_section_alerts">СПОВІЩЕННЯ</string>
     <string name="settings_notifications_section_test">ПЕРЕВІРКА</string>

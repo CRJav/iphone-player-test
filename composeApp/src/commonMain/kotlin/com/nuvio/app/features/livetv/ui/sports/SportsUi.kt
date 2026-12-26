@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -33,20 +34,26 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.nuvio.app.core.ui.NuvioProgressBar
@@ -220,7 +227,7 @@ internal fun dayWord(ms: Long, now: Long): String {
     }
 }
 
-/** "in 1 day 16 h", "in 5 h 20", "in 12 min". */
+/** "in 1 day 16 h", "in 5 h 20 min", "in 12 min". */
 @Composable
 internal fun countdownLabel(startMs: Long, now: Long): String {
     val m = ((startMs - now) / 60_000L).toInt()
@@ -347,7 +354,38 @@ internal fun TeamLogo(team: TeamInfo?, size: Dp) {
     }
 }
 
-/** A league's logo (from ESPN or the nuvio-data files), or its short name on its colour. */
+/**
+ * A team's name on a card: smaller, down to [minSize] sp, until every word fits on a line, and the
+ * team's abbreviation when that isn't enough. It never cuts a name or breaks a word if either fits.
+ */
+@Composable
+internal fun TeamName(side: Side, ranked: Boolean, style: TextStyle, minSize: Int, maxLines: Int, modifier: Modifier = Modifier) {
+    val name = if (ranked) side.rankedName else side.team.name
+    val short = if (side.team.abbr.isBlank()) name else name.removeSuffix(side.team.name) + side.team.abbr
+    val measurer = rememberTextMeasurer()
+    BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
+        val width = constraints.maxWidth
+        val (text, size) = remember(measurer, name, short, style, minSize, maxLines, width) {
+            fun fits(text: String, size: Int): Boolean {
+                val sized = style.copy(fontSize = size.sp)
+                return text.split(' ').all { measurer.measure(it, sized, softWrap = false, maxLines = 1).size.width <= width } &&
+                    measurer.measure(text, sized, constraints = Constraints(maxWidth = width)).lineCount <= maxLines
+            }
+            val sizes = style.fontSize.value.toInt() downTo minSize
+            listOf(name, short).firstNotNullOfOrNull { t -> sizes.firstOrNull { fits(t, it) }?.let { t to it } } ?: (short to minSize)
+        }
+        Text(text, style = style.copy(fontSize = size.sp), maxLines = maxLines, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** Behind a logo in the league's own colour that is drawn for dark backgrounds. */
+private val DarkLogoPlate = Color(0xFF15161C)
+
+/**
+ * A league's logo (from ESPN or the nuvio-data files), or its short name on its colour. F1's and
+ * UFC's logos are the red of their colour: F1's one-colour mark is drawn white, UFC's gets a plate.
+ * Only ESPN's F1 mark is known to have a transparent background; any other F1 picture gets the plate.
+ */
 @Composable
 internal fun LeagueMark(league: League?, size: Dp) {
     val original = league?.let { SportsFeeds.leagueLogos[it.id] }
@@ -356,12 +394,22 @@ internal fun LeagueMark(league: League?, size: Dp) {
             if (league != null) value = SportsArtwork.league?.invoke(league, original) ?: original
         }
     }
+    val whiteMark = league?.id == "racing/f1" && "espncdn.com" in logo.orEmpty()
+    val behind = when {
+        logo == null || whiteMark || (league?.id != "mma/ufc" && league?.id != "racing/f1") -> leagueColor(league)
+        // ESPN's version for dark backgrounds says so in its address; it may be white.
+        "dark" in original.orEmpty() -> DarkLogoPlate
+        else -> Color.White.copy(alpha = 0.92f)
+    }
     Box(
-        modifier = Modifier.size(size).clip(RoundedCornerShape(NuvioTokens.Radius.sm)).background(leagueColor(league)),
+        modifier = Modifier.size(size).clip(RoundedCornerShape(NuvioTokens.Radius.sm)).background(behind),
         contentAlignment = Alignment.Center,
     ) {
         if (logo != null) {
-            AsyncImage(model = logo, contentDescription = null, modifier = Modifier.fillMaxSize().padding(size / 8), contentScale = ContentScale.Fit)
+            AsyncImage(
+                model = logo, contentDescription = null, modifier = Modifier.fillMaxSize().padding(size / 8), contentScale = ContentScale.Fit,
+                colorFilter = if (whiteMark) ColorFilter.tint(Color.White) else null,
+            )
         } else {
             Text(
                 text = league?.short?.take(5) ?: "?",

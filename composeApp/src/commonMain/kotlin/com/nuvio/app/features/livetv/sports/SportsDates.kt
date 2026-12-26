@@ -106,10 +106,15 @@ internal object SportsDates {
         return ((days + 3) % 7 + 7).toInt() % 7
     }
 
-    /** "Sun 2 Nov", in the phone's language. */
+    /** Whether dates put the month before the day: by the phone's region, not its language. */
+    private fun monthFirst(): Boolean = SportsPlatform.countryCode() == "US"
+
+    /** "Sun 2 Nov" ("Sun, Nov 2" in the US), in the phone's language. */
     fun dayLabel(ms: Long): String {
         val t = CivilTime.at(ms, LiveTvTimeZones.SYSTEM)
-        return "${localizedShortWeekdayName(weekday(ms))} ${t.day} ${localizedShortMonthName(t.month)}"
+        val dayName = localizedShortWeekdayName(weekday(ms))
+        val month = localizedShortMonthName(t.month)
+        return if (monthFirst()) "$dayName, $month ${t.day}" else "$dayName ${t.day} $month"
     }
 
     /** "Sun 2", in the phone's language. */
@@ -117,6 +122,9 @@ internal object SportsDates {
         val t = CivilTime.at(ms, LiveTvTimeZones.SYSTEM)
         return "${localizedShortWeekdayName(weekday(ms))} ${t.day}"
     }
+
+    /** A day chip: "Sun 2" ("Sun, Nov 2" in the US), in the phone's language. */
+    fun dayChipLabel(ms: Long): String = if (monthFirst()) dayLabel(ms) else shortDayLabel(ms)
 
     /** "Sun", in the phone's language. */
     fun weekdayLabel(ms: Long): String = localizedShortWeekdayName(weekday(ms))
@@ -130,10 +138,11 @@ internal object SportsDates {
     /** "Nov", in the phone's language. */
     fun monthLabel(ms: Long): String = localizedShortMonthName(CivilTime.at(ms, LiveTvTimeZones.SYSTEM).month)
 
-    /** "2 Nov 2026", in the phone's language. */
+    /** "2 Nov 2026" ("Nov 2, 2026" in the US), in the phone's language. */
     fun longDateLabel(ms: Long): String {
         val t = CivilTime.at(ms, LiveTvTimeZones.SYSTEM)
-        return "${t.day} ${localizedShortMonthName(t.month)} ${t.year}"
+        val month = localizedShortMonthName(t.month)
+        return if (monthFirst()) "$month ${t.day}, ${t.year}" else "${t.day} $month ${t.year}"
     }
 
     /** Today's date on the device as "yyyy-MM-dd". */

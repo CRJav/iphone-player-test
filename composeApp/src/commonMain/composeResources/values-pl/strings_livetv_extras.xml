@@ -438,7 +438,7 @@
         <item quantity="many">za %1$d min</item>
         <item quantity="other">za %1$d min</item>
     </plurals>
-    <string name="livetv_sports_in_hours_mins">za %1$d godz. %2$d</string>
+    <string name="livetv_sports_in_hours_mins">za %1$d godz. %2$d min</string>
     <plurals name="livetv_sports_in_days">
         <item quantity="one">za %1$d dzień</item>
         <item quantity="few">za %1$d dni</item>
