@@ -627,6 +627,10 @@ internal object ScoreCards {
                 withTimeoutOrNull(LINK_SEARCH_MS) { picker.search(game) }
             }
         }
+        // On screen already, maybe on another of its channels than the first one: nothing changes.
+        val now = PlayerSeam.state.value
+        val plays = PlayerSeam.playingLink() != null && now.busy != PlayerBusy.ERROR && now.busy != PlayerBusy.ENDED
+        if (plays && picker.channels(gameId).any { it.key == now.channelKey }) return true
         val result = goTo(gameId, CardKind.SCORE)
         if (result == PlayerSwitchResult.OK) return true
         val stays = withTimeoutOrNull(LINK_SETTLE_MS) { PlayerSeam.state.mapNotNull { gameLinkPlayerStays(it) }.first() }

@@ -423,57 +423,66 @@ object PartyRepository {
         refreshAgain = true
         if (refreshJob?.isActive == true) return
         refreshJob = sessionScope?.launch {
+            var failures = 0
             while (refreshAgain) {
                 refreshedAt?.let { delay(REFRESH_GAP - it.elapsedNow()) }
                 refreshAgain = false
-                refresh()
+                val answered = refresh()
                 refreshedAt = clock.mark()
+                // What the message was about is still not known: ask again, but not for ever.
+                failures = if (answered) 0 else failures + 1
+                if (!answered && failures < REFRESH_TRIES) refreshAgain = true
             }
         }
     }
 
-    private suspend fun refresh() {
-        val party = _state.value.party ?: return
+    /** False: no answer, or none this app understands. */
+    private suspend fun refresh(): Boolean {
+        val party = _state.value.party ?: return true
         val told = removalTold
         val sends = mediaSends
-        val snapshot = runRemote { PartyApi.heartbeat(party.id, deviceId()) } ?: return
+        val snapshot = runRemote { PartyApi.heartbeat(party.id, deviceId()) } ?: return false
         if (mediaSending > 0 || sends != mediaSends) {
             // This phone changed the title meanwhile: the answer may still hold the old one.
             refreshAgain = true
-            return
+            return true
         }
         // Still a member: the message was wrong. One that came after the question waits for the next answer.
         if (told && snapshot.error == null && snapshot.party != null) removalTold = false
-        applySnapshot(snapshot)
-        val now = _state.value.party ?: return
+        if (!applySnapshot(snapshot)) return false
+        val now = _state.value.party ?: return true
         // A play or pause sent before this answer came was refused as one of another title or host: ask for it again.
-        if (now.media.key != party.media.key || now.hostMemberId != party.hostMemberId || now.hostOnly != party.hostOnly) requestState(now)
+        if (now.media.key != party.media.key || now.hostMemberId != party.hostMemberId || now.hostOnly != party.hostOnly ||
+            now.elsewhere != party.elsewhere
+        ) requestState(now)
+        return true
     }
 
-    private fun applySnapshot(snapshot: PartySnapshot) {
+    /** False: an answer that says nothing this app understands. */
+    private fun applySnapshot(snapshot: PartySnapshot): Boolean {
         when (snapshot.error) {
             null -> Unit
             "not_member" -> {
                 // Whoever was removed doesn't come back by itself.
                 if (removalTold) finish(PartyEvent.Removed) else rejoinOrFinish()
-                return
+                return true
             }
             "removed" -> {
                 finish(PartyEvent.Removed)
-                return
+                return true
             }
             "party_ended", "party_not_found" -> {
                 finish(PartyEvent.Ended)
-                return
+                return true
             }
             "unavailable" -> {
                 switchedOff()
-                return
+                return true
             }
-            else -> return
+            else -> return false
         }
-        val info = snapshot.party ?: return
-        val before = _state.value.party ?: return
+        val info = snapshot.party ?: return false
+        val before = _state.value.party ?: return true
         updateParty { current ->
             current.copy(
                 members = snapshot.members,
@@ -487,6 +496,7 @@ object PartyRepository {
         val known = _state.value.party
         if (known?.elsewhere == true || info.media.key != known?.media?.key) applyMedia(info.media, info.playback)
         info.playback?.let(::accept)
+        return true
     }
 
     /** Who came, who left and who may control now, told by comparing the server's answer with what this phone knew. */
@@ -733,6 +743,7 @@ object PartyRepository {
 
     private val HEARTBEAT_INTERVAL = 2.minutes
     private val REFRESH_GAP = 2.seconds
+    private const val REFRESH_TRIES = 3
     private const val LEAVE_WAIT_MS = 5_000L
     private val PERSIST_DELAY = 1.5.seconds
     private val COORDINATOR_TICK = 0.5.seconds

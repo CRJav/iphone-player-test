@@ -99,13 +99,18 @@ internal class AwayFollow(
     }
 
     /** What keeps the window from switching by itself, for the log; null: nothing. */
-    private suspend fun inTheWay(): String? = when {
-        moving -> "another switch is on its way"
-        !follow.mayLeave || !liveWindow || PlayerSeam.state.value.viewerPaused -> "the player is not free"
-        else -> limits.block(
-            LiveTvClock.nowMs(), awaySince, PlayerWindow.locked.value, PlayerWindow.lowPower, follow.arrivedAtMs,
-            plays = PlayerWindow.playsNow(), inCall = PlayerWindow.inCall()
-        )?.name?.lowercase()?.replace('_', ' ')
+    private suspend fun inTheWay(): String? {
+        // Asked first: nothing may suspend between the checks and the switch, or two scores of one read both pass.
+        val plays = PlayerWindow.playsNow()
+        val inCall = PlayerWindow.inCall()
+        return when {
+            moving -> "another switch is on its way"
+            !follow.mayLeave || !liveWindow || PlayerSeam.state.value.viewerPaused -> "the player is not free"
+            else -> limits.block(
+                LiveTvClock.nowMs(), awaySince, PlayerWindow.locked.value, PlayerWindow.lowPower, follow.arrivedAtMs,
+                plays = plays, inCall = inCall
+            )?.name?.lowercase()?.replace('_', ' ')
+        }
     }
 
     /** A Watch Party keeps its player as it is, whoever asks. */
