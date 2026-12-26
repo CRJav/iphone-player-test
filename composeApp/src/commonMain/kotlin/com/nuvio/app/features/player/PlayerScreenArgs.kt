@@ -44,6 +44,8 @@ internal data class PlayerScreenArgs(
     val launchId: Long? = null,
     val sourceFilename: String? = null,
     val onOpenPartyMedia: (PartyMedia) -> Unit = {},
+    /** Opens the player for a prepared launch in place of this one. */
+    val onReplacePlayer: ((launchId: Long, title: String) -> Unit)? = null,
     val stream: com.nuvio.app.features.streams.StreamItem? = null,
     val stalkerMediaPolicy: com.nuvio.app.features.livetv.stalker.StalkerMediaPolicy? = null,
     val sourceFromLinkCache: Boolean = false,

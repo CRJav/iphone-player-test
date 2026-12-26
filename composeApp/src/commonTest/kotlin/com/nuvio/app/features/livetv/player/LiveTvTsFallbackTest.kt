@@ -4,6 +4,8 @@ import com.nuvio.app.features.livetv.model.LiveChannel
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class LiveTvTsFallbackTest {
     @Test
@@ -28,6 +30,26 @@ class LiveTvTsFallbackTest {
         assertEquals(ts, LiveTvPlayback.launchFor(channel, 1).sourceUrl)
         assertEquals(original, LiveTvPlayback.fallbackFor(ts)?.request?.url)
         assertEquals(original, LiveTvPlayback.requestFor(channel).url)
+    }
+
+    @Test
+    fun aFrozenChannelRefusedOnItsReloadIsTriedOnceMore() = runTest {
+        val url = LiveTvPlayback.launchFor(channel("frozen"), 1).sourceUrl
+        LiveTvPlayback.reloadingFrozen(url)
+
+        val again = requireNotNull(LiveTvPlayback.fallbackFor(url, "HTTP 458"))
+        assertEquals(url, again.request.url)
+        assertTrue(again.reopen)
+        // Once only.
+        assertFalse(LiveTvPlayback.fallbackFor(url, "HTTP 458")?.reopen == true)
+    }
+
+    @Test
+    fun aConnectionLimitNeverHoldsForAnAddonChannel() {
+        val addon = channel("addon").copy(url = "addon-ref:base/tv/1")
+        assertFalse(LiveTvPlayback.limitHolds(addon, said = true))
+        assertTrue(LiveTvPlayback.limitHolds(channel("playlist"), said = true))
+        assertFalse(LiveTvPlayback.limitHolds(channel("playlist"), said = null))
     }
 
     private fun channel(key: String) = LiveChannel(

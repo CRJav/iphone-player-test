@@ -1192,19 +1192,24 @@ private fun PlayerScreenRuntime.retryOnDemandPortalAfterError(message: String?):
 }
 
 private fun PlayerScreenRuntime.retryLiveTvSourceAfterError(message: String?): Boolean {
+    noteLiveError(message)
     adaptiveBackupJob?.cancel()
     if (credentialRefreshJob?.isActive == true) return true
     val failedUrl = activeSourceUrl
     val resumePosition = if (LiveTvPlayback.isPortalReplay(failedUrl)) playbackSnapshot.positionMs.coerceAtLeast(0) else 0L
     credentialRefreshJob = scope.launch {
         try {
-            val fallback = LiveTvPlayback.fallbackFor(failedUrl)
+            var providerFull = false
+            val fallback = LiveTvPlayback.fallbackFor(failedUrl, message) { providerFull = true }
             if (fallback == null) {
-                errorMessage = LiveTvPlayback.describeError(message, failedUrl)
+                val reason = LiveTvPlayback.describeError(message, failedUrl)
+                errorMessage = if (providerFull) reason + "\n" + getString(Res.string.sports_backup_provider_full) else reason
                 controlsVisible = !playerControlsLocked
                 return@launch
             }
             applyLiveFallback(fallback, resumePosition)
+            // The same link again: nothing else would make the player open it.
+            if (fallback.reopen && fallback.request.url == failedUrl) reopenLiveSource()
         } catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled }
         catch (_: Exception) {
             errorMessage = getString(Res.string.livetv_error_renew)

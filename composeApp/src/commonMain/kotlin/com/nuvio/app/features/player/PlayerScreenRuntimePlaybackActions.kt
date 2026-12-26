@@ -111,10 +111,13 @@ internal val PlayerScreenRuntime.playbackSession: WatchProgressPlaybackSession
         lastSourceUrl = activeSourceUrl.takeUnless { activeStalkerMediaPolicy != null || ServerStreams.isServerSourceId(activeProviderAddonId) },
     )
 
+/** Where the source on screen has got to; null while it has not reached its start position yet. */
+internal fun PlayerScreenRuntime.knownPositionMs(): Long? = playbackSnapshot.positionMs.takeIf {
+    it > 0L && initialSeekApplied && playbackSnapshotKey == activePlaybackKey
+}
+
 internal fun PlayerScreenRuntime.currentLaunch(launch: PlayerLaunch): PlayerLaunch {
-    val positionMs = playbackSnapshot.positionMs.takeIf {
-        it > 0L && initialSeekApplied && playbackSnapshotKey == activePlaybackKey
-    }
+    val positionMs = knownPositionMs()
     return launch.copy(
         sourceUrl = activeSourceUrl,
         sourceAudioUrl = activeSourceAudioUrl,

@@ -134,22 +134,29 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** What is open over the Sports settings list. */
-private enum class SportsSettingsDialog { ScoreDelay, ChannelsFrom, ChannelChecks, ForgetFixes, Autoplay, AutoplayChecks, LeagueList, Region, CardDesign, IosAvailability }
+private enum class SportsSettingsDialog { ScoreDelay, ChannelsFrom, ChannelChecks, ForgetFixes, Autoplay, AutoplayChecks, LeagueList, Region, CardDesign, IosAvailability, CardSeconds }
 
 /**
  * Every Sports setting, on one page: opened from the Sports page's settings icon and from
  * Settings › Live TV. The teams and leagues you follow open as a page inside it.
  * [onOpenLeague]: a league you follow was tapped (its own page is outside this screen).
+ * [cardChoices]: only the score card choices ([ScoreCardChoicesPage]), for Alerts on a sport's page.
  */
 @Composable
 fun SportsSettingsScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     onOpenLeague: (League) -> Unit = {},
+    cardChoices: String? = null,
 ) {
+    if (cardChoices != null) {
+        ScoreCardChoicesPage(cardChoices, onBack = onBack, modifier = modifier)
+        return
+    }
     val sports by SportsRepository.settings.collectAsStateWithLifecycle()
     val listState = rememberLazyListState()
     var showFollowing by rememberSaveable { mutableStateOf(false) }
+    var showCardChoices by rememberSaveable { mutableStateOf(false) }
     var dialog by remember { mutableStateOf<SportsSettingsDialog?>(null) }
     // Preferred groups are picked from the loaded channels.
     LaunchedEffect(Unit) { LiveTvRepository.ensureLoaded() }
@@ -157,6 +164,12 @@ fun SportsSettingsScreen(
     PlatformBackHandler(enabled = showFollowing) { showFollowing = false }
     if (showFollowing) {
         SportsSettingsFollowing(onBack = { showFollowing = false }, onOpenLeague = onOpenLeague, modifier = modifier)
+        return
+    }
+
+    PlatformBackHandler(enabled = showCardChoices) { showCardChoices = false }
+    if (showCardChoices) {
+        ScoreCardChoicesPage(ALL_CARD_CHOICES, onBack = { showCardChoices = false }, modifier = modifier)
         return
     }
 
@@ -173,6 +186,9 @@ fun SportsSettingsScreen(
         item(key = "teams") { TeamsSection(sports, onOpen = { dialog = it }, onOpenFollowing = { showFollowing = true }) }
         item(key = "after") { AfterSection(sports) }
         item(key = "look") { LookSection(sports, onOpen = { dialog = it }) }
+        item(key = "cards") {
+            ScoreCardsSection(sports, onOpenChoices = { showCardChoices = true }, onOpenTime = { dialog = SportsSettingsDialog.CardSeconds })
+        }
     }
     dialog?.let { SportsSettingsDialogs(it, sports, onDismiss = { dialog = null }) }
 }
@@ -490,6 +506,7 @@ private fun SportsSettingsDialogs(dialog: SportsSettingsDialog, sports: SportsSe
             onDismiss = onDismiss,
         ) { v -> update { it.copy(cardDesign = v) } }
         SportsSettingsDialog.IosAvailability -> IosAvailabilitySheet(onDismiss)
+        SportsSettingsDialog.CardSeconds -> CardSecondsDialog(sports, onDismiss)
     }
 }
 

@@ -227,6 +227,9 @@ fun SportsSportScreen(
     }
     var teamSheet by remember { mutableStateOf<TeamInfo?>(null) }
     var choosingFollow by remember { mutableStateOf(false) }
+    val followStarter = rememberFollowStarter(actions)
+    // A fight card or golf can't make cards, and there's nothing to move between.
+    val cardLeagueIds = remember(inView) { inView.filter(::makesCards).mapTo(LinkedHashSet<String>()) { it.id } }
     val onFollow: () -> Unit = {
         if (league != null) toggleLeagueFollow(league.id, follows) else choosingFollow = true
     }
@@ -256,6 +259,14 @@ fun SportsSportScreen(
                     followed = followed,
                     onFollow = onFollow.takeIf { leagues.isNotEmpty() },
                 )
+            }
+            if (card != null && cardLeagueIds.isNotEmpty()) {
+                item(key = "page-follow") {
+                    FollowAndAlertsRow(
+                        followStarter, leagueIds = { cardLeagueIds }, onAlerts = { actions.onOpenCardChoices(card.id) },
+                        modifier = Modifier.padding(horizontal = PageSide, vertical = NuvioTokens.Space.s6),
+                    )
+                }
             }
             if (leagues.size > 1) {
                 item(key = "page-leagues") {

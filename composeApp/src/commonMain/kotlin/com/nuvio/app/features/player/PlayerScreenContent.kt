@@ -199,6 +199,7 @@ internal fun PlayerScreenContent(args: PlayerScreenArgs) {
         )
         runtime.BindPlayerRuntimeEffects()
         runtime.BindSeekThumbs()
+        runtime.BindPlayerSeam()
         runtime.RenderPlayerRuntimeUi(
             partyPanelWidth = partyPanelWidth,
             partyPanelInset = partyPanelInset,

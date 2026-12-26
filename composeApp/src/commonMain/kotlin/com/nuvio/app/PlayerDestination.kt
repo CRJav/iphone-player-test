@@ -148,6 +148,12 @@ internal fun PlayerDestination(
             openExternalStreamUrl(url)
         },
         onOpenPartyMedia = onOpenPartyMedia,
+        onReplacePlayer = { launchId, title ->
+            // Replaced, never stacked: one player at a time.
+            navController.navigate(PlayerRoute(launchId = launchId, title = title)) {
+                popUpTo<PlayerRoute> { inclusive = true }
+            }
+        },
         modifier = Modifier.fillMaxSize(),
     )
 }

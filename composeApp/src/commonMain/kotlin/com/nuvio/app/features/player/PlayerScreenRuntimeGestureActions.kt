@@ -171,9 +171,11 @@ internal fun PlayerScreenRuntime.togglePlayback() {
     }
     if (playbackSnapshot.isPlaying || liveEndReconnectJob?.isActive == true) {
         cancelLiveEndReconnect()
+        viewerPaused = true
         shouldPlay = false
         playerController?.pause()
     } else {
+        viewerPaused = false
         shouldPlay = true
         if (playbackSnapshot.isEnded && isContinuousLivePlayback) {
             restartLiveSourceByUser()

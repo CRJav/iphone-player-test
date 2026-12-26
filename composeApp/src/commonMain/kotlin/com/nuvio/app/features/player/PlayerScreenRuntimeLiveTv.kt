@@ -128,36 +128,47 @@ internal fun PlayerScreenRuntime.switchLiveChannel(channel: LiveChannel, nowTitl
     if (channel.key == activeVideoId && LiveTvPlayback.owns(activeProviderAddonId) && errorMessage == null) return
     cancelLiveEndReconnect(resetAttempts = true)
     adaptiveBackupJob?.cancel()
+    PlayerSeam.channelChosen()
+    // Picked while the seam is between two streams: this switch now decides when the surface returns.
+    val taken = surfaceHold?.takeUnless { it.leaving }?.let { newSurfaceHold() }
+    if (taken != null) surfaceHold = taken
     credentialRefreshJob?.cancel()
     credentialRefreshJob = scope.launch {
         try {
-            val req = LiveTvPlayback.switchTo(channel)
-            flushWatchProgress()
-            errorMessage = null
-            externalSubtitles = emptyList()
-            activeSourceUrl = req.url
-            activeSourceAudioUrl = null
-            activeSourceHeaders = sanitizePlaybackHeaders(req.headers)
-            activeStalkerMediaPolicy = req.mediaPolicy
-            activeSourceResponseHeaders = sanitizePlaybackResponseHeaders(null)
-            activeStreamType = req.streamType
-            activeSourceIdentityKey = "url:${req.url}"
-            activeSourceFilename = null
-            activeStreamFilename = sourceFilenameFromUrl(req.url)
-            activeStreamTitle = channel.name
-            activeStreamSubtitle = nowTitle ?: channel.group
-            activePauseDescription = nowTitle
-            activeProviderName = channel.sourceName
-            activeProviderAddonId = LiveTvPlayback.PROVIDER_ID
-            activeVideoId = channel.key
-            activeInitialPositionMs = 0L
-            activeInitialProgressFraction = null
+            applyLiveChannel(channel, nowTitle)
         } catch (cancelled: CancellationException) { throw cancelled }
         catch (_: Exception) {
             errorMessage = getString(Res.string.livetv_error_open_channel)
             controlsVisible = !playerControlsLocked
         }
     }
+    if (taken != null) credentialRefreshJob?.invokeOnCompletion { releaseSurface(taken) }
+}
+
+/** Asks for the channel's stream and hands it to this player in place of the one it has. */
+internal suspend fun PlayerScreenRuntime.applyLiveChannel(channel: LiveChannel, nowTitle: String?) {
+    val req = LiveTvPlayback.switchTo(channel)
+    flushWatchProgress()
+    errorMessage = null
+    viewerPaused = false
+    externalSubtitles = emptyList()
+    activeSourceUrl = req.url
+    activeSourceAudioUrl = null
+    activeSourceHeaders = sanitizePlaybackHeaders(req.headers)
+    activeStalkerMediaPolicy = req.mediaPolicy
+    activeSourceResponseHeaders = sanitizePlaybackResponseHeaders(null)
+    activeStreamType = req.streamType
+    activeSourceIdentityKey = "url:${req.url}"
+    activeSourceFilename = null
+    activeStreamFilename = sourceFilenameFromUrl(req.url)
+    activeStreamTitle = channel.name
+    activeStreamSubtitle = nowTitle ?: channel.group
+    activePauseDescription = nowTitle
+    activeProviderName = channel.sourceName
+    activeProviderAddonId = LiveTvPlayback.PROVIDER_ID
+    activeVideoId = channel.key
+    activeInitialPositionMs = 0L
+    activeInitialProgressFraction = null
 }
 
 /** The playback that "captions on by default" was last applied to (once per channel opened). */
@@ -241,12 +252,14 @@ internal fun PlayerScreenRuntime.RenderLiveTvChannels() {
                 LiveTvFreezeWatch.Action.RELOAD -> {
                     com.nuvio.app.features.livetv.model.LiveTvLoadReport.add(
                         "Live TV: $activeStreamTitle " + (if (freezeWatch.wasStarted) "froze" else "never started (nothing came in for 15 s)") + "; reloading")
+                    LiveTvPlayback.reloadingFrozen(activeSourceUrl)
                     reopenLiveSource()
                 }
                 LiveTvFreezeWatch.Action.BACKUP -> {
                     val reload = {
                         if (generation == livePlaybackGeneration) {
                             com.nuvio.app.features.livetv.model.LiveTvLoadReport.add("Live TV: $activeStreamTitle kept freezing; no backup feed left, reloading")
+                            LiveTvPlayback.reloadingFrozen(activeSourceUrl)
                             reopenLiveSource()
                         }
                     }
@@ -267,11 +280,18 @@ internal fun PlayerScreenRuntime.RenderLiveTvChannels() {
         enabled = !isInPip && !playerControlsLocked,
         bufferStarting = localBuffer?.starting == true,
         onGoLive = if (localBuffer?.canGoLive == true) ({
-            if (playerController?.goToLive() == true) shouldPlay = true
+            if (playerController?.goToLive() == true) {
+                viewerPaused = false
+                shouldPlay = true
+            }
         }) else null,
         matchCenterEnabled = !LiveTvPlayback.isCatchup(activeSourceUrl) && !LiveTvPlayback.isRecording(activeSourceUrl) &&
             !LiveTvPlayback.isSportsClip(activeSourceUrl),
         onPanelOpened = { controlsVisible = false },
+        onOverlayShown = { panel, goal ->
+            livePanelOpen = panel
+            goalPopupShown = goal
+        },
         onSwitch = { channel, nowTitle -> switchLiveChannel(channel, nowTitle) },
         // Works for any live channel: Multiview opens with this channel in the first pane.
         onOpenMultiview = if (!isMultiviewSupported || openMultiview == null) null else {

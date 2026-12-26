@@ -239,11 +239,15 @@ internal fun PlayerScreenRuntime.RenderPlayerRuntimeUi(
             trackersPrepared = true
         }
 
-        if (playerSurfaceSourceUrl != null && trackersPrepared) {
+        if (playerSurfaceSourceUrl != null && trackersPrepared && surfaceHold == null) {
             key(playbackKey, liveGeneration) {
                 val active = remember { mutableStateOf(true) }
                 DisposableEffect(Unit) {
-                    onDispose { active.value = false }
+                    openSurfaces.value += 1
+                    onDispose {
+                        active.value = false
+                        openSurfaces.value -= 1
+                    }
                 }
                 PlatformPlayerSurface(
                     sourceUrl = playerSurfaceSourceUrl,
@@ -369,6 +373,7 @@ internal fun PlayerScreenRuntime.RenderPlayerRuntimeUi(
         }
     }
     Box(modifier = panelModifier) {
+        RenderPlayerSeam(Modifier.padding(end = partyPanelInset)) // cards and Follow the action
         RenderLiveTvChannels() // Live TV channel panel
         RenderParty(
             runtime = runtime,

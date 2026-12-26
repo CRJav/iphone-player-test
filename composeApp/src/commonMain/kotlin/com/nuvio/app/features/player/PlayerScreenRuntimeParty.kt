@@ -114,10 +114,12 @@ internal fun PlayerScreenRuntime.toggleOwnPlayback() {
     when {
         shouldPlay -> {
             partyBehind = true
+            viewerPaused = true
             shouldPlay = false
             playerController?.pause()
         }
         partyBehind -> {
+            viewerPaused = false
             shouldPlay = true
             playerController?.play()
         }
@@ -260,6 +262,8 @@ internal fun PlayerScreenRuntime.BindPartyEffects() {
         // System controls follow the same party rules as the in-player controls.
         source?.setSystemControlHandler(object : PlayerSystemControlHandler {
             override fun handleSetPlaying(playing: Boolean): Boolean {
+                // Outside a party the engine pauses by itself: shouldPlay never tells of it.
+                viewerPaused = !playing
                 if (!isPartySynced) return false
                 setPlaybackPlaying(playing)
                 return true

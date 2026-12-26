@@ -17,6 +17,7 @@ import androidx.compose.ui.viewinterop.UIKitView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
+import com.nuvio.app.features.livetv.data.ProviderStreams
 import com.nuvio.app.features.livetv.model.LiveChannel
 import com.nuvio.app.features.livetv.player.LivePlayRequest
 import com.nuvio.app.features.livetv.player.LiveTvPlayback
@@ -159,6 +160,8 @@ internal class IosMultiviewPlayer(
     private var surfaceAttached = false
     private var loadedChannel = false
     private var released = false
+    /** The stream open in this pane, for [ProviderStreams]. A paused pane keeps its connection, so it keeps this too. */
+    private var streamHold: AutoCloseable? = null
     private var generation = 0L
     private var requestJob: Job? = null
     private var pollJob: Job? = null
@@ -230,6 +233,8 @@ internal class IosMultiviewPlayer(
         stopCurrent(clearLoaded = true)
         engine?.setMuted(true)
         engine?.destroy()
+        streamHold?.close()
+        streamHold = null
         channel = null
         mutableState.value = MultiviewTileState()
         scope.cancel()
@@ -245,8 +250,9 @@ internal class IosMultiviewPlayer(
             return
         }
 
-        if (activeEngine.getErrorMessage().isNotBlank() || activeEngine.getIsEnded()) {
-            fail(MULTIVIEW_PLAYBACK_FAILED)
+        val engineError = activeEngine.getErrorMessage()
+        if (engineError.isNotBlank() || activeEngine.getIsEnded()) {
+            fail(MULTIVIEW_PLAYBACK_FAILED, LiveTvPlayback.connectionLimit(engineError))
             return
         }
 
@@ -290,6 +296,8 @@ internal class IosMultiviewPlayer(
                     return@launch
                 }
                 activeEngine.setMuted(muted)
+                streamHold?.close()
+                streamHold = ProviderStreams.hold(selected)
                 activeEngine.loadFile(request.url, encodeRequestHeaders(request.headers))
                 loadedChannel = true
                 activeEngine.setMuted(muted)
@@ -337,7 +345,7 @@ internal class IosMultiviewPlayer(
         }
     }
 
-    private fun fail(message: String) {
+    private fun fail(message: String, connectionLimit: Boolean? = null) {
         generation++
         requestJob?.cancel()
         requestJob = null
@@ -345,7 +353,9 @@ internal class IosMultiviewPlayer(
         pollJob = null
         loadedChannel = false
         engine?.pause()
-        mutableState.value = MultiviewTileState(error = message, failed = true)
+        streamHold?.close()
+        streamHold = null
+        mutableState.value = MultiviewTileState(error = message, failed = true, connectionLimit = connectionLimit)
     }
 
     private fun canPlay(selected: LiveChannel): Boolean =

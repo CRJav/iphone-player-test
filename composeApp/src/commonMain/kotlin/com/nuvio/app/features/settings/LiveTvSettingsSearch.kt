@@ -151,6 +151,11 @@ internal fun liveTvSettingsSearchEntries(): List<SettingsSearchEntry> {
     if (!sports.hideScores) row(Res.string.livetv_goal_popups, Res.string.livetv_goal_popups_description)
     row(Res.string.livetv_sports_show_highlights, Res.string.livetv_sports_show_highlights_description)
     row(Res.string.livetv_sports_show_condensed, Res.string.livetv_sports_show_condensed_description)
+    row(Res.string.sports_cards_set_cards, Res.string.sports_cards_set_cards_hint)
+    if (sports.scoreCards) row(Res.string.sports_cards_set_leagues, Res.string.sports_cards_set_leagues_hint)
+    if (sports.scoreCards) row(Res.string.sports_cards_set_time, Res.string.sports_cards_set_time_hint)
+    row(Res.string.sports_cards_set_mine, Res.string.sports_cards_set_mine_hint)
+    if (sports.scoreCards) row(Res.string.sports_cards_set_big, Res.string.sports_cards_set_big_hint)
     onSportsScreen = false
 
     section = Res.string.livetv_parental

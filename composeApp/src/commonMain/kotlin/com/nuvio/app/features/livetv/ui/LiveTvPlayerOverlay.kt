@@ -94,6 +94,7 @@ import com.nuvio.app.features.livetv.model.EpgProgram
 import com.nuvio.app.features.livetv.model.LiveChannel
 import com.nuvio.app.features.livetv.model.LiveTvClock
 import com.nuvio.app.features.livetv.player.LiveTvPlayback
+import com.nuvio.app.features.player.PlayerSeam
 import com.nuvio.app.features.addons.AddonRepository
 import com.nuvio.app.features.livetv.parental.ParentalControls
 import com.nuvio.app.features.livetv.sports.SportsAddonSource
@@ -143,6 +144,8 @@ internal fun LiveTvPlayerOverlay(
     matchCenterEnabled: Boolean = false,
     bufferStarting: Boolean = false,
     onGoLive: (() -> Unit)? = null,
+    /** Whether a panel, and whether the goal pop-up, is on screen. */
+    onOverlayShown: (panel: Boolean, goal: Boolean) -> Unit = { _, _ -> },
 ) {
     val tokens = MaterialTheme.nuvio
     val state by remember { LiveTvRepository.ensureLoaded(); LiveTvViewState.list }.collectAsStateWithLifecycle()
@@ -271,6 +274,8 @@ internal fun LiveTvPlayerOverlay(
         if (!sportsSettings.goalPopups || sportsSettings.hideScores || g.state != GameState.LIVE || !enabled || panelOpen) return@LaunchedEffect
         // Only sports where a score is an event: in basketball it would pop up every few seconds.
         if (SportsCatalog.league(g.leagueId)?.sport?.fewScores != true) return@LaunchedEffect
+        // A score card shows this goal: one goal, one notice.
+        if (PlayerSeam.takesGoal?.invoke(g.id) == true) return@LaunchedEffect
         goalNote = GoalNote(g, scorer.team, null)
         val place = runCatching { SportsRepository.matchCenterStandings(g) }.getOrNull()
             ?.takeIf { it.projected }?.table?.groups?.asSequence()?.flatMap { it.rows }?.firstOrNull { it.id == scorer.team.id }?.pos
@@ -279,6 +284,9 @@ internal fun LiveTvPlayerOverlay(
         goalNote = null
     }
     LaunchedEffect(panelOpen) { if (panelOpen) goalNote = null }
+    val overlayShown by rememberUpdatedState(onOverlayShown)
+    LaunchedEffect(panelOpen, goalNote != null, enabled) { overlayShown(panelOpen, goalNote != null && enabled) }
+    DisposableEffect(Unit) { onDispose { overlayShown(false, false) } }
 
     // Swipe up / down in the middle of the video: next / previous channel in the group.
     val swipeSection by rememberUpdatedState(section)

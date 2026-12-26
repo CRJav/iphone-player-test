@@ -29,6 +29,8 @@ data class MultiviewTileState(
     val isReconnecting: Boolean = false,
     /** The channel itself wouldn't play (not a pause for a call or another app): a backup may be tried. */
     val failed: Boolean = false,
+    /** With [failed]: whether the provider said that the account's connection limit is reached; null when it doesn't tell. */
+    val connectionLimit: Boolean? = null,
     val hasRenderedVideoFrame: Boolean = false,
     val videoWidth: Int = 0,
     val videoHeight: Int = 0,

@@ -55,4 +55,28 @@ class SportsSettingsEditTest {
         assertEquals(JsonPrimitive("second"), second["future"])
         assertFalse("pinnedScores" in second)
     }
+
+    @Test
+    fun cardSettingsStartOffAndSurviveARoundTrip() {
+        val defaults = SportsSettings.fromJson(null)
+        assertEquals(false, defaults.scoreCards)
+        assertEquals(emptyMap<String, String>(), defaults.cardChoices)
+        assertEquals(15, defaults.cardSeconds)
+        assertEquals(false, defaults.bigPlaysWhileFollowing)
+        assertEquals(false, defaults.followOnlyMyLeagues)
+        val chosen = SportsSettings(
+            scoreCards = true, cardChoices = mapOf("football/nfl" to "ALL|BIG", "soccer" to "SCORES|NONE"),
+            cardSeconds = 7, bigPlaysWhileFollowing = true, followOnlyMyLeagues = true,
+        )
+        assertEquals(chosen, SportsSettings.fromJson(chosen.toJson()))
+    }
+
+    @Test
+    fun unknownCardChoicesAndTimesAreIgnored() {
+        val read = SportsSettings.fromJson("""{"scoreCards":true,"cardSeconds":12,"cardChoices":{
+            "football/nfl":"BIG|SCORES","hockey/nhl":"LOUD|NONE","baseball/mlb":"BIG","basketball/nba":"","soccer":"ALL|BIG|NONE"}}""")
+        assertEquals(true, read.scoreCards)
+        assertEquals(15, read.cardSeconds)
+        assertEquals(mapOf("football/nfl" to "BIG|SCORES"), read.cardChoices)
+    }
 }

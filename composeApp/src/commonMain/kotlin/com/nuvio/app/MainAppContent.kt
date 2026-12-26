@@ -187,6 +187,7 @@ import com.nuvio.app.features.livetv.ui.CalendarScreen
 import com.nuvio.app.features.livetv.ui.RecordingsScreen
 import com.nuvio.app.features.livetv.ui.LiveTvManageScreen
 import com.nuvio.app.features.livetv.sports.SportCards
+import com.nuvio.app.features.livetv.ui.sports.ScoreCardsOnPlayer
 import com.nuvio.app.features.livetv.ui.sports.SportsActions
 import com.nuvio.app.features.livetv.ui.sports.SportsGameScreen
 import com.nuvio.app.features.livetv.ui.sports.SportsLeagueScreen
@@ -1315,7 +1316,11 @@ internal fun MainAppContent(
             ),
         )
         val sportsActions = SportsActions(
-            onPlay = ::openLiveChannel,
+            onPlay = { channel, nowTitle ->
+                // Never holds the start up: at most a line in the player afterwards.
+                ScoreCardsOnPlayer.watchPressed(channel.key)
+                openLiveChannel(channel, nowTitle)
+            },
             onPlayCatchup = ::openLiveCatchup,
             onOpenGame = ::openSportsGame,
             onOpenLeague = { l ->
@@ -1332,7 +1337,10 @@ internal fun MainAppContent(
             onOpenAddons = { navController.navigate(AddonsSettingsRoute(addonsSettingsTitle)) { launchSingleTop = true } },
             onOpenSport = { id -> navController.navigate(LiveTvSportsSportRoute(sportId = id, title = sportCardTitles[id].orEmpty())) { launchSingleTop = true } },
             onOpenSettings = openSportsSettings,
+            onOpenCardChoices = { sport -> navController.navigate(LiveTvSportsSettingsRoute(sportsSettingsTitle, cardChoices = sport)) { launchSingleTop = true } },
         )
+        // Score cards and Follow the action in the player.
+        LaunchedEffect(Unit) { ScoreCardsOnPlayer.start() }
 
         // Live TV hook: what Home's Live TV, Sports and On Demand rows open.
         androidx.compose.runtime.SideEffect {
@@ -2381,6 +2389,7 @@ internal fun MainAppContent(
                     val onBack = rememberGuardedPopBackStack(navController, route)
                     SportsSettingsScreen(
                         onBack = onBack,
+                        cardChoices = route.cardChoices,
                         modifier = Modifier.fillMaxSize(),
                         // In this tab: the settings can be open in the Settings tab.
                         onOpenLeague = { l -> navController.navigate(LiveTvSportsLeagueRoute(leagueId = l.id, title = l.name, inCurrentTab = true)) },

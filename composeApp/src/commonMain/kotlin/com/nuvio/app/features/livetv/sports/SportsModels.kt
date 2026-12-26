@@ -425,6 +425,20 @@ data class SportsSettings(
     val cornerCard: Boolean? = null,
     val pinnedScores: Boolean? = null,
     val tsdbKey: String? = null,
+    /** Score cards over the video for other games: off until switched on. */
+    val scoreCards: Boolean = false,
+    /**
+     * Which cards a league's games make: league id ("soccer" for all of soccer) -> "followed|other",
+     * for the teams you follow and for every other game, each one of [CARD_LEVELS]. A league that
+     * isn't here: [DEFAULT_CARD_CHOICE].
+     */
+    val cardChoices: Map<String, String> = emptyMap(),
+    /** How long a card stays, one of [CARD_SECONDS]. */
+    val cardSeconds: Int = DEFAULT_CARD_SECONDS,
+    /** Follow the action: big plays of the followed games make cards too. */
+    val bigPlaysWhileFollowing: Boolean = false,
+    /** Follow the action goes only to leagues you follow. */
+    val followOnlyMyLeagues: Boolean = false,
 ) {
     /** What tapping a live game does: open its page until a mode is picked. */
     val gameAutoplay: SportsAutoplayMode get() = gameAutoplayChoice ?: SportsAutoplayMode.OFF
@@ -466,9 +480,24 @@ data class SportsSettings(
         .put("showCondensed", showCondensed)
         .put("autoCheckChannels", autoCheckChannels)
         .put("checkChannelsDuringPlayback", checkChannelsDuringPlayback)
+        .put("scoreCards", scoreCards)
+        .put("cardChoices", JSONObject(cardChoices as Map<*, *>))
+        .put("cardSeconds", cardSeconds)
+        .put("bigPlaysWhileFollowing", bigPlaysWhileFollowing)
+        .put("followOnlyMyLeagues", followOnlyMyLeagues)
         .toString()
 
     companion object {
+        /** Every play, big plays, scores only, none. */
+        val CARD_LEVELS = listOf("ALL", "BIG", "SCORES", "NONE")
+        const val DEFAULT_CARD_CHOICE = "BIG|NONE"
+        val CARD_SECONDS = listOf(5, 7, 10, 15, 20, 30)
+        const val DEFAULT_CARD_SECONDS = 15
+
+        /** "followed|other" with two known levels; anything else (a newer app's, a broken backup's) is left out. */
+        private fun knownCardChoice(text: String): Boolean =
+            text.split('|').let { it.size == 2 && it.all { level -> level in CARD_LEVELS } }
+
         fun fromJson(raw: String?): SportsSettings {
             if (raw.isNullOrBlank()) return SportsSettings()
             return runCatching {
@@ -510,6 +539,11 @@ data class SportsSettings(
                     showCondensed = o.optBoolean("showCondensed", d.showCondensed),
                     autoCheckChannels = o.optBoolean("autoCheckChannels", d.autoCheckChannels),
                     checkChannelsDuringPlayback = o.optBoolean("checkChannelsDuringPlayback", d.checkChannelsDuringPlayback),
+                    scoreCards = o.optBoolean("scoreCards", d.scoreCards),
+                    cardChoices = o.optJSONObject("cardChoices").stringMap().filterValues(::knownCardChoice),
+                    cardSeconds = o.optInt("cardSeconds", d.cardSeconds).takeIf { it in CARD_SECONDS } ?: d.cardSeconds,
+                    bigPlaysWhileFollowing = o.optBoolean("bigPlaysWhileFollowing", d.bigPlaysWhileFollowing),
+                    followOnlyMyLeagues = o.optBoolean("followOnlyMyLeagues", d.followOnlyMyLeagues),
                 )
             }.getOrDefault(SportsSettings())
         }

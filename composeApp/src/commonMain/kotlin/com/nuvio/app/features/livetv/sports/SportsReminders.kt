@@ -6,6 +6,7 @@ import com.nuvio.app.features.livetv.LiveTvDeepLinks
 import com.nuvio.app.features.livetv.model.LiveTvClock
 import com.nuvio.app.features.livetv.record.LocalAlarmScope
 import com.nuvio.app.features.livetv.record.RecordingPlatform
+import com.nuvio.app.features.livetv.sports.cards.ScoreCards
 import com.nuvio.app.features.livetv.ui.sports.displayStatusText
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -226,6 +227,8 @@ internal object SportsReminders {
 
     private suspend fun noticeScore(a: SportsAlert) {
         if (repo.settings.value.hideScores) return
+        // A score card over the video tells of this goal already: one goal, one notice.
+        if (ScoreCards.coversAlert(a.event.id)) return
         val ev = a.event
         val sport = a.league.sport
         val sides = ev.ordered(sport)

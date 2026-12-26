@@ -2,12 +2,16 @@ package com.nuvio.app.features.livetv.player
 
 import com.nuvio.app.features.livetv.model.descriptionText
 import com.nuvio.app.features.livetv.model.subTitle
+import com.nuvio.app.features.livetv.data.BackupRoom
 import com.nuvio.app.features.livetv.data.CatchupUrlBuilder
 import com.nuvio.app.features.livetv.data.LiveTvPreferences
 import com.nuvio.app.features.livetv.data.LiveTvRepository
+import com.nuvio.app.features.livetv.data.ProviderStreams
+import com.nuvio.app.features.livetv.data.RetryAfterLimit
 import com.nuvio.app.features.livetv.data.ServerZones
 import com.nuvio.app.features.livetv.data.XtreamClient
 import com.nuvio.app.features.livetv.model.ChannelPlacement
+import com.nuvio.app.features.livetv.sports.cards.JustClosed
 import com.nuvio.app.features.livetv.model.EpgProgram
 import com.nuvio.app.features.livetv.model.LiveChannel
 import com.nuvio.app.features.livetv.model.LiveStationIndex
@@ -55,6 +59,8 @@ internal data class LiveFallback(
     val request: LivePlayRequest,
     /** Set when it's a different channel ("ESPN Backup"), for a notice to the viewer. */
     val switchedFrom: LiveChannel? = null,
+    /** Open it again even when the link is the one that failed. */
+    val reopen: Boolean = false,
 )
 
 /**
@@ -83,6 +89,15 @@ internal object LiveTvPlayback {
     /** The channel behind each source URL handed to the player (fallbacks included). */
     private val playing = HashMap<String, LiveChannel>()
     private val portalRetried = HashSet<String>()
+
+    /** The channel whose provider last said that the connection limit is reached, and when (see [fallbackFor]). */
+    private var limitSaid: Pair<String, Long>? = null
+    private const val LIMIT_SAID_MS = 60_000L
+
+    /** When the viewer (or Follow the action) picked the channel that plays; backups don't count. */
+    private var pickedAt = 0L
+    /** Channel key -> until when "too many connections" can come from this phone's own old stream (see [RetryAfterLimit]); null: not, or used. */
+    private val oldStreamUntil = HashMap<String, Long?>()
 
     /** Channels by their "backup name", so a failed channel's stand-ins are found quickly. */
     private var displayChannelsByKey: Map<String, LiveChannel> = emptyMap()
@@ -251,6 +266,7 @@ internal object LiveTvPlayback {
             addonTries.clear()
             playing.clear(); catchups.clear()
             triedTsUrls.clear(); retriedOriginalUrls.clear()
+            pickedAt = LiveTvClock.nowMs(); oldStreamUntil.clear(); limitSaid = null
             playing[req.url] = channel
         }
         currentKey = channel.key
@@ -313,6 +329,7 @@ internal object LiveTvPlayback {
             portalRetried.clear()
             playing.clear(); catchups.clear()
             triedTsUrls.clear(); retriedOriginalUrls.clear()
+            pickedAt = LiveTvClock.nowMs(); oldStreamUntil.clear(); limitSaid = null
             playing[req.url] = channel
         }
         currentKey = channel.key
@@ -589,9 +606,12 @@ internal object LiveTvPlayback {
     /**
      * What to play after [failedUrl] failed: for a catch-up replay, the next form of the same
      * request; for a live channel, the TS link for an HLS one, then a backup channel; or null
-     * when nothing is left (the player shows the error).
+     * when nothing is left (the player shows the error). [error] is the player's own text: after
+     * "too many connections" nothing is opened on the same account, it would stop another device
+     * (one exception: [RetryAfterLimit]).
+     * [onProviderFull]: nothing was opened, for want of a free stream.
      */
-    suspend fun fallbackFor(failedUrl: String): LiveFallback? {
+    suspend fun fallbackFor(failedUrl: String, error: String? = null, onProviderFull: () -> Unit = {}): LiveFallback? {
         synchronized(lock) { catchups[failedUrl] }?.let { ctx ->
             if (ctx.portal == null) return catchupFallback(failedUrl, ctx)
             if (!synchronized(lock) { portalRetried.add("archive:${ctx.channel.key}:${ctx.program.startMs}") }) {
@@ -605,6 +625,70 @@ internal object LiveTvPlayback {
             return LiveFallback(ctx.channel, req)
         }
         val channel = synchronized(lock) { playing[failedUrl] } ?: return null
+        // Kept for a minute: the channel may be tried once more, and that error may not say it again.
+        val now = LiveTvClock.nowMs()
+        val account = ProviderStreams.providerOf(channel)
+        val lookAgainAt = ProviderStreams.lookAgainAt(account)
+        val overLimit = synchronized(lock) {
+            if (connectionLimit(error) == true) limitSaid = channel.key to now
+            // At its first failure only: the tries below leave streams of their own on the account.
+            if (channel.key !in oldStreamUntil) oldStreamUntil[channel.key] = RetryAfterLimit.oldStreamUntil(lookAgainAt, pickedAt)
+            limitHolds(channel, limitSaid?.let { (key, at) -> key == channel.key && now - at in 0 until LIMIT_SAID_MS })
+        }
+        if (overLimit) {
+            val until = synchronized(lock) { oldStreamUntil[channel.key].also { oldStreamUntil[channel.key] = null } }
+            if (ProviderStreams.mayRetryAfterLimit(account, until)) {
+                com.nuvio.app.features.livetv.model.LiveTvLoadReport.add("Channel ${channel.name}: too many connections, perhaps this phone's own old stream; trying it once more")
+                val req = requestFor(channel)
+                synchronized(lock) { playing[req.url] = channel }
+                return LiveFallback(channel, req, reopen = true)
+            }
+        } else ownRetry(channel, failedUrl)?.let { return it }
+        // 2. Another channel by the same name; 3. another channel showing the same game (Sports).
+        val room = ProviderStreams.roomFor(channel, overLimit)
+        var sameName: LiveChannel?
+        var found: LiveChannel?
+        do {
+            sameName = firstWithRoom(room) { full -> backupFor(channel, full) }
+            found = sameName ?: firstWithRoom(room) { full -> gameFailoverFor(channel, full) }
+        } while (found == null && room.askAgain())
+        val next = found
+        if (next == null) {
+            val backupsOn = LiveTvPreferences.currentSettings().autoBackupChannel
+            com.nuvio.app.features.livetv.model.LiveTvLoadReport.add("Channel ${channel.name} won't play; " + when {
+                !backupsOn -> "Backup channel is off"
+                room.leftOut || overLimit -> "the channel or the backup channels left are on an account with no free stream"
+                else -> "no backup channel left to try"
+            })
+            if (backupsOn && (room.leftOut || overLimit)) onProviderFull()
+            return null
+        }
+        com.nuvio.app.features.livetv.model.LiveTvLoadReport.add("Channel ${channel.name} won't play: switched to ${next.name} (${next.group})" + if (sameName == null) ", same game" else "")
+        val req = requestFor(next)
+        synchronized(lock) { playing[req.url] = next; backupTried += next.key }
+        currentKey = next.key
+        LiveTvPreferences.recordWatched(next.key, sourceId = next.sourceId, addToRecent = false)
+        return LiveFallback(next, req, switchedFrom = channel)
+    }
+
+    /**
+     * Whether "too many connections" ([said]) keeps the app off the channel's account. Never for an add-on channel: its
+     * links can be on servers that have nothing to do with each other.
+     */
+    fun limitHolds(channel: LiveChannel, said: Boolean?): Boolean =
+        said == true && !com.nuvio.app.features.livetv.data.AddonChannels.isRef(channel.url)
+
+    /**
+     * The app is about to close [url] and open it again because the channel froze: the provider may count the closed
+     * stream a little longer, so a refusal then can come from this phone's own stream (see [RetryAfterLimit]).
+     */
+    fun reloadingFrozen(url: String) {
+        val until = LiveTvClock.nowMs() + JustClosed.LAG_MS
+        synchronized(lock) { playing[url]?.let { oldStreamUntil[it.key] = until } }
+    }
+
+    /** The channel's own other links, each once: a new one from its portal, the add-on's next, the TS or the original one. */
+    private suspend fun ownRetry(channel: LiveChannel, failedUrl: String): LiveFallback? {
         if (channel.stalker != null && synchronized(lock) { portalRetried.add(channel.key) }) {
             com.nuvio.app.features.livetv.model.LiveTvLoadReport.add("Channel ${channel.name} failed (portal); asking the portal for a new link")
             val req = requestFor(channel)
@@ -642,20 +726,7 @@ internal object LiveTvPlayback {
             com.nuvio.app.features.livetv.model.LiveTvLoadReport.add("Channel ${channel.name}: trying $next")
             return LiveFallback(channel, transport)
         }
-        // 2. Another channel by the same name; 3. another channel showing the same game (Sports).
-        val sameName = backupFor(channel)
-        val next = sameName ?: gameFailoverFor(channel)
-        if (next == null) {
-            com.nuvio.app.features.livetv.model.LiveTvLoadReport.add("Channel ${channel.name} won't play; " +
-                if (LiveTvPreferences.currentSettings().autoBackupChannel) "no backup channel left to try" else "Backup channel is off")
-            return null
-        }
-        com.nuvio.app.features.livetv.model.LiveTvLoadReport.add("Channel ${channel.name} won't play: switched to ${next.name} (${next.group})" + if (sameName == null) ", same game" else "")
-        val req = requestFor(next)
-        synchronized(lock) { playing[req.url] = next; backupTried += next.key }
-        currentKey = next.key
-        LiveTvPreferences.recordWatched(next.key, sourceId = next.sourceId, addToRecent = false)
-        return LiveFallback(next, req, switchedFrom = channel)
+        return null
     }
 
     private fun directTsAlternate(channel: LiveChannel): String? =
@@ -692,10 +763,14 @@ internal object LiveTvPlayback {
         val playlists = LiveTvPreferences.currentPlaylists().associate { it.id to it.name }
         val ordered = BackupOrder.organize(copies, settings, playlists) { it }.flatMap { it.channels }
         val attempted = HashSet<String>()
+        val room = ProviderStreams.roomFor(from)
         for (candidate in ordered) {
             if (!eligible()) return null
             // Include failed resolutions and aliases when continuing through the existing backup list.
-            if (!attempted.add(candidate.key) || synchronized(lock) { candidate.key in backupTried }) continue
+            if (candidate.key in attempted || synchronized(lock) { candidate.key in backupTried }) continue
+            // Left out without counting as tried: there may be a stream free next time.
+            if (room.leavesOut(ProviderStreams.providerOf(candidate))) continue
+            attempted.add(candidate.key)
             val req = try { requestFor(candidate) }
             catch (cancelled: CancellationException) { throw cancelled }
             catch (_: Exception) { continue }
@@ -724,10 +799,23 @@ internal object LiveTvPlayback {
         return null
     }
 
-    private fun backupFor(failed: LiveChannel): LiveChannel? {
+    /**
+     * The first channel [next] gives that [room] doesn't leave out: taking a stream there by itself would stop another
+     * device. [next] gets the keys left out so far.
+     */
+    private suspend fun firstWithRoom(room: BackupRoom, next: (full: Set<String>) -> LiveChannel?): LiveChannel? {
+        val full = HashSet<String>()
+        while (true) {
+            val candidate = next(full) ?: return null
+            if (!room.leavesOut(ProviderStreams.providerOf(candidate))) return candidate
+            if (!full.add(candidate.key)) return null
+        }
+    }
+
+    private fun backupFor(failed: LiveChannel, leaveOut: Set<String>): LiveChannel? {
         if (!LiveTvPreferences.currentSettings().autoBackupChannel) return null
         synchronized(lock) { backupTried += failed.key }
-        val tried = synchronized(lock) { backupTried.toSet() }
+        val tried = synchronized(lock) { backupTried + leaveOut }
         return backupAmong(failed, tried)
     }
 
@@ -789,9 +877,9 @@ internal object LiveTvPlayback {
     ) = channel.key !in user.hiddenChannels && channel.groupId !in user.hiddenGroups && !user.hidesPlaylistOf(channel) &&
         !ParentalControls.isLocked(channel.groupId, "${channel.group} ${channel.name}", settings, user.lockedGroups)
 
-    private fun gameFailoverFor(failed: LiveChannel): LiveChannel? {
+    private fun gameFailoverFor(failed: LiveChannel, leaveOut: Set<String>): LiveChannel? {
         if (!LiveTvPreferences.currentSettings().autoBackupChannel) return null
-        val tried = synchronized(lock) { backupTried += failed.key; backupTried.toSet() }
+        val tried = synchronized(lock) { backupTried += failed.key; backupTried + leaveOut }
         return runCatching { gameFailover?.invoke(failed.key, tried) }.getOrNull()?.takeIf { it.key != failed.key && it.key !in tried }
     }
 
@@ -824,7 +912,7 @@ internal object LiveTvPlayback {
      */
     suspend fun describeError(message: String?, url: String? = null): String {
         val m = message.orEmpty()
-        val code = Regex("""\b(4\d\d|5\d\d|884)\b""").find(m)?.value?.toIntOrNull()
+        val code = httpCode(m)
         val catchup = url != null && synchronized(lock) { catchups.containsKey(url) }
         val name = url?.let { synchronized(lock) { playing[it] } }?.name
         val reason = describe(m, code, catchup)
@@ -835,6 +923,22 @@ internal object LiveTvPlayback {
             .getOrDefault(reason.english)
     }
 
+    private fun httpCode(message: String): Int? = Regex("""\b(4\d\d|5\d\d|884)\b""").find(message)?.value?.toIntOrNull()
+
+    /** The answers providers give for more streams than the account allows. */
+    private val TOO_MANY_CONNECTIONS = setOf(429, 456, 458, 509)
+
+    /** Whether the player's error text says the account's connection limit is reached; null when it doesn't tell. */
+    fun connectionLimit(message: String?): Boolean? {
+        val code = httpCode(message.orEmpty()) ?: return null
+        return when {
+            code in TOO_MANY_CONNECTIONS -> true
+            // The limit, an expired account or a block.
+            code == 401 || code == 403 -> null
+            else -> false
+        }
+    }
+
     private class ErrorReason(val english: String, val text: StringResource, val code: Int? = null)
 
     private fun describe(m: String, code: Int?, catchup: Boolean): ErrorReason {
@@ -843,7 +947,7 @@ internal object LiveTvPlayback {
                 else ErrorReason("This show couldn't be replayed. The provider may not have it in its catch-up", Res.string.livetv_error_catchup)
             code == 401 || code == 403 -> ErrorReason("Provider refused the stream (HTTP $code): account limit, expired, or blocked", Res.string.livetv_error_refused, code)
             code == 404 -> ErrorReason("Stream not found (HTTP 404). Try another stream format in the playlist's settings", Res.string.livetv_error_not_found)
-            code == 429 || code == 456 || code == 458 || code == 509 -> ErrorReason("Too many connections on this account (HTTP $code)", Res.string.livetv_error_too_many, code)
+            code != null && code in TOO_MANY_CONNECTIONS -> ErrorReason("Too many connections on this account (HTTP $code)", Res.string.livetv_error_too_many, code)
             code != null && code >= 500 -> ErrorReason("Provider's server error (HTTP $code)", Res.string.livetv_error_server, code)
             m.contains("malformed", true) || m.contains("parsing", true) || m.contains("manifest", true) ->
                 ErrorReason("The provider isn't sending this channel properly right now", Res.string.livetv_error_bad_stream)

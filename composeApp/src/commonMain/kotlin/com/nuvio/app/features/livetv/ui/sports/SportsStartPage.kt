@@ -158,6 +158,7 @@ internal fun SportsStartPage(
     val page by produceState<StartPage?>(null, known, schedule, follows, settings, filterMatches, onlyMine, extraLeagues, now / 60_000L) {
         value = withContext(Dispatchers.Default) { buildStartPage(known, schedule, follows, settings, filterMatches, onlyMine, now) }
     }
+    val followStarter = rememberFollowStarter(actions)
     val shown = page ?: return
     val loaded = known.isNotEmpty() && (updatedAt > 0L || !loading)
     val wide = shown.cards.firstOrNull { it.face.fullWidth }
@@ -170,6 +171,12 @@ internal fun SportsStartPage(
         horizontalArrangement = Arrangement.spacedBy(NuvioTokens.Space.s12),
         verticalArrangement = Arrangement.spacedBy(NuvioTokens.Space.s12),
     ) {
+        item(span = { GridItemSpan(maxLineSpan) }) {
+            FollowAndAlertsRow(
+                followStarter, leagueIds = { startPageFollowLeagues(settings, follows) },
+                onAlerts = { actions.onOpenCardChoices(ALL_CARD_CHOICES) },
+            )
+        }
         if (wide != null) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 WideLiveCard(wide, matches, settings) { actions.onOpenSport(wide.face.card.id) }

@@ -51,7 +51,9 @@ internal data class XtreamAccountInfo(
     /** Stream formats this account may use ("ts", "m3u8", "rtmp"); empty when the panel doesn't say. */
     val allowedFormats: Set<String>,
     /** The server's time zone: server_info.timezone, or worked out from its clock (see [ZoneFinder]). */
-    val serverTimezone: String?
+    val serverTimezone: String?,
+    /** Streams allowed and open on the account, as far as the panel says (see [ProviderStreams]). */
+    val streams: ProviderStreamCount = ProviderStreamCount.UNKNOWN,
 ) {
     /** Why this login can't be used, in plain words, or null when it can. */
     suspend fun loginError(nowMs: Long = LiveTvClock.nowMs()): String? {
@@ -130,7 +132,8 @@ internal class XtreamClient(
             allowedFormats = ui?.optJSONArray("allowed_output_formats")?.strings()?.map { it.lowercase() }?.toSet() ?: emptySet(),
             // Catch-up links are in the server's local time: remember its zone for catch-up (a
             // server that names no time zone: worked out from its clock instead).
-            serverTimezone = ZoneFinder.fromServerInfo(info.optJSONObject("server_info"))?.first
+            serverTimezone = ZoneFinder.fromServerInfo(info.optJSONObject("server_info"))?.first,
+            streams = ProviderStreamCount.of(ui),
         )
     }
 

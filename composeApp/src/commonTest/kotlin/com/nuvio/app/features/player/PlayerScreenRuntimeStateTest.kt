@@ -447,6 +447,43 @@ class PlayerScreenRuntimeStateTest {
         assertNull(runtime.activeSubtitleExtras?.videoHash, "Old hash must not carry over")
     }
 
+    @Test
+    fun aStreamStoppedForASwitchThatFailedComesBackWhereItWas() {
+        val runtime = PlayerScreenRuntime(testPlayerScreenArgs())
+        runtime.updatePlaybackSnapshot(PlayerPlaybackSnapshot(isLoading = false, isPlaying = true, positionMs = 90_000L, durationMs = 600_000L))
+        runtime.shouldPlay = false
+        val hold = runtime.newSurfaceHold().also { runtime.surfaceHold = it }
+        val generation = runtime.livePlaybackGeneration
+
+        runtime.releaseSurface(hold)
+
+        assertNull(runtime.surfaceHold)
+        assertEquals(generation + 1, runtime.livePlaybackGeneration)
+        assertEquals(90_000L, runtime.activeInitialPositionMs)
+        assertFalse(runtime.initialSeekApplied)
+        assertTrue(runtime.pauseWhenStarted)
+    }
+
+    @Test
+    fun aStreamThatWasReplacedOrNeverClosedIsNotOpenedAgain() {
+        val runtime = PlayerScreenRuntime(testPlayerScreenArgs())
+        val generation = runtime.livePlaybackGeneration
+        val replaced = runtime.newSurfaceHold().also { runtime.surfaceHold = it }
+        runtime.activeSourceUrl = "https://example.com/another.mp4"
+        runtime.releaseSurface(replaced)
+        assertNull(runtime.surfaceHold)
+
+        runtime.openSurfaces.value = 1
+        val stillOpen = runtime.newSurfaceHold().also { runtime.surfaceHold = it }
+        runtime.releaseSurface(stillOpen)
+        assertNull(runtime.surfaceHold)
+
+        val leaving = runtime.newSurfaceHold().also { it.leaving = true; runtime.surfaceHold = it }
+        runtime.releaseSurface(leaving)
+        assertSame(leaving, runtime.surfaceHold)
+        assertEquals(generation, runtime.livePlaybackGeneration)
+    }
+
     private fun testPlayerScreenArgs(subtitleExtras: SubtitleRequestExtras? = null) = PlayerScreenArgs(
         profileId = 1,
         title = "Title",

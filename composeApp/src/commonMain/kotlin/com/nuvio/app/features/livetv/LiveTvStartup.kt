@@ -7,6 +7,7 @@ import com.nuvio.app.features.livetv.record.LiveTvRecordingScheduler
 import com.nuvio.app.features.livetv.reminders.LiveTvReminders
 import com.nuvio.app.features.livetv.sports.SportsReminders
 import com.nuvio.app.features.livetv.sports.SportsRepository
+import com.nuvio.app.features.livetv.sports.cards.ScoreCards
 import com.nuvio.app.features.livetv.sync.LiveTvCloudSync
 import com.nuvio.app.features.livetv.sync.LiveTvDriveSync
 import kotlinx.coroutines.CoroutineScope
@@ -52,5 +53,7 @@ internal object LiveTvStartup {
         // Sports: scores for followed teams, game reminders and alerts (its own loop stops when Sports is off).
         SportsRepository.start()
         SportsReminders.start()
+        // Score cards and Follow the action: idle until switched on and a player is open.
+        ScoreCards.start()
     }
 }

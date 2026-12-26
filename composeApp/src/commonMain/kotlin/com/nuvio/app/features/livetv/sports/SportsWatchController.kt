@@ -54,6 +54,14 @@ internal object SportsWatchSelection {
     }
 }
 
+/** What may be played for a game right now: hidden and locked channels, playlists and add-ons that are off stay out. */
+internal fun currentSportsWatchRules(): SportsWatchRules = SportsWatchRules(
+    LiveTvPreferences.currentUserState(), LiveTvPreferences.currentSettings(), SportsRepository.settings.value,
+    AddonRepository.uiState.value.addons.filter { it.isActive }.mapTo(HashSet()) {
+        "addon:${it.manifestUrl.hashCode().toUInt().toString(16)}:"
+    }, ParentalControls.unlocked.value,
+)
+
 /** Screen-owned source adapter; its lifetime does not follow the app's retained navigation stack. */
 internal class SportsWatchController(
     private val profileId: Int?,
@@ -67,12 +75,7 @@ internal class SportsWatchController(
 
     init { repo.start(); repo.setViewing(true, homeRow) }
 
-    private fun rules(): SportsWatchRules = SportsWatchRules(
-        LiveTvPreferences.currentUserState(), LiveTvPreferences.currentSettings(), settings.value,
-        AddonRepository.uiState.value.addons.filter { it.isActive }.mapTo(HashSet()) {
-            "addon:${it.manifestUrl.hashCode().toUInt().toString(16)}:"
-        }, ParentalControls.unlocked.value,
-    )
+    private fun rules(): SportsWatchRules = currentSportsWatchRules()
 
     val permissionRules = combine(LiveTvPreferences.userState, LiveTvPreferences.settings,
         settings, AddonRepository.uiState, ParentalControls.unlocked) { user, live, sports, addons, unlocked ->

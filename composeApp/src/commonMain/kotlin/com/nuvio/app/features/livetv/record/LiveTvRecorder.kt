@@ -94,7 +94,8 @@ internal object LiveTvRecorder {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val lock = SynchronizedObject()
     private val jobs = HashMap<String, Job>()
-    private val writers = HashSet<Job>()
+    /** Every job still reading from a provider, with its channel. */
+    private val writers = HashMap<Job, LiveChannel>()
     private val _writerCount = MutableStateFlow(0)
     internal val writerCount: StateFlow<Int> = _writerCount.asStateFlow()
     private val stopRequested = HashSet<String>()
@@ -161,6 +162,9 @@ internal object LiveTvRecorder {
     /** The recording running on [channelKey], if any. */
     fun activeFor(channelKey: String): LiveTvRecording? =
         _recordings.value.firstOrNull { it.channelKey == ChannelPlacement.baseKeyOf(channelKey) && it.isRecording }
+
+    /** The channels being recorded or saved from catch-up now, also a stopped one whose connection isn't closed yet. */
+    internal fun writingChannels(): List<LiveChannel> = synchronized(lock) { writers.values.toList() }
 
     fun anyRecording(): Boolean = _recordings.value.any { it.isRecording }
 
@@ -397,7 +401,7 @@ internal object LiveTvRecorder {
                 synchronized(lock) { catchupSources.remove(id) }
             }
         }
-        synchronized(lock) { jobs[id] = job; writers += job; _writerCount.value = writers.size }
+        synchronized(lock) { jobs[id] = job; writers[job] = channel; _writerCount.value = writers.size }
         job.invokeOnCompletion {
             synchronized(lock) { writers.remove(job); _writerCount.value = writers.size }
             stopServiceIfIdle()

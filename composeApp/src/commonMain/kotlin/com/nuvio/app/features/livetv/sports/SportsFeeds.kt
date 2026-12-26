@@ -78,6 +78,14 @@ internal class SportsFeeds {
         return JSONObject(get("$ESPN${league.espnPath}/summary?event=$espnId"))
     }
 
+    /**
+     * One page of a game's play list from ESPN's core feed, as text. Asked straight from the platform
+     * and not through [get]: this is another ESPN server, and when it turns the phone away that says
+     * nothing about the scoreboards (see [espnRefused]).
+     */
+    suspend fun playsPageRaw(espnPath: String, espnId: String, page: Int, pageSize: Int): String =
+        SportsPlatform.get(playsPageUrl(espnPath, espnId, page, pageSize))
+
     /** A league table (ESPN's standings address, see [Standings.espnUrl]). */
     suspend fun standingsRaw(url: String): String {
         // HockeyTech and Minor League Baseball: their own tables, in ESPN's shape.
@@ -264,10 +272,16 @@ internal class SportsFeeds {
 
     companion object {
         private const val ESPN = "https://site.api.espn.com/apis/site/v2/sports/"
+        private const val ESPN_CORE = "https://sports.core.api.espn.com/v2/sports/"
         const val DATA_URL = "https://raw.githubusercontent.com/homelessbrian/nuvio-data/main/"
         const val WRESTLING_URL = DATA_URL + "wrestling.json"
         /** An event with a date only counts as over this long after that day began (the day and a late night). */
         private const val DATE_ONLY_OVER_MS = 30 * 3_600_000L
+
+        /** "football/nfl" + game id -> the address of a page of its plays (the game's id fills both places). */
+        fun playsPageUrl(espnPath: String, espnId: String, page: Int, pageSize: Int): String =
+            "$ESPN_CORE${espnPath.substringBefore('/')}/leagues/${espnPath.substringAfter('/')}" +
+                "/events/$espnId/competitions/$espnId/plays?limit=$pageSize&page=$page"
 
         /** A league id as the shared ESPN cache file is named ("football/nfl" -> "football_nfl"). */
         fun safeFileId(id: String): String = id.replace(Regex("[^a-zA-Z0-9]+"), "_")

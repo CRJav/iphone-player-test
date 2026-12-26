@@ -264,7 +264,11 @@ data class LiveTvSportsSportRoute(val sportId: String, override val title: Strin
 
 /** The one Sports settings screen, from the Sports page or Settings > Live TV (stays in that tab, as above). */
 @Serializable
-data class LiveTvSportsSettingsRoute(override val title: String = "") : AppRoute {
+data class LiveTvSportsSettingsRoute(
+    override val title: String = "",
+    /** Opens at the score card choices: one sport's (a SportCards id) or, when empty, all. Null: the settings. */
+    val cardChoices: String? = null,
+) : AppRoute {
     /** It draws its own back arrow and has a page inside it: the native bar's Back would leave both at once. */
     override val hidesNavigationBar: Boolean
         get() = true

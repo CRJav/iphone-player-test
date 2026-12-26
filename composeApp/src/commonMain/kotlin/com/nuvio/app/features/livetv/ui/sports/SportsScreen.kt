@@ -186,6 +186,8 @@ data class SportsActions(
     /** A start page card's own page, by its SportCards id. */
     val onOpenSport: (String) -> Unit = {},
     val onOpenSettings: () -> Unit = {},
+    /** Score card choices in Sports settings: one sport's (its SportCards id), or all ([ALL_CARD_CHOICES]). */
+    val onOpenCardChoices: (String) -> Unit = {},
 )
 
 private enum class SportsTab(val label: StringResource) {

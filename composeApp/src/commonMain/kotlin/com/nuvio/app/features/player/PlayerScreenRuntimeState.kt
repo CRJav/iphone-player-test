@@ -30,6 +30,7 @@ import com.nuvio.app.features.watchprogress.WatchProgressUiState
 import kotlinx.coroutines.CoroutineScope
 import com.nuvio.app.features.usenet.UsenetFallbackSession
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlin.time.TimeMark
 
 /**
@@ -184,6 +185,20 @@ internal class PlayerScreenRuntime(
     val liveEndRecovery = LiveTvEndRecovery()
     var liveEndReconnectJob: Job? = null
     var errorMessage by mutableStateOf<String?>(null)
+    /** Set while the video surface is kept away so its stream closes before the next one opens ([PlayerSeam]). */
+    var surfaceHold by mutableStateOf<SurfaceHold?>(null)
+    /** Video surfaces in the composition; 0 once the engine of the last one has shut down. */
+    val openSurfaces = MutableStateFlow(0)
+    var pauseWhenStarted by mutableStateOf(false)
+    /** Paused by the viewer (not by the app or a lost connection) and not playing since ([PlayerSeamState.viewerPaused]). */
+    var viewerPaused by mutableStateOf(false)
+    /** Source and generation, with the engine's own words for the last live error there. */
+    var lastLiveError: Pair<String, String?>? = null
+    var livePanelOpen by mutableStateOf(false)
+    var goalPopupShown by mutableStateOf(false)
+    var seamInPip by mutableStateOf(false)
+    var seamInParty by mutableStateOf(false)
+    var seamInBackground by mutableStateOf(false)
     var isScrubbingTimeline by mutableStateOf(false)
     var scrubbingPositionMs by mutableStateOf<Long?>(null)
     var pausedOverlayVisible by mutableStateOf(false)

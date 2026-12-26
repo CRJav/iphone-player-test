@@ -112,6 +112,7 @@ import com.nuvio.app.features.livetv.data.LiveTvKeys
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.foundation.shape.CircleShape
 import com.nuvio.app.features.livetv.data.LiveTvRepository
+import com.nuvio.app.features.livetv.data.ProviderStreams
 import com.nuvio.app.features.livetv.data.VideoPlaying
 import com.nuvio.app.features.livetv.model.LiveChannel
 import com.nuvio.app.features.livetv.player.LiveTvPlayback
@@ -335,29 +336,54 @@ fun MultiviewScreen(
     /**
      * A pane whose channel won't play (out of reconnect tries): the game's next stream (a game
      * pane), else a copy of the channel from another playlist. Follows the "Backup channel"
-     * setting like the full-screen player; the pane keeps its sound choice.
+     * setting like the full-screen player; the pane keeps its sound choice. Like there, no stream
+     * is taken from another device: see [ProviderStreams.roomFor]. [ownerId]: the pane, wherever it is by then.
      */
-    fun switchToBackup(pane: Int, failed: LiveChannel, tried: Set<String>): Boolean {
-        if (!profileIsCurrent()) return false
-        nextStreams(pane)?.let { (eventId, candidates) ->
-            if (LiveTvPreferences.currentSettings().autoBackupChannel) {
-                val watch = sports
-                val next = candidates.asSequence().filter { it.channel.key !in tried }
-                    .mapNotNull { watch?.resolve(eventId, it.channel.key)?.channel }
-                    .firstOrNull { it.key !in tried && playerPermission?.invoke(it) != false }
-                if (next != null) {
-                    com.nuvio.app.features.livetv.model.LiveTvLoadReport.add("Multiview: ${failed.name} won't play: switched P${pane + 1} to ${next.name}, same game")
-                    sportsEvents[pane] = eventId
-                    session.assign(pane, next)
-                    return true
+    suspend fun switchToBackup(ownerId: Int, failed: LiveChannel, tried: Set<String>, connectionLimit: Boolean?): Boolean {
+        /** The pane's place now; null when it no longer has the failed channel, or the profile changed. */
+        fun place(): Int? {
+            if (!profileIsCurrent()) return null
+            val now = session.selection.value
+            return now.paneIds.indexOf(ownerId)
+                .takeIf { it in 0 until now.layout.paneCount && now.channels.getOrNull(it)?.key == failed.key }
+        }
+        val streams = nextStreams(place() ?: return false)
+        val room = ProviderStreams.roomFor(failed, LiveTvPlayback.limitHolds(failed, connectionLimit))
+        suspend fun nextOfGame(): Boolean {
+            val (eventId, candidates) = streams ?: return false
+            if (!LiveTvPreferences.currentSettings().autoBackupChannel) return false
+            for (candidate in candidates) {
+                if (candidate.channel.key in tried) continue
+                val next = sports?.resolve(eventId, candidate.channel.key)?.channel ?: continue
+                if (next.key in tried || room.leavesOut(ProviderStreams.providerOf(next))) continue
+                if (playerPermission?.invoke(next) == false) continue
+                val pane = place() ?: return false
+                com.nuvio.app.features.livetv.model.LiveTvLoadReport.add("Multiview: ${failed.name} won't play: switched P${pane + 1} to ${next.name}, same game")
+                sportsEvents[pane] = eventId
+                session.assign(pane, next)
+                return true
+            }
+            return false
+        }
+        suspend fun copyOfChannel(): Boolean {
+            val leaveOut = tried.toHashSet()
+            while (true) {
+                val backup = LiveTvPlayback.backupChannel(failed, leaveOut) ?: return false
+                if (room.leavesOut(ProviderStreams.providerOf(backup))) {
+                    if (!leaveOut.add(backup.key)) return false
+                    continue
                 }
+                if (!(playerPermission?.invoke(backup) ?: LiveTvViewState.list.value.visible.any { it == backup })) return false
+                val pane = place() ?: return false
+                com.nuvio.app.features.livetv.model.LiveTvLoadReport.add("Multiview: ${failed.name} won't play: switched P${pane + 1} to ${backup.name} (${backup.group})")
+                session.assign(pane, backup)
+                return true
             }
         }
-        val backup = LiveTvPlayback.backupChannel(failed, tried)
-            ?.takeIf { c -> playerPermission?.invoke(c) ?: LiveTvViewState.list.value.visible.any { it == c } } ?: return false
-        com.nuvio.app.features.livetv.model.LiveTvLoadReport.add("Multiview: ${failed.name} won't play: switched P${pane + 1} to ${backup.name} (${backup.group})")
-        session.assign(pane, backup)
-        return true
+        do {
+            if (nextOfGame() || copyOfChannel()) return true
+        } while (place() != null && room.askAgain())
+        return false
     }
     PlatformBackHandler(enabled = sportsControlsOpen) { sportsControlsOpen = false }
     MultiviewZoomBackHandler(zoom, permittedSelection, enabled = playbackActive && !sportsControlsOpen)
@@ -457,7 +483,7 @@ fun MultiviewScreen(
                     onEdit = { openPicker(pane) },
                     onExpand = if (channel != null && permittedSelection.layout.paneCount > 1) ({ zoom.toggle(permittedSelection, pane) }) else null,
                     expanded = zoomedPane == pane,
-                    onBackup = { failed, tried -> switchToBackup(pane, failed, tried) },
+                    onBackup = { failed, tried, limit -> switchToBackup(permittedSelection.paneIds[pane], failed, tried, limit) },
                     modifier = paneModifier.padding(NuvioTokens.Space.s4),
                 )
             }
@@ -594,7 +620,7 @@ private fun MultiviewPane(
     onEdit: () -> Unit,
     onExpand: (() -> Unit)?,
     expanded: Boolean,
-    onBackup: (failed: LiveChannel, tried: Set<String>) -> Boolean,
+    onBackup: suspend (failed: LiveChannel, tried: Set<String>, connectionLimit: Boolean?) -> Boolean,
     modifier: Modifier,
 ) {
     val tokens = MaterialTheme.nuvio
@@ -638,7 +664,7 @@ private fun MultiviewPane(
                 LaunchedEffect(state.failed) {
                     if (state.failed) {
                         backupTried += channel.key
-                        onBackup(channel, backupTried.toSet())
+                        onBackup(channel, backupTried.toSet(), state.connectionLimit)
                     }
                 }
                 // Reconnecting: nothing for the first few seconds (most drops are back by then), then a quiet mark.
