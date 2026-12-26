@@ -86,9 +86,20 @@ jobs:
         run: ./scripts/prepare-ios-dependencies.sh
 
       - name: Resolve pinned Xcode packages
+        shell: bash
         run: |
-          xcodebuild -resolvePackageDependencies -project iosApp/iosApp.xcodeproj -scheme iosApp \
-            -derivedDataPath "$RUNNER_TEMP/ios-derived-data"
+          # Build 1 stopped here: Xcode looked for its shared package cache folder before it existed.
+          # So that cache is not used, and a failed download is tried again.
+          for attempt in 1 2 3; do
+            if xcodebuild -resolvePackageDependencies -project iosApp/iosApp.xcodeproj -scheme iosApp \
+              -derivedDataPath "$RUNNER_TEMP/ios-derived-data" -disablePackageRepositoryCache; then
+              exit 0
+            fi
+            echo "Package download attempt $attempt failed."
+            rm -rf "$RUNNER_TEMP/ios-derived-data/SourcePackages"
+            sleep 15
+          done
+          exit 1
 
       - name: Configure Gradle for iOS
         shell: bash
@@ -194,6 +205,7 @@ jobs:
             -sdk iphoneos \
             -destination 'generic/platform=iOS' \
             -derivedDataPath "$RUNNER_TEMP/ios-derived-data" \
+            -disablePackageRepositoryCache \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY= build
           python3 - <<'PY'
           from pathlib import Path
