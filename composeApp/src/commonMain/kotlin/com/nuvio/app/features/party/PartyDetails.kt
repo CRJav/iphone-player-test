@@ -81,15 +81,12 @@ import nuvio.composeapp.generated.resources.party_host_only_description
 import nuvio.composeapp.generated.resources.party_host_only_note
 import nuvio.composeapp.generated.resources.party_host_only_title
 import nuvio.composeapp.generated.resources.party_invite_copied
-import nuvio.composeapp.generated.resources.party_invite_message
 import nuvio.composeapp.generated.resources.party_leave
 import nuvio.composeapp.generated.resources.party_open_seat
 import nuvio.composeapp.generated.resources.party_reconnecting
 import nuvio.composeapp.generated.resources.party_remove_message
 import nuvio.composeapp.generated.resources.party_remove_title
 import nuvio.composeapp.generated.resources.party_seats
-import nuvio.composeapp.generated.resources.party_share_description
-import nuvio.composeapp.generated.resources.party_share_title
 import nuvio.composeapp.generated.resources.party_you
 import org.jetbrains.compose.resources.stringResource
 
@@ -102,7 +99,6 @@ internal fun PartyOverview(
 ) {
     val haptic = LocalHapticFeedback.current
     val clipboard = LocalClipboardManager.current
-    val invite = stringResource(Res.string.party_invite_message, formatPartyCode(party.code), partyInviteLink(party.code))
     val copiedLabel = stringResource(Res.string.party_invite_copied)
     var copied by remember { mutableStateOf(false) }
     var memberToRemove by remember { mutableStateOf<PartyMember?>(null) }
@@ -113,7 +109,7 @@ internal fun PartyOverview(
         }
     }
     val copyInvite = {
-        clipboard.setText(AnnotatedString(invite))
+        clipboard.setText(AnnotatedString(formatPartyCode(party.code)))
         haptic.performHapticFeedback(HapticFeedbackType.Confirm)
         copied = true
         NuvioToastController.show(copiedLabel)
@@ -398,8 +394,6 @@ private fun PulsingDot() {
 internal fun HostSettings(
     party: ActiveParty,
     onHostOnlyChange: (Boolean) -> Unit,
-    onSharingChange: (Boolean) -> Unit,
-    sharingNote: String? = null,
 ) {
     Column {
         PartySwitch(
@@ -408,13 +402,6 @@ internal fun HostSettings(
             checked = party.hostOnly,
             onCheckedChange = onHostOnlyChange,
         )
-        PartySwitch(
-            title = stringResource(Res.string.party_share_title),
-            description = stringResource(Res.string.party_share_description),
-            checked = party.sharing,
-            onCheckedChange = onSharingChange,
-        )
-        if (party.sharing && sharingNote != null) PartyNote(sharingNote)
     }
 }
 

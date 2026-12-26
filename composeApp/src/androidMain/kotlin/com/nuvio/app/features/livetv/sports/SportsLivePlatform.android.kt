@@ -41,6 +41,11 @@ internal actual object SportsLivePlatform {
         runCatching { context.stopService(Intent(context, SportsLiveService::class.java)) }
     }
 
+    /** No small window that switches here, so no button. */
+    actual fun post(notice: AwayNotice) {
+        RecordingPlatform.notifyReminder(notice.id, notice.title, notice.text, notice.openUrl, important = false)
+    }
+
     actual fun openNotificationSettings() {
         val context = RecordingPlatform.context() ?: return
         val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {

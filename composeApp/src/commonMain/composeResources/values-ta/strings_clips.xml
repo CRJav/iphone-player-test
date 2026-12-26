@@ -1,0 +1,15 @@
+<resources>
+    <string name="clips_title">சிறந்த ஆட்டங்கள்</string>
+    <string name="clips_position">%2$d இல் %1$d</string>
+    <string name="clips_none">இப்போது சிறந்த ஆட்டங்கள் இல்லை. NFL போட்டிகளின்போது கிளிப்புகள் தோன்றி சுமார் இரண்டு நாட்கள் இருக்கும்.</string>
+    <string name="clips_unreadable">சிறந்த ஆட்டங்களை ஏற்ற முடியவில்லை. இணைப்பைச் சரிபார்த்து மீண்டும் முயலவும்.</string>
+    <string name="clips_not_playing">கிளிப்புகள் இப்போது இயங்கவில்லை, எனவே இயக்கம் நிறுத்தப்பட்டது.</string>
+    <string name="clips_done">அது கடைசி கிளிப்.</string>
+    <string name="clips_again">மீண்டும் இயக்கு</string>
+    <string name="clips_other_video">சிறிய சாளரத்தில் வேறொரு வீடியோ இன்னும் திறந்துள்ளது. சிறந்த ஆட்டங்களைப் பார்க்க அதை மூடவும்.</string>
+    <string name="clips_own_title">சொந்த கிளிப் பட்டியலின் முகவரி</string>
+    <string name="clips_own_hint">விருப்பத்திற்குரியது. இந்தப் பட்டியல் முதலில் படிக்கப்படும். முகவரி இந்த ஃபோனிலேயே இருக்கும்.</string>
+    <string name="clips_own_set">அமைக்கப்பட்டது</string>
+    <string name="clips_own_invalid">முகவரி http:// அல்லது https:// என்று தொடங்க வேண்டும்</string>
+    <string name="clips_own_not_saved">முகவரியைச் சேமிக்க முடியவில்லை.</string>
+</resources>

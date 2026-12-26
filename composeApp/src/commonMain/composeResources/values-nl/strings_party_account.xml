@@ -1,0 +1,9 @@
+<resources>
+    <string name="party_account_note">Log in met je Nuvio-account. Het wordt alleen gebruikt om samen te kijken: je bibliotheek, geschiedenis en instellingen blijven op deze telefoon.</string>
+    <string name="party_account_expired">Je bent niet meer ingelogd. Log opnieuw in.</string>
+    <string name="party_account_refused">Verkeerd e-mailadres of wachtwoord.</string>
+    <string name="party_account_unreachable">Inloggen is niet gelukt. Controleer je verbinding en probeer het opnieuw.</string>
+    <string name="party_account_signed_in">Ingelogd als %1$s</string>
+    <string name="party_account_name">Jouw naam in de kijksessie</string>
+    <string name="party_error_films_only">Samen kijken kan alleen met films en afleveringen.</string>
+</resources>

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sports_away_set_switch">تبديل المباريات في النافذة الصغيرة</string>
+    <string name="sports_away_set_switch_hint">يستمر «تابع الإثارة» وأنت في تطبيق آخر: ينتقل إلى مباراة أخرى تبدأ أو يُسجَّل فيها، كل 3 دقائق على الأكثر و6 مرات في الساعة</string>
+    <string name="sports_away_set_goals">إشعارات الأهداف وأنا في تطبيقات أخرى</string>
+    <string name="sports_away_set_goals_hint">أثناء تشغيل النافذة الصغيرة: نتائج فرقك والمباريات التي لا ينتقل إليها «تابع الإثارة»</string>
+    <string name="sports_away_allow">اسمح بالإشعارات في إعدادات iPhone</string>
+    <string name="sports_away_log">سجل النافذة الصغيرة</string>
+    <string name="sports_away_log_hint">ما حدث عند كل تبديل وأنت في تطبيق آخر</string>
+    <string name="sports_away_log_empty">لا شيء بعد</string>
+    <string name="sports_away_copy">نسخ</string>
+    <string name="sports_away_something">حدث شيء في %1$s</string>
+    <string name="sports_away_stopped">توقف: لم تعمل القناة</string>
+    <string name="sports_away_too_many">عدد كبير من عمليات البث قيد الاستخدام لدى مزوّدك. لا تبديل آخر حتى تعود إلى التطبيق.</string>
+    <string name="sports_away_open">اضغط لفتح %1$s</string>
+</resources>

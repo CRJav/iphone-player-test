@@ -321,6 +321,12 @@ internal object LiveTvPlayback {
      */
     suspend fun switchTo(channel: LiveChannel): LivePlayRequest {
         val req = requestFor(channel, refreshAddon = currentKey == channel.key)
+        handedOver(channel, req)
+        return req
+    }
+
+    /** The bookkeeping of [switchTo] for a link that is already there: [channel] now plays from [req]. */
+    fun handedOver(channel: LiveChannel, req: LivePlayRequest) {
         // A sports add-on's stream (from the Backups list) isn't one of your channels: not kept as Recent or last channel.
         if (channel.sourceId != com.nuvio.app.features.livetv.sports.SportsAddonSource.SOURCE_ID)
             LiveTvPreferences.recordWatched(channel.key, sourceId = channel.sourceId, addToRecent = !com.nuvio.app.features.livetv.parental.ParentalControls.isAdultChannel(channel))
@@ -333,7 +339,6 @@ internal object LiveTvPlayback {
             playing[req.url] = channel
         }
         currentKey = channel.key
-        return req
     }
 
     fun addonChannelForRestart(url: String, key: String?): LiveChannel? = synchronized(lock) {

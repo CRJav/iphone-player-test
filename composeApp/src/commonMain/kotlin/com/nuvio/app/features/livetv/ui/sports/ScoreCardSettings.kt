@@ -115,7 +115,7 @@ private fun cardChoiceRows(cards: String, settings: SportsSettings, follows: Spo
 
 /** The group on the Sports settings screen. With the switch off, only what works without it shows. */
 @Composable
-internal fun ScoreCardsSection(sports: SportsSettings, onOpenChoices: () -> Unit, onOpenTime: () -> Unit) {
+internal fun ScoreCardsSection(sports: SportsSettings, onOpenChoices: () -> Unit, onOpenTime: () -> Unit, onOpenLog: () -> Unit) {
     SettingsSection(title = stringResource(Res.string.sports_cards_set_group), isTablet = false) {
         SettingsGroup(isTablet = false) {
             ScoreCardsSwitch(sports)
@@ -152,6 +152,7 @@ internal fun ScoreCardsSection(sports: SportsSettings, onOpenChoices: () -> Unit
                 isTablet = false,
                 onCheckedChange = { on -> SportsRepository.updateSettings { it.copy(followQuietMoves = on) } },
             )
+            AwaySettingsRows(sports, onOpenLog)
             // These are cards too.
             if (sports.scoreCards) {
                 SettingsGroupDivider(isTablet = false)

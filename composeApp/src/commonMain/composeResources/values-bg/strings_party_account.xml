@@ -1,0 +1,9 @@
+<resources>
+    <string name="party_account_note">Влезте с профила си в Nuvio. Използва се само за гледане в група: библиотеката, историята и настройките ви остават на този телефон.</string>
+    <string name="party_account_expired">Влизането ви е изтекло. Влезте отново.</string>
+    <string name="party_account_refused">Грешен имейл или парола.</string>
+    <string name="party_account_unreachable">Влизането не бе успешно. Проверете връзката си и опитайте отново.</string>
+    <string name="party_account_signed_in">Влезли сте като %1$s</string>
+    <string name="party_account_name">Вашето име в групата</string>
+    <string name="party_error_films_only">Гледането в група е само за филми и епизоди.</string>
+</resources>

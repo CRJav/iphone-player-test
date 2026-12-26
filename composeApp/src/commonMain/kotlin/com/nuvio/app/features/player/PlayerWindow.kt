@@ -1,0 +1,158 @@
+package com.nuvio.app.features.player
+
+import com.nuvio.app.features.livetv.model.LiveTvClock
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.withContext
+
+/** AWAY: the app is in the background and the iOS window is active. */
+enum class WindowKind { NONE, IN_APP, AWAY }
+
+/**
+ * REFUSED: nothing touched. FAILED: did not play, or no sound output.
+ * TOO_MANY: the provider's connection limit (429, 456, 458, 509).
+ */
+enum class WindowSwitchResult { OK, REFUSED, FAILED, TOO_MANY }
+
+/** What only the phone knows or can give. Without one (Android, desktop) there is never a window. */
+internal interface PlayerWindowPlatform {
+    val lowPower: Boolean
+
+    /** For the log: where the app is, and how long iOS still lets it run. */
+    fun appState(): String
+
+    /** Asks for time in the background. The function returned gives it back; calling it again does nothing. */
+    fun extraTime(name: String, onExpired: () -> Unit): () -> Unit
+}
+
+/** [error]: the engine's own words, null when the new channel's picture reached the window. It can hold an address: never log it. */
+internal class WindowLoad(val error: String?)
+
+/** An engine that can open another stream while its window stays (iPhone only). Main thread only. */
+internal interface PlayerWindowEngine {
+    /** Null: neither a picture nor an error in time. */
+    suspend fun switchInWindow(url: String, headers: Map<String, String>): WindowLoad?
+
+    /** Ends the running or pending load and stands still. True: its connection is closed. */
+    suspend fun stopInWindow(): Boolean
+
+    fun playsNow(): Boolean
+
+    /** The name of the audio output in use; blank: none. */
+    fun audioOutputName(): String
+    fun hasAudioTrack(): Boolean
+
+    /** For the log. */
+    fun windowStatus(): String
+}
+
+/** The small iOS window over the running live player, and a channel change inside it without Compose. */
+object PlayerWindow {
+    private val _kind = MutableStateFlow(WindowKind.NONE)
+    val kind: StateFlow<WindowKind> = _kind.asStateFlow()
+
+    private val _locked = MutableStateFlow(false)
+
+    /** As far as iOS tells: only on a phone with a passcode, and some seconds late. */
+    val locked: StateFlow<Boolean> = _locked.asStateFlow()
+
+    val lowPower: Boolean get() = platform?.lowPower == true
+
+    private val away = MutableStateFlow<Long?>(null)
+
+    /** Since when the app is in the background, with or without a window; null in front. */
+    val awaySinceMs: Long? get() = away.value
+
+    internal var platform: PlayerWindowPlatform? = null
+    private var windowOpen = false
+    private val switching = Mutex()
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private var heartbeat: Job? = null
+
+    /**
+     * Opens another live channel in the window while the app is away: one attempt, no question about free streams.
+     * Refused unless [kind] is AWAY, and while a recording runs on either provider, in a Watch Party, when the viewer
+     * paused, or when another switch is still going on.
+     */
+    suspend fun switchTo(channelKey: String, nowTitle: String?): WindowSwitchResult {
+        if (!switching.tryLock()) return WindowSwitchResult.REFUSED
+        try {
+            return withContext(Dispatchers.Main) { PlayerSeam.switchInWindow(channelKey, nowTitle) }
+        } finally {
+            switching.unlock()
+        }
+    }
+
+    /**
+     * Gives up while the app is away: ends the running or pending load and frees its stream. Nothing opens one again
+     * before the return, which opens the channel the player stands on; [switchTo] is refused until then.
+     * Does nothing unless [kind] is AWAY.
+     */
+    suspend fun stop() = withContext(Dispatchers.Main) { PlayerSeam.stopInWindow() }
+
+    // ---- From the phone, main thread ----
+
+    internal fun onWindow(open: Boolean) {
+        windowOpen = open
+        update()
+    }
+
+    internal fun onBackground(background: Boolean) {
+        if (background != (away.value != null)) away.value = if (background) LiveTvClock.nowMs() else null
+        update()
+    }
+
+    internal fun onLocked(locked: Boolean) {
+        _locked.value = locked
+    }
+
+    private fun update() {
+        _kind.value = windowKind(windowOpen, away.value != null)
+    }
+
+    // ---- The log of one switch ----
+
+    internal fun describe(): String =
+        "app ${platform?.appState() ?: "unknown"}, window ${if (windowOpen) "active" else "closed"}" +
+            if (_locked.value) ", phone locked" else ""
+
+    /** A line a second from the switch until [HEARTBEAT_AFTER_S] seconds after [done]. */
+    internal fun startHeartbeat(engine: PlayerWindowEngine, done: () -> Boolean) {
+        heartbeat?.cancel()
+        heartbeat = scope.launch {
+            var after = 0
+            var second = 0
+            while (after < HEARTBEAT_AFTER_S) {
+                delay(1_000)
+                second++
+                if (done()) after++
+                AwayLog.add("  $second s: ${describe()}, ${engine.windowStatus()}")
+            }
+        }
+    }
+
+    /** Time to choose another channel or to [stop] after a failed switch. iOS can take it back sooner. */
+    internal fun giveBackLater(giveTimeBack: () -> Unit) {
+        scope.launch {
+            delay(AFTER_FAILURE_MS)
+            giveTimeBack()
+        }
+    }
+
+    private const val HEARTBEAT_AFTER_S = 10
+    private const val AFTER_FAILURE_MS = 15_000L
+}
+
+internal fun windowKind(windowOpen: Boolean, background: Boolean): WindowKind = when {
+    !windowOpen -> WindowKind.NONE
+    background -> WindowKind.AWAY
+    else -> WindowKind.IN_APP
+}

@@ -1,0 +1,15 @@
+<resources>
+    <string name="clips_title">Grote acties</string>
+    <string name="clips_position">%1$d van %2$d</string>
+    <string name="clips_none">Nu geen grote acties. Clips verschijnen rond NFL-wedstrijden en blijven ongeveer twee dagen staan.</string>
+    <string name="clips_unreadable">Grote acties konden niet worden geladen. Controleer de verbinding en probeer het opnieuw.</string>
+    <string name="clips_not_playing">De clips spelen nu niet af, daarom is het afspelen gestopt.</string>
+    <string name="clips_done">Dat was de laatste clip.</string>
+    <string name="clips_again">Opnieuw afspelen</string>
+    <string name="clips_other_video">Er staat nog een andere video open in het kleine venster. Sluit die om grote acties te bekijken.</string>
+    <string name="clips_own_title">Adres van je eigen cliplijst</string>
+    <string name="clips_own_hint">Optioneel. Deze lijst wordt eerst gelezen. Het adres blijft op deze telefoon.</string>
+    <string name="clips_own_set">Ingesteld</string>
+    <string name="clips_own_invalid">Het adres moet beginnen met http:// of https://</string>
+    <string name="clips_own_not_saved">Het adres kon niet worden opgeslagen.</string>
+</resources>

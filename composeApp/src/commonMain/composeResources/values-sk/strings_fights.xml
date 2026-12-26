@@ -1,0 +1,20 @@
+<resources>
+    <string name="fights_title">Zápasy</string>
+    <string name="fights_boxing">Box</string>
+    <string name="fights_past">Minulé podujatia</string>
+    <string name="fights_none">Nenašli sa žiadne podujatia.</string>
+    <string name="fights_failed">Nepodarilo sa načítať všetky podujatia.</string>
+    <string name="fights_little_known">O týchto podujatiach je verejne známe málo: posledné, nasledujúce a to, čo je v TV programe.</string>
+    <string name="fights_show_result">Zobraziť výsledok</string>
+    <string name="fights_main_event">Hlavný zápas</string>
+    <string name="fights_other_bouts">Ďalšie zápasy</string>
+    <string name="fights_opponent_unknown">Zatiaľ neznámy</string>
+    <string name="fights_winner">Víťaz</string>
+    <string name="fights_no_winner">Bez víťaza</string>
+    <string name="fights_round">%1$d. kolo, %2$s</string>
+    <string name="fights_by_decision">Rozhodnutie</string>
+    <string name="fights_by_knockout">Knokaut</string>
+    <string name="fights_by_submission">Vzdanie</string>
+    <string name="fights_no_bouts">Zápasy zatiaľ nie sú známe.</string>
+    <string name="fights_from_guide">Z vášho TV programu</string>
+</resources>

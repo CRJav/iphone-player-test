@@ -1,0 +1,20 @@
+<resources>
+    <string name="fights_title">লড়াই</string>
+    <string name="fights_boxing">বক্সিং</string>
+    <string name="fights_past">আগের ইভেন্ট</string>
+    <string name="fights_none">কোনো ইভেন্ট পাওয়া যায়নি।</string>
+    <string name="fights_failed">সব ইভেন্ট লোড করা যায়নি।</string>
+    <string name="fights_little_known">এই ইভেন্টগুলো সম্পর্কে প্রকাশ্য তথ্য কম: সর্বশেষটি, পরেরটি এবং আপনার টিভি গাইডে যা আছে।</string>
+    <string name="fights_show_result">ফলাফল দেখান</string>
+    <string name="fights_main_event">মূল লড়াই</string>
+    <string name="fights_other_bouts">অন্যান্য লড়াই</string>
+    <string name="fights_opponent_unknown">এখনো জানা যায়নি</string>
+    <string name="fights_winner">বিজয়ী</string>
+    <string name="fights_no_winner">কোনো বিজয়ী নেই</string>
+    <string name="fights_round">রাউন্ড %1$d, %2$s</string>
+    <string name="fights_by_decision">বিচারকদের সিদ্ধান্ত</string>
+    <string name="fights_by_knockout">নকআউট</string>
+    <string name="fights_by_submission">সাবমিশন</string>
+    <string name="fights_no_bouts">লড়াইগুলো এখনো জানা যায়নি।</string>
+    <string name="fights_from_guide">আপনার টিভি গাইড থেকে</string>
+</resources>

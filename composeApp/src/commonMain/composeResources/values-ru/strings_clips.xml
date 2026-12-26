@@ -1,0 +1,15 @@
+<resources>
+    <string name="clips_title">Яркие розыгрыши</string>
+    <string name="clips_position">%1$d из %2$d</string>
+    <string name="clips_none">Сейчас нет ярких розыгрышей. Клипы появляются вокруг матчей NFL и доступны около двух дней.</string>
+    <string name="clips_unreadable">Не удалось загрузить яркие розыгрыши. Проверьте подключение и попробуйте снова.</string>
+    <string name="clips_not_playing">Клипы сейчас не воспроизводятся, поэтому показ остановлен.</string>
+    <string name="clips_done">Это был последний клип.</string>
+    <string name="clips_again">Смотреть снова</string>
+    <string name="clips_other_video">В маленьком окне ещё открыто другое видео. Закройте его, чтобы смотреть яркие розыгрыши.</string>
+    <string name="clips_own_title">Адрес своего списка клипов</string>
+    <string name="clips_own_hint">Необязательно. Этот список читается первым. Адрес остаётся на этом телефоне.</string>
+    <string name="clips_own_set">Задан</string>
+    <string name="clips_own_invalid">Адрес должен начинаться с http:// или https://</string>
+    <string name="clips_own_not_saved">Не удалось сохранить адрес.</string>
+</resources>

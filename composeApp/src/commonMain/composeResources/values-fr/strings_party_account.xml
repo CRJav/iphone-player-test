@@ -1,0 +1,9 @@
+<resources>
+    <string name="party_account_note">Connectez-vous avec votre compte Nuvio. Il sert uniquement aux watch parties : votre bibliothèque, votre historique et vos réglages restent sur ce téléphone.</string>
+    <string name="party_account_expired">Votre connexion a expiré. Connectez-vous à nouveau.</string>
+    <string name="party_account_refused">E-mail ou mot de passe incorrect.</string>
+    <string name="party_account_unreachable">Connexion impossible. Vérifiez votre réseau et réessayez.</string>
+    <string name="party_account_signed_in">Connecté en tant que %1$s</string>
+    <string name="party_account_name">Votre nom dans la watch party</string>
+    <string name="party_error_films_only">Les watch parties sont réservées aux films et aux épisodes.</string>
+</resources>

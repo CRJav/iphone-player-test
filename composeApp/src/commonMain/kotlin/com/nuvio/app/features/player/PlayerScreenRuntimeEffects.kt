@@ -996,6 +996,7 @@ private suspend fun PlayerScreenRuntime.resolveCreditsMarkerIntervals(
 }
 
 private fun PlayerScreenRuntime.buildNowPlayingInfo(): PlayerNowPlayingInfo {
+    windowNowPlaying?.takeIf { (channelKey, _) -> channelKey == activeVideoId && isLiveTv }?.let { (_, info) -> return info }
     val isEpisode = activeSeasonNumber != null && activeEpisodeNumber != null
     return PlayerNowPlayingInfo(
         title = title.ifBlank { activeStreamTitle },

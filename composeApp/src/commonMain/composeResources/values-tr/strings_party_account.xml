@@ -1,0 +1,9 @@
+<resources>
+    <string name="party_account_note">Nuvio hesabınızla giriş yapın. Yalnızca birlikte izleme için kullanılır: kitaplığınız, geçmişiniz ve ayarlarınız bu telefonda kalır.</string>
+    <string name="party_account_expired">Oturumunuzun süresi doldu. Yeniden giriş yapın.</string>
+    <string name="party_account_refused">E-posta veya parola yanlış.</string>
+    <string name="party_account_unreachable">Giriş yapılamadı. Bağlantınızı kontrol edip yeniden deneyin.</string>
+    <string name="party_account_signed_in">%1$s olarak giriş yapıldı</string>
+    <string name="party_account_name">Odadaki adınız</string>
+    <string name="party_error_films_only">Birlikte izleme yalnızca filmler ve bölümler içindir.</string>
+</resources>

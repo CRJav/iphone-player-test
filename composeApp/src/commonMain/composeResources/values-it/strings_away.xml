@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sports_away_set_switch">Cambia partita nella finestra piccola</string>
+    <string name="sports_away_set_switch_hint">Segui l’azione continua mentre usi un’altra app: va a un’altra partita che inizia o segna, al massimo ogni 3 minuti e 6 volte all’ora</string>
+    <string name="sports_away_set_goals">Notifiche dei gol mentre uso altre app</string>
+    <string name="sports_away_set_goals_hint">Finché la finestra piccola è aperta: i punti delle tue squadre e delle partite a cui Segui l’azione non passa</string>
+    <string name="sports_away_allow">Consenti le notifiche nelle impostazioni dell’iPhone</string>
+    <string name="sports_away_log">Registro della finestra piccola</string>
+    <string name="sports_away_log_hint">Cosa è successo a ogni cambio mentre usavi un’altra app</string>
+    <string name="sports_away_log_empty">Ancora niente</string>
+    <string name="sports_away_copy">Copia</string>
+    <string name="sports_away_something">È successo qualcosa in %1$s</string>
+    <string name="sports_away_stopped">Interrotto: il canale non è partito</string>
+    <string name="sports_away_too_many">Troppi flussi in uso presso il tuo fornitore. Nessun altro cambio finché non torni nell’app.</string>
+    <string name="sports_away_open">Tocca per aprire %1$s</string>
+</resources>

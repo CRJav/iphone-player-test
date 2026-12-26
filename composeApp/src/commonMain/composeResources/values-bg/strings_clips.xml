@@ -1,0 +1,15 @@
+<resources>
+    <string name="clips_title">Големи разигравания</string>
+    <string name="clips_position">%1$d от %2$d</string>
+    <string name="clips_none">В момента няма големи разигравания. Клиповете се появяват около мачовете от NFL и остават около два дни.</string>
+    <string name="clips_unreadable">Големите разигравания не се заредиха. Проверете връзката и опитайте отново.</string>
+    <string name="clips_not_playing">Клиповете не се възпроизвеждат в момента, затова пускането спря.</string>
+    <string name="clips_done">Това беше последният клип.</string>
+    <string name="clips_again">Пусни отново</string>
+    <string name="clips_other_video">Друго видео още е отворено в малкия прозорец. Затворете го, за да гледате големите разигравания.</string>
+    <string name="clips_own_title">Адрес на собствен списък с клипове</string>
+    <string name="clips_own_hint">По избор. Този списък се чете първи. Адресът остава на този телефон.</string>
+    <string name="clips_own_set">Зададен</string>
+    <string name="clips_own_invalid">Адресът трябва да започва с http:// или https://</string>
+    <string name="clips_own_not_saved">Адресът не беше запазен.</string>
+</resources>

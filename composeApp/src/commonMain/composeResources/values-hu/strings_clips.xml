@@ -1,0 +1,15 @@
+<resources>
+    <string name="clips_title">Nagy játékok</string>
+    <string name="clips_position">%1$d / %2$d</string>
+    <string name="clips_none">Most nincsenek nagy játékok. A klipek az NFL-meccsek körül jelennek meg, és nagyjából két napig maradnak.</string>
+    <string name="clips_unreadable">A nagy játékok nem töltődtek be. Ellenőrizd a kapcsolatot, és próbáld újra.</string>
+    <string name="clips_not_playing">A klipek most nem játszhatók le, ezért a lejátszás leállt.</string>
+    <string name="clips_done">Ez volt az utolsó klip.</string>
+    <string name="clips_again">Lejátszás újra</string>
+    <string name="clips_other_video">Egy másik videó még nyitva van a kis ablakban. Zárd be a nagy játékok megnézéséhez.</string>
+    <string name="clips_own_title">Saját kliplista címe</string>
+    <string name="clips_own_hint">Nem kötelező. Először ezt a listát olvassa be. A cím ezen a telefonon marad.</string>
+    <string name="clips_own_set">Megadva</string>
+    <string name="clips_own_invalid">A címnek így kell kezdődnie: http:// vagy https://</string>
+    <string name="clips_own_not_saved">A címet nem sikerült menteni.</string>
+</resources>

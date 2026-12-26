@@ -1,0 +1,288 @@
+package com.nuvio.app.features.livetv.sports.cards
+
+import com.nuvio.app.features.livetv.LiveTvDeepLinks
+import com.nuvio.app.features.livetv.data.StreamProvider
+import com.nuvio.app.features.livetv.model.LiveChannel
+import com.nuvio.app.features.livetv.model.LiveTvClock
+import com.nuvio.app.features.livetv.sports.GameAlerts
+import com.nuvio.app.features.livetv.sports.GameState
+import com.nuvio.app.features.livetv.sports.SportsCatalog
+import com.nuvio.app.features.livetv.sports.SportsEvent
+import com.nuvio.app.features.livetv.sports.SportsLive
+import com.nuvio.app.features.livetv.sports.SportsRepository
+import com.nuvio.app.features.party.PartyRepository
+import com.nuvio.app.features.player.AwayLog
+import com.nuvio.app.features.player.PlayerKind
+import com.nuvio.app.features.player.PlayerSeam
+import com.nuvio.app.features.player.PlayerWindow
+import com.nuvio.app.features.player.WindowKind
+import com.nuvio.app.features.player.WindowSwitchResult
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
+
+/**
+ * What happens on another game's start or score while the viewer is in another app and the small window plays: the window
+ * goes there, or a notification tells of it. Each event is looked at once: nothing waits for later, as it does in front.
+ * The rules are in AwayRules.kt; the checks before a switch are those of [FollowRunner]'s own.
+ *
+ * Use from the engine's thread. A switch takes seconds, so everything is looked at again right before the window is touched.
+ */
+internal class AwayFollow(
+    private val picker: CardChannelPicker,
+    private val streams: CardStreams,
+    private val failed: FailedPicks<String>,
+    private val follow: FollowRunner,
+    /** The channel in the window, also when the player's own state doesn't know of the last switch yet. */
+    private val playingKey: () -> String?,
+    private val isWatched: (gameId: String) -> Boolean,
+    private val arrived: (channelKey: String, gameId: String) -> Unit
+) {
+    private val limits = AwayLimits()
+    private var startedAt = 0L
+    private var moving = false
+
+    private enum class Move { MOVED, STAYED, STOPPED }
+
+    /** [channel] null: none may be opened now, because of [why]. */
+    private class Pick(val channel: LiveChannel?, val why: CardsNotice? = null)
+
+    private val isAway: Boolean get() = PlayerWindow.kind.value == WindowKind.AWAY
+    private val awaySince: Long get() = PlayerWindow.awaySinceMs ?: startedAt
+
+    /** Nothing can make the window switch by itself any more while the viewer stays away. */
+    val isOver: Boolean get() = limits.isOver(LiveTvClock.nowMs(), awaySince)
+
+    fun left() {
+        startedAt = LiveTvClock.nowMs()
+    }
+
+    fun back() = limits.back()
+
+    // ---- A start or a score ----
+
+    /** True: the viewer knows, by the window or a notification. [waitMs]: for a game the window's channel may be showing. */
+    suspend fun onNews(event: CardEvent, followed: Boolean, waitMs: Long): Boolean {
+        if (waitMs > 0L) delay(waitMs)
+        val game = eventOf(event.gameId) ?: return false
+        val wants = follow.wouldGoTo(event) && picker.search(game)
+        if (!isAway || isWatched(event.gameId)) return false
+        if (wants && SportsRepository.settings.value.switchInWindow) {
+            val why = inTheWay()
+            if (why != null) {
+                AwayLog.add("News in ${nameOf(event.game)}: no switch ($why)")
+            } else if (move(event.gameId, asked = false) != Move.STAYED) {
+                return true
+            }
+        }
+        // Again after a switch that wasn't made: it took a while.
+        if (!isAway || !awayNotifies(event.kind, notificationsOn, isWatched(event.gameId), followed, wants)) return false
+        val now = LiveTvClock.nowMs()
+        AwayNotices.score(
+            awayWord(event, SportsRepository.settings.value.hideScores), nameOf(event.game), event.gameId,
+            SportsCatalog.league(event.leagueId)?.name.orEmpty(), now,
+            inWindow = switchesWindow(event.gameId, now) && picker.hasSure(event.gameId)
+        )
+        return true
+    }
+
+    /** What keeps the window from switching by itself, for the log; null: nothing. */
+    private fun inTheWay(): String? = when {
+        moving -> "another switch is on its way"
+        !follow.mayLeave || !liveWindow || PlayerSeam.state.value.viewerPaused -> "the player is not free"
+        else -> limits.block(LiveTvClock.nowMs(), awaySince, PlayerWindow.locked.value, PlayerWindow.lowPower, follow.arrivedAtMs)
+            ?.name?.lowercase()?.replace('_', ' ')
+    }
+
+    /** A Watch Party keeps its player as it is, whoever asks. */
+    private val liveWindow: Boolean
+        get() = isAway && PlayerSeam.state.value.let { it.open && it.kind == PlayerKind.LIVE } && PartyRepository.state.value.party == null
+
+    private fun switchesWindow(gameId: String, noticeAtMs: Long): Boolean = awayNoticeSwitchesWindow(
+        LiveTvClock.nowMs(), noticeAtMs, isLive(gameId), liveWindow, SportsRepository.settings.value.switchInWindow, limits.windowUsable
+    )
+
+    // ---- Switch on a notification ----
+
+    /** The viewer pressed Switch: the time and hour limits don't count, the provider's streams do. */
+    suspend fun onSwitchPressed(gameId: String, noticeAtMs: Long, inFront: Boolean) {
+        if (inFront) {
+            LiveTvDeepLinks.handle(LiveTvDeepLinks.sportsGameUrl(gameId))
+            return
+        }
+        if (moving || !switchesWindow(gameId, noticeAtMs)) {
+            openInstead(gameId)
+            return
+        }
+        AwayLog.add("Switch pressed for ${nameOf(gameId)}")
+        move(gameId, asked = true)
+    }
+
+    /** An app in the background can't bring itself to the front: a notification does it with one tap. */
+    private suspend fun openInstead(gameId: String) = AwayNotices.open(nameOf(gameId), gameId)
+
+    // ---- The switch ----
+
+    private suspend fun move(gameId: String, asked: Boolean): Move {
+        moving = true
+        try {
+            return tryMove(gameId, asked)
+        } finally {
+            moving = false
+        }
+    }
+
+    private suspend fun tryMove(gameId: String, asked: Boolean): Move {
+        val name = nameOf(gameId)
+        val channels = channelsOf(gameId)
+        val here = playingKey()
+        if (here != null && channels.any { it.key == here }) {
+            AwayLog.add("$name is on the channel that plays")
+            arrive(here, gameId)
+            return Move.MOVED
+        }
+        val choice = pick(channels, holding())
+        val first = choice.channel
+        if (first == null) {
+            AwayLog.add("$name: no switch (${choice.why?.name?.lowercase()?.replace('_', ' ')})")
+            if (asked) choice.why?.let { AwayNotices.stayed(it, gameId) }
+            return Move.STAYED
+        }
+        when (open(gameId, first, asked)) {
+            WindowSwitchResult.OK -> return moved(first, gameId, asked)
+            WindowSwitchResult.TOO_MANY -> return tooMany(gameId)
+            WindowSwitchResult.REFUSED -> {
+                if (asked) openInstead(gameId)
+                return Move.STAYED
+            }
+            WindowSwitchResult.FAILED -> Unit
+        }
+        // One other channel of the game, no more. The phone holds no stream now: someone else may have taken its place.
+        val second = if (isAway) pick(channelsOf(gameId), holds = null).channel else null
+        if (second != null) {
+            when (open(gameId, second, asked)) {
+                WindowSwitchResult.OK -> return moved(second, gameId, asked)
+                WindowSwitchResult.TOO_MANY -> return tooMany(gameId)
+                WindowSwitchResult.REFUSED, WindowSwitchResult.FAILED -> Unit
+            }
+        }
+        // Back in the app meanwhile: the player there shows the error and goes on from it.
+        if (!isAway) return Move.STOPPED
+        limits.failed()
+        val following = follow.isOn
+        follow.end(null)
+        AwayLog.add("$name did not play: notifications only from now on")
+        AwayNotices.stopped(following, gameId)
+        PlayerWindow.stop()
+        return Move.STOPPED
+    }
+
+    private fun moved(channel: LiveChannel, gameId: String, asked: Boolean): Move {
+        limits.switched(LiveTvClock.nowMs(), asked)
+        arrive(channel.key, gameId)
+        return Move.MOVED
+    }
+
+    private fun arrive(channelKey: String, gameId: String) {
+        SportsLive.picked.value = channelKey to gameId
+        follow.expect(channelKey)
+        follow.arrivedAway(gameId)
+        arrived(channelKey, gameId)
+    }
+
+    private suspend fun tooMany(gameId: String): Move {
+        limits.tooMany()
+        AwayLog.add("Too many connections: no more switches until the app is open again")
+        AwayNotices.tooMany(gameId)
+        // The old channel is gone, and a late start of the new one could cost another device its stream.
+        if (isAway) PlayerWindow.stop()
+        return Move.STOPPED
+    }
+
+    private suspend fun channelsOf(gameId: String): List<LiveChannel> =
+        picker.channels(gameId, failed.failed(gameId, LiveTvClock.nowMs()))
+
+    /** Whose stream the window holds. */
+    private suspend fun holding(): StreamProvider? =
+        playingKey()?.let(picker::channel)?.let(streams::providerOf) ?: streams.playing()
+
+    /**
+     * As before every automatic switch: at most two providers asked, never into or out of a recording's, and never one
+     * where it could cost another device its stream.
+     */
+    private suspend fun pick(channels: List<LiveChannel>, holds: StreamProvider?): Pick {
+        if (channels.isEmpty()) return Pick(null, CardsNotice.NO_CHANNEL_FOR_GAME)
+        val now = LiveTvClock.nowMs()
+        val open = channels.filter { !follow.isLimited(streams.providerOf(it), now) }
+        if (open.isEmpty()) return Pick(null, CardsNotice.STAYED_STREAMS_IN_USE)
+        val recording = streams.recording()
+        val free = open.filter { streams.providerOf(it) !in recording }
+        if (free.isEmpty() || (holds != null && holds in recording)) return Pick(null, CardsNotice.RECORDING_RUNNING)
+        val first = streams.providerOf(free.first())
+        val others = free.map(streams::providerOf).filter { it != first }
+        // The provider that plays already before another: a switch inside it takes nobody's place.
+        val second = others.firstOrNull { it == holds } ?: others.firstOrNull()
+        val look = streams.look(holds, PROVIDERS_ASKED)
+        var full = false
+        for (provider in listOfNotNull(first, second)) {
+            val decision = look.decide(provider)
+            if (decision.verdict != StreamVerdict.BLOCKED) return Pick(free.first { streams.providerOf(it) == provider })
+            if (decision.reason == StreamBlock.PROVIDER_FULL) full = true
+        }
+        return Pick(null, if (full) CardsNotice.STAYED_STREAMS_IN_USE else CardsNotice.STAYED_STREAMS_UNKNOWN)
+    }
+
+    /** REFUSED also when something came in the way since the provider was asked. */
+    private suspend fun open(gameId: String, channel: LiveChannel, asked: Boolean): WindowSwitchResult {
+        val old = holding()
+        if (!liveWindow || !isLive(gameId)) return WindowSwitchResult.REFUSED
+        if (!asked && (!follow.mayLeave || PlayerWindow.locked.value || PlayerWindow.lowPower)) return WindowSwitchResult.REFUSED
+        val pickedBefore = SportsLive.picked.value
+        val picked = channel.key to gameId
+        AwayLog.add("${nameOf(gameId)}: going to ${channel.name}")
+        follow.expect(channel.key)
+        SportsLive.picked.value = picked
+        var result = WindowSwitchResult.FAILED
+        try {
+            result = PlayerWindow.switchTo(channel.key, eventOf(gameId)?.title)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // Counts as a channel that didn't play.
+        } finally {
+            if (result != WindowSwitchResult.OK) {
+                follow.notMoved()
+                if (SportsLive.picked.value == picked) SportsLive.picked.value = pickedBefore
+            }
+        }
+        if (result == WindowSwitchResult.REFUSED) return result
+        // Its stream has just gone, and the provider may count it a little longer.
+        old?.let(streams::left)
+        val provider = streams.providerOf(channel)
+        if (result != WindowSwitchResult.OK) streams.left(provider)
+        if (result == WindowSwitchResult.FAILED) failed.mark(gameId, channel.key, LiveTvClock.nowMs())
+        if (result == WindowSwitchResult.TOO_MANY) follow.limit(provider, LiveTvClock.nowMs())
+        return result
+    }
+
+    // ---- Games ----
+
+    private fun eventOf(gameId: String): SportsEvent? = SportsRepository.undelayedEvents.value.firstOrNull { it.id == gameId }
+
+    private fun isLive(gameId: String): Boolean = eventOf(gameId)?.state == GameState.LIVE
+
+    private fun nameOf(game: CardGame): String = awayNames(game, SportsCatalog.league(game.leagueId)?.sport?.homeFirst == true)
+
+    private fun nameOf(gameId: String): String {
+        val event = eventOf(gameId) ?: return ""
+        val game = event.toCardGame() ?: return event.title
+        return nameOf(game)
+    }
+
+    companion object {
+        private const val PROVIDERS_ASKED = 2
+
+        /** Switched on, and iOS allows it. */
+        val notificationsOn: Boolean
+            get() = SportsRepository.settings.value.goalNotificationsAway && GameAlerts.notificationsAllowed()
+    }
+}

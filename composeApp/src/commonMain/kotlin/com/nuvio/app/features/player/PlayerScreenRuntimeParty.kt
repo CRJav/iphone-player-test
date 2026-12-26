@@ -49,6 +49,7 @@ import com.nuvio.app.features.party.PartyAction
 import com.nuvio.app.core.sync.AppForegroundMonitor
 import com.nuvio.app.core.sync.AppVisibility
 import com.nuvio.app.core.ui.NuvioToastController
+import com.nuvio.app.features.details.MetaDetailsRepository
 import com.nuvio.app.features.party.PartyChat
 import com.nuvio.app.features.party.PartyCorrection
 import com.nuvio.app.features.party.PartyEvent
@@ -58,17 +59,20 @@ import com.nuvio.app.features.party.PartyNotice
 import com.nuvio.app.features.party.PartyPanel
 import com.nuvio.app.features.party.PartyPlayback
 import com.nuvio.app.features.party.PartyRepository
-import com.nuvio.app.features.party.PartySource
-import com.nuvio.app.features.party.PartyStream
-import com.nuvio.app.features.party.isShareableStreamUrl
 import com.nuvio.app.features.party.PartySync
 import com.nuvio.app.features.party.UnreadBadge
+import com.nuvio.app.features.party.hasReplaceableId
+import com.nuvio.app.features.party.isPartyTitle
 import com.nuvio.app.features.party.messageRes
+import com.nuvio.app.features.party.ownPartyMedia
 import com.nuvio.app.features.party.partyMediaKey
+import com.nuvio.app.features.party.partyMetaIdFor
+import com.nuvio.app.features.party.partyVideoId
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.party_action_paused
 import nuvio.composeapp.generated.resources.party_action_resumed
@@ -89,7 +93,15 @@ import kotlin.time.TimeMark
 import kotlin.time.TimeSource
 
 internal val PlayerScreenRuntime.partyKey: String
-    get() = partyMediaKey(parentMetaType, parentMetaId, activeSeasonNumber, activeEpisodeNumber)
+    get() = partyMediaKey(parentMetaType, partyMetaId, activeSeasonNumber, activeEpisodeNumber)
+
+/** Films and episodes only. On a live channel, a recording or a clip nothing of Watch Party shows, and nothing is sent. */
+internal val PlayerScreenRuntime.partyOffered: Boolean
+    get() = playerKindOf(isContinuousLivePlayback, isLiveTv, args.contentType, parentMetaType) == PlayerKind.FILM_OR_EPISODE &&
+        isPartyTitle(contentType, parentMetaType, parentMetaId)
+
+private val PlayerScreenRuntime.partyMetaId: String
+    get() = partyMetaIdFor(parentMetaId, playerMeta?.imdbId, PartyRepository.state.value.party?.media?.metaId)
 
 internal val PlayerScreenRuntime.isPartySynced: Boolean
     get() = PartyRepository.state.value.party?.media?.key == partyKey
@@ -104,6 +116,7 @@ internal fun PlayerScreenRuntime.partyBlocksControl(): Boolean {
 }
 
 internal fun PlayerScreenRuntime.openPartyPanel() {
+    if (!partyOffered) return
     if (PartyChat.unread.value > 0) showPartyChat = true
     showPartyPanel = true
     controlsActivityTick += 1
@@ -146,52 +159,16 @@ internal fun PlayerScreenRuntime.ownSeekTarget(targetMs: Long): Long? {
     }
 }
 
-internal fun PlayerScreenRuntime.currentPartyMedia(): PartyMedia = PartyMedia(
-    type = contentType ?: parentMetaType,
-    metaId = parentMetaId,
-    metaType = parentMetaType,
-    videoId = activeVideoId,
-    season = activeSeasonNumber,
-    episode = activeEpisodeNumber,
-    title = title,
-    episodeTitle = activeEpisodeTitle,
-    description = activePauseDescription?.take(DESCRIPTION_LIMIT),
-    poster = poster,
-    background = background,
-    logo = logo,
-    source = PartySource(
-        infoHash = activeTorrentInfoHash,
-        fileIdx = activeTorrentFileIdx,
-        filename = activeSourceFilename ?: activeTorrentFilename,
-        bingeGroup = currentStreamBingeGroup,
-        addonId = activeProviderAddonId,
-        name = activeStreamTitle,
-    ),
-).let { media -> com.nuvio.app.features.livetv.stalker.partyMetadataForTransport(media,
-    com.nuvio.app.features.livetv.stalker.mayUseGenericMediaRequests(activeStalkerMediaPolicy != null, activeStream, activeSourceUrl)) }
-
-internal fun PlayerScreenRuntime.currentPartyStream(): PartyStream? {
-    if (!com.nuvio.app.features.livetv.stalker.mayUseGenericMediaRequests(activeStalkerMediaPolicy != null, activeStream, activeSourceUrl)) return null
-    val stream = activeStream ?: return null
-    if (!isShareableStreamUrl(activeSourceUrl) || activeSourceAudioUrl != null) return null
-    // A media server stream that signs in through its headers would hand the server token to every member.
-    if (stream.serverTarget != null && activeSourceHeaders.isNotEmpty()) return null
-    return PartyStream(
-        mediaKey = partyKey,
-        url = activeSourceUrl,
-        headers = activeSourceHeaders,
-        responseHeaders = activeSourceResponseHeaders,
-        name = stream.name,
-        description = stream.description,
-        addonName = stream.addonName,
-        addonId = stream.addonId,
-        addonLogo = stream.addonLogo,
-        filename = activeSourceFilename ?: stream.behaviorHints.filename,
-        videoSize = stream.behaviorHints.videoSize,
-        bingeGroup = stream.behaviorHints.bingeGroup,
-        streamType = activeStreamType,
-        badges = stream.badges,
-        clearKeys = stream.behaviorHints.clearKeys,
+internal fun PlayerScreenRuntime.currentPartyMedia(): PartyMedia {
+    val metaId = partyMetaId
+    return PartyMedia(
+        type = contentType ?: parentMetaType,
+        metaId = metaId,
+        metaType = parentMetaType,
+        videoId = partyVideoId(metaId, parentMetaId, activeVideoId, activeSeasonNumber, activeEpisodeNumber),
+        season = activeSeasonNumber,
+        episode = activeEpisodeNumber,
+        title = playerMeta?.name?.takeIf { it.isNotBlank() } ?: title,
     )
 }
 
@@ -214,7 +191,12 @@ internal fun PlayerScreenRuntime.publishPartyPlayback(
 }
 
 internal fun PlayerScreenRuntime.startParty() {
+    if (!partyOffered) return
     scope.launch {
+        // The other devices know a media server's film by its IMDb id only.
+        if (playerMeta == null && hasReplaceableId(parentMetaId)) {
+            withTimeoutOrNull(PARTY_META_WAIT) { MetaDetailsRepository.fetch(parentMetaType, parentMetaId) }?.let { playerMeta = it }
+        }
         val error = PartyRepository.create(currentPartyMedia()) ?: return@launch
         NuvioToastController.show(getString(error.messageRes))
     }
@@ -227,10 +209,10 @@ private fun PlayerScreenRuntime.applyPartyPaused(paused: Boolean, force: Boolean
 }
 
 private fun PlayerScreenRuntime.handlePartyMediaChange(media: PartyMedia) {
-    if (media.key == partyKey) return
+    if (!partyOffered || media.key == partyKey) return
     val season = media.season
     val episode = media.episode
-    if (media.metaId == parentMetaId && isSeries && season != null && episode != null) {
+    if (media.metaId == partyMetaId && isSeries && season != null && episode != null) {
         val next = nextEpisodeInfo
         if (next != null && next.hasAired && next.season == season && next.episode == episode) {
             playNextEpisode()
@@ -254,8 +236,6 @@ internal fun PlayerScreenRuntime.BindPartyEffects() {
     val partyState by PartyRepository.state.collectAsState()
     val partyId = partyState.party?.id
     val key = partyKey
-    val sharing = partyState.party?.let { it.isHost && it.sharing } == true
-    val sharedStream = if (sharing) currentPartyStream() else null
 
     DisposableEffect(playerController) {
         val source = playerController as? PlayerSystemControlSource
@@ -289,16 +269,12 @@ internal fun PlayerScreenRuntime.BindPartyEffects() {
         onDispose { source?.setSystemControlHandler(null) }
     }
 
-    LaunchedEffect(sharing, sharedStream) {
-        if (sharing) PartyRepository.shareStream(sharedStream)
-    }
-
     LaunchedEffect(key) {
         partyBehind = false
         val previous = partyPreviousKey
         partyPreviousKey = key
         val party = PartyRepository.state.value.party ?: return@LaunchedEffect
-        if (previous != null && previous != key && party.media.key == previous) {
+        if (partyOffered && previous != null && previous != key && party.media.key == previous) {
             PartyRepository.publishMedia(currentPartyMedia(), positionMs = 0L)
         }
     }
@@ -335,6 +311,11 @@ internal fun PlayerScreenRuntime.BindPartyEffects() {
         while (isActive) {
             delay(PARTY_TICK)
             val party = PartyRepository.state.value.party ?: break
+            if (!partyOffered) {
+                // Others only see that this phone is not on the film; never what it plays instead.
+                PartyRepository.setLocalStatus(PartyMemberStatus.Browsing, null)
+                continue
+            }
             val snapshot = playbackSnapshot
             val awayFromPlayback = partyAppInBackground &&
                 (playerController as? PlayerSystemControlSource)?.keepsPlaybackInBackground != true
@@ -525,6 +506,8 @@ internal fun BoxScope.RenderParty(
         }
     }
     val party = partyState.party
+    val enabled by PartyRepository.enabled.collectAsStateWithLifecycle()
+    if (!runtime.partyOffered) return
     runtime.run {
         if (party != null) {
             val waitingNames = if (playback?.paused == true && playback?.waiting == true) {
@@ -562,8 +545,7 @@ internal fun BoxScope.RenderParty(
             showChat = showPartyChat,
             onShowChatChange = { showPartyChat = it },
             playerMedia = currentPartyMedia(),
-            isSupported = PartyRepository.available.collectAsStateWithLifecycle().value,
-            canStart = PartyRepository.canUse,
+            isSupported = enabled,
             onStart = { startParty() },
             onSwitchParty = {
                 PartyRepository.publishMedia(currentPartyMedia(), positionMs = playbackSnapshot.positionMs)
@@ -572,7 +554,7 @@ internal fun BoxScope.RenderParty(
                 party?.media?.let { media ->
                     showPartyPanel = false
                     flushWatchProgress()
-                    args.onOpenPartyMedia(media)
+                    scope.launch { args.onOpenPartyMedia(ownPartyMedia(media)) }
                 }
             },
             onLeave = {
@@ -584,9 +566,7 @@ internal fun BoxScope.RenderParty(
                 PartyRepository.end()
             },
             onRemove = { member -> PartyRepository.removeMember(member.id) },
-            onHostOnlyChange = { enabled -> PartyRepository.setHostOnly(enabled) },
-            canShareStream = currentPartyStream() != null,
-            onSharingChange = { enabled -> PartyRepository.setSharing(enabled) },
+            onHostOnlyChange = { hostOnly -> PartyRepository.setHostOnly(hostOnly) },
             behindMs = if (partyBehind) partyBehindMs ?: 0L else null,
             onCatchUp = {
                 partyBehind = false
@@ -673,4 +653,4 @@ private val SEEK_SETTLE = 2_500.milliseconds
 private val CORRECTION_INTERVAL = 500.milliseconds
 private const val MAX_SEEK_LEAD_MS = 3_000L
 private const val BEHIND_DISPLAY_STEP_MS = 1_000L
-private const val DESCRIPTION_LIMIT = 600
+private val PARTY_META_WAIT = 5_000.milliseconds

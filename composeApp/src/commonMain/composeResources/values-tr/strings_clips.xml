@@ -1,0 +1,15 @@
+<resources>
+    <string name="clips_title">Büyük oyunlar</string>
+    <string name="clips_position">%1$d / %2$d</string>
+    <string name="clips_none">Şu anda büyük oyun yok. Klipler NFL maçları sırasında gelir ve yaklaşık iki gün kalır.</string>
+    <string name="clips_unreadable">Büyük oyunlar yüklenemedi. Bağlantıyı kontrol edip yeniden deneyin.</string>
+    <string name="clips_not_playing">Klipler şu anda oynatılamıyor, bu yüzden oynatma durdu.</string>
+    <string name="clips_done">Bu son klipti.</string>
+    <string name="clips_again">Yeniden oynat</string>
+    <string name="clips_other_video">Küçük pencerede hâlâ başka bir video açık. Büyük oyunları izlemek için onu kapatın.</string>
+    <string name="clips_own_title">Kendi klip listenizin adresi</string>
+    <string name="clips_own_hint">İsteğe bağlı. Önce bu liste okunur. Adres bu telefonda kalır.</string>
+    <string name="clips_own_set">Ayarlandı</string>
+    <string name="clips_own_invalid">Adres http:// veya https:// ile başlamalıdır</string>
+    <string name="clips_own_not_saved">Adres kaydedilemedi.</string>
+</resources>

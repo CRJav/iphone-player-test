@@ -1,0 +1,15 @@
+<resources>
+    <string name="clips_title">מהלכים גדולים</string>
+    <string name="clips_position">%1$d מתוך %2$d</string>
+    <string name="clips_none">אין כרגע מהלכים גדולים. קטעים מופיעים סביב משחקי NFL ונשארים כיומיים.</string>
+    <string name="clips_unreadable">לא ניתן לטעון את המהלכים הגדולים. בדקו את החיבור ונסו שוב.</string>
+    <string name="clips_not_playing">הקטעים לא מתנגנים כרגע, לכן ההפעלה נעצרה.</string>
+    <string name="clips_done">זה היה הקטע האחרון.</string>
+    <string name="clips_again">הפעלה מחדש</string>
+    <string name="clips_other_video">סרטון אחר עדיין פתוח בחלון הקטן. סגרו אותו כדי לצפות במהלכים הגדולים.</string>
+    <string name="clips_own_title">כתובת לרשימת קטעים משלך</string>
+    <string name="clips_own_hint">לא חובה. הרשימה הזו נקראת ראשונה. הכתובת נשארת בטלפון הזה.</string>
+    <string name="clips_own_set">מוגדר</string>
+    <string name="clips_own_invalid">הכתובת חייבת להתחיל ב-http:// או ב-https://</string>
+    <string name="clips_own_not_saved">לא ניתן לשמור את הכתובת.</string>
+</resources>

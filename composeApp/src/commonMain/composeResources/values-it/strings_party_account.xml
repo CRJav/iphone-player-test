@@ -1,0 +1,9 @@
+<resources>
+    <string name="party_account_note">Accedi con il tuo account Nuvio. Serve solo per le watch party: libreria, cronologia e impostazioni restano su questo telefono.</string>
+    <string name="party_account_expired">L'accesso è scaduto. Accedi di nuovo.</string>
+    <string name="party_account_refused">Email o password errata.</string>
+    <string name="party_account_unreachable">Impossibile accedere. Controlla la connessione e riprova.</string>
+    <string name="party_account_signed_in">Accesso effettuato come %1$s</string>
+    <string name="party_account_name">Il tuo nome nella watch party</string>
+    <string name="party_error_films_only">Le watch party sono solo per film ed episodi.</string>
+</resources>

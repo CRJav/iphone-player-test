@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sports_away_set_switch">Switch games in the small window</string>
+    <string name="sports_away_set_switch_hint">Follow the action goes on while you are in another app: to another game that starts or scores, at most every 3 minutes and 6 times an hour</string>
+    <string name="sports_away_set_goals">Goal notifications while I’m in other apps</string>
+    <string name="sports_away_set_goals_hint">While the small window plays: scores of your teams, and of games Follow the action does not go to</string>
+    <string name="sports_away_allow">Allow notifications in the iPhone settings</string>
+    <string name="sports_away_log">Small window log</string>
+    <string name="sports_away_log_hint">What happened around each switch while you were in another app</string>
+    <string name="sports_away_log_empty">Nothing yet</string>
+    <string name="sports_away_copy">Copy</string>
+    <string name="sports_away_something">Something happened in %1$s</string>
+    <string name="sports_away_stopped">It stopped: the channel did not play</string>
+    <string name="sports_away_too_many">Too many streams in use at your provider. No more switches until you are back in the app.</string>
+    <string name="sports_away_open">Tap to open %1$s</string>
+</resources>

@@ -1,0 +1,20 @@
+<resources>
+    <string name="fights_title">קרבות</string>
+    <string name="fights_boxing">אגרוף</string>
+    <string name="fights_past">אירועי עבר</string>
+    <string name="fights_none">לא נמצאו אירועים.</string>
+    <string name="fights_failed">לא ניתן היה לטעון את כל האירועים.</string>
+    <string name="fights_little_known">יש מעט מידע ציבורי על האירועים האלה: האחרון, הבא ומה שיש במדריך השידורים שלך.</string>
+    <string name="fights_show_result">הצגת התוצאה</string>
+    <string name="fights_main_event">הקרב המרכזי</string>
+    <string name="fights_other_bouts">קרבות נוספים</string>
+    <string name="fights_opponent_unknown">עדיין לא ידוע</string>
+    <string name="fights_winner">מנצח</string>
+    <string name="fights_no_winner">אין מנצח</string>
+    <string name="fights_round">סיבוב %1$d, %2$s</string>
+    <string name="fights_by_decision">החלטת שופטים</string>
+    <string name="fights_by_knockout">נוקאאוט</string>
+    <string name="fights_by_submission">כניעה</string>
+    <string name="fights_no_bouts">הקרבות עדיין לא ידועים.</string>
+    <string name="fights_from_guide">ממדריך השידורים שלך</string>
+</resources>

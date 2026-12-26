@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -44,6 +45,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nuvio.app.core.ui.DialogButton
 import com.nuvio.app.core.ui.DialogButtonStyle
 import com.nuvio.app.core.ui.nuvio
+import com.nuvio.app.features.party.net.PartyAccount
+import com.nuvio.app.features.party.net.PartySignIn
 import com.nuvio.app.features.player.PlayerDialogButton
 import com.nuvio.app.features.player.PlayerPanelHeader
 import com.nuvio.app.features.player.PlayerSidePanel
@@ -54,8 +57,6 @@ import nuvio.composeapp.generated.resources.party_behind_title
 import nuvio.composeapp.generated.resources.party_catch_up
 import nuvio.composeapp.generated.resources.party_experimental
 import nuvio.composeapp.generated.resources.party_now_watching
-import nuvio.composeapp.generated.resources.party_share_unavailable
-import nuvio.composeapp.generated.resources.party_sign_in_required
 import nuvio.composeapp.generated.resources.party_start_action
 import nuvio.composeapp.generated.resources.party_start_description
 import nuvio.composeapp.generated.resources.party_start_title
@@ -89,7 +90,6 @@ internal fun PartyPanel(
     onShowChatChange: (Boolean) -> Unit,
     playerMedia: PartyMedia,
     isSupported: Boolean,
-    canStart: Boolean,
     onStart: () -> Unit,
     onSwitchParty: () -> Unit,
     onWatchWithParty: () -> Unit,
@@ -97,8 +97,6 @@ internal fun PartyPanel(
     onEnd: () -> Unit,
     onRemove: (PartyMember) -> Unit,
     onHostOnlyChange: (Boolean) -> Unit,
-    canShareStream: Boolean,
-    onSharingChange: (Boolean) -> Unit,
     behindMs: Long?,
     onCatchUp: () -> Unit,
     onDismiss: () -> Unit,
@@ -165,7 +163,6 @@ internal fun PartyPanel(
                         target.page == PanelPage.Start || current == null -> StartContent(
                             busy = state.busy,
                             isSupported = isSupported,
-                            canStart = canStart,
                             onStart = onStart,
                         )
                         target.page == PanelPage.Chat -> PartyChatContent(
@@ -183,8 +180,6 @@ internal fun PartyPanel(
                             onEnd = onEnd,
                             onRemove = onRemove,
                             onHostOnlyChange = onHostOnlyChange,
-                            canShareStream = canShareStream,
-                            onSharingChange = onSharingChange,
                         )
                     }
                 }
@@ -197,13 +192,14 @@ internal fun PartyPanel(
 private fun StartContent(
     busy: Boolean,
     isSupported: Boolean,
-    canStart: Boolean,
     onStart: () -> Unit,
 ) {
     val tokens = MaterialTheme.nuvio
+    val signIn by PartyAccount.state.collectAsStateWithLifecycle()
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .imePadding()
             .verticalScroll(rememberScrollState())
             .padding(bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -224,10 +220,11 @@ private fun StartContent(
             style = MaterialTheme.typography.bodyMedium,
             color = tokens.colors.textSecondary,
         )
-        when {
-            !isSupported -> PartyNote(stringResource(Res.string.party_unavailable))
-            !canStart -> PartyNote(stringResource(Res.string.party_sign_in_required))
-            else -> DialogButton(
+        if (!isSupported) PartyNote(stringResource(Res.string.party_unavailable))
+        if (signIn != PartySignIn.SIGNED_IN) {
+            if (isSupported) PartySignInForm()
+        } else {
+            if (isSupported) DialogButton(
                 text = stringResource(Res.string.party_start_action),
                 onClick = onStart,
                 style = DialogButtonStyle.Primary,
@@ -236,6 +233,7 @@ private fun StartContent(
                     .fillMaxWidth()
                     .padding(top = 8.dp),
             )
+            PartyAccountRow()
         }
         ExperimentalNote()
     }
@@ -253,8 +251,6 @@ private fun PartyContent(
     onEnd: () -> Unit,
     onRemove: (PartyMember) -> Unit,
     onHostOnlyChange: (Boolean) -> Unit,
-    canShareStream: Boolean,
-    onSharingChange: (Boolean) -> Unit,
 ) {
     val tokens = MaterialTheme.nuvio
     var confirmSwitch by remember { mutableStateOf(false) }
@@ -296,8 +292,6 @@ private fun PartyContent(
             HostSettings(
                 party = party,
                 onHostOnlyChange = onHostOnlyChange,
-                onSharingChange = onSharingChange,
-                sharingNote = stringResource(Res.string.party_share_unavailable).takeUnless { canShareStream },
             )
         }
         AnimatedVisibility(
@@ -360,15 +354,14 @@ internal fun SeatsHero(
     ringColor: Color,
     modifier: Modifier = Modifier,
 ) {
-    val profile = rememberProfileAvatar()
+    val name by PartyRepository.ownName.collectAsStateWithLifecycle()
     val step = size * 0.72f
     Box(modifier = modifier.width(size + step * 2)) {
         OpenSeat(size = size, modifier = Modifier.offset(x = step * 2))
         OpenSeat(size = size, modifier = Modifier.offset(x = step))
         PartyAvatar(
-            name = profile.name,
-            imageUrl = profile.imageUrl,
-            color = profile.color,
+            name = name,
+            color = null,
             size = size,
             modifier = Modifier
                 .zIndex(1f)

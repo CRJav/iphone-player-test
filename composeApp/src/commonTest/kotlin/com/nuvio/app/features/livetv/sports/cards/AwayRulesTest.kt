@@ -1,0 +1,139 @@
+package com.nuvio.app.features.livetv.sports.cards
+
+import com.nuvio.app.features.livetv.sports.FollowedTeam
+import com.nuvio.app.features.livetv.sports.GameState
+import com.nuvio.app.features.livetv.sports.Side
+import com.nuvio.app.features.livetv.sports.SportsEvent
+import com.nuvio.app.features.livetv.sports.SportsFollows
+import com.nuvio.app.features.livetv.sports.TeamInfo
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class AwayRulesTest {
+    private val minute = 60_000L
+    private val now = 1_798_308_000_000L
+
+    private fun AwayLimits.at(nowMs: Long, locked: Boolean = false, lowPower: Boolean = false, arrivedAt: Long? = null) =
+        block(nowMs, now, locked, lowPower, arrivedAt)
+
+    @Test
+    fun threeMinutesLieBetweenTwoSwitches() {
+        val limits = AwayLimits()
+        assertNull(limits.at(now))
+        limits.switched(now, asked = false)
+        assertEquals(AwayBlock.TOO_SOON, limits.at(now + 3 * minute - 1))
+        assertNull(limits.at(now + 3 * minute))
+        // A switch the viewer asked for, and one made just before the app was left, count for the gap too.
+        limits.switched(now + 4 * minute, asked = true)
+        assertEquals(AwayBlock.TOO_SOON, limits.at(now + 6 * minute))
+        assertEquals(AwayBlock.TOO_SOON, limits.at(now + 10 * minute, arrivedAt = now + 9 * minute))
+    }
+
+    @Test
+    fun atMostSixSwitchesInAnyHour() {
+        val limits = AwayLimits()
+        repeat(6) { limits.switched(now + it * 5 * minute, asked = false) }
+        assertEquals(AwayBlock.HOURLY_LIMIT, limits.at(now + 40 * minute))
+        // The first one is an hour ago.
+        assertNull(limits.at(now + 60 * minute))
+        val asked = AwayLimits()
+        repeat(8) { asked.switched(now + it * 4 * minute, asked = true) }
+        assertNull(asked.at(now + 40 * minute))
+    }
+
+    @Test
+    fun lockedLowPowerAndTwoHoursAwayStopIt() {
+        val limits = AwayLimits()
+        assertEquals(AwayBlock.LOCKED, limits.at(now, locked = true))
+        assertEquals(AwayBlock.LOW_POWER, limits.at(now, lowPower = true))
+        assertNull(limits.at(now + 120 * minute))
+        assertEquals(AwayBlock.TOO_LONG_AWAY, limits.at(now + 120 * minute + 1))
+        assertFalse(limits.isOver(now + 120 * minute, now))
+        assertTrue(limits.isOver(now + 120 * minute + 1, now))
+    }
+
+    @Test
+    fun tooManyConnectionsEndsWithTheViewersReturnAndAFailureDoesNot() {
+        val limits = AwayLimits()
+        limits.tooMany()
+        assertEquals(AwayBlock.TOO_MANY_STREAMS, limits.at(now))
+        assertFalse(limits.windowUsable)
+        limits.back()
+        assertNull(limits.at(now))
+        limits.failed()
+        limits.back()
+        assertEquals(AwayBlock.FAILED_BEFORE, limits.at(now))
+        assertTrue(limits.isOver(now, now))
+    }
+
+    @Test
+    fun onlyScoresOfOtherGamesAreTold() {
+        assertTrue(awayNotifies(CardKind.SCORE, switchedOn = true, watched = false, followed = true, followWants = false))
+        assertTrue(awayNotifies(CardKind.SCORE, switchedOn = true, watched = false, followed = false, followWants = true))
+        assertFalse(awayNotifies(CardKind.SCORE, switchedOn = true, watched = false, followed = false, followWants = false))
+        assertFalse(awayNotifies(CardKind.SCORE, switchedOn = true, watched = true, followed = true, followWants = true))
+        assertFalse(awayNotifies(CardKind.SCORE, switchedOn = false, watched = false, followed = true, followWants = true))
+        for (kind in listOf(CardKind.START, CardKind.FINAL, CardKind.BIG_PLAY)) {
+            assertFalse(awayNotifies(kind, switchedOn = true, watched = false, followed = true, followWants = true))
+        }
+    }
+
+    @Test
+    fun anOldNotificationOrAFinishedGameNeverChangesTheWindow() {
+        fun switches(at: Long = now, live: Boolean = true, open: Boolean = true, on: Boolean = true, usable: Boolean = true) =
+            awayNoticeSwitchesWindow(now, at, live, open, on, usable)
+        assertTrue(switches())
+        assertTrue(switches(at = now - 10 * minute))
+        assertFalse(switches(at = now - 10 * minute - 1))
+        assertFalse(switches(live = false))
+        assertFalse(switches(open = false))
+        assertFalse(switches(on = false))
+        assertFalse(switches(usable = false))
+    }
+
+    private fun score(league: String, word: CardWord) = CardEvent(
+        CardKind.SCORE, word,
+        CardGame("g", league, CardGameState.LIVE, now, "Reds at Blues", CardTeam("1", "Reds", "RED", 1), CardTeam("2", "Blues", "BLU", 0)), now
+    )
+
+    @Test
+    fun theWordFitsTheSportAndHideScoresSaysNothing() {
+        assertEquals(AwayWord.GOAL, awayWord(score("soccer/eng.1", CardWord.GOAL), false))
+        assertEquals(AwayWord.TOUCHDOWN, awayWord(score("football/nfl", CardWord.TOUCHDOWN), false))
+        assertEquals(AwayWord.FIELD_GOAL, awayWord(score("football/nfl", CardWord.FIELD_GOAL), false))
+        assertEquals(AwayWord.RUN, awayWord(score("baseball/mlb", CardWord.SCORE), false))
+        assertEquals(AwayWord.SCORE, awayWord(score("basketball/nba", CardWord.SCORE), false))
+        for (word in listOf(CardWord.GOAL, CardWord.TOUCHDOWN, CardWord.SCORE)) {
+            assertEquals(AwayWord.SOMETHING, awayWord(score("soccer/eng.1", word), true))
+        }
+    }
+
+    @Test
+    fun bothTeamsAreNamedInTheSportsOrder() {
+        val game = score("soccer/eng.1", CardWord.GOAL).game
+        assertEquals("Blues - Reds", awayNames(game, homeFirst = true))
+        assertEquals("Reds - Blues", awayNames(game, homeFirst = false))
+        assertEquals("Reds at Blues", awayNames(game.copy(away = null, home = null), homeFirst = true))
+    }
+
+    private fun side(league: String, id: String, home: Boolean) =
+        Side(TeamInfo(league, id, id, id, id, null, null, null, null), "0", null, false, home)
+
+    private fun game(league: String, away: String, home: String, state: GameState = GameState.LIVE, startMs: Long = now) =
+        SportsEvent("$league:$away-$home", league, startMs, true, state, "$away at $home", null, null, side(league, away, false), side(league, home, true))
+
+    @Test
+    fun onlyLeaguesWhereAFollowedTeamPlaysNowOrSoonAreRead() {
+        val nfl = "football/nfl"
+        val nba = "basketball/nba"
+        val follows = SportsFollows(teams = listOf(FollowedTeam(nfl, "8", "Lions", "DET", null, null)))
+        assertEquals(setOf(nfl), awayTeamLeagues(listOf(game(nfl, "8", "3"), game(nba, "1", "2")), now, emptySet(), follows))
+        assertEquals(emptySet(), awayTeamLeagues(listOf(game(nfl, "3", "4")), now, emptySet(), follows))
+        assertEquals(emptySet(), awayTeamLeagues(listOf(game(nfl, "8", "3", GameState.POST)), now, emptySet(), follows))
+        assertEquals(emptySet(), awayTeamLeagues(listOf(game(nfl, "8", "3", GameState.PRE, now + 90 * minute)), now, emptySet(), follows))
+        assertEquals(emptySet(), awayTeamLeagues(listOf(game(nfl, "8", "3")), now, setOf(nfl), follows))
+    }
+}

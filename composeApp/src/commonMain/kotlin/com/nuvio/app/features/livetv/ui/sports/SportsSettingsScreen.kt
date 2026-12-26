@@ -157,6 +157,7 @@ fun SportsSettingsScreen(
     val listState = rememberLazyListState()
     var showFollowing by rememberSaveable { mutableStateOf(false) }
     var showCardChoices by rememberSaveable { mutableStateOf(false) }
+    var showWindowLog by rememberSaveable { mutableStateOf(false) }
     var dialog by remember { mutableStateOf<SportsSettingsDialog?>(null) }
     // Preferred groups are picked from the loaded channels.
     LaunchedEffect(Unit) { LiveTvRepository.ensureLoaded() }
@@ -170,6 +171,12 @@ fun SportsSettingsScreen(
     PlatformBackHandler(enabled = showCardChoices) { showCardChoices = false }
     if (showCardChoices) {
         ScoreCardChoicesPage(ALL_CARD_CHOICES, onBack = { showCardChoices = false }, modifier = modifier)
+        return
+    }
+
+    PlatformBackHandler(enabled = showWindowLog) { showWindowLog = false }
+    if (showWindowLog) {
+        SmallWindowLogPage(onBack = { showWindowLog = false }, modifier = modifier)
         return
     }
 
@@ -187,7 +194,12 @@ fun SportsSettingsScreen(
         item(key = "after") { AfterSection(sports) }
         item(key = "look") { LookSection(sports, onOpen = { dialog = it }) }
         item(key = "cards") {
-            ScoreCardsSection(sports, onOpenChoices = { showCardChoices = true }, onOpenTime = { dialog = SportsSettingsDialog.CardSeconds })
+            ScoreCardsSection(
+                sports,
+                onOpenChoices = { showCardChoices = true },
+                onOpenTime = { dialog = SportsSettingsDialog.CardSeconds },
+                onOpenLog = { showWindowLog = true },
+            )
         }
     }
     dialog?.let { SportsSettingsDialogs(it, sports, onDismiss = { dialog = null }) }

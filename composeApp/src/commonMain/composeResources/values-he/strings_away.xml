@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sports_away_set_switch">החלפת משחקים בחלון הקטן</string>
+    <string name="sports_away_set_switch_hint">״עקבו אחרי האקשן״ ממשיך גם כשאתם באפליקציה אחרת: עובר למשחק אחר שמתחיל או שנקלע בו, לכל היותר כל 3 דקות ו-6 פעמים בשעה</string>
+    <string name="sports_away_set_goals">התראות על שערים כשאני באפליקציות אחרות</string>
+    <string name="sports_away_set_goals_hint">כל עוד החלון הקטן פועל: תוצאות הקבוצות שלכם והמשחקים ש״עקבו אחרי האקשן״ לא עובר אליהם</string>
+    <string name="sports_away_allow">אפשרו התראות בהגדרות ה-iPhone</string>
+    <string name="sports_away_log">יומן החלון הקטן</string>
+    <string name="sports_away_log_hint">מה קרה בכל מעבר כשהייתם באפליקציה אחרת</string>
+    <string name="sports_away_log_empty">עדיין אין כלום</string>
+    <string name="sports_away_copy">העתקה</string>
+    <string name="sports_away_something">משהו קרה במשחק %1$s</string>
+    <string name="sports_away_stopped">נעצר: הערוץ לא פעל</string>
+    <string name="sports_away_too_many">יותר מדי שידורים בשימוש אצל הספק. לא יהיו מעברים נוספים עד שתחזרו לאפליקציה.</string>
+    <string name="sports_away_open">הקישו כדי לפתוח את %1$s</string>
+</resources>

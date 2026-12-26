@@ -1,0 +1,20 @@
+<resources>
+    <string name="fights_title">Αγώνες μάχης</string>
+    <string name="fights_boxing">Πυγμαχία</string>
+    <string name="fights_past">Προηγούμενες διοργανώσεις</string>
+    <string name="fights_none">Δεν βρέθηκαν διοργανώσεις.</string>
+    <string name="fights_failed">Δεν ήταν δυνατή η φόρτωση όλων των διοργανώσεων.</string>
+    <string name="fights_little_known">Λίγα είναι δημόσια για αυτές τις διοργανώσεις: η τελευταία, η επόμενη και ό,τι έχει ο οδηγός TV σας.</string>
+    <string name="fights_show_result">Εμφάνιση αποτελέσματος</string>
+    <string name="fights_main_event">Κύριος αγώνας</string>
+    <string name="fights_other_bouts">Άλλοι αγώνες</string>
+    <string name="fights_opponent_unknown">Δεν είναι ακόμη γνωστό</string>
+    <string name="fights_winner">Νικητής</string>
+    <string name="fights_no_winner">Χωρίς νικητή</string>
+    <string name="fights_round">Γύρος %1$d, %2$s</string>
+    <string name="fights_by_decision">Απόφαση κριτών</string>
+    <string name="fights_by_knockout">Νοκ άουτ</string>
+    <string name="fights_by_submission">Υποταγή</string>
+    <string name="fights_no_bouts">Οι αγώνες δεν είναι ακόμη γνωστοί.</string>
+    <string name="fights_from_guide">Από τον οδηγό TV σας</string>
+</resources>

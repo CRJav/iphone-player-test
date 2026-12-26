@@ -1,0 +1,9 @@
+<resources>
+    <string name="party_account_note">Συνδεθείτε με τον λογαριασμό σας Nuvio. Χρησιμοποιείται μόνο για πάρτι προβολής: η βιβλιοθήκη, το ιστορικό και οι ρυθμίσεις σας μένουν σε αυτό το τηλέφωνο.</string>
+    <string name="party_account_expired">Η σύνδεσή σας έληξε. Συνδεθείτε ξανά.</string>
+    <string name="party_account_refused">Λάθος email ή κωδικός πρόσβασης.</string>
+    <string name="party_account_unreachable">Δεν ήταν δυνατή η σύνδεση. Ελέγξτε το δίκτυό σας και δοκιμάστε ξανά.</string>
+    <string name="party_account_signed_in">Συνδεδεμένος ως %1$s</string>
+    <string name="party_account_name">Το όνομά σας στο πάρτι</string>
+    <string name="party_error_films_only">Τα πάρτι προβολής είναι μόνο για ταινίες και επεισόδια.</string>
+</resources>

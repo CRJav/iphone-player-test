@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sports_away_set_switch">Đổi trận trong cửa sổ nhỏ</string>
+    <string name="sports_away_set_switch_hint">Theo dõi diễn biến vẫn tiếp tục khi bạn ở ứng dụng khác: chuyển sang trận khác vừa bắt đầu hoặc ghi điểm, nhiều nhất 3 phút một lần và 6 lần mỗi giờ</string>
+    <string name="sports_away_set_goals">Thông báo bàn thắng khi tôi ở ứng dụng khác</string>
+    <string name="sports_away_set_goals_hint">Khi cửa sổ nhỏ đang phát: điểm của các đội bạn theo dõi và của các trận mà Theo dõi diễn biến không chuyển tới</string>
+    <string name="sports_away_allow">Cho phép thông báo trong phần cài đặt iPhone</string>
+    <string name="sports_away_log">Nhật ký cửa sổ nhỏ</string>
+    <string name="sports_away_log_hint">Những gì xảy ra ở mỗi lần chuyển khi bạn ở ứng dụng khác</string>
+    <string name="sports_away_log_empty">Chưa có gì</string>
+    <string name="sports_away_copy">Sao chép</string>
+    <string name="sports_away_something">Có diễn biến trong trận %1$s</string>
+    <string name="sports_away_stopped">Đã dừng: kênh không phát được</string>
+    <string name="sports_away_too_many">Nhà cung cấp của bạn có quá nhiều luồng đang dùng. Không chuyển nữa cho đến khi bạn quay lại ứng dụng.</string>
+    <string name="sports_away_open">Chạm để mở %1$s</string>
+</resources>

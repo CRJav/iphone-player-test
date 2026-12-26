@@ -5,6 +5,9 @@ import platform.Foundation.NSURL
 import platform.UIKit.UIApplication
 import platform.UIKit.UIApplicationOpenSettingsURLString
 import platform.UserNotifications.UNMutableNotificationContent
+import platform.UserNotifications.UNNotificationAction
+import platform.UserNotifications.UNNotificationActionOptionForeground
+import platform.UserNotifications.UNNotificationCategory
 import platform.UserNotifications.UNNotificationInterruptionLevel
 import platform.UserNotifications.UNNotificationRequest
 import platform.UserNotifications.UNTimeIntervalNotificationTrigger
@@ -12,6 +15,12 @@ import platform.UserNotifications.UNUserNotificationCenter
 import kotlin.concurrent.Volatile
 
 private const val sportsLiveNotificationId = "sports-live-score"
+
+// OrientationLockCoordinator.swift knows the first name and the keys "awayGame" and "awayAt".
+private const val awaySwitchAction = "away-switch"
+private const val awayOpenAction = "away-open"
+private const val awaySwitchCategory = "nuvio.away.switch"
+private const val awayOpenCategory = "nuvio.away.open"
 
 private data class SportsLiveNotice(
     val title: String,
@@ -62,6 +71,48 @@ internal actual object SportsLivePlatform {
         currentNotice = null
         center.removePendingNotificationRequestsWithIdentifiers(listOf(sportsLiveNotificationId))
         center.removeDeliveredNotificationsWithIdentifiers(listOf(sportsLiveNotificationId))
+    }
+
+    actual fun post(notice: AwayNotice) {
+        notice.switchLabel?.let(::setAwayCategories)
+        val content = UNMutableNotificationContent().apply {
+            setTitle(notice.title)
+            setBody(notice.text)
+            setUserInfo(mapOf("deeplink" to notice.openUrl, "awayGame" to notice.gameId, "awayAt" to notice.atMs.toString()))
+            if (notice.switchLabel != null) setCategoryIdentifier(if (notice.inWindow) awaySwitchCategory else awayOpenCategory)
+        }
+        val identifier = "nuvio.${notice.id}"
+        center.removePendingNotificationRequestsWithIdentifiers(listOf(identifier))
+        center.removeDeliveredNotificationsWithIdentifiers(listOf(identifier))
+        center.addNotificationRequest(
+            UNNotificationRequest.requestWithIdentifier(identifier = identifier, content = content, trigger = null),
+        ) { _ -> }
+    }
+
+    /** Whether a button opens the app is fixed when it is shown, so there are two kinds. The app has no other categories. */
+    private fun setAwayCategories(label: String) {
+        val switch = UNNotificationAction.actionWithIdentifier(identifier = awaySwitchAction, title = label, options = 0uL)
+        val open = UNNotificationAction.actionWithIdentifier(
+            identifier = awayOpenAction,
+            title = label,
+            options = UNNotificationActionOptionForeground,
+        )
+        center.setNotificationCategories(
+            setOf(
+                UNNotificationCategory.categoryWithIdentifier(
+                    identifier = awaySwitchCategory,
+                    actions = listOf(switch),
+                    intentIdentifiers = emptyList<String>(),
+                    options = 0uL,
+                ),
+                UNNotificationCategory.categoryWithIdentifier(
+                    identifier = awayOpenCategory,
+                    actions = listOf(open),
+                    intentIdentifiers = emptyList<String>(),
+                    options = 0uL,
+                ),
+            ),
+        )
     }
 
     actual fun openNotificationSettings() {

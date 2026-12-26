@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -239,16 +240,21 @@ internal fun PlayerScreenRuntime.RenderPlayerRuntimeUi(
             trackersPrepared = true
         }
 
-        if (playerSurfaceSourceUrl != null && trackersPrepared && surfaceHold == null) {
-            key(playbackKey, liveGeneration) {
+        if (playerSurfaceSourceUrl != null && trackersPrepared && surfaceHold == null && !windowStopped) {
+            val surfaceKey = surfaceKeyFor(SurfaceKey(playbackKey, liveGeneration), windowSurface)
+            key(surfaceKey.playback, surfaceKey.generation) {
                 val active = remember { mutableStateOf(true) }
                 DisposableEffect(Unit) {
                     openSurfaces.value += 1
+                    surfaceComposedAs = surfaceKey
                     onDispose {
                         active.value = false
+                        surfaceEngine = null
+                        surfaceComposedAs = null
                         openSurfaces.value -= 1
                     }
                 }
+                SideEffect { surfaceDrawnFor = SurfaceKey(playbackKey, liveGeneration) }
                 PlatformPlayerSurface(
                     sourceUrl = playerSurfaceSourceUrl,
                     sourceAudioUrl = activeSourceAudioUrl,
@@ -287,6 +293,7 @@ internal fun PlayerScreenRuntime.RenderPlayerRuntimeUi(
                         if (active.value && playbackKey == activePlaybackKey && liveGeneration == livePlaybackGeneration) {
                             playerController = controller
                             playerControllerSourceUrl = activeSourceUrl
+                            surfaceEngine = controller as? PlayerWindowEngine
                         }
                     },
                     onSnapshot = { snapshot ->

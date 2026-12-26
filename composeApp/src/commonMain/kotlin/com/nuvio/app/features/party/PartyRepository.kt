@@ -1,15 +1,15 @@
 package com.nuvio.app.features.party
 
-import com.nuvio.app.appDeepLinkScheme
 import co.touchlab.kermit.Logger
-import com.nuvio.app.core.auth.AuthRepository
-import com.nuvio.app.core.auth.AuthState
-import com.nuvio.app.core.network.ServerConfigurationRepository
 import com.nuvio.app.core.sync.AppForegroundMonitor
 import com.nuvio.app.core.sync.AppVisibility
-import com.nuvio.app.core.sync.SyncClientIdentity
-import com.nuvio.app.features.profiles.AvatarRepository
-import com.nuvio.app.features.profiles.ProfileRepository
+import com.nuvio.app.features.party.net.PartyAccount
+import com.nuvio.app.features.party.net.PartyServer
+import com.nuvio.app.features.party.net.PartySignIn
+import com.nuvio.app.features.party.net.PartySignInNeeded
+import com.nuvio.app.features.party.net.PartyStore
+import com.nuvio.app.features.player.PlayerKind
+import com.nuvio.app.features.player.PlayerSeam
 import io.github.jan.supabase.realtime.Presence
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -21,14 +21,11 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -69,13 +66,21 @@ object PartyRepository {
     private val _notices = MutableSharedFlow<PartyNotice>(extraBufferCapacity = 8)
     val notices: SharedFlow<PartyNotice> = _notices.asSharedFlow()
 
-    private val _sharedStream = MutableStateFlow<PartyStream?>(null)
-    val sharedStream: StateFlow<PartyStream?> = _sharedStream.asStateFlow()
+    /** Always null: streams are neither shared nor taken over. The stream page still reads it. */
+    val sharedStream: StateFlow<PartyStream?> = MutableStateFlow<PartyStream?>(null).asStateFlow()
+
+    /** Whether this build has Watch Party at all. Without it nothing of it is visible. */
+    val available: StateFlow<Boolean> = MutableStateFlow(PartyServer.current != null).asStateFlow()
 
     private val _enabled = MutableStateFlow(true)
-    val available: StateFlow<Boolean> = combine(ServerConfigurationRepository.active, _enabled) { server, enabled ->
-        server.capabilities.watchParty && enabled
-    }.stateIn(scope, SharingStarted.Eagerly, ServerConfigurationRepository.active.value.capabilities.watchParty)
+
+    /** False once the server said it is switched off, or lacks a function it needs. */
+    val enabled: StateFlow<Boolean> = _enabled.asStateFlow()
+
+    private val _ownName = MutableStateFlow(PartyStore.name)
+
+    /** The name others see: typed for parties only, never the profile's. */
+    val ownName: StateFlow<String> = _ownName.asStateFlow()
 
     private var channel: PartyChannel? = null
     private var sessionScope: CoroutineScope? = null
@@ -88,11 +93,13 @@ object PartyRepository {
     private val ignoredWaiting = mutableSetOf<String>()
     private var rejoining = false
 
+    /** The host left films and shows (a live channel, say): this phone stays where it is and out of step. */
+    private var roomElsewhere = false
+
     init {
         scope.launch {
-            AuthRepository.state.collect { auth ->
-                val signedIn = auth is AuthState.Authenticated && !auth.isAnonymous
-                if (!signedIn && _state.value.party != null) {
+            PartyAccount.state.collect { signIn ->
+                if (signIn != PartySignIn.SIGNED_IN && _state.value.party != null) {
                     mutex.withLock { stopSession() }
                 }
             }
@@ -106,16 +113,30 @@ object PartyRepository {
         }
     }
 
-    val isSupported: Boolean
-        get() = available.value
+    private val canUse: Boolean
+        get() = available.value && PartyAccount.isSignedIn
 
-    val canUse: Boolean
-        get() = isSupported && (AuthRepository.state.value as? AuthState.Authenticated)?.isAnonymous == false
+    fun setOwnName(name: String) {
+        PartyStore.name = name
+        _ownName.value = PartyStore.name
+    }
+
+    /** Leaves the party first, so the seat is free, then ends this phone's session. */
+    suspend fun signOut() {
+        scope.launch {
+            mutex.withLock {
+                val party = _state.value.party
+                stopSession()
+                if (party != null) runRemote { PartyApi.leave(party.id, deviceId()) }
+            }
+            PartyAccount.signOut()
+        }.join()
+    }
 
     fun nowMs(): Long = clock.nowMs()
 
     suspend fun create(media: PartyMedia): PartyError? =
-        start { identity -> PartyApi.create(identity, media, null) }
+        if (!media.isPartyTitle()) PartyError.FilmsOnly else start { identity -> PartyApi.create(identity, media, null) }
 
     suspend fun join(code: String): PartyError? =
         start { identity -> PartyApi.join(normalizePartyCode(code), identity) }
@@ -123,9 +144,17 @@ object PartyRepository {
     suspend fun preview(code: String): PartyPreview =
         withContext(dispatcher) {
             try {
-                PartyApi.preview(normalizePartyCode(code))
+                val preview = PartyApi.preview(normalizePartyCode(code))
+                when {
+                    partyErrorOf(preview.error) == PartyError.Unavailable -> preview.also { _enabled.value = false }
+                    preview.media?.isPartyTitle() == false -> PartyPreview(error = FILMS_ONLY)
+                    else -> preview.copy(media = preview.media?.fromOthers())
+                }
             } catch (error: CancellationException) {
                 throw error
+            } catch (error: PartyFunctionMissing) {
+                _enabled.value = false
+                PartyPreview(error = "unavailable")
             } catch (error: Throwable) {
                 log.w(error) { "Watch party preview failed" }
                 PartyPreview(error = "network")
@@ -171,23 +200,6 @@ object PartyRepository {
         }
     }
 
-    fun setSharing(enabled: Boolean) {
-        scope.launch {
-            val party = _state.value.party ?: return@launch
-            if (!party.isHost || party.sharing == enabled) return@launch
-            updateParty { it.copy(sharing = enabled) }
-            if (!enabled) sendStream(null)
-        }
-    }
-
-    fun shareStream(stream: PartyStream?) {
-        scope.launch {
-            val party = _state.value.party ?: return@launch
-            if (!party.isHost || !party.sharing || stream == _sharedStream.value) return@launch
-            sendStream(stream)
-        }
-    }
-
     fun publishPlayback(paused: Boolean, positionMs: Long, rate: Float) {
         val at = clock.nowMs()
         scope.launch { publish(paused = paused, positionMs = positionMs, rate = rate, waiting = false, at = at) }
@@ -196,7 +208,8 @@ object PartyRepository {
     fun publishMedia(media: PartyMedia, positionMs: Long) {
         scope.launch {
             val party = _state.value.party ?: return@launch
-            if (media == party.media || !party.isHost) return@launch
+            if (media == party.media || !party.isHost || !media.isPartyTitle()) return@launch
+            roomElsewhere = false
             val sameContent = media.key == party.media.key
             updateParty { it.copy(media = media) }
             val next = if (sameContent) {
@@ -228,8 +241,10 @@ object PartyRepository {
     }
 
     private suspend fun start(request: suspend (PartyIdentity) -> PartySnapshot): PartyError? {
-        if (!isSupported) return PartyError.Unavailable
+        if (!available.value || !_enabled.value) return PartyError.Unavailable
         if (!canUse) return PartyError.SignInRequired
+        val player = PlayerSeam.state.value
+        if (player.open && (player.kind == PlayerKind.LIVE || player.kind == PlayerKind.OTHER)) return PartyError.FilmsOnly
         return withContext(dispatcher) {
             mutex.withLock {
                 _state.update { it.copy(busy = true) }
@@ -241,7 +256,10 @@ object PartyRepository {
                         return@withLock error
                     }
                     val party = snapshot.toActiveParty() ?: return@withLock PartyError.Network
-                    PartyCompanion.stop()
+                    if (!party.media.isPartyTitle()) {
+                        runRemote { PartyApi.leave(party.id, deviceId()) }
+                        return@withLock PartyError.FilmsOnly
+                    }
                     stopSession()
                     clock.reset()
                     snapshot.serverTimeMs?.let { clock.addSample(it, sentAt) }
@@ -249,6 +267,12 @@ object PartyRepository {
                     null
                 } catch (error: CancellationException) {
                     throw error
+                } catch (error: PartySignInNeeded) {
+                    // Still signed in: the session only couldn't be renewed, for want of a connection.
+                    if (PartyAccount.isSignedIn) PartyError.Network else PartyError.SignInRequired
+                } catch (error: PartyFunctionMissing) {
+                    _enabled.value = false
+                    PartyError.Unavailable
                 } catch (error: Throwable) {
                     log.w(error) { "Watch party request failed" }
                     PartyError.Network
@@ -270,6 +294,7 @@ object PartyRepository {
         ignoredWaiting.clear()
         waitStartedAt = null
         resumedAt = null
+        roomElsewhere = false
         _playback.value = playback?.takeIf { it.mediaKey == null || it.mediaKey == party.media.key }
         _state.value = PartyUiState(party = party)
         session.launch {
@@ -299,7 +324,6 @@ object PartyRepository {
         channel = null
         localPresence = null
         _playback.value = null
-        _sharedStream.value = null
         _state.value = PartyUiState()
         PartyChat.stop()
     }
@@ -326,7 +350,6 @@ object PartyRepository {
         runCatching { channel?.track(presence) }
         runCatching { channel?.send("status", presence) }
         _playback.value?.let { current -> runCatching { channel?.send("state", encodePlayback(current)) } }
-        if (party.isHost && party.sharing) _sharedStream.value?.let { sendStream(it) }
         requestState(party)
         PartyChat.refresh()
     }
@@ -338,7 +361,6 @@ object PartyRepository {
             "state_request" -> {
                 if (payload.string("member_id") == party.memberId) return
                 runCatching { channel?.send("status", encodePresence(ownPresence(party))) }
-                if (party.isHost && party.sharing) _sharedStream.value?.let { sendStream(it) }
                 val current = _playback.value ?: return
                 runCatching { channel?.send("state", encodePlayback(current)) }
             }
@@ -363,13 +385,6 @@ object PartyRepository {
                 val media = payload["media"]?.let { decode(it, PartyMedia.serializer()) } ?: return
                 val playback = payload["playback"]?.takeIf { it !is JsonNull }?.let { decode(it, PartyPlayback.serializer()) }
                 applyMedia(media, playback)
-            }
-            "stream" -> {
-                if (party.isHost || payload.string("member_id") != party.hostMemberId) return
-                _sharedStream.value = payload["stream"]
-                    ?.takeIf { it !is JsonNull }
-                    ?.let { decode(it, PartyStream.serializer()) }
-                    ?.takeIf { isShareableStreamUrl(it.url) }
             }
             "chat" -> PartyChat.receive(payload)
         }
@@ -412,7 +427,6 @@ object PartyRepository {
             return
         }
         val name = party.member(memberId)?.displayName
-        if (memberId == party.hostMemberId) _sharedStream.value = null
         updateParty { current ->
             current.copy(
                 members = current.members.filterNot { it.id == memberId },
@@ -445,6 +459,10 @@ object PartyRepository {
                 finish(PartyEvent.Ended)
                 return
             }
+            "unavailable" -> {
+                switchedOff()
+                return
+            }
             else -> return
         }
         val info = snapshot.party ?: return
@@ -457,17 +475,19 @@ object PartyRepository {
                 presence = current.presence.filterKeys { key -> snapshot.members.any { it.id == key } },
             )
         }
-        if (info.media.key != _state.value.party?.media?.key) applyMedia(info.media, info.playback)
+        if (roomElsewhere || info.media.key != _state.value.party?.media?.key) applyMedia(info.media, info.playback)
         info.playback?.let(::accept)
     }
 
-    private fun applyMedia(media: PartyMedia, playback: PartyPlayback?) {
+    private fun applyMedia(sent: PartyMedia, playback: PartyPlayback?) {
         val party = _state.value.party ?: return
+        roomElsewhere = !sent.isPartyTitle()
+        if (roomElsewhere) return
+        val media = sent.fromOthers()
         val changed = media.key != party.media.key
         updateParty { it.copy(media = media) }
         if (changed) {
             _playback.value = playback?.takeIf { it.mediaKey == null || it.mediaKey == media.key }
-            if (_sharedStream.value?.mediaKey != media.key) _sharedStream.value = null
             ignoredWaiting.clear()
             waitStartedAt = null
             _events.tryEmit(PartyEvent.MediaChanged(media))
@@ -478,6 +498,7 @@ object PartyRepository {
 
     private fun accept(candidate: PartyPlayback) {
         val party = _state.value.party ?: return
+        if (roomElsewhere) return
         if (candidate.mediaKey != null && candidate.mediaKey != party.media.key) return
         if (party.hostOnly && candidate.memberId != party.hostMemberId) return
         val current = _playback.value
@@ -501,7 +522,7 @@ object PartyRepository {
         at: Long = clock.nowMs(),
     ) {
         val party = _state.value.party ?: return
-        if (!party.canControl) return
+        if (!party.canControl || roomElsewhere) return
         val current = _playback.value
         val next = nextPlayback(party, paused, positionMs, rate, waiting, party.media.key, at)
         if (current != null && current.paused && !paused) {
@@ -553,10 +574,15 @@ object PartyRepository {
     }
 
     private suspend fun refreshEnabled() {
-        if (!ServerConfigurationRepository.active.value.capabilities.watchParty) return
+        // Asked only once parties were used in this run: opening the app sends nothing.
+        if (!PartyAccount.isOpen) return
         val enabled = runRemote { PartyApi.enabled() } ?: return
-        _enabled.value = enabled
-        if (!enabled) finish(PartyEvent.Ended)
+        if (enabled) _enabled.value = true else switchedOff()
+    }
+
+    private fun switchedOff() {
+        _enabled.value = false
+        finish(PartyEvent.Ended)
     }
 
     private suspend fun refineClock() {
@@ -606,8 +632,9 @@ object PartyRepository {
                     if (_state.value.party?.id != party.id) return@withLock
                     val snapshot = runRemote { PartyApi.join(party.code, identity()) }
                     val rejoined = snapshot?.takeIf { it.error == null }?.toActiveParty()
-                    if (rejoined == null) {
+                    if (rejoined == null || !rejoined.media.isPartyTitle()) {
                         stopSession()
+                        if (rejoined != null) runRemote { PartyApi.leave(rejoined.id, deviceId()) }
                         _events.tryEmit(if (snapshot?.error == "removed") PartyEvent.Removed else PartyEvent.Ended)
                         return@withLock
                     }
@@ -636,33 +663,17 @@ object PartyRepository {
             block()
         } catch (error: CancellationException) {
             throw error
+        } catch (error: PartyFunctionMissing) {
+            switchedOff()
+            null
         } catch (error: Throwable) {
             log.w(error) { "Watch party call failed" }
             null
         }
 
-    private suspend fun identity(): PartyIdentity {
-        val profile = ProfileRepository.state.value.activeProfile
-        return PartyIdentity(
-            deviceId = deviceId(),
-            displayName = profile?.name?.trim()?.takeIf { it.isNotEmpty() }?.take(40) ?: DEFAULT_NAME,
-            avatarUrl = profile?.let { AvatarRepository.shareableImageUrl(it) }?.takeIf { it.startsWith("https://") && it.length <= 512 },
-            avatarColor = profile?.avatarColorHex?.takeIf { COLOR_PATTERN.matches(it) },
-            profileIndex = profile?.profileIndex,
-        )
-    }
+    private fun identity() = PartyIdentity(deviceId = deviceId(), displayName = _ownName.value)
 
-    private fun deviceId(): String = SyncClientIdentity.currentClientId()
-
-    private suspend fun sendStream(stream: PartyStream?) {
-        val party = _state.value.party ?: return
-        _sharedStream.value = stream
-        val payload = buildJsonObject {
-            put("member_id", party.memberId)
-            put("stream", stream?.let { PartyApi.json.encodeToJsonElement(PartyStream.serializer(), it) } ?: JsonNull)
-        }
-        runCatching { channel?.send("stream", payload) }
-    }
+    private fun deviceId(): String = PartyStore.deviceId()
 
     private fun encodePlayback(playback: PartyPlayback): JsonObject =
         PartyApi.json.encodeToJsonElement(PartyPlayback.serializer(), playback).jsonObject
@@ -686,15 +697,13 @@ object PartyRepository {
             hostMemberId = info.hostMemberId,
             members = members,
             presence = emptyMap(),
-            media = info.media,
+            media = info.media.fromOthers(),
             maxMembers = info.maxMembers,
             connected = false,
             hostOnly = info.hostOnly,
         )
     }
 
-    private const val DEFAULT_NAME = "Nuvio"
-    private val COLOR_PATTERN = Regex("^#[0-9A-Fa-f]{6}$")
     private val HEARTBEAT_INTERVAL = 2.minutes
     private val PERSIST_DELAY = 1.5.seconds
     private val COORDINATOR_TICK = 0.5.seconds
@@ -711,9 +720,6 @@ fun isValidPartyCode(input: String): Boolean = normalizePartyCode(input).length 
 
 fun formatPartyCode(code: String): String =
     normalizePartyCode(code).let { if (it.length == PARTY_CODE_LENGTH) "${it.take(3)} ${it.drop(3)}" else it }
-
-fun partyInviteLink(code: String): String =
-    if (ServerConfigurationRepository.active.value.isCustom) "$appDeepLinkScheme://party/$code" else "https://nuvio.tv/party/$code"
 
 const val PARTY_CODE_LENGTH = 6
 private const val PARTY_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"

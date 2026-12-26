@@ -1,0 +1,15 @@
+<resources>
+    <string name="clips_title">Veliki potezi</string>
+    <string name="clips_position">%1$d od %2$d</string>
+    <string name="clips_none">Trenutačno nema velikih poteza. Isječci se pojavljuju oko utakmica NFL-a i ostaju oko dva dana.</string>
+    <string name="clips_unreadable">Veliki potezi nisu učitani. Provjerite vezu i pokušajte ponovno.</string>
+    <string name="clips_not_playing">Isječci se trenutačno ne reproduciraju pa je reprodukcija zaustavljena.</string>
+    <string name="clips_done">To je bio posljednji isječak.</string>
+    <string name="clips_again">Reproduciraj ponovno</string>
+    <string name="clips_other_video">Drugi videozapis još je otvoren u malom prozoru. Zatvorite ga da biste gledali velike poteze.</string>
+    <string name="clips_own_title">Adresa vlastitog popisa isječaka</string>
+    <string name="clips_own_hint">Neobavezno. Ovaj se popis čita prvi. Adresa ostaje na ovom telefonu.</string>
+    <string name="clips_own_set">Postavljeno</string>
+    <string name="clips_own_invalid">Adresa mora počinjati s http:// ili https://</string>
+    <string name="clips_own_not_saved">Adresa nije spremljena.</string>
+</resources>

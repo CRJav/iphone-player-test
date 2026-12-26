@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sports_away_set_switch">சிறிய சாளரத்தில் ஆட்டங்களை மாற்று</string>
+    <string name="sports_away_set_switch_hint">நீங்கள் வேறு செயலியில் இருக்கும்போதும் “ஆட்டத்தைப் பின்தொடர்” தொடரும்: தொடங்கும் அல்லது புள்ளி எடுக்கும் வேறு ஆட்டத்திற்குச் செல்லும், அதிகபட்சம் 3 நிமிடங்களுக்கு ஒருமுறை, மணிக்கு 6 முறை</string>
+    <string name="sports_away_set_goals">நான் வேறு செயலிகளில் இருக்கும்போது கோல் அறிவிப்புகள்</string>
+    <string name="sports_away_set_goals_hint">சிறிய சாளரம் இயங்கும்போது: உங்கள் அணிகளின் புள்ளிகளும், “ஆட்டத்தைப் பின்தொடர்” செல்லாத ஆட்டங்களின் புள்ளிகளும்</string>
+    <string name="sports_away_allow">iPhone அமைப்புகளில் அறிவிப்புகளை அனுமதிக்கவும்</string>
+    <string name="sports_away_log">சிறிய சாளரப் பதிவு</string>
+    <string name="sports_away_log_hint">நீங்கள் வேறு செயலியில் இருந்தபோது ஒவ்வொரு மாற்றத்திலும் நடந்தவை</string>
+    <string name="sports_away_log_empty">இன்னும் எதுவும் இல்லை</string>
+    <string name="sports_away_copy">நகலெடு</string>
+    <string name="sports_away_something">%1$s ஆட்டத்தில் ஏதோ நடந்தது</string>
+    <string name="sports_away_stopped">நின்றது: சேனல் இயங்கவில்லை</string>
+    <string name="sports_away_too_many">உங்கள் வழங்குநரிடம் அதிகமான ஸ்ட்ரீம்கள் பயன்பாட்டில் உள்ளன. நீங்கள் செயலிக்குத் திரும்பும் வரை மாற்றங்கள் இல்லை.</string>
+    <string name="sports_away_open">%1$s திறக்க தட்டவும்</string>
+</resources>

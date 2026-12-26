@@ -1,0 +1,9 @@
+<resources>
+    <string name="party_account_note">Prihláste sa svojím účtom Nuvio. Používa sa iba na spoločné sledovanie: knižnica, história a nastavenia zostávajú v tomto telefóne.</string>
+    <string name="party_account_expired">Platnosť prihlásenia vypršala. Prihláste sa znova.</string>
+    <string name="party_account_refused">Nesprávny e-mail alebo heslo.</string>
+    <string name="party_account_unreachable">Prihlásenie zlyhalo. Skontrolujte pripojenie a skúste to znova.</string>
+    <string name="party_account_signed_in">Prihlásený ako %1$s</string>
+    <string name="party_account_name">Vaše meno v skupine</string>
+    <string name="party_error_films_only">Spoločné sledovanie je iba pre filmy a epizódy.</string>
+</resources>

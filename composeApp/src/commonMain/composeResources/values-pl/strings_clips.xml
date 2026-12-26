@@ -1,0 +1,15 @@
+<resources>
+    <string name="clips_title">Wielkie akcje</string>
+    <string name="clips_position">%1$d z %2$d</string>
+    <string name="clips_none">Teraz nie ma wielkich akcji. Klipy pojawiają się w okolicach meczów NFL i zostają około dwóch dni.</string>
+    <string name="clips_unreadable">Nie udało się wczytać wielkich akcji. Sprawdź połączenie i spróbuj ponownie.</string>
+    <string name="clips_not_playing">Klipy teraz się nie odtwarzają, dlatego odtwarzanie zatrzymano.</string>
+    <string name="clips_done">To był ostatni klip.</string>
+    <string name="clips_again">Odtwórz ponownie</string>
+    <string name="clips_other_video">Inny film jest nadal otwarty w małym oknie. Zamknij go, aby obejrzeć wielkie akcje.</string>
+    <string name="clips_own_title">Adres własnej listy klipów</string>
+    <string name="clips_own_hint">Opcjonalnie. Ta lista jest czytana jako pierwsza. Adres zostaje na tym telefonie.</string>
+    <string name="clips_own_set">Ustawiono</string>
+    <string name="clips_own_invalid">Adres musi zaczynać się od http:// lub https://</string>
+    <string name="clips_own_not_saved">Nie udało się zapisać adresu.</string>
+</resources>

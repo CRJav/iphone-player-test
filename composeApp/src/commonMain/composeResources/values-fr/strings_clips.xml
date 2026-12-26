@@ -1,0 +1,15 @@
+<resources>
+    <string name="clips_title">Grandes actions</string>
+    <string name="clips_position">%1$d sur %2$d</string>
+    <string name="clips_none">Aucune grande action pour le moment. Les clips arrivent autour des matchs NFL et restent environ deux jours.</string>
+    <string name="clips_unreadable">Impossible de charger les grandes actions. Vérifiez la connexion et réessayez.</string>
+    <string name="clips_not_playing">Les clips ne se lisent pas pour le moment, la lecture s’est donc arrêtée.</string>
+    <string name="clips_done">C’était le dernier clip.</string>
+    <string name="clips_again">Relire</string>
+    <string name="clips_other_video">Une autre vidéo est encore ouverte dans la petite fenêtre. Fermez-la pour voir les grandes actions.</string>
+    <string name="clips_own_title">Adresse de votre liste de clips</string>
+    <string name="clips_own_hint">Facultatif. Cette liste est lue en premier. L’adresse reste sur ce téléphone.</string>
+    <string name="clips_own_set">Définie</string>
+    <string name="clips_own_invalid">L’adresse doit commencer par http:// ou https://</string>
+    <string name="clips_own_not_saved">Impossible d’enregistrer l’adresse.</string>
+</resources>

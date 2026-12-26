@@ -1,6 +1,21 @@
 package com.nuvio.app.features.livetv.sports
 
 /**
+ * A notification while the app plays in its small window over another app. A tap opens [openUrl]. [switchLabel]: the text
+ * of a button that takes the small window to the game ([inWindow]) or opens the app on it; null: no button.
+ */
+internal data class AwayNotice(
+    val id: String,
+    val title: String,
+    val text: String,
+    val openUrl: String,
+    val gameId: String,
+    val atMs: Long,
+    val switchLabel: String?,
+    val inWindow: Boolean,
+)
+
+/**
  * The live-score notice while a team you follow is playing: on Android a quiet notification
  * that stays at the top with the score and keeps the app checking in the background.
  */
@@ -13,6 +28,9 @@ internal expect object SportsLivePlatform {
 
     /** Takes the live-score notice down. */
     fun stop()
+
+    /** Shows [notice] at once, in the place of an older one with the same id. */
+    fun post(notice: AwayNotice)
 
     /** Opens this app's notification settings in the phone's settings. */
     fun openNotificationSettings()

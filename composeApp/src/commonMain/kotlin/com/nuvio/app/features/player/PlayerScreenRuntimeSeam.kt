@@ -7,9 +7,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.snapshotFlow
 import com.nuvio.app.core.sync.AppForegroundMonitor
 import com.nuvio.app.core.sync.AppVisibility
-import com.nuvio.app.features.livetv.data.LiveTvPreferences
 import com.nuvio.app.features.livetv.data.ProviderStreams
-import com.nuvio.app.features.livetv.data.StreamProvider
 import com.nuvio.app.features.livetv.model.LiveChannel
 import com.nuvio.app.features.livetv.player.LiveTvPlayback
 import com.nuvio.app.features.party.PartyRepository
@@ -193,12 +191,22 @@ internal fun PlayerScreenRuntime.BindPlayerSeam() {
     }
     // Every stream this player lets go of (another channel, a backup, closing): its provider may count it a little longer.
     DisposableEffect(activeSourceUrl) {
-        val provider = LiveTvPlayback.bufferChannel(activeSourceUrl)?.let(ProviderStreams::providerOf)
-            ?: StreamProvider.ofLink(activeSourceUrl, LiveTvPreferences.playlists.value)
-        onDispose { if (provider != null) ProviderStreams.left(provider) }
+        val url = activeSourceUrl
+        val provider = providerPlaying(url)
+        drawnSourceUrl = url
+        onDispose {
+            // Left in the window already, and said so then.
+            if (leftInWindowUrl == url) leftInWindowUrl = null
+            else if (provider != null) ProviderStreams.left(provider)
+        }
     }
     LaunchedEffect(Unit) { PartyRepository.state.collect { seamInParty = it.party != null } }
-    LaunchedEffect(Unit) { AppForegroundMonitor.events().collect { seamInBackground = it == AppVisibility.Background } }
+    LaunchedEffect(Unit) {
+        AppForegroundMonitor.events().collect {
+            seamInBackground = it == AppVisibility.Background
+            if (!seamInBackground) windowStopped = false
+        }
+    }
     LaunchedEffect(Unit) { snapshotFlow { seamState() }.collect { PlayerSeam.publish(this@BindPlayerSeam, it) } }
     LaunchedEffect(Unit) {
         snapshotFlow { errorMessage }.collect { error ->

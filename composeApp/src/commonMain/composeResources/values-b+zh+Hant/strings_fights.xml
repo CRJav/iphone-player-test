@@ -1,0 +1,20 @@
+<resources>
+    <string name="fights_title">格鬥賽事</string>
+    <string name="fights_boxing">拳擊</string>
+    <string name="fights_past">過往賽事</string>
+    <string name="fights_none">找不到賽事。</string>
+    <string name="fights_failed">無法載入全部賽事。</string>
+    <string name="fights_little_known">這些賽事的公開資訊很少：只有上一場、下一場以及您的電視節目表中的內容。</string>
+    <string name="fights_show_result">顯示結果</string>
+    <string name="fights_main_event">主賽</string>
+    <string name="fights_other_bouts">其他比賽</string>
+    <string name="fights_opponent_unknown">尚未確定</string>
+    <string name="fights_winner">勝者</string>
+    <string name="fights_no_winner">無勝者</string>
+    <string name="fights_round">第 %1$d 回合，%2$s</string>
+    <string name="fights_by_decision">判定</string>
+    <string name="fights_by_knockout">擊倒</string>
+    <string name="fights_by_submission">降服</string>
+    <string name="fights_no_bouts">對戰尚未公布。</string>
+    <string name="fights_from_guide">來自您的電視節目表</string>
+</resources>

@@ -1,0 +1,15 @@
+<resources>
+    <string name="clips_title">Pha bóng lớn</string>
+    <string name="clips_position">%1$d trên %2$d</string>
+    <string name="clips_none">Hiện không có pha bóng lớn nào. Các clip xuất hiện quanh các trận NFL và còn khoảng hai ngày.</string>
+    <string name="clips_unreadable">Không tải được các pha bóng lớn. Hãy kiểm tra kết nối rồi thử lại.</string>
+    <string name="clips_not_playing">Các clip hiện không phát được nên đã dừng.</string>
+    <string name="clips_done">Đó là clip cuối cùng.</string>
+    <string name="clips_again">Phát lại</string>
+    <string name="clips_other_video">Một video khác vẫn đang mở trong cửa sổ nhỏ. Hãy đóng nó để xem các pha bóng lớn.</string>
+    <string name="clips_own_title">Địa chỉ danh sách clip riêng</string>
+    <string name="clips_own_hint">Không bắt buộc. Danh sách này được đọc trước. Địa chỉ chỉ ở lại trên điện thoại này.</string>
+    <string name="clips_own_set">Đã đặt</string>
+    <string name="clips_own_invalid">Địa chỉ phải bắt đầu bằng http:// hoặc https://</string>
+    <string name="clips_own_not_saved">Không lưu được địa chỉ.</string>
+</resources>

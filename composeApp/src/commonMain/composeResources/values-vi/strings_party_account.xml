@@ -1,0 +1,9 @@
+<resources>
+    <string name="party_account_note">Đăng nhập bằng tài khoản Nuvio. Tài khoản chỉ dùng để xem chung: thư viện, lịch sử và cài đặt của bạn vẫn ở trên điện thoại này.</string>
+    <string name="party_account_expired">Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại.</string>
+    <string name="party_account_refused">Sai email hoặc mật khẩu.</string>
+    <string name="party_account_unreachable">Không thể đăng nhập. Hãy kiểm tra kết nối rồi thử lại.</string>
+    <string name="party_account_signed_in">Đã đăng nhập: %1$s</string>
+    <string name="party_account_name">Tên của bạn trong phòng</string>
+    <string name="party_error_films_only">Xem chung chỉ dành cho phim và tập phim.</string>
+</resources>

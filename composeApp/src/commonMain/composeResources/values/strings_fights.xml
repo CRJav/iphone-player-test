@@ -1,0 +1,20 @@
+<resources>
+    <string name="fights_title">Fights</string>
+    <string name="fights_boxing">Boxing</string>
+    <string name="fights_past">Past events</string>
+    <string name="fights_none">No events found.</string>
+    <string name="fights_failed">Couldn't load all events.</string>
+    <string name="fights_little_known">Little is public about these events: the last one, the next one, and what your TV guide has.</string>
+    <string name="fights_show_result">Show result</string>
+    <string name="fights_main_event">Main event</string>
+    <string name="fights_other_bouts">Other bouts</string>
+    <string name="fights_opponent_unknown">Not known yet</string>
+    <string name="fights_winner">Winner</string>
+    <string name="fights_no_winner">No winner</string>
+    <string name="fights_round">Round %1$d, %2$s</string>
+    <string name="fights_by_decision">Decision</string>
+    <string name="fights_by_knockout">Knockout</string>
+    <string name="fights_by_submission">Submission</string>
+    <string name="fights_no_bouts">The bouts aren't known yet.</string>
+    <string name="fights_from_guide">From your TV guide</string>
+</resources>

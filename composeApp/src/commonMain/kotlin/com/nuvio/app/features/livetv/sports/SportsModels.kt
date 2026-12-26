@@ -452,6 +452,10 @@ data class SportsSettings(
     val followOnlyMyLeagues: Boolean = false,
     /** Follow the action goes to the next live game after 5 minutes without another game's start or score. */
     val followQuietMoves: Boolean = true,
+    /** Follow the action goes on in the small window after the app was left, and Switch on a notification changes it. */
+    val switchInWindow: Boolean = true,
+    /** Goal notifications while the small window plays over another app: off until iOS allows them. */
+    val goalNotificationsAway: Boolean = false,
 ) {
     /** What tapping a live game does: open its page until a mode is picked. */
     val gameAutoplay: SportsAutoplayMode get() = gameAutoplayChoice ?: SportsAutoplayMode.OFF
@@ -499,6 +503,8 @@ data class SportsSettings(
         .put("bigPlaysWhileFollowing", bigPlaysWhileFollowing)
         .put("followOnlyMyLeagues", followOnlyMyLeagues)
         .put("followQuietMoves", followQuietMoves)
+        .put("switchInWindow", switchInWindow)
+        .put("goalNotificationsAway", goalNotificationsAway)
         .toString()
 
     companion object {
@@ -559,6 +565,8 @@ data class SportsSettings(
                     bigPlaysWhileFollowing = o.optBoolean("bigPlaysWhileFollowing", d.bigPlaysWhileFollowing),
                     followOnlyMyLeagues = o.optBoolean("followOnlyMyLeagues", d.followOnlyMyLeagues),
                     followQuietMoves = o.optBoolean("followQuietMoves", d.followQuietMoves),
+                    switchInWindow = o.optBoolean("switchInWindow", d.switchInWindow),
+                    goalNotificationsAway = o.optBoolean("goalNotificationsAway", d.goalNotificationsAway),
                 )
             }.getOrDefault(SportsSettings())
         }

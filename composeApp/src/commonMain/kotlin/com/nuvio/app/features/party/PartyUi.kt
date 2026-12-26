@@ -34,24 +34,18 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import coil3.compose.AsyncImage
-import com.nuvio.app.core.network.ServerConfigurationRepository
 import com.nuvio.app.core.ui.nuvio
-import com.nuvio.app.features.profiles.AvatarRepository
-import com.nuvio.app.features.profiles.ProfileRepository
 import com.nuvio.app.features.profiles.parseHexColor
-import com.nuvio.app.features.profiles.profileAvatarImageUrl
 import kotlinx.coroutines.delay
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.party_episode_format
 import nuvio.composeapp.generated.resources.party_error_ended
+import nuvio.composeapp.generated.resources.party_error_films_only
 import nuvio.composeapp.generated.resources.party_error_full
 import nuvio.composeapp.generated.resources.party_error_network
 import nuvio.composeapp.generated.resources.party_error_not_found
@@ -75,12 +69,7 @@ internal enum class PartyPresenceState {
     Offline,
 }
 
-internal data class ProfileAvatar(
-    val name: String,
-    val imageUrl: String?,
-    val color: String?,
-)
-
+/** Initials only: a picture would be loaded from an address the server or a member chose. */
 @Composable
 internal fun PartyAvatar(
     member: PartyMember,
@@ -89,10 +78,8 @@ internal fun PartyAvatar(
     presence: PartyPresenceState? = null,
     ringColor: Color = MaterialTheme.nuvio.colors.background,
 ) {
-    val storage = "${ServerConfigurationRepository.active.value.backendUrl}/storage/v1/object/"
     PartyAvatar(
         name = member.displayName,
-        imageUrl = member.avatarUrl?.takeIf { it.startsWith(storage) },
         color = member.avatarColor,
         modifier = modifier,
         size = size,
@@ -104,7 +91,6 @@ internal fun PartyAvatar(
 @Composable
 internal fun PartyAvatar(
     name: String,
-    imageUrl: String?,
     color: String?,
     modifier: Modifier = Modifier,
     size: Dp = 44.dp,
@@ -126,14 +112,6 @@ internal fun PartyAvatar(
                 style = MaterialTheme.typography.titleMedium.copy(fontSize = (size.value * 0.4f).sp),
                 fontWeight = FontWeight.SemiBold,
             )
-            if (imageUrl != null) {
-                AsyncImage(
-                    model = imageUrl,
-                    contentDescription = null,
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop,
-                )
-            }
         }
         if (presence != null) {
             PresenceDot(
@@ -296,19 +274,6 @@ internal fun OpenSeat(
     }
 }
 
-@Composable
-internal fun rememberProfileAvatar(): ProfileAvatar {
-    val profileState by ProfileRepository.state.collectAsStateWithLifecycle()
-    val avatars by AvatarRepository.avatars.collectAsStateWithLifecycle()
-    val profile = profileState.activeProfile
-    val avatar = profile?.avatarId?.let { id -> avatars.firstOrNull { it.id == id } }
-    return ProfileAvatar(
-        name = profile?.name.orEmpty(),
-        imageUrl = profile?.let { profileAvatarImageUrl(it, avatar) },
-        color = profile?.avatarColorHex,
-    )
-}
-
 private fun ActiveParty.presenceOf(member: PartyMember): PartyPresence? =
     presence[member.id] ?: PartyPresence(memberId = member.id).takeIf { member.id == memberId }
 
@@ -336,6 +301,7 @@ internal val PartyError.messageRes: StringResource
         PartyError.RateLimited -> Res.string.party_error_rate_limited
         PartyError.SignInRequired -> Res.string.party_sign_in_required
         PartyError.Unavailable -> Res.string.party_unavailable
+        PartyError.FilmsOnly -> Res.string.party_error_films_only
         PartyError.Network -> Res.string.party_error_network
     }
 

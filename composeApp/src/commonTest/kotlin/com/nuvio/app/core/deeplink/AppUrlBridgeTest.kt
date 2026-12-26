@@ -12,14 +12,11 @@ import kotlin.test.assertTrue
 class AppUrlBridgeTest {
 
     @Test
-    fun `parses party invites from the app and the website`() {
-        assertEquals(AppDeepLink.Party("K7M2QX"), parseAppDeepLink("$appDeepLinkScheme://party/k7m-2qx"))
-        assertEquals(AppDeepLink.Party("K7M2QX"), parseAppDeepLink("https://nuvio.tv/party/K7M2QX"))
-        assertEquals(AppDeepLink.Party("K7M2QX"), parseAppDeepLink("https://NUVIO.tv/party/K7M2QX/"))
-        assertNull(parseAppDeepLink("https://nuvio.tv/party/K7M2Q"))
-        assertNull(parseAppDeepLink("https://nuvio.tv/link?code=K7M2QX"))
+    fun `opens no party from a link`() {
+        assertNull(parseAppDeepLink("$appDeepLinkScheme://party/K7M2QX"))
+        assertNull(parseAppDeepLink("$appDeepLinkScheme://party?code=K7M2QX"))
+        assertNull(parseAppDeepLink("https://nuvio.tv/party/K7M2QX"))
         assertNull(parseAppDeepLink("https://evil.example/party/K7M2QX"))
-        assertNull(parseAppDeepLink("http://nuvio.tv/party/K7M2QX"))
     }
 
     @Test

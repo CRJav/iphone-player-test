@@ -1,0 +1,15 @@
+<resources>
+    <string name="clips_title">Grandes jogadas</string>
+    <string name="clips_position">%1$d de %2$d</string>
+    <string name="clips_none">Não há grandes jogadas agora. Os clipes aparecem perto dos jogos da NFL e ficam cerca de dois dias.</string>
+    <string name="clips_unreadable">Não foi possível carregar as grandes jogadas. Verifique a conexão e tente de novo.</string>
+    <string name="clips_not_playing">Os clipes não estão tocando agora, por isso a reprodução parou.</string>
+    <string name="clips_done">Esse foi o último clipe.</string>
+    <string name="clips_again">Reproduzir de novo</string>
+    <string name="clips_other_video">Outro vídeo ainda está aberto na janela pequena. Feche-o para ver as grandes jogadas.</string>
+    <string name="clips_own_title">Endereço da sua lista de clipes</string>
+    <string name="clips_own_hint">Opcional. Esta lista é lida primeiro. O endereço fica neste telefone.</string>
+    <string name="clips_own_set">Definido</string>
+    <string name="clips_own_invalid">O endereço deve começar com http:// ou https://</string>
+    <string name="clips_own_not_saved">Não foi possível salvar o endereço.</string>
+</resources>

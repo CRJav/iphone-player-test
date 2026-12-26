@@ -1,0 +1,15 @@
+<resources>
+    <string name="clips_title">Big plays</string>
+    <string name="clips_position">%1$d of %2$d</string>
+    <string name="clips_none">No big plays right now. Clips appear around NFL games and stay for about two days.</string>
+    <string name="clips_unreadable">Couldn't load big plays. Check the connection and try again.</string>
+    <string name="clips_not_playing">The clips aren't playing right now, so Big plays stopped.</string>
+    <string name="clips_done">That was the last clip.</string>
+    <string name="clips_again">Play again</string>
+    <string name="clips_other_video">Another video is still open in the small window. Close it to watch Big plays.</string>
+    <string name="clips_own_title">Own clip list address</string>
+    <string name="clips_own_hint">Optional. Big plays reads this list first. The address stays on this phone.</string>
+    <string name="clips_own_set">Set</string>
+    <string name="clips_own_invalid">The address must start with http:// or https://</string>
+    <string name="clips_own_not_saved">Couldn't save the address.</string>
+</resources>

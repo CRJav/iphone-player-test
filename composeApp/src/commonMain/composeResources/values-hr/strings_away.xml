@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sports_away_set_switch">Mijenjaj utakmice u malom prozoru</string>
+    <string name="sports_away_set_switch_hint">Prati akciju nastavlja raditi dok ste u drugoj aplikaciji: prelazi na drugu utakmicu koja počinje ili u kojoj se zabija, najviše svake 3 minute i 6 puta na sat</string>
+    <string name="sports_away_set_goals">Obavijesti o golovima dok sam u drugim aplikacijama</string>
+    <string name="sports_away_set_goals_hint">Dok mali prozor radi: rezultati vaših momčadi i utakmica na koje Prati akciju ne prelazi</string>
+    <string name="sports_away_allow">Dopustite obavijesti u postavkama iPhonea</string>
+    <string name="sports_away_log">Zapisnik malog prozora</string>
+    <string name="sports_away_log_hint">Što se događalo pri svakoj promjeni dok ste bili u drugoj aplikaciji</string>
+    <string name="sports_away_log_empty">Još ništa</string>
+    <string name="sports_away_copy">Kopiraj</string>
+    <string name="sports_away_something">Nešto se dogodilo na utakmici %1$s</string>
+    <string name="sports_away_stopped">Zaustavljeno: kanal se nije pokrenuo</string>
+    <string name="sports_away_too_many">Previše streamova u upotrebi kod pružatelja. Nema više promjena dok se ne vratite u aplikaciju.</string>
+    <string name="sports_away_open">Dodirnite za otvaranje %1$s</string>
+</resources>

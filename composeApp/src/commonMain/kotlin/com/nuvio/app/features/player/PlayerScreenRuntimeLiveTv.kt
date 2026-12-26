@@ -11,6 +11,7 @@ import com.nuvio.app.features.livetv.sports.probe.SportsChannelChecks
 import com.nuvio.app.features.livetv.player.LiveTvCaptions
 import com.nuvio.app.features.livetv.multiview.LocalOpenMultiview
 import com.nuvio.app.features.livetv.multiview.isMultiviewSupported
+import com.nuvio.app.features.livetv.player.LivePlayRequest
 import com.nuvio.app.features.livetv.player.LiveTvPlayback
 import com.nuvio.app.features.livetv.sports.SportsGameChannels
 import com.nuvio.app.features.livetv.sports.SportsLive
@@ -147,7 +148,13 @@ internal fun PlayerScreenRuntime.switchLiveChannel(channel: LiveChannel, nowTitl
 
 /** Asks for the channel's stream and hands it to this player in place of the one it has. */
 internal suspend fun PlayerScreenRuntime.applyLiveChannel(channel: LiveChannel, nowTitle: String?) {
-    val req = LiveTvPlayback.switchTo(channel)
+    takeLiveRequest(channel, LiveTvPlayback.switchTo(channel), nowTitle)
+    // Its programme is an old one when the viewer comes back to that channel later.
+    windowNowPlaying = null
+}
+
+/** The state of this player for a channel whose stream [req] it is about to play. */
+internal fun PlayerScreenRuntime.takeLiveRequest(channel: LiveChannel, req: LivePlayRequest, nowTitle: String?) {
     flushWatchProgress()
     errorMessage = null
     viewerPaused = false

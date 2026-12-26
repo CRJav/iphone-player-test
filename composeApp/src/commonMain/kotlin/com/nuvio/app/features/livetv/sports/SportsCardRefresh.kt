@@ -7,7 +7,12 @@ package com.nuvio.app.features.livetv.sports
  */
 
 /** The leagues the card engine wants fresh, see [SportsRepository.setCardLeagues]. */
-internal data class SportsCardLeagues(val leagues: Set<String> = emptySet(), val playerOpen: Boolean = false)
+internal data class SportsCardLeagues(
+    val leagues: Set<String> = emptySet(),
+    val playerOpen: Boolean = false,
+    /** The app is in the background and its small window plays: they are read there too. */
+    val away: Boolean = false
+)
 
 /** A card league's three days are read again at least this often (the others' slowest rate). */
 internal const val SPORTS_CARD_FULL_EVERY_MS = 45 * 60_000L

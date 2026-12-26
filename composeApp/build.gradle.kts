@@ -84,6 +84,12 @@ abstract class GenerateRuntimeConfigsTask : DefaultTask() {
     abstract val supabaseFallbackUrl: Property<String>
 
     @get:Input
+    abstract val partyServerUrl: Property<String>
+
+    @get:Input
+    abstract val partyServerKey: Property<String>
+
+    @get:Input
     abstract val sentryDsn: Property<String>
 
     @get:Input
@@ -126,6 +132,25 @@ abstract class GenerateRuntimeConfigsTask : DefaultTask() {
                 |    const val URL = "${supabaseUrl.get()}"
                 |    const val ANON_KEY = "${supabaseAnonKey.get()}"
                 |    const val FALLBACK_URL = "${supabaseFallbackUrl.get()}"
+                |}
+                """.trimMargin()
+            )
+        }
+
+        // Watch Party's own server. Both are empty by default: Watch Party is unavailable then.
+        for ((name, value) in listOf("PARTY_SERVER_URL" to partyServerUrl.get(), "PARTY_SERVER_KEY" to partyServerKey.get())) {
+            // The value itself never goes into the message.
+            if (!value.all { it.isLetterOrDigit() || it in "._:/-" }) throw GradleException("$name contains characters that are not allowed.")
+        }
+        outDir.resolve("com/nuvio/app/features/party/net").apply {
+            mkdirs()
+            resolve("PartyServerConfig.kt").writeText(
+                """
+                |package com.nuvio.app.features.party.net
+                |
+                |internal object PartyServerConfig {
+                |    const val URL = "${partyServerUrl.get()}"
+                |    const val KEY = "${partyServerKey.get()}"
                 |}
                 """.trimMargin()
             )
@@ -437,6 +462,8 @@ val generateRuntimeConfigs = tasks.register<GenerateRuntimeConfigsTask>("generat
     supabaseUrl.set(runtimeConfigValue("NUVIO_SUPABASE_URL"))
     supabaseAnonKey.set(runtimeConfigValue("NUVIO_SUPABASE_ANON_KEY"))
     supabaseFallbackUrl.set(runtimeConfigValue("NUVIO_SUPABASE_FALLBACK_URL"))
+    partyServerUrl.set(runtimeConfigValue("PARTY_SERVER_URL"))
+    partyServerKey.set(runtimeConfigValue("PARTY_SERVER_KEY"))
     sentryDsn.set(runtimeConfigValue("SENTRY_DSN"))
     tmdbApiKey.set(runtimeConfigValue("TMDB_API_KEY"))
     traktClientId.set(runtimeConfigValue("TRAKT_CLIENT_ID"))

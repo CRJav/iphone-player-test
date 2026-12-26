@@ -1,0 +1,9 @@
+<resources>
+    <string name="party_account_note">יש להתחבר עם חשבון Nuvio. הוא משמש למסיבות צפייה בלבד: הספרייה, ההיסטוריה וההגדרות נשארות בטלפון הזה.</string>
+    <string name="party_account_expired">תוקף ההתחברות פג. יש להתחבר שוב.</string>
+    <string name="party_account_refused">האימייל או הסיסמה שגויים.</string>
+    <string name="party_account_unreachable">ההתחברות נכשלה. יש לבדוק את החיבור ולנסות שוב.</string>
+    <string name="party_account_signed_in">מחובר בתור %1$s</string>
+    <string name="party_account_name">השם שלך במסיבה</string>
+    <string name="party_error_films_only">מסיבות צפייה מיועדות לסרטים ולפרקים בלבד.</string>
+</resources>

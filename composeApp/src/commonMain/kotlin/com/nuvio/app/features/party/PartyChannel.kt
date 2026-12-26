@@ -1,6 +1,7 @@
 package com.nuvio.app.features.party
 
-import com.nuvio.app.core.network.SupabaseProvider
+import com.nuvio.app.features.party.net.PartyAccount
+import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.realtime.Presence
 import io.github.jan.supabase.realtime.RealtimeChannel
 import io.github.jan.supabase.realtime.broadcastFlow
@@ -16,8 +17,8 @@ import kotlinx.serialization.json.JsonObject
 internal class PartyChannel(
     private val partyId: String,
     private val memberId: String,
-    private val events: List<String> = PARTY_EVENTS,
 ) {
+    private var client: SupabaseClient? = null
     private var channel: RealtimeChannel? = null
     private var jobs: List<Job> = emptyList()
 
@@ -30,7 +31,9 @@ internal class PartyChannel(
         onConnected: (Boolean) -> Unit,
         onPresence: ((joins: Map<String, Presence>, leaves: Map<String, Presence>) -> Unit)? = null,
     ) {
-        val created = SupabaseProvider.client.channel("watch-party:$partyId") {
+        val opened = PartyAccount.client()
+        client = opened
+        val created = opened.channel("watch-party:$partyId") {
             isPrivate = true
             broadcast {
                 receiveOwnBroadcasts = false
@@ -41,7 +44,7 @@ internal class PartyChannel(
             }
         }
         channel = created
-        jobs = events.map { event ->
+        jobs = PARTY_EVENTS.map { event ->
             scope.launch(start = CoroutineStart.UNDISPATCHED) {
                 created.broadcastFlow<JsonObject>(event).collect { payload -> onMessage(event, payload) }
             }
@@ -75,11 +78,13 @@ internal class PartyChannel(
         jobs = emptyList()
         val current = channel ?: return
         channel = null
-        runCatching { SupabaseProvider.client.realtime.removeChannel(current) }
+        val opened = client ?: return
+        client = null
+        runCatching { opened.realtime.removeChannel(current) }
     }
 
-    companion object {
-        val PARTY_EVENTS = listOf("state", "state_request", "status", "control", "member_joined", "member_left", "ended", "media", "stream", "chat")
-        val COMPANION_EVENTS = listOf("chat", "media", "member_left", "ended")
+    private companion object {
+        // A shared stream ("stream") is left out on purpose: such a message is never even read.
+        val PARTY_EVENTS = listOf("state", "state_request", "status", "control", "member_joined", "member_left", "ended", "media", "chat")
     }
 }

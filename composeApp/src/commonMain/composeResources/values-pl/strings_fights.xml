@@ -1,0 +1,20 @@
+<resources>
+    <string name="fights_title">Walki</string>
+    <string name="fights_boxing">Boks</string>
+    <string name="fights_past">Minione wydarzenia</string>
+    <string name="fights_none">Nie znaleziono wydarzeń.</string>
+    <string name="fights_failed">Nie udało się wczytać wszystkich wydarzeń.</string>
+    <string name="fights_little_known">O tych wydarzeniach publicznie wiadomo niewiele: ostatnie, następne i to, co jest w przewodniku TV.</string>
+    <string name="fights_show_result">Pokaż wynik</string>
+    <string name="fights_main_event">Walka wieczoru</string>
+    <string name="fights_other_bouts">Pozostałe walki</string>
+    <string name="fights_opponent_unknown">Jeszcze nieznany</string>
+    <string name="fights_winner">Zwycięzca</string>
+    <string name="fights_no_winner">Brak zwycięzcy</string>
+    <string name="fights_round">Runda %1$d, %2$s</string>
+    <string name="fights_by_decision">Decyzja</string>
+    <string name="fights_by_knockout">Nokaut</string>
+    <string name="fights_by_submission">Poddanie</string>
+    <string name="fights_no_bouts">Walki nie są jeszcze znane.</string>
+    <string name="fights_from_guide">Z przewodnika TV</string>
+</resources>

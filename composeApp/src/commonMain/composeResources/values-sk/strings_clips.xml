@@ -1,0 +1,15 @@
+<resources>
+    <string name="clips_title">Veľké akcie</string>
+    <string name="clips_position">%1$d z %2$d</string>
+    <string name="clips_none">Teraz nie sú žiadne veľké akcie. Klipy sa objavujú okolo zápasov NFL a zostávajú asi dva dni.</string>
+    <string name="clips_unreadable">Veľké akcie sa nepodarilo načítať. Skontrolujte pripojenie a skúste to znova.</string>
+    <string name="clips_not_playing">Klipy sa teraz neprehrávajú, preto sa prehrávanie zastavilo.</string>
+    <string name="clips_done">To bol posledný klip.</string>
+    <string name="clips_again">Prehrať znova</string>
+    <string name="clips_other_video">V malom okne je stále otvorené iné video. Zatvorte ho, ak chcete pozerať veľké akcie.</string>
+    <string name="clips_own_title">Adresa vlastného zoznamu klipov</string>
+    <string name="clips_own_hint">Voliteľné. Tento zoznam sa číta ako prvý. Adresa zostáva v tomto telefóne.</string>
+    <string name="clips_own_set">Nastavené</string>
+    <string name="clips_own_invalid">Adresa sa musí začínať na http:// alebo https://</string>
+    <string name="clips_own_not_saved">Adresu sa nepodarilo uložiť.</string>
+</resources>

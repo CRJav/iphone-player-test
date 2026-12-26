@@ -54,6 +54,16 @@ final class MPVPlayerBridgeImpl: NSObject, NuvioPlayerBridge {
         }
     }
 
+    func switchInWindow(videoUrl: String, headersJson: String?, listener: WindowSwitchListener) {
+        guard let playerVC else {
+            listener.onFinished(error: "The player is closed.")
+            return
+        }
+        playerVC.switchInWindow(videoUrl, requestHeaders: parseRequestHeaders(headersJson), listener: listener)
+    }
+    func endWindowGap() { playerVC?.endWindowGap() }
+    func stopInWindow() { playerVC?.stopInWindow() }
+
     func play() { playerVC?.playPlayback() }
     func pause() { playerVC?.pausePlayback() }
     func seekTo(positionMs: Int64) { playerVC?.seekToMs(positionMs) }
@@ -294,6 +304,22 @@ private struct PendingLoadRequest {
     let queuedAtUptime: TimeInterval
 }
 
+/// One channel change in the PiP window while the app is in the background. Main thread only.
+private final class WindowSwitch {
+    let listener: WindowSwitchListener
+    let beganAt = ProcessInfo.processInfo.systemUptime
+    /// Until the first new frame, an error, or the caller's time limit.
+    var waiting = true
+    var pausedByViewer = false
+    var fileStarted = false
+    var fileLoaded = false
+    var playbackStarted = false
+
+    init(listener: WindowSwitchListener) { self.listener = listener }
+
+    var seconds: String { String(format: "%.1f s", ProcessInfo.processInfo.systemUptime - beganAt) }
+}
+
 // MARK: - MPV Player View Controller
 
 final class MPVPlayerViewController: UIViewController {
@@ -335,6 +361,11 @@ final class MPVPlayerViewController: UIViewController {
     private var externallyManagedViewSize: CGSize?
     private var pendingSurfaceLayoutWorkItems: [DispatchWorkItem] = []
     private var pendingLoadRequest: PendingLoadRequest?
+    /// Another number with every load, so that a timer of the previous one leaves the new file alone.
+    private var loadSerial: UInt = 0
+    private var windowSwitch: WindowSwitch?
+    /// The window is told "playing" between two channels.
+    var isInWindowGap: Bool { windowSwitch.map { $0.waiting && !$0.pausedByViewer } ?? false }
     private var startupSubtitles: [PluginSubtitle] = []
     private var playbackProxyURL: String?
     private var musicFadeBaseVolume: Double?
@@ -686,6 +717,8 @@ final class MPVPlayerViewController: UIViewController {
     }
 
     func pauseBackgroundPlayback() {
+        // No window left to wait for a picture in; the new channel stays paused for the return, like any other.
+        finishWindowSwitch(error: "The window was closed.")
         pausePlayback()
         setStringProperty("vid", "no")
     }
@@ -750,6 +783,103 @@ final class MPVPlayerViewController: UIViewController {
         startLoad(request)
     }
 
+    // MARK: - Another channel in the PiP window, app in the background
+
+    /// Plain `loadfile replace` keeps mpv's outputs, and with them the window. The view isn't asked
+    /// whether it is ready: nothing is laid out in the background, and the outputs exist already.
+    func switchInWindow(_ urlString: String, requestHeaders: [String: String], listener: WindowSwitchListener) {
+        finishWindowSwitch(error: "Another channel was chosen.")
+        guard mpv != nil else {
+            listener.onFinished(error: "The player is closed.")
+            return
+        }
+        windowSwitch = WindowSwitch(listener: listener)
+        pendingLoadRequest = nil
+        pendingLoadRetryWorkItem?.cancel()
+        pendingLoadRetryWorkItem = nil
+        pendingSubtitleUrl = nil
+        // Like a new engine; startLoad does the same for the audio track.
+        setStringProperty("sid", "auto")
+        startLoad(PendingLoadRequest(
+            urlString: urlString,
+            audioUrl: nil,
+            requestHeaders: requestHeaders,
+            subtitles: [],
+            lavfOptions: "",
+            queuedAtUptime: ProcessInfo.processInfo.systemUptime
+        ), inWindow: true)
+        guard isPlayerLoading else {
+            // Not loaded at all (VPN protection): the old channel must not go on under the new name.
+            command("stop", checkForErrors: false)
+            finishWindowSwitch(error: currentErrorMessage)
+            return
+        }
+        playPlayback()
+    }
+
+    func endWindowGap() {
+        guard let change = windowSwitch, change.waiting else { return }
+        change.waiting = false
+        pictureInPictureController?.observeNextFrame(nil)
+        updateState()
+    }
+
+    func stopInWindow() {
+        guard mpv != nil else { return }
+        // Also calls off the timers of the load that ends here.
+        loadSerial &+= 1
+        pendingLoadRequest = nil
+        pendingLoadRetryWorkItem?.cancel()
+        pendingLoadRetryWorkItem = nil
+        startupSubtitles = []
+        pendingSubtitleUrl = nil
+        command("stop", checkForErrors: false)
+        finishWindowSwitch(error: "Given up.")
+        // Its late events find no switch any more.
+        windowSwitch = nil
+        pausePlayback()
+    }
+
+    private func finishWindowSwitch(error: String?) {
+        guard let change = windowSwitch, change.waiting else { return }
+        endWindowGap()
+        change.listener.onFinished(error: error)
+    }
+
+    private func windowFileLoaded() {
+        guard let change = windowSwitch, change.fileStarted, !change.fileLoaded else { return }
+        change.fileLoaded = true
+        change.listener.onEvent(text: "file-loaded after \(change.seconds)")
+    }
+
+    /// mpv plays. Only a frame that reaches the window from here on is certainly the new channel's.
+    private func windowPlaybackStarted() {
+        guard let change = windowSwitch, change.waiting, change.fileLoaded, !change.playbackStarted else { return }
+        change.playbackStarted = true
+        pictureInPictureController?.observeNextFrame { [weak self, weak change] in
+            guard let self, let change, self.windowSwitch === change, change.waiting else { return }
+            change.listener.onEvent(text: "First frame after \(change.seconds)")
+            self.finishWindowSwitch(error: nil)
+        }
+    }
+
+    private func windowFileEnded(reason: mpv_end_file_reason, message: String) {
+        guard let change = windowSwitch else { return }
+        let name: String
+        switch reason {
+        case MPV_END_FILE_REASON_EOF: name = "end of the stream"
+        case MPV_END_FILE_REASON_STOP: name = "stopped"
+        case MPV_END_FILE_REASON_QUIT: name = "player closed"
+        case MPV_END_FILE_REASON_ERROR: name = "error"
+        case MPV_END_FILE_REASON_REDIRECT: name = "redirect"
+        default: name = "unknown"
+        }
+        change.listener.onEvent(text: "end-file (\(change.fileStarted ? "new" : "old") channel): \(name)")
+        // Before the new file starts, the old one's end is expected.
+        guard change.fileStarted, reason == MPV_END_FILE_REASON_ERROR || reason == MPV_END_FILE_REASON_EOF else { return }
+        finishWindowSwitch(error: message.isEmpty ? "The stream ended." : message)
+    }
+
     private var originalForwardBytes: Int64?
     private var originalBackBytes: Int64?
     private var packetLimitMiB: Int?
@@ -786,9 +916,11 @@ final class MPVPlayerViewController: UIViewController {
         ProcessMemory.shared.record(limit.map { "packet-budget-\($0)" } ?? "packet-budget-default")
     }
 
-    private func startLoad(_ request: PendingLoadRequest) {
+    private func startLoad(_ request: PendingLoadRequest, inWindow: Bool = false) {
         guard mpv != nil else { return }
-        layoutMetalLayer()
+        loadSerial &+= 1
+        let serial = loadSerial
+        if !inWindow { layoutMetalLayer() }
         clearPlaybackError()
 
         let videoURL: String
@@ -845,7 +977,8 @@ final class MPVPlayerViewController: UIViewController {
         command("loadfile", args: [videoURL, "replace"])
         if let audioUrl = audioURL {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { [weak self] in
-                self?.command("audio-add", args: [audioUrl, "select"], checkForErrors: false)
+                guard let self, self.loadSerial == serial else { return }
+                self.command("audio-add", args: [audioUrl, "select"], checkForErrors: false)
             }
         }
     }
@@ -899,6 +1032,7 @@ final class MPVPlayerViewController: UIViewController {
 
     func playPlayback() {
         guard mpv != nil else { return }
+        windowSwitch?.pausedByViewer = false
         publishNowPlayingForPlaybackSession()
         setFlag("pause", false)
         isPlayerPlaying = true
@@ -907,6 +1041,7 @@ final class MPVPlayerViewController: UIViewController {
 
     func pausePlayback() {
         guard mpv != nil else { return }
+        windowSwitch?.pausedByViewer = true
         setFlag("pause", true)
         isPlayerPlaying = false
         syncNowPlayingPlaybackState(isPlaying: false)
@@ -931,10 +1066,12 @@ final class MPVPlayerViewController: UIViewController {
             clearPlaybackError()
             applyRequestHeaders(activeRequestHeaders)
             let pos = getDouble("time-pos")
+            let serial = loadSerial
             isFileLoaded = false
             command("loadfile", args: [path, "replace"])
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
-                self?.command("seek", args: [String(format: "%.3f", pos), "absolute"])
+                guard let self, self.loadSerial == serial else { return }
+                self.command("seek", args: [String(format: "%.3f", pos), "absolute"])
             }
         }
     }
@@ -1295,6 +1432,10 @@ final class MPVPlayerViewController: UIViewController {
 
     func destroyPlayer() {
         ProcessMemory.shared.record("player-close")
+        if let change = windowSwitch {
+            windowSwitch = nil
+            if change.waiting { change.listener.onFinished(error: "The player was closed.") }
+        }
         pictureInPictureController?.invalidate()
         pictureInPictureController = nil
         SystemUI.shared.playerDidBecomeHidden(self)
@@ -1370,7 +1511,7 @@ final class MPVPlayerViewController: UIViewController {
         nowPlayingController.syncPlayback(
             positionMs: positionMs,
             durationMs: durationMs,
-            isPlaying: isPlaying,
+            isPlaying: isPlaying || isInWindowGap,
             playbackSpeed: currentSpeed,
             force: force
         )
@@ -1631,8 +1772,11 @@ final class MPVPlayerViewController: UIViewController {
                     } else {
                         DispatchQueue.main.async { self.updateState() }
                     }
+                case MPV_EVENT_START_FILE:
+                    DispatchQueue.main.async { self.windowSwitch?.fileStarted = true }
                 case MPV_EVENT_FILE_LOADED:
                     DispatchQueue.main.async {
+                        self.windowFileLoaded()
                         self.clearPlaybackError()
                         self.isPlayerLoading = false
                         self.isFileLoaded = true
@@ -1650,6 +1794,7 @@ final class MPVPlayerViewController: UIViewController {
                     }
                 case MPV_EVENT_PLAYBACK_RESTART:
                     DispatchQueue.main.async {
+                        self.windowPlaybackStarted()
                         self.updateState()
                         self.publishNowPlayingForPlaybackSession()
                         self.syncNowPlayingPlaybackState(isPlaying: self.isPlayerPlaying, force: true)
@@ -1663,6 +1808,9 @@ final class MPVPlayerViewController: UIViewController {
                             self.setPlaybackError("[mpv] \(safeErrorText)")
                             print("[MPV] End file error: \(safeErrorText)")
                         }
+                        let reason = endFile.reason
+                        let message = self.currentErrorMessage
+                        DispatchQueue.main.async { self.windowFileEnded(reason: reason, message: message) }
                     }
                 case MPV_EVENT_SHUTDOWN:
                     return
@@ -1826,8 +1974,31 @@ final class MPVPlayerBridgeCreator: NSObject, NuvioPlayerBridgeCreator {
 
 // MARK: - Registration (called from Swift app startup)
 
+private final class LowPowerSource: NSObject, IosLowPowerSource {
+    func isLowPower() -> Bool { ProcessInfo.processInfo.isLowPowerModeEnabled }
+}
+
 enum NuvioPlayerRegistration {
+    /// Tells Kotlin's PlayerWindow where the app is and whether the phone is locked.
+    private static let watchApp: Void = {
+        PlayerWindow_iosKt.installIosPlayerWindow(lowPower: LowPowerSource())
+        let center = NotificationCenter.default
+        _ = center.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: nil) { _ in
+            PlayerWindow_iosKt.setIosAppBackground(background: true)
+        }
+        _ = center.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: nil) { _ in
+            PlayerWindow_iosKt.setIosAppBackground(background: false)
+        }
+        _ = center.addObserver(forName: UIApplication.protectedDataWillBecomeUnavailableNotification, object: nil, queue: nil) { _ in
+            PlayerWindow_iosKt.setIosPhoneLocked(locked: true)
+        }
+        _ = center.addObserver(forName: UIApplication.protectedDataDidBecomeAvailableNotification, object: nil, queue: nil) { _ in
+            PlayerWindow_iosKt.setIosPhoneLocked(locked: false)
+        }
+    }()
+
     static func register() {
+        _ = watchApp
         NuvioPlayerBridgeFactory.shared.registerFactory(creator: MPVPlayerBridgeCreator())
     }
 }

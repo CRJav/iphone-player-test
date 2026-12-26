@@ -1,0 +1,9 @@
+<resources>
+    <string name="party_account_note">Inicia sessão com a tua conta Nuvio. É utilizada apenas nas sessões de visualização: a tua biblioteca, o histórico e as definições ficam neste telemóvel.</string>
+    <string name="party_account_expired">A tua sessão expirou. Inicia sessão novamente.</string>
+    <string name="party_account_refused">E-mail ou palavra-passe incorretos.</string>
+    <string name="party_account_unreachable">Não foi possível iniciar sessão. Verifica a tua ligação e tenta novamente.</string>
+    <string name="party_account_signed_in">Sessão iniciada como %1$s</string>
+    <string name="party_account_name">O teu nome na sessão</string>
+    <string name="party_error_films_only">As sessões de visualização são apenas para filmes e episódios.</string>
+</resources>

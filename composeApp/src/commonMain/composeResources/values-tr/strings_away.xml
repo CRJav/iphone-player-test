@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sports_away_set_switch">Küçük pencerede maç değiştir</string>
+    <string name="sports_away_set_switch_hint">Aksiyonu takip et, başka bir uygulamadayken de sürer: başlayan veya sayı olan başka bir maça geçer, en fazla 3 dakikada bir ve saatte 6 kez</string>
+    <string name="sports_away_set_goals">Başka uygulamalardayken gol bildirimleri</string>
+    <string name="sports_away_set_goals_hint">Küçük pencere oynarken: takımlarının ve Aksiyonu takip et’in geçmediği maçların sayıları</string>
+    <string name="sports_away_allow">iPhone ayarlarında bildirimlere izin ver</string>
+    <string name="sports_away_log">Küçük pencere günlüğü</string>
+    <string name="sports_away_log_hint">Başka bir uygulamadayken her geçişte neler oldu</string>
+    <string name="sports_away_log_empty">Henüz bir şey yok</string>
+    <string name="sports_away_copy">Kopyala</string>
+    <string name="sports_away_something">%1$s maçında bir şey oldu</string>
+    <string name="sports_away_stopped">Durdu: kanal oynatılamadı</string>
+    <string name="sports_away_too_many">Sağlayıcında çok fazla yayın kullanımda. Uygulamaya dönene kadar başka geçiş yok.</string>
+    <string name="sports_away_open">%1$s maçını açmak için dokun</string>
+</resources>

@@ -78,10 +78,6 @@ data class PartyStream(
     )
 }
 
-internal fun isShareableStreamUrl(url: String): Boolean = SHAREABLE_URL.containsMatchIn(url)
-
-private val SHAREABLE_URL = Regex("^https?://(?!localhost|127\\.|0\\.0\\.0\\.0|\\[::1])[^\\s/]+", RegexOption.IGNORE_CASE)
-
 internal fun partyMediaKey(metaType: String, metaId: String, season: Int?, episode: Int?): String =
     listOf(metaType.lowercase(), metaId, season?.toString().orEmpty(), episode?.toString().orEmpty())
         .joinToString("|")
@@ -189,8 +185,12 @@ enum class PartyError {
     RateLimited,
     SignInRequired,
     Unavailable,
+    FilmsOnly,
     Network,
 }
+
+/** This phone's own answer about a room it doesn't join; the server never sends it. */
+internal const val FILMS_ONLY = "films_only"
 
 internal fun partyErrorOf(code: String?): PartyError? = when (code) {
     null -> null
@@ -200,6 +200,7 @@ internal fun partyErrorOf(code: String?): PartyError? = when (code) {
     "party_ended" -> PartyError.Ended
     "rate_limited" -> PartyError.RateLimited
     "unavailable" -> PartyError.Unavailable
+    FILMS_ONLY -> PartyError.FilmsOnly
     else -> PartyError.Network
 }
 
@@ -214,7 +215,6 @@ data class ActiveParty(
     val maxMembers: Int,
     val connected: Boolean,
     val hostOnly: Boolean = false,
-    val sharing: Boolean = false,
 ) {
     val isHost: Boolean
         get() = memberId == hostMemberId

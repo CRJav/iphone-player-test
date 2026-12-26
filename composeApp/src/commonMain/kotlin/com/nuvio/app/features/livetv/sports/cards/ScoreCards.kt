@@ -4,6 +4,7 @@ import com.nuvio.app.core.sync.AppForegroundMonitor
 import com.nuvio.app.core.sync.AppVisibility
 import com.nuvio.app.features.livetv.model.LiveTvClock
 import com.nuvio.app.features.livetv.sports.ChannelMatch
+import com.nuvio.app.features.livetv.sports.GameAlerts
 import com.nuvio.app.features.livetv.sports.GameState
 import com.nuvio.app.features.livetv.sports.SportsCatalog
 import com.nuvio.app.features.livetv.sports.SportsEvent
@@ -15,7 +16,9 @@ import com.nuvio.app.features.player.PlayerKind
 import com.nuvio.app.features.player.PlayerSeam
 import com.nuvio.app.features.player.PlayerSeamState
 import com.nuvio.app.features.player.PlayerSwitchResult
+import com.nuvio.app.features.player.PlayerWindow
 import com.nuvio.app.features.player.PlayingBefore
+import com.nuvio.app.features.player.WindowKind
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -36,8 +39,9 @@ import kotlin.concurrent.Volatile
 /**
  * The engine of the score cards and Follow the action. It works only while the app is in front, and only with a player
  * open and cards switched on, or with Follow the action on or being started; otherwise it asks for nothing and forgets
- * what it knew. It makes no score requests of its own: it names the leagues it needs and [SportsRepository]'s one loop
- * reads them.
+ * what it knew. One exception: the app was left and its small window plays on ([awayRuns]). Then no card is made, and
+ * [AwayFollow] goes to another game or sends a notification, as far as the settings allow. It makes no score requests of
+ * its own: it names the leagues it needs and [SportsRepository]'s one loop reads them.
  *
  * All its state is confined to [lane], one thread at a time; the player is reached through [PlayerSeam], which moves to
  * the main thread itself. The public functions may be called from anywhere.
@@ -60,14 +64,21 @@ internal object ScoreCards {
     private val screen = CardScreen(queue)
     private val plays = PlayListReader(scope, onPlays = ::onPlays, onScore = ::offer)
     private val follow = FollowRunner(scope, picker, streams, failed, { tracker.lastEventAt() }, { freshness.isReady(it) }, ::notice, ::onFollowChanged)
+    private val awayFollow = AwayFollow(picker, streams, failed, follow, { player.channelKey }, { it in watchedNow() }, ::onWindowArrived)
 
     private var player = PlayerSeamState()
     private var foreground = false
+    private var windowKind = WindowKind.NONE
     private var settings = SportsSettings()
     private var choices: Map<String, LeagueCardChoice> = emptyMap()
 
     /** What runs while there is something to do; null: idle. */
     private var work: Job? = null
+    /** [work] runs for the small window, with the viewer in another app. */
+    @Volatile private var awayRuns = false
+    /** The games in that window, for [isWatchedAway]. */
+    @Volatile private var awayWatched: Set<String> = emptySet()
+    private var inWindow: InWindow? = null
     private var viewerJob: Job? = null
     private var noticeJob: Job? = null
     private var shownNotice: CardsNotice? = null
@@ -85,6 +96,9 @@ internal object ScoreCards {
 
     private class WatchedFor(val key: String, val events: List<SportsEvent>, val matches: Map<String, List<ChannelMatch>>, val picked: Pair<String, String>?, val at: Long)
 
+    /** Where the small window went: the player's own state may go on saying [stale] until the app is in front again. */
+    private class InWindow(val stale: String?, val key: String, val gameId: String)
+
     /** The cards made, or about to be, for a game's score or end, for [coversAlert]. */
     private val alertCover = AlertCover()
 
@@ -96,6 +110,7 @@ internal object ScoreCards {
         if (started) return
         started = true
         scope.launchSafely { AppForegroundMonitor.events().flowOn(Dispatchers.Main).collect { safely { onForeground(it == AppVisibility.Foreground) } } }
+        scope.launchSafely { PlayerWindow.kind.collect { safely { onWindow(it) } } }
         scope.launchSafely { PlayerSeam.state.collect { safely { onPlayer(it) } } }
         scope.launchSafely { PlayerSeam.failures.collect { safely { onFailure(it) } } }
         scope.launchSafely { PlayerSeam.playingBefore.collect { safely { onPlayingBefore(it) } } }
@@ -117,27 +132,20 @@ internal object ScoreCards {
     private val cardsOn: Boolean get() = settings.scoreCards && settings.showInSidebar
 
     /** A card can be shown over what is open now (a player between two streams counts). */
-    private val cardsRun: Boolean get() = cardsOn && player.open && player.kind != PlayerKind.OTHER
+    private val cardsWanted: Boolean get() = cardsOn && player.open && player.kind != PlayerKind.OTHER
+    private val cardsRun: Boolean get() = cardsWanted && !awayRuns
+
+    /** The small window plays with the viewer in another app, and one of the two switches for that has something to do. */
+    private val awayWanted: Boolean
+        get() = !foreground && windowKind == WindowKind.AWAY && player.open &&
+            (AwayFollow.notificationsOn || (settings.switchInWindow && follow.isOn && !follow.isStaying && !awayFollow.isOver))
 
     private fun refreshWork() {
-        val wanted = foreground && settings.showInSidebar && (cardsRun || follow.isWanted)
-        if (!wanted) {
-            if (work == null) return
-            work?.cancel()
-            work = null
-            SportsRepository.setCardLeagues(emptySet(), playerOpen = false)
-            tracker.clear()
-            freshness.clear()
-            plays.clear()
-            queue.clear()
-            alertCover.clear()
-            readAt = emptyMap()
-            lastEvents = null
-            watchedFor = null
-            publish()
-            return
-        }
-        if (work?.isActive == true) return
+        val inFront = foreground && settings.showInSidebar && (cardsWanted || follow.isWanted)
+        val away = !inFront && settings.showInSidebar && awayWanted
+        if (work != null && ((!inFront && !away) || away != awayRuns)) stopWork()
+        if ((!inFront && !away) || work?.isActive == true) return
+        awayRuns = away
         SportsRepository.wantAllSavedScores()
         work = scope.launchSafely {
             launchSafely { SportsRepository.undelayedEvents.collect { safely { round() } } }
@@ -149,8 +157,38 @@ internal object ScoreCards {
         }
     }
 
+    private fun stopWork() {
+        work?.cancel()
+        work = null
+        awayRuns = false
+        awayWatched = emptySet()
+        SportsRepository.setCardLeagues(emptySet(), playerOpen = false)
+        tracker.clear()
+        freshness.clear()
+        plays.clear()
+        queue.clear()
+        alertCover.clear()
+        readAt = emptyMap()
+        lastEvents = null
+        watchedFor = null
+        publish()
+    }
+
     private fun onForeground(on: Boolean) {
         foreground = on
+        if (on) {
+            awayFollow.back()
+            // From here on the player's own state is right.
+            inWindow = null
+        }
+        // iOS answers a moment later and the answer is kept: it has to be there once the app is left.
+        if (settings.goalNotificationsAway) GameAlerts.notificationsAllowed()
+        refreshWork()
+    }
+
+    private fun onWindow(kind: WindowKind) {
+        if (kind == WindowKind.AWAY && windowKind != WindowKind.AWAY) awayFollow.left()
+        windowKind = kind
         refreshWork()
     }
 
@@ -165,7 +203,24 @@ internal object ScoreCards {
         publish()
     }
 
-    private fun onPlayer(next: PlayerSeamState) {
+    /** [state] with the channel the small window really plays. */
+    private fun seen(state: PlayerSeamState): PlayerSeamState {
+        val window = inWindow ?: return state
+        if (state.open && state.kind == PlayerKind.LIVE && state.channelKey == window.stale) return state.copy(channelKey = window.key)
+        inWindow = null
+        return state
+    }
+
+    private fun onWindowArrived(channelKey: String, gameId: String) {
+        val reported = PlayerSeam.state.value
+        inWindow = InWindow(reported.channelKey, channelKey, gameId)
+        player = seen(reported)
+        watchedFor = null
+        lookAtWatched(LiveTvClock.nowMs())
+    }
+
+    private fun onPlayer(reported: PlayerSeamState) {
+        val next = seen(reported)
         val now = LiveTvClock.nowMs()
         // The time until now counts as it was: seen or hidden.
         if (work != null) screen.advance(now, player.cardVisible, watchedId, ::skipNow)
@@ -206,10 +261,15 @@ internal object ScoreCards {
 
     private fun tick(ticks: Int) {
         val now = LiveTvClock.nowMs()
-        player = PlayerSeam.state.value
+        player = seen(PlayerSeam.state.value)
         lookAtWatched(now)
         // A read becomes usable a moment after it arrived, and a league joins when its game comes near.
         if (ticks % ROUND_TICKS == 0) round()
+        if (awayRuns) {
+            // The time away may be over by now, or a switch failed.
+            refreshWork()
+            return
+        }
         follow.tick(player, now)
         refreshCard()
         publish()
@@ -222,10 +282,12 @@ internal object ScoreCards {
         val events = SportsRepository.undelayedEvents.value
         val follows = SportsRepository.follows.value
         val hidden = settings.hiddenLeagues
-        val wanted = cardLeaguesToRead(events, now, cardsRun, choices, hidden, follows, follow.leagues(), readAt.keys).toMutableSet()
+        val wanted = cardLeaguesToRead(events, now, cardsRun, choices, hidden, follows,
+            if (awayRuns) follow.leaguesRun() else follow.leagues(), readAt.keys).toMutableSet()
+        if (awayRuns && AwayFollow.notificationsOn) wanted += awayTeamLeagues(events, now, hidden, follows)
         // One round more for a league whose last game has just ended, or its final would be missed.
         wanted += tracker.liveGames(readAt.keys).map { it.leagueId }.filter { it !in hidden }
-        SportsRepository.setCardLeagues(wanted, playerOpen = player.open)
+        SportsRepository.setCardLeagues(wanted, playerOpen = player.open, away = awayRuns)
 
         val step = freshness.update(wanted, now, SportsRepository::scoresReadAt)
         val nowReadAt = step.ready.associateWith(SportsRepository::scoresReadAt)
@@ -242,6 +304,10 @@ internal object ScoreCards {
         val scores = ArrayList<CardEvent>()
         for (event in news) {
             if (event.kind == CardKind.FINAL) failed.clear(event.gameId)
+            if (awayRuns) {
+                onAwayNews(event)
+                continue
+            }
             follow.onEvent(event)
             if (event.kind == CardKind.SCORE && mayCard(event)) {
                 scores += event
@@ -253,6 +319,22 @@ internal object ScoreCards {
         val byId = source.associateBy { it.id }
         val read = games.filter { it.leagueId in justRead }
         plays.round(read, games, ::playModes, { byId[it] }, { cardGameIsFollowed(it, follows) }, scores, now).forEach(::offer)
+    }
+
+    private fun watchedNow(): Set<String> = setOfNotNull(watchedId, follow.gameId, inWindow?.gameId)
+
+    private fun onAwayNews(event: CardEvent) {
+        if ((event.kind != CardKind.START && event.kind != CardKind.SCORE) || event.gameId in watchedNow()) return
+        val score = event.kind == CardKind.SCORE
+        if (score) alertCover.detected(event.gameId, LiveTvClock.nowMs())
+        val followed = cardGameIsFollowed(event.game, SportsRepository.follows.value)
+        // The channel in the window may be showing it: not before the video does.
+        val waitMs = if (event.gameId in maybeWatched) settings.scoreDelaySeconds * 1_000L else 0L
+        scope.launchSafely {
+            val told = awayFollow.onNews(event, followed, waitMs)
+            if (score && told) alertCover.offered(event.gameId, LiveTvClock.nowMs())
+            if (score && !told) alertCover.dropped(event.gameId)
+        }
     }
 
     private fun playModes(games: List<CardGame>): Map<String, CardMode> = playListModes(
@@ -292,6 +374,7 @@ internal object ScoreCards {
             }
         }
         maybeWatched = gamesOnChannel(key, matches) { it in on }
+        if (awayRuns) awayWatched = watchedNow()
     }
 
     // ---- Cards ----
@@ -350,12 +433,22 @@ internal object ScoreCards {
      * delay, or up to a moment before the card.
      */
     suspend fun coversAlert(gameId: String): Boolean {
+        if (awayRuns) {
+            if (isWatchedAway(gameId)) return true
+            delay(AWAY_ALERT_WAIT_MS)
+            return withContext(lane) {
+                gameId in watchedNow() || alertCover.covers(gameId, LiveTvClock.nowMs(), settings.scoreDelaySeconds * 1_000L + ALERT_WINDOW_MS)
+            }
+        }
         if (!SportsRepository.settings.value.scoreCards || !PlayerSeam.state.value.cardVisible) return false
         delay(ALERT_WAIT_MS)
         return withContext(lane) {
             player.cardVisible && alertCover.covers(gameId, LiveTvClock.nowMs(), settings.scoreDelaySeconds * 1_000L + ALERT_WINDOW_MS)
         }
     }
+
+    /** The game in the small window while the viewer is in another app: no notification may give its score away. */
+    fun isWatchedAway(gameId: String): Boolean = awayRuns && gameId in awayWatched
 
     // ---- What is shown ----
 
@@ -508,6 +601,20 @@ internal object ScoreCards {
         }
     }
 
+    /** Switch was pressed on a goal notification; [done] is called once. */
+    fun switchFromNotice(gameId: String, atMs: Long, done: () -> Unit) {
+        start()
+        val job = scope.launchSafely { awayFollow.onSwitchPressed(gameId, atMs, inFront = foreground) }
+        scope.launchSafely {
+            try {
+                // iOS gives a pressed button about half a minute.
+                withTimeoutOrNull(NOTICE_SWITCH_MS) { job.join() }
+            } finally {
+                done()
+            }
+        }
+    }
+
     fun cancelFollowStart() {
         scope.launchSafely { follow.cancelStart() }
     }
@@ -539,5 +646,8 @@ internal object ScoreCards {
     private const val NOTICE_MS = 5_000L
     private const val FRESHEN_MS = 8_000L
     private const val ALERT_WAIT_MS = 1_500L
+    /** Longer than a read takes to become usable ([LeagueFreshness], [ROUND_TICKS]). */
+    private const val AWAY_ALERT_WAIT_MS = 5_000L
+    private const val NOTICE_SWITCH_MS = 20_000L
     private const val ALERT_WINDOW_MS = 60_000L
 }

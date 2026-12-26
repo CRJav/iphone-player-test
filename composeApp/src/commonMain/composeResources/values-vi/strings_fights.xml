@@ -1,0 +1,20 @@
+<resources>
+    <string name="fights_title">Các trận đấu võ</string>
+    <string name="fights_boxing">Quyền Anh</string>
+    <string name="fights_past">Sự kiện đã qua</string>
+    <string name="fights_none">Không tìm thấy sự kiện nào.</string>
+    <string name="fights_failed">Không tải được tất cả sự kiện.</string>
+    <string name="fights_little_known">Có ít thông tin công khai về các sự kiện này: sự kiện gần nhất, sự kiện kế tiếp và những gì có trong lịch phát sóng của bạn.</string>
+    <string name="fights_show_result">Hiện kết quả</string>
+    <string name="fights_main_event">Trận chính</string>
+    <string name="fights_other_bouts">Các trận khác</string>
+    <string name="fights_opponent_unknown">Chưa xác định</string>
+    <string name="fights_winner">Người thắng</string>
+    <string name="fights_no_winner">Không có người thắng</string>
+    <string name="fights_round">Hiệp %1$d, %2$s</string>
+    <string name="fights_by_decision">Tính điểm</string>
+    <string name="fights_by_knockout">Hạ đo ván</string>
+    <string name="fights_by_submission">Khóa siết</string>
+    <string name="fights_no_bouts">Chưa có thông tin về các trận đấu.</string>
+    <string name="fights_from_guide">Từ lịch phát sóng của bạn</string>
+</resources>

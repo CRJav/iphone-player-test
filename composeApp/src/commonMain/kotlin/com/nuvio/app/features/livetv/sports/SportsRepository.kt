@@ -770,11 +770,11 @@ internal object SportsRepository {
 
     /**
      * The leagues whose games make score cards or are being followed: kept fresh by the same update
-     * loop, only while the app is in front (see SportsCardRefresh.kt for how often). [playerOpen]: a
+     * loop, only while the app is in front or [away] in its small window (see SportsCardRefresh.kt for how often). [playerOpen]: a
      * video is playing, so they're read a little more often. An empty set changes nothing.
      */
-    internal fun setCardLeagues(leagues: Set<String>, playerOpen: Boolean) {
-        val next = if (leagues.isEmpty()) SportsCardLeagues() else SportsCardLeagues(leagues.toSet(), playerOpen)
+    internal fun setCardLeagues(leagues: Set<String>, playerOpen: Boolean, away: Boolean = false) {
+        val next = if (leagues.isEmpty()) SportsCardLeagues() else SportsCardLeagues(leagues.toSet(), playerOpen, away)
         if (cardLeagues.value == next) return
         cardLeagues.value = next
         if (next.leagues.isEmpty()) return
@@ -785,9 +785,9 @@ internal object SportsRepository {
     /** When [leagueId]'s scores were last read (0: never): the card engine compares them only after a read of its own. */
     internal fun scoresReadAt(leagueId: String): Long = leagueData.value[leagueId]?.fetchedAt ?: 0L
 
-    /** The card leagues to keep fresh now: none in the background, or while ESPN turns this phone away (the shared copy is minutes old). */
+    /** The card leagues to keep fresh now: none in the background without the small window, or while ESPN turns this phone away (the shared copy is minutes old). */
     private fun cardLeaguesNow(now: Long): Set<String> {
-        if (!foreground.value) return emptySet()
+        if (!foreground.value && !cardLeagues.value.away) return emptySet()
         val wanted = cardLeagues.value.leagues
         if (wanted.isEmpty() || feeds.espnRefused(now)) return emptySet()
         return wanted.filterTo(HashSet()) { SportsCatalog.league(it)?.espnPath != null }

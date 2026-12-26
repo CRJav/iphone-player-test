@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sports_away_set_switch">Meccsváltás a kis ablakban</string>
+    <string name="sports_away_set_switch_hint">A Kövesd az akciót más alkalmazás használata közben is folytatódik: átvált egy másik meccsre, amely kezdődik vagy ahol pont születik, legfeljebb 3 percenként és óránként 6-szor</string>
+    <string name="sports_away_set_goals">Gólértesítések, amíg más alkalmazásban vagyok</string>
+    <string name="sports_away_set_goals_hint">Amíg a kis ablak megy: a csapataid pontjai és azoké a meccseké, amelyekre a Kövesd az akciót nem vált át</string>
+    <string name="sports_away_allow">Engedélyezd az értesítéseket az iPhone beállításaiban</string>
+    <string name="sports_away_log">A kis ablak naplója</string>
+    <string name="sports_away_log_hint">Mi történt az egyes váltásoknál, amíg más alkalmazásban voltál</string>
+    <string name="sports_away_log_empty">Még semmi</string>
+    <string name="sports_away_copy">Másolás</string>
+    <string name="sports_away_something">Történt valami: %1$s</string>
+    <string name="sports_away_stopped">Leállt: a csatorna nem indult el</string>
+    <string name="sports_away_too_many">Túl sok adatfolyam van használatban a szolgáltatódnál. Nincs több váltás, amíg vissza nem térsz az alkalmazásba.</string>
+    <string name="sports_away_open">Koppints a megnyitáshoz: %1$s</string>
+</resources>

@@ -18,6 +18,15 @@ interface NuvioPlayerBridge {
         // libmpv `demuxer-lavf-o` value (ClearKey keys), empty to clear it.
         lavfOptions: String? = null
     )
+    /**
+     * Opens another stream on the running engine while the app is in the background and its window
+     * stays: no wait for the view, and the window is told "playing" until the first new picture, an
+     * error or [endWindowGap]. [listener] is called on the main thread.
+     */
+    fun switchInWindow(videoUrl: String, headersJson: String?, listener: WindowSwitchListener)
+    fun endWindowGap()
+    /** mpv's own stop, on the same engine; the window is told "paused". */
+    fun stopInWindow()
     fun play()
     fun pause()
     fun seekTo(positionMs: Long)
@@ -108,6 +117,14 @@ interface NuvioPlayerBridge {
     fun getErrorMessage(): String
     fun getProperty(name: String): String
     fun destroy()
+}
+
+interface WindowSwitchListener {
+    /** For the log, also after [onFinished]. Never an address. */
+    fun onEvent(text: String)
+
+    /** Once: null when the new picture is in the window, else the player's error text. */
+    fun onFinished(error: String?)
 }
 
 fun interface SubtitleTextHandler {

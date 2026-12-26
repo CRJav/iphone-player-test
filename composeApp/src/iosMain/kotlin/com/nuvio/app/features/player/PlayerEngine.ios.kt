@@ -31,11 +31,14 @@ import com.nuvio.app.features.autosync.AutoSyncMpvEngineController
 import com.nuvio.app.features.audiosync.AudioSyncNativeRegistry
 import com.nuvio.app.features.audiosync.createIosAudioSyncFallback
 import com.nuvio.app.features.autosync.IosAutoSyncMpvPlatform
+import com.nuvio.app.features.settings.IosPlaybackRoute
 import com.nuvio.app.features.settings.currentIosPlaybackRoute
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.useContents
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import nuvio.composeapp.generated.resources.Res
@@ -45,6 +48,20 @@ import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 
 private const val TAG = "NuvioiOSPlayer"
+
+/** How long a channel opened in the window may take to show its first picture. */
+private const val WINDOW_GAP_MS = 15_000L
+private const val WINDOW_STOP_MS = 3_000L
+
+private class IosWindowLoad(val url: String, val route: IosPlaybackRoute)
+
+/** What [PlayerWindow] opened on an engine while Compose drew nothing. */
+private class IosWindowLoads {
+    var loaded: IosWindowLoad? = null
+    /** Restarts the load effect after the return, also when the address is the one it knew. */
+    var count by mutableStateOf(0)
+    var tellErrorAgain = false
+}
 
 @OptIn(ExperimentalForeignApi::class)
 @Composable
@@ -105,8 +122,61 @@ actual fun PlatformPlayerSurface(
         }
     }
 
+    val windowLoads = remember(bridge) { IosWindowLoads() }
     val controller = remember(bridge) {
-        object : PlayerEngineController, PlayerSystemControlSource {
+        object : PlayerEngineController, PlayerSystemControlSource, PlayerWindowEngine {
+            override suspend fun switchInWindow(url: String, headers: Map<String, String>): WindowLoad? {
+                val route = currentIosPlaybackRoute()
+                windowLoads.loaded = IosWindowLoad(url, route)
+                windowLoads.count++
+                val finished = CompletableDeferred<WindowLoad>()
+                bridge.setPlaybackProxy(route.proxyUrl, route.protectionRequired)
+                bridge.switchInWindow(
+                    videoUrl = url,
+                    headersJson = encodePlaybackHeadersForBridge(headers),
+                    listener = object : WindowSwitchListener {
+                        override fun onEvent(text: String) = AwayLog.add(text)
+
+                        override fun onFinished(error: String?) {
+                            finished.complete(WindowLoad(error))
+                        }
+                    },
+                )
+                return try {
+                    withTimeoutOrNull(WINDOW_GAP_MS) { finished.await() }
+                } finally {
+                    bridge.endWindowGap()
+                }
+            }
+
+            override suspend fun stopInWindow(): Boolean {
+                bridge.stopInWindow()
+                // mpv forgets the path only after it has closed the stream.
+                return withTimeoutOrNull(WINDOW_STOP_MS) {
+                    while (bridge.getProperty("path").isNotEmpty()) delay(100)
+                    true
+                } ?: false
+            }
+
+            override fun playsNow(): Boolean {
+                bridge.getIsLoading() // reads the state afresh
+                return bridge.getIsPlaying()
+            }
+
+            override fun audioOutputName(): String = bridge.getProperty("current-ao")
+
+            override fun hasAudioTrack(): Boolean = bridge.getAudioTrackCount() > 0
+
+            override fun windowStatus(): String {
+                val loading = bridge.getIsLoading()
+                val state = when {
+                    bridge.getIsPlaying() -> "playing"
+                    loading -> "loading"
+                    else -> "not playing"
+                }
+                return "$state at ${bridge.getPositionMs() / 1_000} s, sound ${audioOutputName().ifBlank { "none" }}"
+            }
+
             override val supportsManualPictureInPicture: Boolean
                 get() = bridge.supportsManualPictureInPicture()
 
@@ -381,7 +451,8 @@ actual fun PlatformPlayerSurface(
     val autoSyncController = remember(controller, autoSyncCoordinator) {
         object :
             AutoSyncMpvEngineController(controller, autoSyncCoordinator, bridge::replaceExternalSubtitle),
-            PlayerSystemControlSource by controller {}
+            PlayerSystemControlSource by controller,
+            PlayerWindowEngine by controller {}
     }
 
     LaunchedEffect(autoSyncController, sourceUrl, sourceAudioUrl, sourceHeaders, sourceResponseHeaders) {
@@ -389,7 +460,14 @@ actual fun PlatformPlayerSurface(
     }
 
     // Load file and set initial state
-    LaunchedEffect(bridge, sourceUrl, sourceAudioUrl, sourceHeaders, clearKeys, externalSubtitles, playbackRoute) {
+    LaunchedEffect(bridge, sourceUrl, sourceAudioUrl, sourceHeaders, clearKeys, externalSubtitles, playbackRoute, windowLoads.count) {
+        val inWindow = windowLoads.loaded
+        windowLoads.loaded = null
+        if (inWindow != null && inWindow.url == sourceUrl && inWindow.route == playbackRoute) {
+            // Back from the window: the engine has this stream already. An error since then was told to nobody.
+            windowLoads.tellErrorAgain = true
+            return@LaunchedEffect
+        }
         bridge.applyIosVideoOutputSettings(latestPlayerSettings.value)
         bridge.setPlaybackProxy(playbackRoute.proxyUrl, playbackRoute.protectionRequired)
         bridge.loadFileWithAudio(
@@ -441,6 +519,10 @@ actual fun PlatformPlayerSurface(
                 playbackSpeed = bridge.getPlaybackSpeed(),
             )
             latestOnSnapshot.value(snapshot)
+            if (windowLoads.tellErrorAgain) {
+                windowLoads.tellErrorAgain = false
+                lastReportedError = null
+            }
             val errorMessage = bridge.getErrorMessage().ifBlank { null }
             if (errorMessage != lastReportedError) {
                 lastReportedError = errorMessage

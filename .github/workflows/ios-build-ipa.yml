@@ -1,7 +1,8 @@
 name: Build Unsigned iOS IPA
 run-name: Build unsigned iOS IPA from ${{ github.ref_name }} (Release)
 
-# The only workflow here, started by hand. It needs no repository secrets.
+# The only workflow here, started by hand. It passes without any repository secret.
+# PARTY_SERVER_URL and PARTY_SERVER_KEY are optional secrets: without both, Watch Party is unavailable in the app.
 on:
   workflow_dispatch:
 
@@ -171,6 +172,9 @@ jobs:
           TRAKT_CLIENT_ID: ""
           SIMKL_CLIENT_ID: ""
           MDBLIST_CLIENT_ID: ""
+          # Watch Party's own server, used by party code only. Never print them.
+          PARTY_SERVER_URL: ${{ secrets.PARTY_SERVER_URL }}
+          PARTY_SERVER_KEY: ${{ secrets.PARTY_SERVER_KEY }}
         run: |
           set -euo pipefail
           for name in NUVIO_SUPABASE_URL NUVIO_SUPABASE_ANON_KEY; do
@@ -221,13 +225,15 @@ jobs:
               ("TraktConfig.kt", "CLIENT_ID", "TRAKT_CLIENT_ID"),
               ("SimklConfig.kt", "CLIENT_ID", "SIMKL_CLIENT_ID"),
               ("MdbListConfig.kt", "CLIENT_ID", "MDBLIST_CLIENT_ID"),
+              ("PartyServerConfig.kt", "URL", "PARTY_SERVER_URL"),
+              ("PartyServerConfig.kt", "KEY", "PARTY_SERVER_KEY"),
           ]
           for filename, constant, env_name in expected:
               matches = list(root.rglob(filename))
               if len(matches) != 1:
                   sys.exit(f"Expected one generated {filename} for {env_name}.")
               match = re.search(rf'const val {constant} = "(.*?)"', matches[0].read_text())
-              if not match or match.group(1) != os.environ[env_name]:
+              if not match or match.group(1) != os.environ[env_name].strip():
                   sys.exit(f"Generated {filename}.{constant} does not match {env_name}.")
           print("Configured app settings reached generated runtime config.")
           PY

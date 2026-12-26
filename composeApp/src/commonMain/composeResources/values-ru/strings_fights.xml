@@ -1,0 +1,20 @@
+<resources>
+    <string name="fights_title">Бои</string>
+    <string name="fights_boxing">Бокс</string>
+    <string name="fights_past">Прошедшие события</string>
+    <string name="fights_none">События не найдены.</string>
+    <string name="fights_failed">Не удалось загрузить все события.</string>
+    <string name="fights_little_known">Об этих событиях мало открытых данных: последнее, следующее и то, что есть в вашей телепрограмме.</string>
+    <string name="fights_show_result">Показать результат</string>
+    <string name="fights_main_event">Главный бой</string>
+    <string name="fights_other_bouts">Другие бои</string>
+    <string name="fights_opponent_unknown">Пока неизвестно</string>
+    <string name="fights_winner">Победитель</string>
+    <string name="fights_no_winner">Без победителя</string>
+    <string name="fights_round">Раунд %1$d, %2$s</string>
+    <string name="fights_by_decision">Решение судей</string>
+    <string name="fights_by_knockout">Нокаут</string>
+    <string name="fights_by_submission">Сдача</string>
+    <string name="fights_no_bouts">Бои пока неизвестны.</string>
+    <string name="fights_from_guide">Из вашей телепрограммы</string>
+</resources>

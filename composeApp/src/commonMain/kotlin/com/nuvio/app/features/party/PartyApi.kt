@@ -1,6 +1,6 @@
 package com.nuvio.app.features.party
 
-import com.nuvio.app.core.network.SupabaseProvider
+import com.nuvio.app.features.party.net.PartyAccount
 import io.github.jan.supabase.postgrest.exception.PostgrestRestException
 import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.rpc
@@ -8,7 +8,6 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonObjectBuilder
-import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.put
@@ -16,10 +15,10 @@ import kotlinx.serialization.json.put
 internal data class PartyIdentity(
     val deviceId: String,
     val displayName: String,
-    val avatarUrl: String?,
-    val avatarColor: String?,
-    val profileIndex: Int?,
 )
+
+/** The server lacks a function no party can do without, or keeps it closed. */
+internal class PartyFunctionMissing : IllegalStateException("Watch Party function missing")
 
 internal object PartyApi {
     val json = Json {
@@ -29,27 +28,20 @@ internal object PartyApi {
     }
 
     suspend fun create(identity: PartyIdentity, media: PartyMedia, playback: PartyPlayback?): PartySnapshot =
-        callWithProfile("watch_party_create", identity.profileIndex, buildJsonObject {
+        call("watch_party_create", buildJsonObject {
             putIdentity(identity)
-            put("p_media", json.encodeToJsonElement(media))
+            put("p_media", json.encodeToJsonElement(media.forServer()))
             put("p_playback", playback?.let { json.encodeToJsonElement(it) } ?: JsonNull)
         })
 
     suspend fun join(code: String, identity: PartyIdentity): PartySnapshot =
-        callWithProfile("watch_party_join", identity.profileIndex, buildJsonObject {
+        call("watch_party_join", buildJsonObject {
             put("p_code", code)
             putIdentity(identity)
         })
 
-    suspend fun linkProfile(deviceId: String, profileIndex: Int, memberId: String?): PartySnapshot =
-        call("watch_party_link_profile", buildJsonObject {
-            put("p_device_id", deviceId)
-            put("p_profile_index", profileIndex)
-            memberId?.let { put("p_member_id", it) }
-        })
-
     suspend fun preview(code: String): PartyPreview {
-        val body = SupabaseProvider.client.postgrest.rpc("watch_party_preview", buildJsonObject { put("p_code", code) }).data
+        val body = rpc("watch_party_preview", buildJsonObject { put("p_code", code) })
         return json.decodeFromString(PartyPreview.serializer(), body)
     }
 
@@ -63,7 +55,7 @@ internal object PartyApi {
         call("watch_party_update", buildJsonObject {
             put("p_party_id", partyId)
             put("p_device_id", deviceId)
-            media?.let { put("p_media", json.encodeToJsonElement(it)) }
+            media?.let { put("p_media", json.encodeToJsonElement(it.forServer())) }
             playback?.let { put("p_playback", json.encodeToJsonElement(it)) }
         })
 
@@ -100,7 +92,7 @@ internal object PartyApi {
             put("p_body", body)
             put("p_client_id", clientId)
         }
-        val response = SupabaseProvider.client.postgrest.rpc("watch_party_send_message", params).data
+        val response = rpc("watch_party_send_message", params)
         return json.decodeFromString(PartyChatSendResult.serializer(), response)
     }
 
@@ -110,37 +102,44 @@ internal object PartyApi {
             put("p_device_id", deviceId)
             after?.let { put("p_after", it) }
         }
-        val response = SupabaseProvider.client.postgrest.rpc("watch_party_list_messages", params).data
+        val response = rpc("watch_party_list_messages", params)
         return json.decodeFromString(PartyChatHistory.serializer(), response)
     }
 
     suspend fun clock(): Long =
-        SupabaseProvider.client.postgrest.rpc("watch_party_clock").data.trim().toLong()
+        rpc("watch_party_clock").trim().toLong()
 
     suspend fun enabled(): Boolean =
-        SupabaseProvider.client.postgrest.rpc("watch_party_enabled").data.trim().toBooleanStrict()
+        rpc("watch_party_enabled").trim().toBooleanStrict()
 
-    private suspend fun call(function: String, params: JsonObject): PartySnapshot {
-        val body = SupabaseProvider.client.postgrest.rpc(function, params).data
-        return json.decodeFromString(PartySnapshot.serializer(), body)
-    }
+    private suspend fun call(function: String, params: JsonObject): PartySnapshot =
+        json.decodeFromString(PartySnapshot.serializer(), rpc(function, params))
 
-    private suspend fun callWithProfile(function: String, profileIndex: Int?, params: JsonObject): PartySnapshot {
-        if (profileIndex == null) return call(function, params)
-        return try {
-            call(function, JsonObject(params + ("p_profile_index" to JsonPrimitive(profileIndex))))
+    /** The only way out: the party's own client, which has a session or throws before anything is sent. */
+    private suspend fun rpc(function: String, params: JsonObject = JsonObject(emptyMap())): String =
+        try {
+            PartyAccount.client().postgrest.rpc(function, params).data
         } catch (error: PostgrestRestException) {
-            if (error.code != MISSING_FUNCTION) throw error
-            call(function, params)
+            if (error.code in OUT_OF_USE && function in NEEDED_FUNCTIONS) throw PartyFunctionMissing()
+            throw error
         }
-    }
 
     private fun JsonObjectBuilder.putIdentity(identity: PartyIdentity) {
         put("p_device_id", identity.deviceId)
         put("p_display_name", identity.displayName)
-        put("p_avatar_url", identity.avatarUrl)
-        put("p_avatar_color", identity.avatarColor)
+        // Parts of the function; this app has no picture or colour to send.
+        put("p_avatar_url", JsonNull)
+        put("p_avatar_color", JsonNull)
     }
 
-    private const val MISSING_FUNCTION = "PGRST202"
+    /** No such function, and a function this account may not call. */
+    private val OUT_OF_USE = setOf("PGRST202", "42501")
+    private val NEEDED_FUNCTIONS = setOf(
+        "watch_party_create",
+        "watch_party_join",
+        "watch_party_preview",
+        "watch_party_heartbeat",
+        "watch_party_update",
+        "watch_party_enabled",
+    )
 }

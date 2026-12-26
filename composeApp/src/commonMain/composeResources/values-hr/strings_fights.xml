@@ -1,0 +1,20 @@
+<resources>
+    <string name="fights_title">Borbe</string>
+    <string name="fights_boxing">Boks</string>
+    <string name="fights_past">Prošli događaji</string>
+    <string name="fights_none">Nema pronađenih događaja.</string>
+    <string name="fights_failed">Nije moguće učitati sve događaje.</string>
+    <string name="fights_little_known">O ovim događajima malo je toga javno: posljednji, sljedeći i ono što ima vaš TV vodič.</string>
+    <string name="fights_show_result">Prikaži rezultat</string>
+    <string name="fights_main_event">Glavna borba</string>
+    <string name="fights_other_bouts">Ostale borbe</string>
+    <string name="fights_opponent_unknown">Još nije poznato</string>
+    <string name="fights_winner">Pobjednik</string>
+    <string name="fights_no_winner">Bez pobjednika</string>
+    <string name="fights_round">Runda %1$d, %2$s</string>
+    <string name="fights_by_decision">Odluka</string>
+    <string name="fights_by_knockout">Nokaut</string>
+    <string name="fights_by_submission">Predaja</string>
+    <string name="fights_no_bouts">Borbe još nisu poznate.</string>
+    <string name="fights_from_guide">Iz vašeg TV vodiča</string>
+</resources>

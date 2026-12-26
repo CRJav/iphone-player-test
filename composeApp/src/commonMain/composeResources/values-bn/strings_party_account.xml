@@ -1,0 +1,9 @@
+<resources>
+    <string name="party_account_note">আপনার Nuvio অ্যাকাউন্ট দিয়ে সাইন ইন করুন। এটি শুধু ওয়াচ পার্টির জন্য ব্যবহৃত হয়: আপনার লাইব্রেরি, ইতিহাস ও সেটিংস এই ফোনেই থাকে।</string>
+    <string name="party_account_expired">আপনার সাইন-ইনের মেয়াদ শেষ হয়েছে। আবার সাইন ইন করুন।</string>
+    <string name="party_account_refused">ইমেল বা পাসওয়ার্ড ভুল।</string>
+    <string name="party_account_unreachable">সাইন ইন করা যায়নি। সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।</string>
+    <string name="party_account_signed_in">%1$s হিসেবে সাইন ইন করা আছে</string>
+    <string name="party_account_name">পার্টিতে আপনার নাম</string>
+    <string name="party_error_films_only">ওয়াচ পার্টি শুধু সিনেমা ও পর্বের জন্য।</string>
+</resources>

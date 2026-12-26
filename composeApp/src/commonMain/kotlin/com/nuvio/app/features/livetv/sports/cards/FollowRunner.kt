@@ -60,6 +60,8 @@ internal class FollowRunner(
         var channelFailedAt: Long? = null
         val channelFailed: Boolean get() = channelFailedAt != null
         var recordingTold = false
+        /** When it came to its game; null: it started there. */
+        var arrivedAt: Long? = null
         var nothingElseTold = false
         var stayTold: Pair<CardsNotice, Long>? = null
     }
@@ -407,10 +409,12 @@ internal class FollowRunner(
         s.movingTo = order.first() to now
         changed()
         moveJob = scope.launchSafely {
+            // Why a game was refused is said only when the player stays: the next one may work.
+            val refusals = ArrayList<() -> Unit>()
             for (gameId in order) {
                 s.movingTo = gameId to now
                 changed()
-                val outcome = attempt(s, gameId) { mayMoveQuietly(s, LiveTvClock.nowMs()) }
+                val outcome = attempt(s, gameId, tell = { refusals.add(it) }) { mayMoveQuietly(s, LiveTvClock.nowMs()) }
                 if (session !== s) return@launchSafely
                 if (outcome == Outcome.DONE) s.state.moveTo(gameId, LiveTvClock.nowMs())
                 if (outcome == Outcome.BLOCKED) {
@@ -418,10 +422,13 @@ internal class FollowRunner(
                     s.blockedUntil = 0L
                     s.streamsBlockedUntil = 0L
                 } else if (outcome != Outcome.NO_CHANNEL) {
+                    refusals.clear()
                     break
                 }
             }
             s.movingTo = null
+            // Not either when a score came meanwhile, which moves next.
+            if (mayMoveQuietly(s, LiveTvClock.nowMs())) refusals.firstOrNull()?.invoke()
             s.quiet.restart()
             changed()
         }
@@ -506,8 +513,13 @@ internal class FollowRunner(
     }
 
     /** [automatic], where an unexpected error counts as "not now", so a reserved place is always given back. */
-    private suspend fun attempt(s: Session, gameId: String, still: () -> Boolean = { true }): Outcome = try {
-        automatic(s, gameId, still)
+    private suspend fun attempt(
+        s: Session,
+        gameId: String,
+        tell: (() -> Unit) -> Unit = { it() },
+        still: () -> Boolean = { true }
+    ): Outcome = try {
+        automatic(s, gameId, tell, still)
     } catch (e: CancellationException) {
         throw e
     } catch (_: Exception) {
@@ -518,8 +530,9 @@ internal class FollowRunner(
     /**
      * One switch by itself to [gameId]: at most two providers asked, never into a recording's provider, and never when it
      * could cost another device its stream. [still] is asked right before the player is touched: false calls it off.
+     * [tell] gets the notice of a refusal, to show it now or later.
      */
-    private suspend fun automatic(s: Session, gameId: String, still: () -> Boolean): Outcome {
+    private suspend fun automatic(s: Session, gameId: String, tell: (() -> Unit) -> Unit, still: () -> Boolean): Outcome {
         val asked = LiveTvClock.nowMs()
         s.limitedUntil.values.removeAll { it <= asked }
         val channels = picker.channels(gameId, failed.failed(gameId, asked)).filter { streams.providerOf(it) !in s.limitedUntil }
@@ -528,8 +541,10 @@ internal class FollowRunner(
         val recording = streams.recording()
         val free = channels.filter { streams.providerOf(it) !in recording }
         if (free.isEmpty() || (playing != null && playing in recording)) {
-            if (!s.recordingTold) notice(CardsNotice.RECORDING_RUNNING)
-            s.recordingTold = true
+            tell {
+                if (!s.recordingTold) notice(CardsNotice.RECORDING_RUNNING)
+                s.recordingTold = true
+            }
             s.blockedUntil = LiveTvClock.nowMs() + RETRY_MS
             return Outcome.BLOCKED
         }
@@ -545,10 +560,10 @@ internal class FollowRunner(
             val elsewhere = free.filter { streams.providerOf(it) != firstProvider }
             // The provider that plays already first: a switch inside it takes nobody's place.
             val second = elsewhere.firstOrNull { streams.providerOf(it) == holds } ?: elsewhere.firstOrNull()
-                ?: return blocked(s, listOf(firstProvider to decision))
+                ?: return blocked(s, listOf(firstProvider to decision), tell)
             val secondProvider = streams.providerOf(second)
             val other = look.decide(secondProvider)
-            if (other.verdict == StreamVerdict.BLOCKED) return blocked(s, listOf(firstProvider to decision, secondProvider to other))
+            if (other.verdict == StreamVerdict.BLOCKED) return blocked(s, listOf(firstProvider to decision, secondProvider to other), tell)
             chosen = second
         }
         val now = LiveTvClock.nowMs()
@@ -562,7 +577,7 @@ internal class FollowRunner(
         return outcome
     }
 
-    private fun blocked(s: Session, answers: List<Pair<StreamProvider, StreamDecision>>): Outcome {
+    private fun blocked(s: Session, answers: List<Pair<StreamProvider, StreamDecision>>, tell: (() -> Unit) -> Unit): Outcome {
         val now = LiveTvClock.nowMs()
         // "Full" by our own stream that has just closed, perhaps: one more look a little later, and nothing said yet.
         val again = answers.filter { it.second.reason == StreamBlock.PROVIDER_FULL }.mapNotNull { streams.lookAgainAt(it.first) }.minOrNull()
@@ -575,10 +590,12 @@ internal class FollowRunner(
         s.streamsBlockedUntil = s.blockedUntil
         val why = if (answers.any { it.second.reason == StreamBlock.PROVIDER_FULL }) CardsNotice.STAYED_STREAMS_IN_USE
         else CardsNotice.STAYED_STREAMS_UNKNOWN
-        val told = s.stayTold
-        if (told == null || told.first != why || now - told.second >= SAY_AGAIN_MS) {
-            s.stayTold = why to now
-            notice(why)
+        tell {
+            val told = s.stayTold
+            if (told == null || told.first != why || now - told.second >= SAY_AGAIN_MS) {
+                s.stayTold = why to now
+                notice(why)
+            }
         }
         return Outcome.BLOCKED
     }
@@ -624,6 +641,7 @@ internal class FollowRunner(
     private fun arrived(s: Session, gameId: String) {
         if (s.gameId != gameId) s.previousGameId = s.gameId
         s.gameId = gameId
+        s.arrivedAt = LiveTvClock.nowMs()
         s.endedAt = null
         s.channelFailedAt = null
         s.blockedUntil = 0L
@@ -739,6 +757,39 @@ internal class FollowRunner(
         arrived(s, gameId)
         moved(s, gameId)
         changed()
+    }
+
+    // The viewer is in another app and the small window plays: [AwayFollow] decides and switches, this run only moves along.
+
+    val gameId: String? get() = session?.gameId
+    val arrivedAtMs: Long? get() = session?.arrivedAt
+
+    /** Its channel plays, and the viewer isn't changing it. */
+    val mayLeave: Boolean
+        get() {
+            val s = session ?: return false
+            return !s.staying && !s.channelFailed && !s.viewerMoving && !s.channel.viewerIsChoosing(PlayerSeam.viewerChanges, LiveTvClock.nowMs())
+        }
+
+    /** A start or a score it would go to with the app in front, as in [onEvent]. */
+    fun wouldGoTo(event: CardEvent): Boolean {
+        val s = session ?: return false
+        return !s.staying && event.gameId != s.gameId && (event.kind == CardKind.START || event.kind == CardKind.SCORE) &&
+            event.leagueId in allowedLeagues(s.leagues) && mayFollow(event.game)
+    }
+
+    /** The window went to [gameId]; counted for the order of Next game like a switch by itself. */
+    fun arrivedAway(gameId: String) {
+        val s = session ?: return
+        val from = s.gameId
+        movedTo(gameId)
+        s.left = followLeftAfter(s.left, from, gameId)
+    }
+
+    fun isLimited(provider: StreamProvider, now: Long): Boolean = session?.limitedUntil?.get(provider)?.let { it > now } == true
+
+    fun limit(provider: StreamProvider, now: Long) {
+        session?.limitedUntil?.put(provider, now + LIMIT_MS)
     }
 
     private companion object {

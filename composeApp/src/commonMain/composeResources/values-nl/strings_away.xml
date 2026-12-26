@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sports_away_set_switch">Van wedstrijd wisselen in het kleine venster</string>
+    <string name="sports_away_set_switch_hint">Volg de actie gaat door als je in een andere app zit: naar een andere wedstrijd die begint of scoort, hooguit elke 3 minuten en 6 keer per uur</string>
+    <string name="sports_away_set_goals">Doelpuntmeldingen als ik in andere apps zit</string>
+    <string name="sports_away_set_goals_hint">Zolang het kleine venster speelt: scores van je teams en van wedstrijden waar Volg de actie niet heen gaat</string>
+    <string name="sports_away_allow">Sta meldingen toe in de iPhone-instellingen</string>
+    <string name="sports_away_log">Logboek van het kleine venster</string>
+    <string name="sports_away_log_hint">Wat er rond elke wissel gebeurde terwijl je in een andere app zat</string>
+    <string name="sports_away_log_empty">Nog niets</string>
+    <string name="sports_away_copy">Kopiëren</string>
+    <string name="sports_away_something">Er gebeurde iets in %1$s</string>
+    <string name="sports_away_stopped">Gestopt: de zender speelde niet</string>
+    <string name="sports_away_too_many">Te veel streams in gebruik bij je provider. Er wordt niet meer gewisseld tot je terug bent in de app.</string>
+    <string name="sports_away_open">Tik om %1$s te openen</string>
+</resources>

@@ -1,0 +1,20 @@
+<resources>
+    <string name="fights_title">Gevechten</string>
+    <string name="fights_boxing">Boksen</string>
+    <string name="fights_past">Voorbije evenementen</string>
+    <string name="fights_none">Geen evenementen gevonden.</string>
+    <string name="fights_failed">Niet alle evenementen konden worden geladen.</string>
+    <string name="fights_little_known">Over deze evenementen is weinig openbaar: het laatste, het volgende en wat je tv-gids heeft.</string>
+    <string name="fights_show_result">Uitslag tonen</string>
+    <string name="fights_main_event">Hoofdgevecht</string>
+    <string name="fights_other_bouts">Andere gevechten</string>
+    <string name="fights_opponent_unknown">Nog niet bekend</string>
+    <string name="fights_winner">Winnaar</string>
+    <string name="fights_no_winner">Geen winnaar</string>
+    <string name="fights_round">Ronde %1$d, %2$s</string>
+    <string name="fights_by_decision">Jurybeslissing</string>
+    <string name="fights_by_knockout">Knock-out</string>
+    <string name="fights_by_submission">Opgave</string>
+    <string name="fights_no_bouts">De gevechten zijn nog niet bekend.</string>
+    <string name="fights_from_guide">Uit je tv-gids</string>
+</resources>

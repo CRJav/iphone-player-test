@@ -1,0 +1,85 @@
+package com.nuvio.app.features.livetv.sports.clips
+
+/** A clip that isn't playing after this long is skipped. */
+internal const val CLIP_START_LIMIT_MS = 12_000L
+
+/** This many clips in a row that don't play end the run: the cause is not the clip. */
+internal const val CLIP_FAILURES_MAX = 3
+
+internal enum class ClipEnd { DONE, NOT_PLAYING }
+
+/** Where the playlist is. [load] is another number for every clip put into the player. */
+internal data class ClipRun(
+    val total: Int,
+    val index: Int = 0,
+    val load: Int = 0,
+    val failures: Int = 0,
+    /** A clip has played, so the end of the list is its end and not a failure. */
+    val played: Boolean = false,
+    val end: ClipEnd? = if (total > 0) null else ClipEnd.DONE,
+) {
+    val hasPrevious: Boolean get() = index > 0
+
+    /** The clip played to its end. Only this starts the count of failures again, not a clip that broke off. */
+    fun ended(): ClipRun = copy(failures = 0, played = true).advance()
+
+    fun failed(): ClipRun {
+        val count = failures + 1
+        return if (count >= CLIP_FAILURES_MAX) copy(failures = count, end = ClipEnd.NOT_PLAYING) else copy(failures = count).advance()
+    }
+
+    /** The viewer goes on; [shown]: the clip was playing. */
+    fun next(shown: Boolean): ClipRun = (if (shown) copy(failures = 0, played = true) else this).advance()
+
+    fun previous(): ClipRun = if (!hasPrevious || end != null) this else copy(index = index - 1, load = load + 1)
+
+    private fun advance(): ClipRun = when {
+        end != null -> this
+        index + 1 < total -> copy(index = index + 1, load = load + 1)
+        played || failures == 0 -> copy(end = ClipEnd.DONE)
+        else -> copy(end = ClipEnd.NOT_PLAYING)
+    }
+}
+
+/** What the player says about itself, a few times a second. */
+internal class ClipState(
+    val opening: Boolean,
+    val playing: Boolean,
+    val ended: Boolean,
+    val positionMs: Long,
+    val durationMs: Long,
+)
+
+internal enum class ClipSignal { NONE, ENDED, FAILED }
+
+/**
+ * Watches one clip in the player. The same player goes on from clip to clip, so right after a change
+ * it still tells about the clip [before]; nothing counts until the new one is seen. The start limit
+ * runs only while the page is in front and not paused.
+ */
+internal class ClipWatch(private val before: ClipState?) {
+    private var seen = before == null
+    private var waitedMs = 0L
+
+    /** The clip has played. */
+    var shown = false
+        private set
+
+    /** [sinceMs]: time since the last call; [counting]: the clip should be playing. */
+    fun onState(now: ClipState, sinceMs: Long, counting: Boolean): ClipSignal {
+        if (!seen && before != null) {
+            seen = now.opening || now.positionMs < before.positionMs || now.durationMs != before.durationMs
+        }
+        if (seen && !now.opening) {
+            if (now.playing) shown = true
+            if (now.ended) return ClipSignal.ENDED
+        }
+        if (shown || !counting) return ClipSignal.NONE
+        // A long gap is the app having slept, not the clip having failed.
+        waitedMs += sinceMs.coerceIn(0L, 1_000L)
+        return if (waitedMs >= CLIP_START_LIMIT_MS) ClipSignal.FAILED else ClipSignal.NONE
+    }
+
+    /** The player reported an error; one that still belongs to the clip before is left alone. */
+    fun onError(): ClipSignal = if (seen) ClipSignal.FAILED else ClipSignal.NONE
+}

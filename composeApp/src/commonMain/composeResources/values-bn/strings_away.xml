@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sports_away_set_switch">ছোট উইন্ডোতে ম্যাচ বদলান</string>
+    <string name="sports_away_set_switch_hint">অন্য অ্যাপে থাকলেও “অ্যাকশন অনুসরণ করুন” চলতে থাকে: শুরু হওয়া বা স্কোর হওয়া অন্য ম্যাচে যায়, সর্বোচ্চ ৩ মিনিটে একবার ও ঘণ্টায় ৬ বার</string>
+    <string name="sports_away_set_goals">অন্য অ্যাপে থাকার সময় গোলের বিজ্ঞপ্তি</string>
+    <string name="sports_away_set_goals_hint">ছোট উইন্ডো চলার সময়: আপনার দলের স্কোর এবং যেসব ম্যাচে “অ্যাকশন অনুসরণ করুন” যায় না সেগুলোর স্কোর</string>
+    <string name="sports_away_allow">iPhone সেটিংসে বিজ্ঞপ্তির অনুমতি দিন</string>
+    <string name="sports_away_log">ছোট উইন্ডোর লগ</string>
+    <string name="sports_away_log_hint">আপনি অন্য অ্যাপে থাকার সময় প্রতিটি বদলে কী হয়েছিল</string>
+    <string name="sports_away_log_empty">এখনও কিছু নেই</string>
+    <string name="sports_away_copy">কপি করুন</string>
+    <string name="sports_away_something">%1$s ম্যাচে কিছু ঘটেছে</string>
+    <string name="sports_away_stopped">থেমে গেছে: চ্যানেলটি চলেনি</string>
+    <string name="sports_away_too_many">আপনার প্রদানকারীর অনেক বেশি স্ট্রিম ব্যবহৃত হচ্ছে। অ্যাপে না ফেরা পর্যন্ত আর বদল হবে না।</string>
+    <string name="sports_away_open">%1$s খুলতে ট্যাপ করুন</string>
+</resources>

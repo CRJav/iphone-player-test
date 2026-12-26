@@ -2,6 +2,7 @@ package com.nuvio.app.features.livetv.sports
 
 import com.nuvio.app.features.livetv.LiveTvDeepLinks
 import com.nuvio.app.features.livetv.model.LiveTvClock
+import com.nuvio.app.features.livetv.sports.cards.ScoreCards
 import com.nuvio.app.features.livetv.ui.sports.displayStatusText
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -109,13 +110,19 @@ internal object SportsLiveWatch {
             return
         }
         repo.setWatching(true)
-        val first = list.first()
+        // The game in the small window stays out: its score could be ahead of the video.
+        val shown = list.filter { !ScoreCards.isWatchedAway(it.id) }
+        if (shown.isEmpty()) {
+            if (showing) { showing = false; SportsLivePlatform.stop() }
+            return
+        }
+        val first = shown.first()
         val title = line(first)
         val text = buildList {
             add(listOfNotNull(detail(first), SportsCatalog.league(first.leagueId)?.name).joinToString(" · "))
-            list.drop(1).take(3).forEach { add(line(it) + (detail(it)?.let { d -> " · $d" } ?: "")) }
+            shown.drop(1).take(3).forEach { add(line(it) + (detail(it)?.let { d -> " · $d" } ?: "")) }
         }.filter { it.isNotBlank() }.joinToString("\n")
-        val url = if (list.size == 1) LiveTvDeepLinks.sportsGameUrl(first.id) else LiveTvDeepLinks.sportsUrl()
+        val url = if (shown.size == 1) LiveTvDeepLinks.sportsGameUrl(first.id) else LiveTvDeepLinks.sportsUrl()
         showing = SportsLivePlatform.show(title, text, url) || showing
     }
 

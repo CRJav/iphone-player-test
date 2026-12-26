@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sports_away_set_switch">Mudar de jogo na janela pequena</string>
+    <string name="sports_away_set_switch_hint">Seguir a ação continua enquanto está noutra app: vai para outro jogo que começa ou marca, no máximo a cada 3 minutos e 6 vezes por hora</string>
+    <string name="sports_away_set_goals">Notificações de golo enquanto uso outras apps</string>
+    <string name="sports_away_set_goals_hint">Enquanto a janela pequena está aberta: pontos das suas equipas e dos jogos para onde Seguir a ação não vai</string>
+    <string name="sports_away_allow">Permita as notificações nas definições do iPhone</string>
+    <string name="sports_away_log">Registo da janela pequena</string>
+    <string name="sports_away_log_hint">O que aconteceu em cada mudança enquanto estava noutra app</string>
+    <string name="sports_away_log_empty">Ainda nada</string>
+    <string name="sports_away_copy">Copiar</string>
+    <string name="sports_away_something">Aconteceu algo em %1$s</string>
+    <string name="sports_away_stopped">Parou: o canal não reproduziu</string>
+    <string name="sports_away_too_many">Demasiadas transmissões em uso no seu fornecedor. Não há mais mudanças até voltar à app.</string>
+    <string name="sports_away_open">Toque para abrir %1$s</string>
+</resources>

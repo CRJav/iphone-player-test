@@ -1,0 +1,15 @@
+<resources>
+    <string name="clips_title">Μεγάλες φάσεις</string>
+    <string name="clips_position">%1$d από %2$d</string>
+    <string name="clips_none">Δεν υπάρχουν μεγάλες φάσεις τώρα. Τα κλιπ εμφανίζονται γύρω από τους αγώνες NFL και μένουν περίπου δύο ημέρες.</string>
+    <string name="clips_unreadable">Δεν φορτώθηκαν οι μεγάλες φάσεις. Ελέγξτε τη σύνδεση και δοκιμάστε ξανά.</string>
+    <string name="clips_not_playing">Τα κλιπ δεν παίζουν αυτή τη στιγμή, γι’ αυτό η αναπαραγωγή σταμάτησε.</string>
+    <string name="clips_done">Αυτό ήταν το τελευταίο κλιπ.</string>
+    <string name="clips_again">Αναπαραγωγή ξανά</string>
+    <string name="clips_other_video">Ένα άλλο βίντεο είναι ακόμη ανοιχτό στο μικρό παράθυρο. Κλείστε το για να δείτε τις μεγάλες φάσεις.</string>
+    <string name="clips_own_title">Διεύθυνση δικής σας λίστας κλιπ</string>
+    <string name="clips_own_hint">Προαιρετικό. Αυτή η λίστα διαβάζεται πρώτη. Η διεύθυνση μένει σε αυτό το τηλέφωνο.</string>
+    <string name="clips_own_set">Ορίστηκε</string>
+    <string name="clips_own_invalid">Η διεύθυνση πρέπει να αρχίζει με http:// ή https://</string>
+    <string name="clips_own_not_saved">Δεν αποθηκεύτηκε η διεύθυνση.</string>
+</resources>

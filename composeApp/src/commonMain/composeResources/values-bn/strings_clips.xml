@@ -1,0 +1,15 @@
+<resources>
+    <string name="clips_title">বড় খেলা</string>
+    <string name="clips_position">%2$d-এর মধ্যে %1$d</string>
+    <string name="clips_none">এখন কোনো বড় খেলা নেই। NFL ম্যাচের আশেপাশে ক্লিপ আসে এবং প্রায় দুই দিন থাকে।</string>
+    <string name="clips_unreadable">বড় খেলা লোড করা যায়নি। সংযোগ দেখে আবার চেষ্টা করুন।</string>
+    <string name="clips_not_playing">ক্লিপগুলো এখন চলছে না, তাই প্লে বন্ধ হয়েছে।</string>
+    <string name="clips_done">এটাই ছিল শেষ ক্লিপ।</string>
+    <string name="clips_again">আবার চালান</string>
+    <string name="clips_other_video">ছোট উইন্ডোতে আরেকটি ভিডিও এখনও খোলা আছে। বড় খেলা দেখতে সেটি বন্ধ করুন।</string>
+    <string name="clips_own_title">নিজের ক্লিপ তালিকার ঠিকানা</string>
+    <string name="clips_own_hint">ঐচ্ছিক। এই তালিকা আগে পড়া হয়। ঠিকানাটি এই ফোনেই থাকে।</string>
+    <string name="clips_own_set">সেট করা আছে</string>
+    <string name="clips_own_invalid">ঠিকানা http:// বা https:// দিয়ে শুরু হতে হবে</string>
+    <string name="clips_own_not_saved">ঠিকানা সংরক্ষণ করা যায়নি।</string>
+</resources>

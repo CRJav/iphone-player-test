@@ -1,0 +1,9 @@
+<resources>
+    <string name="party_account_note">Prijavite se svojim Nuvio računom. Koristi se samo za zajedničko gledanje: vaša biblioteka, povijest i postavke ostaju na ovom telefonu.</string>
+    <string name="party_account_expired">Vaša je prijava istekla. Prijavite se ponovno.</string>
+    <string name="party_account_refused">Pogrešna e-pošta ili lozinka.</string>
+    <string name="party_account_unreachable">Prijava nije uspjela. Provjerite vezu i pokušajte ponovno.</string>
+    <string name="party_account_signed_in">Prijavljeni ste kao %1$s</string>
+    <string name="party_account_name">Vaše ime u grupi</string>
+    <string name="party_error_films_only">Zajedničko gledanje je samo za filmove i epizode.</string>
+</resources>

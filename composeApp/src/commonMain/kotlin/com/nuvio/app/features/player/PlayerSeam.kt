@@ -161,6 +161,25 @@ internal object PlayerSeam {
         }
     }
 
+    /** For [PlayerWindow]: outside the app, where [usableHost] refuses. */
+    internal suspend fun switchInWindow(channelKey: String, nowTitle: String?): WindowSwitchResult {
+        val player = host ?: return WindowSwitchResult.REFUSED
+        val channel = channelFor(channelKey) ?: return WindowSwitchResult.REFUSED
+        return player.switchLiveChannelInWindow(channel, nowTitle)
+    }
+
+    /** For [PlayerWindow]. */
+    internal suspend fun stopInWindow() {
+        host?.stopLiveInWindow()
+    }
+
+    /** [runtime] took another channel in the window. */
+    internal fun switchedInWindow(runtime: PlayerScreenRuntime) {
+        if (host !== runtime) return
+        forgetChannelBefore()
+        publish(runtime, runtime.seamState())
+    }
+
     private suspend fun replacePlayer(
         player: PlayerScreenRuntime,
         before: PlayingBefore?,

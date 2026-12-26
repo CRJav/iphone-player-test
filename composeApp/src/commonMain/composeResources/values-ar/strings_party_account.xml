@@ -1,0 +1,9 @@
+<resources>
+    <string name="party_account_note">سجّل الدخول بحسابك في Nuvio. يُستخدم لحفلات المشاهدة فقط: تبقى مكتبتك وسجلك وإعداداتك على هذا الهاتف.</string>
+    <string name="party_account_expired">انتهت صلاحية تسجيل الدخول. سجّل الدخول مرة أخرى.</string>
+    <string name="party_account_refused">البريد الإلكتروني أو كلمة المرور غير صحيحة.</string>
+    <string name="party_account_unreachable">تعذر تسجيل الدخول. تحقق من اتصالك وحاول مرة أخرى.</string>
+    <string name="party_account_signed_in">تم تسجيل الدخول باسم %1$s</string>
+    <string name="party_account_name">اسمك في الحفلة</string>
+    <string name="party_error_films_only">حفلات المشاهدة مخصصة للأفلام والحلقات فقط.</string>
+</resources>

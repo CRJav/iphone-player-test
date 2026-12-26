@@ -1,0 +1,20 @@
+<resources>
+    <string name="fights_title">Küzdelmek</string>
+    <string name="fights_boxing">Boksz</string>
+    <string name="fights_past">Korábbi események</string>
+    <string name="fights_none">Nem található esemény.</string>
+    <string name="fights_failed">Nem sikerült minden eseményt betölteni.</string>
+    <string name="fights_little_known">Ezekről az eseményekről kevés a nyilvános adat: a legutóbbi, a következő és ami a tévéműsorban szerepel.</string>
+    <string name="fights_show_result">Eredmény mutatása</string>
+    <string name="fights_main_event">Főmérkőzés</string>
+    <string name="fights_other_bouts">További mérkőzések</string>
+    <string name="fights_opponent_unknown">Még nem ismert</string>
+    <string name="fights_winner">Győztes</string>
+    <string name="fights_no_winner">Nincs győztes</string>
+    <string name="fights_round">%1$d. menet, %2$s</string>
+    <string name="fights_by_decision">Pontozás</string>
+    <string name="fights_by_knockout">Kiütés</string>
+    <string name="fights_by_submission">Feladás</string>
+    <string name="fights_no_bouts">A mérkőzések még nem ismertek.</string>
+    <string name="fights_from_guide">A tévéműsorból</string>
+</resources>

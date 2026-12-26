@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sports_away_set_switch">Zmieniaj mecze w małym oknie</string>
+    <string name="sports_away_set_switch_hint">Śledź akcję działa dalej, gdy używasz innej aplikacji: przechodzi do innego meczu, który się zaczyna lub w którym padają punkty, najwyżej co 3 minuty i 6 razy na godzinę</string>
+    <string name="sports_away_set_goals">Powiadomienia o golach, gdy używam innych aplikacji</string>
+    <string name="sports_away_set_goals_hint">Gdy małe okno odtwarza: wyniki twoich drużyn i meczów, do których Śledź akcję nie przechodzi</string>
+    <string name="sports_away_allow">Zezwól na powiadomienia w ustawieniach iPhone’a</string>
+    <string name="sports_away_log">Dziennik małego okna</string>
+    <string name="sports_away_log_hint">Co działo się przy każdej zmianie, gdy używano innej aplikacji</string>
+    <string name="sports_away_log_empty">Jeszcze nic</string>
+    <string name="sports_away_copy">Kopiuj</string>
+    <string name="sports_away_something">Coś się wydarzyło w meczu %1$s</string>
+    <string name="sports_away_stopped">Zatrzymano: kanał się nie odtworzył</string>
+    <string name="sports_away_too_many">Zbyt wiele strumieni w użyciu u dostawcy. Bez dalszych zmian do powrotu do aplikacji.</string>
+    <string name="sports_away_open">Dotknij, aby otworzyć %1$s</string>
+</resources>

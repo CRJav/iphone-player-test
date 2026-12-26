@@ -1,0 +1,15 @@
+<resources>
+    <string name="clips_title">精彩攻防</string>
+    <string name="clips_position">第 %1$d 段，共 %2$d 段</string>
+    <string name="clips_none">目前没有精彩攻防。片段会在 NFL 比赛前后出现，保留约两天。</string>
+    <string name="clips_unreadable">无法加载精彩攻防。请检查连接后重试。</string>
+    <string name="clips_not_playing">片段目前无法播放，因此已停止。</string>
+    <string name="clips_done">这是最后一段。</string>
+    <string name="clips_again">再播一次</string>
+    <string name="clips_other_video">小窗口中仍有另一个视频。请先关闭它再观看精彩攻防。</string>
+    <string name="clips_own_title">自定义片段列表地址</string>
+    <string name="clips_own_hint">可选。会先读取此列表。地址只保留在这部手机上。</string>
+    <string name="clips_own_set">已设置</string>
+    <string name="clips_own_invalid">地址必须以 http:// 或 https:// 开头</string>
+    <string name="clips_own_not_saved">无法保存地址。</string>
+</resources>

@@ -24,22 +24,6 @@ class PartyStreamTest {
     )
 
     @Test
-    fun remoteLinksCanBeShared() {
-        assertTrue(isShareableStreamUrl("https://cdn.example.com/movie.mkv"))
-        assertTrue(isShareableStreamUrl("http://192.168.1.20:8096/video"))
-    }
-
-    @Test
-    fun localAndNonWebLinksCannotBeShared() {
-        assertFalse(isShareableStreamUrl("http://127.0.0.1:11470/stream"))
-        assertFalse(isShareableStreamUrl("http://localhost:8080/video"))
-        assertFalse(isShareableStreamUrl("http://[::1]:8080/video"))
-        assertFalse(isShareableStreamUrl("http://0.0.0.0/video"))
-        assertFalse(isShareableStreamUrl("file:///data/movie.mkv"))
-        assertFalse(isShareableStreamUrl("magnet:?xt=urn:btih:abc"))
-    }
-
-    @Test
     fun sharedStreamKeepsCardDetailsAndHeaders() {
         val item = stream.toStreamItem()
         assertEquals("https://cdn.example.com/movie.mkv", item.playableDirectUrl)

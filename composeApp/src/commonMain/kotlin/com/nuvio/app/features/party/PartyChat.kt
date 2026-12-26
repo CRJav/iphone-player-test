@@ -1,7 +1,7 @@
 package com.nuvio.app.features.party
 
 import co.touchlab.kermit.Logger
-import com.nuvio.app.core.sync.SyncClientIdentity
+import com.nuvio.app.features.party.net.PartyStore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -146,7 +146,7 @@ object PartyChat {
             val target = room?.partyId ?: return
             val after = if (loaded) _messages.value.lastOrNull { it.id != null }?.id else null
             val history = try {
-                PartyApi.listMessages(target, SyncClientIdentity.currentClientId(), after)
+                PartyApi.listMessages(target, PartyStore.deviceId(), after)
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Throwable) {
@@ -166,7 +166,7 @@ object PartyChat {
 
     private suspend fun deliver(target: String, message: PartyChatMessage) {
         val result = try {
-            PartyApi.sendMessage(target, SyncClientIdentity.currentClientId(), message.body, message.key)
+            PartyApi.sendMessage(target, PartyStore.deviceId(), message.body, message.key)
         } catch (error: CancellationException) {
             throw error
         } catch (error: Throwable) {

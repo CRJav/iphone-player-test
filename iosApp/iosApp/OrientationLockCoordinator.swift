@@ -5,6 +5,8 @@ import ComposeApp
 private let lockPlayerToLandscapeNotification = Notification.Name("NuvioPlayerLockLandscape")
 private let unlockPlayerOrientationNotification = Notification.Name("NuvioPlayerUnlockOrientation")
 private let sportsLiveNotificationIdentifier = "sports-live-score"
+/// The button of a goal notification that changes the small window without opening the app (SportsLivePlatform.ios.kt).
+private let awaySwitchActionIdentifier = "away-switch"
 
 final class OrientationLockAppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
     func application(
@@ -61,7 +63,14 @@ final class OrientationLockAppDelegate: NSObject, UIApplicationDelegate, UNUserN
         didReceive response: UNNotificationResponse,
         withCompletionHandler completionHandler: @escaping () -> Void
     ) {
-        if let deepLink = response.notification.request.content.userInfo["deeplink"] as? String {
+        let userInfo = response.notification.request.content.userInfo
+        if response.actionIdentifier == awaySwitchActionIdentifier, let gameId = userInfo["awayGame"] as? String {
+            AwayNoticeBridgeKt.handleAwaySwitch(gameId: gameId, at: userInfo["awayAt"] as? String ?? "") {
+                DispatchQueue.main.async { completionHandler() }
+            }
+            return
+        }
+        if let deepLink = userInfo["deeplink"] as? String {
             AppUrlBridgeKt.handleAppUrl(url: deepLink)
         }
         completionHandler()

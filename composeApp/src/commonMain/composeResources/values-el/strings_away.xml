@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sports_away_set_switch">Αλλαγή αγώνα στο μικρό παράθυρο</string>
+    <string name="sports_away_set_switch_hint">Το «Ακολούθησε τη δράση» συνεχίζει όσο είστε σε άλλη εφαρμογή: πηγαίνει σε άλλον αγώνα που αρχίζει ή σκοράρει, το πολύ κάθε 3 λεπτά και 6 φορές την ώρα</string>
+    <string name="sports_away_set_goals">Ειδοποιήσεις γκολ όσο είμαι σε άλλες εφαρμογές</string>
+    <string name="sports_away_set_goals_hint">Όσο παίζει το μικρό παράθυρο: σκορ των ομάδων σας και των αγώνων όπου δεν πηγαίνει το «Ακολούθησε τη δράση»</string>
+    <string name="sports_away_allow">Επιτρέψτε τις ειδοποιήσεις στις ρυθμίσεις του iPhone</string>
+    <string name="sports_away_log">Αρχείο μικρού παραθύρου</string>
+    <string name="sports_away_log_hint">Τι συνέβη σε κάθε αλλαγή όσο ήσασταν σε άλλη εφαρμογή</string>
+    <string name="sports_away_log_empty">Τίποτα ακόμη</string>
+    <string name="sports_away_copy">Αντιγραφή</string>
+    <string name="sports_away_something">Κάτι συνέβη στον αγώνα %1$s</string>
+    <string name="sports_away_stopped">Σταμάτησε: το κανάλι δεν έπαιξε</string>
+    <string name="sports_away_too_many">Πάρα πολλές ροές σε χρήση στον πάροχό σας. Καμία άλλη αλλαγή μέχρι να επιστρέψετε στην εφαρμογή.</string>
+    <string name="sports_away_open">Πατήστε για άνοιγμα: %1$s</string>
+</resources>

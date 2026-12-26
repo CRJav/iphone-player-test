@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sports_away_set_switch">Смяна на мача в малкия прозорец</string>
+    <string name="sports_away_set_switch_hint">Следвай действието продължава, докато сте в друго приложение: минава към друг мач, който започва или в който се отбелязва, най-много на 3 минути и 6 пъти в час</string>
+    <string name="sports_away_set_goals">Известия за голове, докато съм в други приложения</string>
+    <string name="sports_away_set_goals_hint">Докато малкият прозорец работи: резултати на вашите отбори и на мачовете, към които Следвай действието не минава</string>
+    <string name="sports_away_allow">Разрешете известията в настройките на iPhone</string>
+    <string name="sports_away_log">Дневник на малкия прозорец</string>
+    <string name="sports_away_log_hint">Какво се е случило при всяка смяна, докато сте били в друго приложение</string>
+    <string name="sports_away_log_empty">Още нищо</string>
+    <string name="sports_away_copy">Копиране</string>
+    <string name="sports_away_something">Нещо се случи в %1$s</string>
+    <string name="sports_away_stopped">Спряно: каналът не тръгна</string>
+    <string name="sports_away_too_many">Твърде много потоци се използват при доставчика ви. Няма повече смени, докато не се върнете в приложението.</string>
+    <string name="sports_away_open">Докоснете, за да отворите %1$s</string>
+</resources>

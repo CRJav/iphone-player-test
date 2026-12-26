@@ -1,0 +1,20 @@
+<resources>
+    <string name="fights_title">சண்டைகள்</string>
+    <string name="fights_boxing">குத்துச்சண்டை</string>
+    <string name="fights_past">முந்தைய நிகழ்வுகள்</string>
+    <string name="fights_none">நிகழ்வுகள் எதுவும் இல்லை.</string>
+    <string name="fights_failed">எல்லா நிகழ்வுகளையும் ஏற்ற முடியவில்லை.</string>
+    <string name="fights_little_known">இந்த நிகழ்வுகள் பற்றிய பொதுத் தகவல் குறைவு: கடைசி நிகழ்வு, அடுத்த நிகழ்வு, உங்கள் டிவி வழிகாட்டியில் உள்ளவை.</string>
+    <string name="fights_show_result">முடிவைக் காட்டு</string>
+    <string name="fights_main_event">முக்கியப் போட்டி</string>
+    <string name="fights_other_bouts">மற்ற போட்டிகள்</string>
+    <string name="fights_opponent_unknown">இன்னும் தெரியவில்லை</string>
+    <string name="fights_winner">வெற்றியாளர்</string>
+    <string name="fights_no_winner">வெற்றியாளர் இல்லை</string>
+    <string name="fights_round">சுற்று %1$d, %2$s</string>
+    <string name="fights_by_decision">நடுவர் முடிவு</string>
+    <string name="fights_by_knockout">நாக் அவுட்</string>
+    <string name="fights_by_submission">சரணடைதல்</string>
+    <string name="fights_no_bouts">போட்டிகள் இன்னும் அறிவிக்கப்படவில்லை.</string>
+    <string name="fights_from_guide">உங்கள் டிவி வழிகாட்டியிலிருந்து</string>
+</resources>

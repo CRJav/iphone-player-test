@@ -1,0 +1,15 @@
+<resources>
+    <string name="clips_title">أبرز اللعبات</string>
+    <string name="clips_position">%1$d من %2$d</string>
+    <string name="clips_none">لا توجد لعبات بارزة الآن. تظهر المقاطع حول مباريات NFL وتبقى نحو يومين.</string>
+    <string name="clips_unreadable">تعذّر تحميل أبرز اللعبات. تحقق من الاتصال وحاول مرة أخرى.</string>
+    <string name="clips_not_playing">المقاطع لا تعمل الآن، لذلك توقف التشغيل.</string>
+    <string name="clips_done">كان هذا آخر مقطع.</string>
+    <string name="clips_again">التشغيل مجددًا</string>
+    <string name="clips_other_video">لا يزال فيديو آخر مفتوحًا في النافذة الصغيرة. أغلقه لمشاهدة أبرز اللعبات.</string>
+    <string name="clips_own_title">عنوان قائمة المقاطع الخاصة بك</string>
+    <string name="clips_own_hint">اختياري. تُقرأ هذه القائمة أولًا. يبقى العنوان على هذا الهاتف.</string>
+    <string name="clips_own_set">معيّن</string>
+    <string name="clips_own_invalid">يجب أن يبدأ العنوان بـ http:// أو https://</string>
+    <string name="clips_own_not_saved">تعذّر حفظ العنوان.</string>
+</resources>

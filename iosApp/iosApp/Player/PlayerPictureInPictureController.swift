@@ -1,4 +1,5 @@
 import AVKit
+import ComposeApp
 import CoreMedia
 import OSLog
 
@@ -30,6 +31,7 @@ final class PlayerPictureInPictureController: NSObject,
     private var acceptingFrames = true
     private var feedingRestoreTransition = false
     private var lastPrimeTime: TimeInterval = 0
+    private var nextFrameObserver: (() -> Void)?
     private var hasReceivedFrame = false
     private var receivedFrame: Bool {
         frameLock.lock()
@@ -39,7 +41,11 @@ final class PlayerPictureInPictureController: NSObject,
     private var timebase: CMTimebase?
     private var cachedFormat: CMVideoFormatDescription?
     private(set) var isStarting = false
-    private(set) var isActive = false
+    private(set) var isActive = false {
+        didSet {
+            if oldValue != isActive { PlayerWindow_iosKt.setIosPlayerWindow(active: isActive) }
+        }
+    }
     private var isBackground = false
     private let vpnPlaybackOwner = UUID()
     private var hasPresentedPictureInPicture = false
@@ -223,6 +229,13 @@ final class PlayerPictureInPictureController: NSObject,
         }
     }
 
+    /// Called once on the main queue, when the next frame has been handed to the window.
+    func observeNextFrame(_ callback: (() -> Void)?) {
+        frameLock.lock()
+        nextFrameObserver = callback
+        frameLock.unlock()
+    }
+
     private func drainFrame() {
         frameLock.lock()
         let frame = pendingFrame
@@ -252,6 +265,8 @@ final class PlayerPictureInPictureController: NSObject,
         frameLock.lock()
         let firstFrame = !hasReceivedFrame
         hasReceivedFrame = true
+        let frameObserver = nextFrameObserver
+        nextFrameObserver = nil
         frameLock.unlock()
         if firstFrame {
             DispatchQueue.main.async { [weak self] in
@@ -263,6 +278,7 @@ final class PlayerPictureInPictureController: NSObject,
             }
         }
         enqueueFrame(sample)
+        if let frameObserver { DispatchQueue.main.async(execute: frameObserver) }
     }
 
     func updatePlaybackState() {
@@ -274,10 +290,11 @@ final class PlayerPictureInPictureController: NSObject,
         guard let owner, let timebase else { return }
         let position = Double(owner.positionMs) / 1000
         let now = CMTimeGetSeconds(CMTimebaseGetTime(timebase))
-        if !now.isFinite || abs(now - position) > 0.25 {
+        // Between two channels in the window its clock simply runs on.
+        if !owner.isInWindowGap, !now.isFinite || abs(now - position) > 0.25 {
             CMTimebaseSetTime(timebase, time: CMTime(seconds: position, preferredTimescale: 60000))
         }
-        CMTimebaseSetRate(timebase, rate: owner.isPlayerPlaying ? Double(owner.currentSpeed) : 0)
+        CMTimebaseSetRate(timebase, rate: owner.isPlayerPlaying || owner.isInWindowGap ? Double(owner.currentSpeed) : 0)
         controller?.invalidatePlaybackState()
     }
 
@@ -526,7 +543,7 @@ final class PlayerPictureInPictureController: NSObject,
     }
 
     func pictureInPictureControllerIsPlaybackPaused(_ pictureInPictureController: AVPictureInPictureController) -> Bool {
-        owner?.isPlayerPlaying != true
+        owner?.isPlayerPlaying != true && owner?.isInWindowGap != true
     }
 
     func pictureInPictureController(_ pictureInPictureController: AVPictureInPictureController, didTransitionToRenderSize newRenderSize: CMVideoDimensions) {}

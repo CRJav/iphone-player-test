@@ -189,6 +189,19 @@ internal class PlayerScreenRuntime(
     var surfaceHold by mutableStateOf<SurfaceHold?>(null)
     /** Video surfaces in the composition; 0 once the engine of the last one has shut down. */
     val openSurfaces = MutableStateFlow(0)
+    /** The engine of the surface in the composition, what that surface was made for, and what it was last drawn for. */
+    var surfaceEngine: PlayerWindowEngine? = null
+    var surfaceComposedAs: SurfaceKey? = null
+    var surfaceDrawnFor: SurfaceKey? = null
+    /** Set by a switch in the iOS window ([PlayerWindow]): the surface keeps its engine for the new channel. */
+    var windowSurface by mutableStateOf<WindowSurface?>(null)
+    /** Given up in the window: no surface, so no stream, before the app is in front again. */
+    var windowStopped by mutableStateOf(false)
+    /** The channel switched to in the window, and what the lock screen shows for it. */
+    var windowNowPlaying: Pair<String, PlayerNowPlayingInfo>? = null
+    /** The source Compose last drew, and the one a switch in the window closed since. */
+    var drawnSourceUrl: String? = null
+    var leftInWindowUrl: String? = null
     var pauseWhenStarted by mutableStateOf(false)
     /** Paused by the viewer (not by the app or a lost connection) and not playing since ([PlayerSeamState.viewerPaused]). */
     var viewerPaused by mutableStateOf(false)

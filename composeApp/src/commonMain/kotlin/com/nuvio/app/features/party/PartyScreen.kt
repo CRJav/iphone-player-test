@@ -33,7 +33,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -46,14 +45,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import coil3.compose.AsyncImage
 import com.nuvio.app.core.ui.DialogButton
 import com.nuvio.app.core.ui.DialogButtonStyle
 import com.nuvio.app.core.ui.NuvioScreen
@@ -61,7 +58,10 @@ import com.nuvio.app.core.ui.NuvioScreenHeader
 import com.nuvio.app.core.ui.nuvio
 import com.nuvio.app.core.ui.nuvioPlatformExtraTopPadding
 import com.nuvio.app.core.ui.nuvioSafeBottomPadding
+import com.nuvio.app.features.party.net.PartyAccount
+import com.nuvio.app.features.party.net.PartySignIn
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import nuvio.composeapp.generated.resources.Res
@@ -89,34 +89,6 @@ fun PartyScreen(
     onWatch: (PartyMedia) -> Unit,
 ) {
     val state by PartyRepository.state.collectAsStateWithLifecycle()
-    val companion by PartyCompanion.state.collectAsStateWithLifecycle()
-    val linkable = initialCode.isEmpty() && state.party == null
-    if (linkable) {
-        DisposableEffect(Unit) {
-            PartyCompanion.start()
-            onDispose { PartyCompanion.leave() }
-        }
-    }
-    AnimatedContent(
-        targetState = linkable && companion.active,
-        transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(150)) },
-        modifier = Modifier.fillMaxSize(),
-    ) { linked ->
-        if (linked) {
-            PartyCompanionScreen(onBack = onBack)
-        } else {
-            PartyHome(initialCode = initialCode, onBack = onBack, onWatch = onWatch)
-        }
-    }
-}
-
-@Composable
-private fun PartyHome(
-    initialCode: String,
-    onBack: () -> Unit,
-    onWatch: (PartyMedia) -> Unit,
-) {
-    val state by PartyRepository.state.collectAsStateWithLifecycle()
     val party = state.party
     var joined by remember { mutableStateOf<ActiveParty?>(null) }
     var pendingCode by remember {
@@ -130,8 +102,9 @@ private fun PartyHome(
     }
     LaunchedEffect(joined) {
         val current = joined ?: return@LaunchedEffect
+        val own = async { ownPartyMedia(current.media) }
         delay(1600)
-        onWatch(current.media)
+        onWatch(own.await())
         joined = null
     }
 
@@ -166,7 +139,7 @@ private fun PartyHome(
                             .fillMaxWidth(),
                     ) { target ->
                         when (target) {
-                            PartyScreenMode.Join -> JoinContent(
+                            PartyScreenMode.Join -> JoinOrSignIn(
                                 initialCode = pendingCode,
                                 onJoined = { newParty ->
                                     pendingCode = ""
@@ -256,6 +229,21 @@ internal fun PartyPage(
     }
 }
 
+/** The code field needs a sign-in first; the form for it takes its place until then. */
+@Composable
+private fun JoinOrSignIn(
+    initialCode: String,
+    onJoined: (ActiveParty) -> Unit,
+) {
+    val signIn by PartyAccount.state.collectAsStateWithLifecycle()
+    val available by PartyRepository.available.collectAsStateWithLifecycle()
+    if (signIn == PartySignIn.SIGNED_IN || !available) {
+        JoinContent(initialCode = initialCode, onJoined = onJoined)
+    } else {
+        PartySignInForm(modifier = Modifier.padding(top = 8.dp, bottom = 24.dp))
+    }
+}
+
 @Composable
 private fun JoinContent(
     initialCode: String,
@@ -264,6 +252,8 @@ private fun JoinContent(
     val tokens = MaterialTheme.nuvio
     val state by PartyRepository.state.collectAsStateWithLifecycle()
     val available by PartyRepository.available.collectAsStateWithLifecycle()
+    val enabled by PartyRepository.enabled.collectAsStateWithLifecycle()
+    val signIn by PartyAccount.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current
     val focusRequester = remember { FocusRequester() }
@@ -277,8 +267,8 @@ private fun JoinContent(
     var previewing by remember { mutableStateOf(false) }
     var previewJob by remember { mutableStateOf<Job?>(null) }
     val blockedError = when {
-        !available -> PartyError.Unavailable
-        !PartyRepository.canUse -> PartyError.SignInRequired
+        !available || !enabled -> PartyError.Unavailable
+        signIn != PartySignIn.SIGNED_IN -> PartyError.SignInRequired
         else -> null
     }
     val shownError = blockedError ?: error
@@ -431,12 +421,13 @@ private fun JoinContent(
             onClick = ::submit,
             style = DialogButtonStyle.Primary,
             enabled = isValidPartyCode(code) && blockedError == null &&
-                error !in setOf(PartyError.NotFound, PartyError.Removed, PartyError.RateLimited),
+                error !in setOf(PartyError.NotFound, PartyError.Removed, PartyError.RateLimited, PartyError.FilmsOnly),
             loading = state.busy || previewing,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(52.dp),
         )
+        PartyAccountRow()
         ExperimentalNote(textAlign = TextAlign.Center)
         AnimatedVisibility(
             visible = preview == null,
@@ -516,25 +507,12 @@ private fun MediaHeader(media: PartyMedia, centered: Boolean = false) {
 @Composable
 private fun MediaTitle(media: PartyMedia, centered: Boolean) {
     val tokens = MaterialTheme.nuvio
-    var logoFailed by remember(media.logo) { mutableStateOf(false) }
-    val logo = media.logo?.takeIf { it.isNotBlank() && !logoFailed }
     val textAlign = if (centered) TextAlign.Center else TextAlign.Start
     Column(
         horizontalAlignment = if (centered) Alignment.CenterHorizontally else Alignment.Start,
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        if (logo != null) {
-            AsyncImage(
-                model = logo,
-                contentDescription = media.title,
-                contentScale = ContentScale.Fit,
-                alignment = if (centered) Alignment.Center else Alignment.CenterStart,
-                onError = { logoFailed = true },
-                modifier = Modifier
-                    .fillMaxWidth(0.7f)
-                    .height(80.dp),
-            )
-        } else if (media.title.isNotBlank()) {
+        if (media.title.isNotBlank()) {
             Text(
                 text = media.title,
                 style = MaterialTheme.typography.headlineSmall,
@@ -601,6 +579,8 @@ private fun PartyContent(
     onWatch: (PartyMedia) -> Unit,
 ) {
     val tokens = MaterialTheme.nuvio
+    val scope = rememberCoroutineScope()
+    var opening by remember { mutableStateOf(false) }
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -617,7 +597,6 @@ private fun PartyContent(
             HostSettings(
                 party = party,
                 onHostOnlyChange = PartyRepository::setHostOnly,
-                onSharingChange = PartyRepository::setSharing,
             )
         } else if (party.hostOnly) {
             HostOnlyNote()
@@ -625,7 +604,19 @@ private fun PartyContent(
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             DialogButton(
                 text = stringResource(Res.string.party_watch_with_party),
-                onClick = { onWatch(party.media) },
+                onClick = {
+                    if (!opening) {
+                        opening = true
+                        scope.launch {
+                            try {
+                                onWatch(ownPartyMedia(party.media))
+                            } finally {
+                                opening = false
+                            }
+                        }
+                    }
+                },
+                loading = opening,
                 style = DialogButtonStyle.Primary,
                 modifier = Modifier
                     .fillMaxWidth()

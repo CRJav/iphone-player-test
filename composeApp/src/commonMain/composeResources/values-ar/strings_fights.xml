@@ -1,0 +1,20 @@
+<resources>
+    <string name="fights_title">النزالات</string>
+    <string name="fights_boxing">الملاكمة</string>
+    <string name="fights_past">الأحداث السابقة</string>
+    <string name="fights_none">لم يتم العثور على أحداث.</string>
+    <string name="fights_failed">تعذّر تحميل كل الأحداث.</string>
+    <string name="fights_little_known">المعلومات العامة عن هذه الأحداث قليلة: الحدث الأخير والقادم وما يوجد في دليل التلفاز لديك.</string>
+    <string name="fights_show_result">إظهار النتيجة</string>
+    <string name="fights_main_event">النزال الرئيسي</string>
+    <string name="fights_other_bouts">نزالات أخرى</string>
+    <string name="fights_opponent_unknown">غير معروف بعد</string>
+    <string name="fights_winner">الفائز</string>
+    <string name="fights_no_winner">لا يوجد فائز</string>
+    <string name="fights_round">الجولة %1$d، %2$s</string>
+    <string name="fights_by_decision">قرار الحكام</string>
+    <string name="fights_by_knockout">ضربة قاضية</string>
+    <string name="fights_by_submission">استسلام</string>
+    <string name="fights_no_bouts">النزالات غير معروفة بعد.</string>
+    <string name="fights_from_guide">من دليل التلفاز لديك</string>
+</resources>
