@@ -1,0 +1,306 @@
+name: Build Unsigned iOS IPA
+run-name: Build unsigned iOS IPA from ${{ github.ref_name }} (Release)
+
+# The only workflow here, started by hand. It needs no repository secrets.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: xcode-27
+    timeout-minutes: 120
+    env:
+      NUVIO_IOS_DISTRIBUTION: full
+      IOS_CONFIGURATION: Release
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Read and validate iOS version
+        id: metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import os
+          import re
+          import sys
+
+          values = {}
+          for line in Path("iosApp/Configuration/Version.xcconfig").read_text().splitlines():
+              if "=" in line and not line.lstrip().startswith("#"):
+                  key, value = (part.strip() for part in line.split("=", 1))
+                  values.setdefault(key, value)
+          app_version = values.get("MARKETING_VERSION", "")
+          build_version = values.get("CURRENT_PROJECT_VERSION", "")
+          if not re.fullmatch(r"[A-Za-z0-9._-]+", app_version):
+              sys.exit("MARKETING_VERSION is missing or contains unsafe characters.")
+          if not re.fullmatch(r"[0-9]+", build_version):
+              sys.exit("CURRENT_PROJECT_VERSION must be a numeric build number.")
+          ipa_basename = f"JavsiosApp-{app_version}-b{build_version}-release-ios-arm64-unsigned"
+          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+              output.write(f"app_version={app_version}\n")
+              output.write(f"build_version={build_version}\n")
+              output.write(f"ipa_basename={ipa_basename}\n")
+          PY
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27.3"
+          cache-dependency-path: vpn-android/native/go.sum
+
+      - name: Select Xcode 27.1
+        id: xcode
+        shell: bash
+        run: |
+          export DEVELOPER_DIR=/Applications/Xcode_27.1.app/Contents/Developer
+          xcode_version=$(xcodebuild -version)
+          echo "$xcode_version"
+          echo "build=${xcode_version##* }" >> "$GITHUB_OUTPUT"
+          xcrun --sdk iphoneos --show-sdk-version
+          echo "DEVELOPER_DIR=$DEVELOPER_DIR" >> "$GITHUB_ENV"
+
+      - name: Check Android SDK availability for Gradle configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk_root="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          if [ -z "$sdk_root" ] || [ ! -d "$sdk_root" ]; then
+            echo "::error::The macOS runner needs its preinstalled Android SDK for Gradle configuration."
+            exit 1
+          fi
+          echo "ANDROID_HOME=$sdk_root" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$sdk_root" >> "$GITHUB_ENV"
+
+      - name: Prepare the pinned Nuvio Engine framework
+        run: ./scripts/prepare-ios-dependencies.sh
+
+      - name: Resolve pinned Xcode packages
+        run: |
+          xcodebuild -resolvePackageDependencies -project iosApp/iosApp.xcodeproj -scheme iosApp \
+            -derivedDataPath "$RUNNER_TEMP/ios-derived-data"
+
+      - name: Configure Gradle for iOS
+        shell: bash
+        env:
+          BUNDLE_BUILD_NUMBER: ${{ hashFiles('composeApp/src/iosIpa/**/IpaBuildNumber.ios.kt') != '' }}
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import os
+          import re
+
+          path = Path("gradle.properties")
+          text = path.read_text()
+          is_release = os.environ["IOS_CONFIGURATION"] == "Release"
+          values = {
+              "org.gradle.jvmargs": "-Xmx9g -Dfile.encoding=UTF-8 -XX:MaxMetaspaceSize=1024m",
+              "kotlin.daemon.jvmargs": "-Xmx5120M",
+              "org.gradle.workers.max": "1",
+              "kotlin.build.report.output": "file",
+              "kotlin.build.report.include_compiler_arguments": "false",
+          }
+          if is_release:
+              # Kotlin 2.4.10's Gradle plugin does not enable caches for optimized binaries.
+              catalog = Path("gradle/libs.versions.toml")
+              updated, count = re.subn(r'(?m)^kotlin = "[^"]+"$', 'kotlin = "2.4.21"', catalog.read_text())
+              if count != 1:
+                  raise SystemExit("Expected one Kotlin version in the version catalog.")
+              catalog.write_text(updated)
+              values.update({
+                  # Kotlin/Native links in the Gradle daemon on a 3-core, 7 GB Mac.
+                  "org.gradle.jvmargs": "-Xmx6g -XX:+UseCompactObjectHeaders -Dfile.encoding=UTF-8 -XX:MaxMetaspaceSize=1024m",
+                  "kotlin.native.parallelThreads": "3",
+                  "kotlin.native.binary.enableReleaseBinaryCache": "true",
+                  "kotlin.internal.native.enableReleaseBinaryCache": "true",
+              })
+          if os.environ["BUNDLE_BUILD_NUMBER"] == "true":
+              values["nuvio.ios.bundleBuildNumber"] = "true"
+          for key, value in values.items():
+              pattern = rf"(?m)^{re.escape(key)}=.*$"
+              line = f"{key}={value}"
+              text = re.sub(pattern, lambda _: line, text, count=1) if re.search(pattern, text) else text + f"\n{line}"
+          path.write_text(text)
+          PY
+
+      # Hash the effective Kotlin version. Only dependencies belong in this cache.
+      - name: Cache Gradle modules and Kotlin/Native dependency binaries
+        uses: actions/cache@v5
+        with:
+          path: |
+            ~/.gradle/caches/modules-2/files-2.1
+            ~/.gradle/caches/modules-2/metadata-2.*
+            ~/.konan/kotlin-native-prebuilt-*/klib/cache/*-user*
+          key: >-
+            ios-deps-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.xcode.outputs.build }}-Release-${{
+            hashFiles('gradle/wrapper/gradle-wrapper.properties', 'gradle/libs.versions.toml', 'gradle.properties', '**/*.gradle.kts') }}
+          # Gradle resolves changed modules. Kotlin versions and library fingerprints isolate native binaries.
+          restore-keys: |
+            ios-deps-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.xcode.outputs.build }}-Release-
+
+      - name: Build full iOS app without signing
+        shell: bash
+        env:
+          GRADLE_OPTS: -Dfile.encoding=UTF-8
+          # No backend: a reserved name that can never exist, so the app is used signed out.
+          NUVIO_SUPABASE_URL: https://no-backend.invalid
+          NUVIO_SUPABASE_ANON_KEY: no-backend
+          # Must stay empty: any value makes the app call the original author's service.
+          LIVETV_APP_KEY: ""
+          TRAKT_CLIENT_ID: ""
+          SIMKL_CLIENT_ID: ""
+          MDBLIST_CLIENT_ID: ""
+        run: |
+          set -euo pipefail
+          for name in NUVIO_SUPABASE_URL NUVIO_SUPABASE_ANON_KEY; do
+            if [ -z "${!name:-}" ]; then
+              echo "::error::Required app setting $name is empty."
+              exit 1
+            fi
+          done
+          if [ -n "$LIVETV_APP_KEY" ]; then
+            echo "::error::LIVETV_APP_KEY must be empty."
+            exit 1
+          fi
+          chmod +x gradlew
+          if [[ "$IOS_CONFIGURATION" == "Release" ]]; then
+            du -sh "$HOME"/.konan/kotlin-native-prebuilt-*/klib/cache/*-user* 2>/dev/null || echo "No native dependency binaries restored."
+            (
+              while sleep 60; do
+                date -u
+                /usr/sbin/sysctl -n vm.swapusage
+                ps -axo pid,rss,comm | awk '$3 ~ /(^|\/)(java|xcodebuild)$/ { print "pid=" $1, "rss_kib=" $2, $3 }'
+              done
+            ) &
+            monitor_pid=$!
+            trap 'kill "$monitor_pid" 2>/dev/null || true' EXIT
+          fi
+          # Xcode's embedAndSignAppleFrameworkForXcode already links the framework and syncs Compose resources.
+          xcodebuild -quiet \
+            -jobs 2 \
+            -project iosApp/iosApp.xcodeproj \
+            -scheme iosApp \
+            -configuration "$IOS_CONFIGURATION" \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/ios-derived-data" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY= build
+          python3 - <<'PY'
+          from pathlib import Path
+          import os
+          import re
+          import sys
+
+          root = Path("composeApp/build/generated/runtime-config/kotlin")
+          expected = [
+              ("SupabaseConfig.kt", "URL", "NUVIO_SUPABASE_URL"),
+              ("SupabaseConfig.kt", "ANON_KEY", "NUVIO_SUPABASE_ANON_KEY"),
+              ("UpdateConfig.kt", "APP_KEY", "LIVETV_APP_KEY"),
+              ("TraktConfig.kt", "CLIENT_ID", "TRAKT_CLIENT_ID"),
+              ("SimklConfig.kt", "CLIENT_ID", "SIMKL_CLIENT_ID"),
+              ("MdbListConfig.kt", "CLIENT_ID", "MDBLIST_CLIENT_ID"),
+          ]
+          for filename, constant, env_name in expected:
+              matches = list(root.rglob(filename))
+              if len(matches) != 1:
+                  sys.exit(f"Expected one generated {filename} for {env_name}.")
+              match = re.search(rf'const val {constant} = "(.*?)"', matches[0].read_text())
+              if not match or match.group(1) != os.environ[env_name]:
+                  sys.exit(f"Generated {filename}.{constant} does not match {env_name}.")
+          print("Configured app settings reached generated runtime config.")
+          PY
+
+      - name: Report Kotlin/Native task durations
+        shell: bash
+        run: |
+          du -sh "$HOME"/.konan/kotlin-native-prebuilt-*/klib/cache/*-user* 2>/dev/null || echo "No native dependency binaries found."
+          # Xcode buffers Gradle's console output. Only print timing lines from the local reports.
+          {
+            echo '### Kotlin/Native task durations'
+            echo '```'
+            # A quiet Xcode build can omit successful script output from the console.
+            find "$RUNNER_TEMP/ios-derived-data/Logs/Build" -name '*.xcactivitylog' -exec gzip -cd {} + |
+              LC_ALL=C grep -aoE '> Task :composeApp:(compileKotlin|link(Debug|Release)Framework)IosArm64 (UP-TO-DATE|FROM-CACHE)' | sort -u || true
+            grep -hE "^Task ':composeApp:(cinterop[A-Za-z0-9]+|compileKotlin|link(Debug|Release)Framework)IosArm64' finished in [0-9][0-9.,[:blank:]]* s$" \
+              build/reports/kotlin-build/*.txt || echo "No Kotlin/Native task durations available."
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Package and validate unsigned IPA
+        id: package
+        shell: bash
+        env:
+          IPA_BASENAME: ${{ steps.metadata.outputs.ipa_basename }}
+          EXPECTED_VERSION: ${{ steps.metadata.outputs.app_version }}
+          EXPECTED_BUILD: ${{ steps.metadata.outputs.build_version }}
+        run: |
+          set -euo pipefail
+          app="$RUNNER_TEMP/ios-derived-data/Build/Products/${IOS_CONFIGURATION}-iphoneos/Nuvio.app"
+          artifact_dir="$RUNNER_TEMP/unsigned-ios-artifact"
+          ipa="$RUNNER_TEMP/$IPA_BASENAME.ipa"
+          test -d "$app"
+          bundle_id=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")
+          [ "$bundle_id" = "com.javsiosapp.app" ] || { echo "::error::Unexpected app bundle ID."; exit 1; }
+          widget="$app/PlugIns/DownloadsWidgetExtension.appex"
+          test -d "$widget"
+          for bundle in "$app" "$widget"; do
+            version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$bundle/Info.plist")
+            [ "$version" = "$EXPECTED_VERSION" ] || { echo "::error::Unexpected bundle version."; exit 1; }
+            actual=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$bundle/Info.plist")
+            [ "$actual" = "$EXPECTED_BUILD" ] || { echo "::error::Unexpected bundle build number."; exit 1; }
+          done
+          widget_bundle_id=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$widget/Info.plist")
+          [ "$widget_bundle_id" = "com.javsiosapp.app.DownloadsWidgetExtension" ] || { echo "::error::Unexpected widget bundle ID."; exit 1; }
+          executable=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Info.plist")
+          architectures=$(xcrun lipo -archs "$app/$executable")
+          case " $architectures " in
+            *" arm64 "*) ;;
+            *) echo "::error::The app binary has no arm64 slice."; exit 1 ;;
+          esac
+          widget_executable=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$widget/Info.plist")
+          widget_architectures=$(xcrun lipo -archs "$widget/$widget_executable")
+          case " $widget_architectures " in
+            *" arm64 "*) ;;
+            *) echo "::error::The widget binary has no arm64 slice."; exit 1 ;;
+          esac
+          if /usr/bin/codesign -dv "$app" >/dev/null 2>&1; then
+            echo "::error::The app unexpectedly has a code signature."
+            exit 1
+          fi
+          if /usr/bin/codesign -dv "$widget" >/dev/null 2>&1; then
+            echo "::error::The widget unexpectedly has a code signature."
+            exit 1
+          fi
+
+          mkdir -p "$artifact_dir/Payload"
+          ditto "$app" "$artifact_dir/Payload/Nuvio.app"
+          (cd "$artifact_dir" && ditto -c -k --sequesterRsrc --keepParent Payload "$ipa")
+          unzip -tq "$ipa"
+          unzip -Z1 "$ipa" | grep -Fxq 'Payload/Nuvio.app/Info.plist'
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.metadata.outputs.ipa_basename }}
+          path: ${{ runner.temp }}/${{ steps.metadata.outputs.ipa_basename }}.ipa
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 1
+
+      - name: Upload the Xcode build log after a failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-build-log-${{ github.run_number }}
+          path: ${{ runner.temp }}/ios-derived-data/Logs/Build
+          if-no-files-found: ignore
+          retention-days: 1
