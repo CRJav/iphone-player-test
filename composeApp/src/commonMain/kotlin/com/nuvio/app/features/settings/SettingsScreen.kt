@@ -98,6 +98,7 @@ import com.nuvio.app.features.watchprogress.ContinueWatchingPreferencesUiState
 import com.nuvio.app.navigation.LocalUseNativeNavigation
 import com.nuvio.app.features.party.PartyRepository
 import com.nuvio.app.features.p2p.P2pSettingsRepository
+import com.nuvio.app.LocalOpenSportsSettings
 import com.nuvio.app.isIos
 import com.nuvio.app.features.downloads.downloadsSettingsContent
 import nuvio.composeapp.generated.resources.Res
@@ -607,6 +608,7 @@ private fun MobileSettingsScreen(
                 hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
             }
         }
+        val openSportsSettings = LocalOpenSportsSettings.current
         fun openSearchTarget(target: SettingsSearchTarget) {
             when (target) {
                 is SettingsSearchTarget.Row -> onSearchRow(target)
@@ -633,6 +635,7 @@ private fun MobileSettingsScreen(
                 SettingsSearchTarget.Collections -> onCollectionsClick()
                 SettingsSearchTarget.SwitchProfile -> onSwitchProfile?.invoke()
                 SettingsSearchTarget.CheckForUpdates -> onCheckForUpdatesClick?.invoke()
+                SettingsSearchTarget.SportsSettings -> openSportsSettings()
             }
         }
 
@@ -1042,6 +1045,7 @@ private fun TabletSettingsScreen(
             var rootSearchRevealAnimating by rememberSaveable { mutableStateOf(false) }
             val hapticFeedback = LocalHapticFeedback.current
             val hapticScope = rememberCoroutineScope()
+            val openSportsSettings = LocalOpenSportsSettings.current
             fun openSearchTarget(target: SettingsSearchTarget) {
                 when (target) {
                     is SettingsSearchTarget.Row -> onSearchRow(target)
@@ -1053,6 +1057,7 @@ private fun TabletSettingsScreen(
                     SettingsSearchTarget.Collections -> onCollectionsClick()
                     SettingsSearchTarget.SwitchProfile -> onSwitchProfile?.invoke()
                     SettingsSearchTarget.CheckForUpdates -> onCheckForUpdatesClick?.invoke()
+                    SettingsSearchTarget.SportsSettings -> openSportsSettings()
                 }
             }
 

@@ -166,6 +166,9 @@ internal fun leagueColor(l: League?): Color = Color(l?.color ?: 0xFF2A2F3A)
 
 internal val SportsLiveRed = Color(0xFFE53935)
 
+/** Card styles that only tint the card's own colour (see [sportsCardBackground]); the others are the full wash. */
+private val TINTED_CARD_DESIGNS = setOf("studio", "split", "ghost")
+
 // ------------------------------------------------------------------ words for times and states
 
 @Composable
@@ -396,40 +399,12 @@ internal fun StateBadge(ev: SportsEvent, use24h: Boolean) {
     }
 }
 
-/**
- * A card's soft wash in the two teams' colours: the first team's on the left fading into the
- * second's, gone by the right edge (drawn over the card's own colour, so text stays readable).
- */
-@Composable
-internal fun gameWash(sides: List<Side>, strength: Float = 1f): Brush? {
-    if (sides.size != 2) return null
-    val a = bandColor(bandBase(sides[0].team))
-    val b = bandColor(bandBase(sides[1].team))
-    val settings by com.nuvio.app.features.livetv.sports.SportsRepository.settings.collectAsStateWithLifecycle()
-    when (settings.cardDesign) {
-        "studio" -> return null
-        "split" -> return Brush.horizontalGradient(
-            0f to a.copy(alpha = 0.52f * strength), 0.499f to a.copy(alpha = 0.34f * strength),
-            0.501f to b.copy(alpha = 0.34f * strength), 1f to b.copy(alpha = 0.52f * strength),
-        )
-        "ghost" -> return Brush.horizontalGradient(
-            0f to a.copy(alpha = 0.22f * strength), 0.5f to Color.Transparent,
-            1f to b.copy(alpha = 0.22f * strength),
-        )
-    }
-    return Brush.horizontalGradient(
-        0f to a.copy(alpha = 0.50f * strength),
-        0.55f to b.copy(alpha = 0.30f * strength),
-        1f to Color.Transparent,
-    )
-}
-
 /** "3" with a little TV: how many of your channels show the game (the blue number on league rows too). */
 @Composable
 internal fun ChannelsBadge(count: Int, modifier: Modifier = Modifier) {
     val tokens = MaterialTheme.nuvio
     Row(
-        modifier = modifier.clip(CircleShape).background(tokens.colors.accent.copy(alpha = 0.18f)).padding(horizontal = NuvioTokens.Space.s8, vertical = NuvioTokens.Space.s2),
+        modifier = modifier.clip(CircleShape).background(tokens.colors.background.copy(alpha = 0.6f)).background(tokens.colors.accent.copy(alpha = 0.18f)).padding(horizontal = NuvioTokens.Space.s8, vertical = NuvioTokens.Space.s2),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(NuvioTokens.Space.s4),
     ) {
@@ -528,7 +503,7 @@ internal fun OffenseMarker(side: Side, sport: Sport, showOffense: Boolean, size:
 }
 
 @Composable
-private fun TeamLine(side: Side, sport: Sport, showOffense: Boolean, followed: Boolean, dim: Boolean, record: Boolean, logo: Dp = 24.dp, score: String? = null) {
+private fun TeamLine(side: Side, sport: Sport, showOffense: Boolean, followed: Boolean, dim: Boolean, record: Boolean, muted: Color, logo: Dp = 24.dp, score: String? = null) {
     val tokens = MaterialTheme.nuvio
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -539,7 +514,7 @@ private fun TeamLine(side: Side, sport: Sport, showOffense: Boolean, followed: B
         Text(
             text = side.rankedName,
             style = MaterialTheme.typography.bodyMedium,
-            color = if (dim) tokens.colors.textMuted else tokens.colors.textPrimary,
+            color = if (dim) muted else tokens.colors.textPrimary,
             fontWeight = if (dim) FontWeight.Medium else if (side.winner) FontWeight.Black else FontWeight.SemiBold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -547,35 +522,41 @@ private fun TeamLine(side: Side, sport: Sport, showOffense: Boolean, followed: B
         )
         if (followed) Icon(Icons.Filled.Star, contentDescription = stringResource(Res.string.livetv_sports_you_follow_team), tint = Color(0xFFF5C400), modifier = Modifier.size(NuvioTokens.Icon.xs))
         if (record) side.record?.takeIf { it.isNotBlank() }?.let {
-            Text(it, style = MaterialTheme.typography.labelSmall, color = tokens.colors.textMuted, maxLines = 1)
+            Text(it, style = MaterialTheme.typography.labelSmall, color = muted, maxLines = 1)
         }
         OffenseMarker(side, sport, showOffense)
         if (score != null) {
-            Text(score, style = MaterialTheme.typography.bodyLarge, color = if (dim) tokens.colors.textMuted else tokens.colors.textPrimary, fontWeight = if (dim) FontWeight.Medium else FontWeight.Black)
+            Text(score, style = MaterialTheme.typography.bodyLarge, color = if (dim) muted else tokens.colors.textPrimary, fontWeight = if (dim) FontWeight.Medium else FontWeight.Black)
         }
     }
 }
 
+/** Small print on a game card: near white on the teams' colours, where the usual grey is lost. */
+@Composable
+private fun cardMuted(onWash: Boolean): Color = if (onWash) Color.White.copy(alpha = 0.82f) else MaterialTheme.nuvio.colors.textMuted
+
 /** The line at the top of a card: LIVE and the clock, the start time and how long until, or the result. */
 @Composable
-private fun StatusLine(ev: SportsEvent, now: Long, use24h: Boolean, hideScores: Boolean, showScore: Boolean, modifier: Modifier = Modifier, trailing: @Composable () -> Unit = {}) {
+private fun StatusLine(ev: SportsEvent, now: Long, use24h: Boolean, hideScores: Boolean, showScore: Boolean, onWash: Boolean, modifier: Modifier = Modifier, trailing: @Composable () -> Unit = {}) {
     val tokens = MaterialTheme.nuvio
+    val strong = if (onWash) Color.White else tokens.colors.accent
+    val muted = cardMuted(onWash)
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(NuvioTokens.Space.s6)) {
         when (ev.state) {
             GameState.LIVE -> {
                 SportsBadge(stringResource(Res.string.iptv_sports_live), SportsLiveRed)
-                Text(if (showScore) cornerStatus(ev, use24h, hideScores) else stringResource(Res.string.livetv_sports_on_now), style = MaterialTheme.typography.labelMedium, color = SportsLiveRed, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                Text(if (showScore) cornerStatus(ev, use24h, hideScores) else stringResource(Res.string.livetv_sports_on_now), style = MaterialTheme.typography.labelMedium, color = if (onWash) Color.White else SportsLiveRed, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
             }
             GameState.PRE -> {
-                Icon(Icons.Outlined.Schedule, contentDescription = null, tint = tokens.colors.accent, modifier = Modifier.size(13.dp))
-                Text(startLabel(ev, use24h), style = MaterialTheme.typography.labelMedium, color = tokens.colors.accent, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                Icon(Icons.Outlined.Schedule, contentDescription = null, tint = strong, modifier = Modifier.size(13.dp))
+                Text(startLabel(ev, use24h), style = MaterialTheme.typography.labelMedium, color = strong, fontWeight = FontWeight.SemiBold, maxLines = 1)
                 Text(
                     "· " + (if (ev.hasTime) countdownLabel(ev.startMs, now) else ev.displayNote() ?: stringResource(Res.string.livetv_sports_coming_up)),
-                    style = MaterialTheme.typography.labelMedium, color = tokens.colors.textMuted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false),
+                    style = MaterialTheme.typography.labelMedium, color = muted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false),
                 )
             }
-            GameState.POST -> Text(cornerStatus(ev, use24h, hideScores), style = MaterialTheme.typography.labelMedium, color = tokens.colors.textMuted, fontWeight = FontWeight.SemiBold, maxLines = 1)
-            GameState.OFF -> Text(cornerStatus(ev, use24h, hideScores), style = MaterialTheme.typography.labelMedium, color = tokens.colors.textMuted, maxLines = 1)
+            GameState.POST -> Text(cornerStatus(ev, use24h, hideScores), style = MaterialTheme.typography.labelMedium, color = muted, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            GameState.OFF -> Text(cornerStatus(ev, use24h, hideScores), style = MaterialTheme.typography.labelMedium, color = muted, maxLines = 1)
         }
         Spacer(Modifier.weight(1f))
         trailing()
@@ -609,22 +590,24 @@ internal fun GameCard(
     val showScore = ev.hasScore && !hideScores
     val recording = ev.state != GameState.POST && ev.hasTime && SportsRecordings.forEvent(ev) != null
     val reminded = follows.reminders.any { it.eventId == ev.id }
-    val wash = gameWash(sides)
+    val settings by com.nuvio.app.features.livetv.sports.SportsRepository.settings.collectAsStateWithLifecycle()
+    val onWash = settings.cardDesign !in TINTED_CARD_DESIGNS
+    val muted = cardMuted(onWash)
     Column(
         modifier = modifier
             .fillMaxWidth()
             .clip(tokens.shapes.card)
             .background(tokens.colors.surface)
-            .let { if (wash != null) it.background(wash) else it }
+            .sportsCardBackground(sides, league, settings.cardDesign)
             .clickable(onClick = onClick)
             .padding(start = NuvioTokens.Space.s12, end = NuvioTokens.Space.s10, top = NuvioTokens.Space.s10, bottom = NuvioTokens.Space.s10),
         verticalArrangement = Arrangement.spacedBy(NuvioTokens.Space.s6),
     ) {
-        StatusLine(ev, now, use24h, hideScores, showScore) {
+        StatusLine(ev, now, use24h, hideScores, showScore, onWash) {
             if (recording) Icon(Icons.Filled.FiberManualRecord, contentDescription = stringResource(Res.string.livetv_sports_recording_set), tint = SportsLiveRed, modifier = Modifier.size(NuvioTokens.Icon.xs))
             if (showLeague) {
                 LeagueMark(league, 16.dp)
-                Text(league?.short ?: "", style = MaterialTheme.typography.labelSmall, color = tokens.colors.textMuted, maxLines = 1)
+                Text(league?.short ?: "", style = MaterialTheme.typography.labelSmall, color = muted, maxLines = 1)
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(NuvioTokens.Space.s8)) {
@@ -633,15 +616,15 @@ internal fun GameCard(
                     val loser = if (ev.state == GameState.POST && sides.any { it.winner }) sides.firstOrNull { !it.winner } else null
                     sides.forEach { s ->
                         TeamLine(s, sport, !showScore && !hideScores && ev.state == GameState.LIVE, follows.followsTeam(ev.leagueId, s.team.id),
-                            dim = showScore && loser === s, record = if (sport == Sport.AMERICAN_FOOTBALL) !hideScores else ev.state == GameState.PRE && !showScore)
+                            dim = showScore && loser === s, record = if (sport == Sport.AMERICAN_FOOTBALL) !hideScores else ev.state == GameState.PRE && !showScore, muted = muted)
                     }
                 } else {
                     Text(eventHeadline(ev, league), style = MaterialTheme.typography.bodyLarge, color = tokens.colors.textPrimary, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    ev.displaySubtitle()?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = tokens.colors.textMuted, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                    ev.displaySubtitle()?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = muted, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                     if (ev.standings.isNotEmpty() && !hideScores) {
                         Text(
                             text = ev.standings.take(3).joinToString("   ") { listOf(it.pos, it.name).filter { p -> p.isNotBlank() }.joinToString(" ") },
-                            style = MaterialTheme.typography.labelSmall, color = tokens.colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            style = MaterialTheme.typography.labelSmall, color = if (onWash) Color.White.copy(alpha = 0.9f) else tokens.colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
@@ -649,7 +632,7 @@ internal fun GameCard(
             Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(NuvioTokens.Space.s6)) {
                 when {
                     ev.state == GameState.POST || channels == null -> Unit
-                    channels == 0 -> Text(stringResource(Res.string.livetv_sports_not_on_channels_narrow), style = MaterialTheme.typography.labelSmall, color = tokens.colors.textMuted, textAlign = TextAlign.End)
+                    channels == 0 -> Text(stringResource(Res.string.livetv_sports_not_on_channels_narrow), style = MaterialTheme.typography.labelSmall, color = muted, textAlign = TextAlign.End)
                     else -> ChannelsBadge(channels)
                 }
                 if (ev.state == GameState.PRE && ev.hasTime) ReminderBell(ev, reminded)
@@ -661,7 +644,7 @@ internal fun GameCard(
             }
         }
         ev.situation?.takeIf { !hideScores && ev.state == GameState.LIVE }?.let {
-            Text(it, style = MaterialTheme.typography.labelSmall, color = tokens.colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(it, style = MaterialTheme.typography.labelSmall, color = if (onWash) Color.White.copy(alpha = 0.9f) else tokens.colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         if (ev.state == GameState.LIVE) NuvioProgressBar(progress = progressOf(ev, now), height = NuvioTokens.Space.s3)
     }
@@ -690,26 +673,28 @@ internal fun RowCard(
     val sides = ev.ordered(sport)
     val showScore = ev.hasScore && !hideScores
     val reminded = follows.reminders.any { it.eventId == ev.id }
-    val wash = gameWash(sides, strength = 1.2f)
+    val settings by com.nuvio.app.features.livetv.sports.SportsRepository.settings.collectAsStateWithLifecycle()
+    val onWash = settings.cardDesign !in TINTED_CARD_DESIGNS
+    val muted = cardMuted(onWash)
     Column(
         modifier = modifier
             .width(236.dp)
             .heightIn(min = 148.dp)
             .clip(tokens.shapes.card)
             .background(tokens.colors.surface)
-            .let { if (wash != null) it.background(wash) else it }
+            .sportsCardBackground(sides, league, settings.cardDesign)
             .clickable(onClick = onClick)
             .padding(NuvioTokens.Space.s10),
         verticalArrangement = Arrangement.spacedBy(NuvioTokens.Space.s6),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(NuvioTokens.Space.s6)) {
             LeagueMark(league, 16.dp)
-            Text(league?.short ?: "", style = MaterialTheme.typography.labelSmall, color = tokens.colors.textMuted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            Text(league?.short ?: "", style = MaterialTheme.typography.labelSmall, color = muted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             if (ev.state == GameState.LIVE) SportsBadge(stringResource(Res.string.iptv_sports_live), SportsLiveRed)
             Text(
                 text = if (ev.state == GameState.LIVE) (if (showScore) cornerStatus(ev, use24h, hideScores) else stringResource(Res.string.livetv_sports_on_now)) else whenLabel(ev, now, use24h, hideScores),
                 style = MaterialTheme.typography.labelSmall,
-                color = when (ev.state) { GameState.LIVE -> SportsLiveRed; GameState.PRE -> tokens.colors.accent; else -> tokens.colors.textMuted },
+                color = if (onWash) Color.White else when (ev.state) { GameState.LIVE -> SportsLiveRed; GameState.PRE -> tokens.colors.accent; else -> muted },
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
             )
@@ -718,18 +703,18 @@ internal fun RowCard(
             val loser = if (ev.state == GameState.POST && sides.any { it.winner }) sides.firstOrNull { !it.winner } else null
             sides.forEach { s ->
                 TeamLine(s, sport, !hideScores && ev.state == GameState.LIVE, follows.followsTeam(ev.leagueId, s.team.id),
-                    dim = showScore && loser === s, record = sport == Sport.AMERICAN_FOOTBALL && !hideScores,
+                    dim = showScore && loser === s, record = sport == Sport.AMERICAN_FOOTBALL && !hideScores, muted = muted,
                     logo = 22.dp, score = if (showScore) s.score ?: "–" else null)
             }
         } else {
             Text(eventHeadline(ev, league), style = MaterialTheme.typography.bodySmall, color = tokens.colors.textPrimary, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text(ev.displaySubtitle() ?: ev.displayNote() ?: "", style = MaterialTheme.typography.labelSmall, color = tokens.colors.textMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(ev.displaySubtitle() ?: ev.displayNote() ?: "", style = MaterialTheme.typography.labelSmall, color = muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Spacer(Modifier.weight(1f, fill = false))
         Row(modifier = Modifier.fillMaxWidth().heightIn(min = 36.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(NuvioTokens.Space.s8, Alignment.End)) {
             when {
                 ev.state == GameState.POST || channels == null -> Unit
-                channels == 0 -> Text(stringResource(Res.string.livetv_sports_not_on_channels), style = MaterialTheme.typography.labelSmall, color = tokens.colors.textMuted, modifier = Modifier.weight(1f))
+                channels == 0 -> Text(stringResource(Res.string.livetv_sports_not_on_channels), style = MaterialTheme.typography.labelSmall, color = muted, modifier = Modifier.weight(1f))
                 else -> ChannelsBadge(channels)
             }
             if (ev.state == GameState.PRE && ev.hasTime) ReminderBell(ev, reminded, size = 36.dp)

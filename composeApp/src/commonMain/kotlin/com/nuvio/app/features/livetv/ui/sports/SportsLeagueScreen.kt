@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -24,6 +25,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -37,6 +39,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nuvio.app.core.ui.Chip
@@ -46,14 +49,15 @@ import com.nuvio.app.core.ui.NuvioTokens
 import com.nuvio.app.core.ui.nuvio
 import com.nuvio.app.core.ui.nuvioSafeBottomPadding
 import com.nuvio.app.features.livetv.model.LiveTvClock
-import com.nuvio.app.features.livetv.sports.GameState
+import com.nuvio.app.features.livetv.sports.League
 import com.nuvio.app.features.livetv.sports.SportsAutoplay
 import com.nuvio.app.features.livetv.sports.SportsCatalog
 import com.nuvio.app.features.livetv.sports.SportsEventListings
 import com.nuvio.app.features.livetv.sports.SportsDates
+import com.nuvio.app.features.livetv.sports.SportsFollows
 import com.nuvio.app.features.livetv.sports.SportsRepository
 import com.nuvio.app.features.livetv.sports.Standings
-import com.nuvio.app.features.livetv.sports.StandingsKind
+import com.nuvio.app.features.livetv.sports.StandingsGroup
 import com.nuvio.app.features.livetv.sports.StandingsRow
 import com.nuvio.app.features.livetv.sports.StandingsView
 import com.nuvio.app.features.livetv.sports.TeamInfo
@@ -94,31 +98,13 @@ fun SportsLeagueScreen(
     val tables by repo.standings.collectAsStateWithLifecycle()
     val use24h = use24h()
     val now by produceState(LiveTvClock.nowMs()) { while (true) { value = LiveTvClock.nowMs(); delay(30_000) } }
-    var loading by remember(leagueId) { mutableStateOf(true) }
     var mode by rememberSaveable { mutableStateOf("table") }
-    var view by rememberSaveable { mutableStateOf(StandingsView.DIVISION.name) }
-    var conference by rememberSaveable { mutableStateOf<String?>(null) }
     var teamSheet by remember { mutableStateOf<TeamInfo?>(null) }
     val showTable = !settings.hideScores && league != null && repo.mayHaveTable(league)
     val tableSelected = showTable && mode == "table"
-    LaunchedEffect(leagueId, showTable) {
-        if (!showTable) {
-            teamSheet = null
-            return@LaunchedEffect
-        }
-        loading = true
-        runCatching { repo.standings(leagueId) }
-        loading = false
-    }
+    LaunchedEffect(showTable) { if (!showTable) teamSheet = null }
     val table = tables[leagueId]
-    // College: open on your team's conference, else the first.
-    LaunchedEffect(table?.leagueId, table?.fetchedAt) {
-        val t = table ?: return@LaunchedEffect
-        if (t.groupTabs && conference !in t.tabs) {
-            val mine = follows.teams.map { it.teamId }
-            conference = mine.firstNotNullOfOrNull { id -> t.find(id)?.first?.let(t::tabOf) } ?: t.tabs.first()
-        }
-    }
+    val choice = rememberLeagueTableChoice(leagueId, showTable, table, follows)
     val games = remember(known, follows, leagueId, now / 60_000L) {
         val leagueEvents = known.filter { it.leagueId == leagueId && it.startMs > now - 3 * 86_400_000L }
         SportsEventListings.visibleKnown(leagueEvents, follows, now).sortedBy { it.startMs }.take(80)
@@ -135,13 +121,8 @@ fun SportsLeagueScreen(
                 Chip(label = if (followed) stringResource(Res.string.livetv_sports_following) else stringResource(Res.string.livetv_sports_follow), selected = followed, onClick = { repo.togglePin(leagueId) })
             },
         )
-        if (league != null && ((league.guideOnly && (SportsEventListings.hasSourceChoice(league) ||
-                league.id in scheduledLeagues)) || league.id in follows.listingSources)) {
-            SportsListingSourceChoices(
-                selected = follows.listingSource(league.id),
-                onSelect = { source -> repo.updateFollows { it.withListingSource(league.id, source) } },
-                modifier = Modifier.padding(horizontal = NuvioTokens.Space.s16, vertical = NuvioTokens.Space.s8),
-            )
+        if (league != null && hasListingSourceChoice(league, follows, scheduledLeagues)) {
+            LeagueListingSource(league, follows, Modifier.padding(horizontal = NuvioTokens.Space.s16, vertical = NuvioTokens.Space.s8))
         }
         Row(
             modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = NuvioTokens.Space.s12, vertical = NuvioTokens.Space.s6),
@@ -149,25 +130,7 @@ fun SportsLeagueScreen(
         ) {
             if (showTable) Chip(stringResource(Res.string.livetv_sports_table), selected = tableSelected, onClick = { mode = "table" })
             Chip(stringResource(Res.string.livetv_sports_games), selected = !tableSelected, onClick = { mode = "games" })
-            if (tableSelected && table?.hasDivisions == true) {
-                StandingsView.entries.forEach { v ->
-                    val label = when (v) {
-                        StandingsView.DIVISION -> stringResource(Res.string.livetv_sports_view_division)
-                        StandingsView.CONFERENCE -> stringResource(Res.string.livetv_sports_view_conference)
-                        StandingsView.LEAGUE -> stringResource(Res.string.livetv_sports_view_league)
-                    }
-                    Chip(label, selected = view == v.name, onClick = { view = v.name })
-                }
-                if (view != StandingsView.LEAGUE.name) table.conferences.forEach { c ->
-                    Chip(Standings.shortGroupName(c), selected = (conference ?: table.conferences.first()) == c, onClick = { conference = c })
-                }
-            }
-            if (tableSelected && table?.groupTabs == true) {
-                val shown = table.tabName(conference)
-                table.tabs.forEach { tab ->
-                    Chip(table.tabLabel(tab), selected = tab == shown, onClick = { conference = tab })
-                }
-            }
+            if (tableSelected && table != null) LeagueTableChips(table, choice)
         }
         if (!tableSelected) {
             LazyColumn(
@@ -180,9 +143,9 @@ fun SportsLeagueScreen(
             }
         } else {
             when {
-                table == null && loading -> NuvioLoadingIndicator(modifier = Modifier.padding(NuvioTokens.Space.s24).align(Alignment.CenterHorizontally))
+                table == null && choice.loading -> NuvioLoadingIndicator(modifier = Modifier.padding(NuvioTokens.Space.s24).align(Alignment.CenterHorizontally))
                 table == null -> Text(stringResource(Res.string.livetv_sports_no_table), style = MaterialTheme.typography.bodyMedium, color = tokens.colors.textMuted, modifier = Modifier.padding(NuvioTokens.Space.s16))
-                else -> TableView(table, StandingsView.entries.first { it.name == view }, conference, follows.teams.map { it.teamId }.toSet(), onTeam = { teamSheet = repo.teamFor(leagueId, it) })
+                else -> TableView(table, choice, follows.teams.map { it.teamId }.toSet(), onTeam = { teamSheet = repo.teamFor(leagueId, it) })
             }
         }
     }
@@ -190,37 +153,135 @@ fun SportsLeagueScreen(
     GameAlertsOffer()
 }
 
+/**
+ * What a league's table shows (divisions, conferences or the whole league, and which conference)
+ * and whether it's still being fetched. Made by [rememberLeagueTableChoice].
+ */
+internal class LeagueTableChoice(view: MutableState<String>, conference: MutableState<String?>, loading: MutableState<Boolean>) {
+    private var viewName by view
+    var conference by conference
+    var loading by loading
+    var view: StandingsView
+        get() = StandingsView.entries.firstOrNull { it.name == viewName } ?: StandingsView.DIVISION
+        set(value) { viewName = value.name }
+}
+
+/** Fetches [leagueId]'s table while [enabled] (it arrives in SportsRepository.standings) and keeps what's picked in it. */
 @Composable
-private fun TableView(table: Standings, view: StandingsView, conference: String?, mine: Set<String>, onTeam: (StandingsRow) -> Unit) {
-    val tokens = MaterialTheme.nuvio
-    val groups = table.view(view, conference, leagueFallback = stringResource(Res.string.livetv_sports_view_league))
-    val lines = table.playoffLines(view, playoffLineLabel = stringResource(Res.string.livetv_sports_playoff_line), playoffsLabel = stringResource(Res.string.livetv_sports_playoffs), playInLabel = stringResource(Res.string.livetv_sports_play_in))
+internal fun rememberLeagueTableChoice(leagueId: String?, enabled: Boolean, table: Standings?, follows: SportsFollows): LeagueTableChoice {
+    val view = rememberSaveable(leagueId) { mutableStateOf(StandingsView.DIVISION.name) }
+    val conference = rememberSaveable(leagueId) { mutableStateOf<String?>(null) }
+    val loading = remember(leagueId) { mutableStateOf(true) }
+    LaunchedEffect(leagueId, enabled) {
+        if (!enabled || leagueId == null) return@LaunchedEffect
+        loading.value = true
+        runCatching { SportsRepository.standings(leagueId) }
+        loading.value = false
+    }
+    // College: open on your team's conference, else the first.
+    LaunchedEffect(table?.leagueId, table?.fetchedAt) {
+        val t = table ?: return@LaunchedEffect
+        if (t.groupTabs && conference.value !in t.tabs) {
+            val mine = follows.teams.map { it.teamId }
+            conference.value = mine.firstNotNullOfOrNull { id -> t.find(id)?.first?.let(t::tabOf) } ?: t.tabs.first()
+        }
+    }
+    return remember(view, conference, loading) { LeagueTableChoice(view, conference, loading) }
+}
+
+/** The chips that pick what the table shows: division, conference or league, or a college conference. For a row that scrolls. */
+@Composable
+internal fun LeagueTableChips(table: Standings, choice: LeagueTableChoice) {
+    if (table.hasDivisions) {
+        StandingsView.entries.forEach { v ->
+            val label = when (v) {
+                StandingsView.DIVISION -> stringResource(Res.string.livetv_sports_view_division)
+                StandingsView.CONFERENCE -> stringResource(Res.string.livetv_sports_view_conference)
+                StandingsView.LEAGUE -> stringResource(Res.string.livetv_sports_view_league)
+            }
+            Chip(label, selected = choice.view == v, onClick = { choice.view = v })
+        }
+        if (choice.view != StandingsView.LEAGUE) table.conferences.forEach { c ->
+            Chip(Standings.shortGroupName(c), selected = (choice.conference ?: table.conferences.first()) == c, onClick = { choice.conference = c })
+        }
+    }
+    if (table.groupTabs) {
+        val shown = table.tabName(choice.conference)
+        table.tabs.forEach { tab ->
+            Chip(table.tabLabel(tab), selected = tab == shown, onClick = { choice.conference = tab })
+        }
+    }
+}
+
+/** Whether [league] lets you choose which listings show (schedule, TV guide or both). */
+internal fun hasListingSourceChoice(league: League, follows: SportsFollows, scheduledLeagues: Set<String>): Boolean =
+    (league.guideOnly && (SportsEventListings.hasSourceChoice(league) || league.id in scheduledLeagues)) ||
+        league.id in follows.listingSources
+
+@Composable
+internal fun LeagueListingSource(league: League, follows: SportsFollows, modifier: Modifier = Modifier) {
+    SportsListingSourceChoices(
+        selected = follows.listingSource(league.id),
+        onSelect = { source -> SportsRepository.updateFollows { it.withListingSource(league.id, source) } },
+        modifier = modifier,
+    )
+}
+
+/** The part of a table on screen: its groups and the lines drawn under a place (play-offs). */
+internal class LeagueTableView(val groups: List<StandingsGroup>, val lines: List<Pair<Int, String>>)
+
+@Composable
+internal fun leagueTableView(table: Standings, choice: LeagueTableChoice): LeagueTableView = LeagueTableView(
+    groups = table.view(choice.view, choice.conference, leagueFallback = stringResource(Res.string.livetv_sports_view_league)),
+    lines = table.playoffLines(choice.view, playoffLineLabel = stringResource(Res.string.livetv_sports_playoff_line), playoffsLabel = stringResource(Res.string.livetv_sports_playoffs), playInLabel = stringResource(Res.string.livetv_sports_play_in)),
+)
+
+@Composable
+private fun TableView(table: Standings, choice: LeagueTableChoice, mine: Set<String>, onTeam: (StandingsRow) -> Unit) {
+    val shown = leagueTableView(table, choice)
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = NuvioTokens.Space.s12, end = NuvioTokens.Space.s12, bottom = nuvioSafeBottomPadding(NuvioTokens.Space.s16)),
         verticalArrangement = Arrangement.spacedBy(NuvioTokens.Space.s2),
     ) {
-        item(key = "meta") {
-            Text(
-                listOfNotNull(table.season, table.source, stringResource(Res.string.livetv_sports_table_updated, SportsDates.shortDayLabel(table.fetchedAt))).joinToString(" · "),
-                style = MaterialTheme.typography.labelSmall, color = tokens.colors.textMuted, modifier = Modifier.padding(vertical = NuvioTokens.Space.s4),
-            )
-        }
-        groups.forEachIndexed { gi, g ->
-            item(key = "g:$gi") {
-                // Same side padding as a row and the columns in one gap-free block, so every label
-                // sits exactly over its numbers.
-                Row(modifier = Modifier.fillMaxWidth().padding(start = NuvioTokens.Space.s8, end = NuvioTokens.Space.s8, top = NuvioTokens.Space.s10, bottom = NuvioTokens.Space.s4), verticalAlignment = Alignment.CenterVertically) {
-                    Text(g.name, style = MaterialTheme.typography.titleSmall, color = tokens.colors.textPrimary, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                    Row {
-                        table.columns.forEach { c -> Text(c.label, style = MaterialTheme.typography.labelSmall, color = tokens.colors.textMuted, modifier = Modifier.width(cellWidth(c.key)), textAlign = TextAlign.End, maxLines = 1) }
-                    }
+        leagueTableItems(table, shown, mine, onTeam = onTeam)
+    }
+}
+
+/** A table's rows, for a list of its own or as part of a longer page ([sidePadding]: the list has none itself). */
+internal fun LazyListScope.leagueTableItems(
+    table: Standings,
+    shown: LeagueTableView,
+    mine: Set<String>,
+    sidePadding: Dp = 0.dp,
+    onTeam: (StandingsRow) -> Unit,
+) {
+    val groups = shown.groups
+    item(key = "meta") {
+        val tokens = MaterialTheme.nuvio
+        Text(
+            listOfNotNull(table.season, table.source, stringResource(Res.string.livetv_sports_table_updated, SportsDates.shortDayLabel(table.fetchedAt))).joinToString(" · "),
+            style = MaterialTheme.typography.labelSmall, color = tokens.colors.textMuted, modifier = Modifier.padding(horizontal = sidePadding, vertical = NuvioTokens.Space.s4),
+        )
+    }
+    groups.forEachIndexed { gi, g ->
+        item(key = "g:$gi") {
+            val tokens = MaterialTheme.nuvio
+            // Same side padding as a row and the columns in one gap-free block, so every label
+            // sits exactly over its numbers.
+            Row(modifier = Modifier.fillMaxWidth().padding(horizontal = sidePadding).padding(start = NuvioTokens.Space.s8, end = NuvioTokens.Space.s8, top = NuvioTokens.Space.s10, bottom = NuvioTokens.Space.s4), verticalAlignment = Alignment.CenterVertically) {
+                Text(g.name, style = MaterialTheme.typography.titleSmall, color = tokens.colors.textPrimary, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                Row {
+                    table.columns.forEach { c -> Text(c.label, style = MaterialTheme.typography.labelSmall, color = tokens.colors.textMuted, modifier = Modifier.width(cellWidth(c.key)), textAlign = TextAlign.End, maxLines = 1) }
                 }
             }
-            g.rows.forEachIndexed { i, r ->
-                item(key = "r:$gi:" + r.id) {
+        }
+        g.rows.forEach { r ->
+            item(key = "r:$gi:" + r.id) {
+                val tokens = MaterialTheme.nuvio
+                Column(modifier = Modifier.padding(horizontal = sidePadding)) {
                     StandingsLine(table, r, r.id in mine, onClick = { onTeam(r) })
-                    lines.firstOrNull { it.first == r.pos }?.let { (_, label) ->
+                    shown.lines.firstOrNull { it.first == r.pos }?.let { (_, label) ->
                         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = NuvioTokens.Space.s2)) {
                             Box(Modifier.weight(1f).height(1.dp).background(tokens.colors.accent))
                             Text(label, style = MaterialTheme.typography.labelSmall, color = tokens.colors.accent, modifier = Modifier.padding(horizontal = NuvioTokens.Space.s6))
@@ -229,15 +290,16 @@ private fun TableView(table: Standings, view: StandingsView, conference: String?
                 }
             }
         }
-        val zones = groups.flatMap { it.rows }.mapNotNull { it.zone }.distinctBy { it.label }
-        if (zones.isNotEmpty()) {
-            item(key = "zones") {
-                Column(modifier = Modifier.padding(top = NuvioTokens.Space.s12), verticalArrangement = Arrangement.spacedBy(NuvioTokens.Space.s2)) {
-                    zones.forEach { z ->
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(NuvioTokens.Space.s6)) {
-                            Box(Modifier.size(8.dp).clip(RoundedCornerShape(2.dp)).background(Color(z.color)))
-                            Text(z.label, style = MaterialTheme.typography.labelSmall, color = tokens.colors.textMuted)
-                        }
+    }
+    val zones = groups.flatMap { it.rows }.mapNotNull { it.zone }.distinctBy { it.label }
+    if (zones.isNotEmpty()) {
+        item(key = "zones") {
+            val tokens = MaterialTheme.nuvio
+            Column(modifier = Modifier.padding(horizontal = sidePadding).padding(top = NuvioTokens.Space.s12), verticalArrangement = Arrangement.spacedBy(NuvioTokens.Space.s2)) {
+                zones.forEach { z ->
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(NuvioTokens.Space.s6)) {
+                        Box(Modifier.size(8.dp).clip(RoundedCornerShape(2.dp)).background(Color(z.color)))
+                        Text(z.label, style = MaterialTheme.typography.labelSmall, color = tokens.colors.textMuted)
                     }
                 }
             }

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sports_settings_open_description">Scores, alerts, channels, teams and leagues, and how games look</string>
+    <string name="sports_settings_group_alerts">Alerts</string>
+    <string name="sports_settings_group_channels">Channels</string>
+    <string name="sports_settings_group_tapping">Tapping a game</string>
+    <string name="sports_settings_group_teams">Teams and leagues</string>
+    <string name="sports_settings_group_after">After the game</string>
+    <string name="sports_settings_corner_card">Game corner card</string>
+    <string name="sports_settings_corner_card_description">Show the current game when Live TV controls are open.</string>
+    <string name="sports_settings_pinned_scores">Pinned scores</string>
+    <string name="sports_settings_pinned_scores_description">Pin up to three live games from their game pages during playback.</string>
+    <string name="sports_settings_following">Teams and leagues I follow</string>
+    <string name="sports_settings_following_description">Follow, unfollow, put in order, and add names</string>
+    <string name="sports_settings_league_list_description">Choose which leagues show and in which order</string>
+</resources>

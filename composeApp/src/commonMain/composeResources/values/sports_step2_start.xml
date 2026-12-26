@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sports_start_no_games_today">No games today</string>
+    <string name="sports_start_no_fights_today">No fights today</string>
+    <string name="sports_start_no_races_today">No races today</string>
+    <string name="sports_start_no_shows_today">No shows today</string>
+    <string name="sports_start_nothing_more_today">Nothing more today</string>
+    <string name="sports_start_more_line">Every other sport</string>
+    <string name="sports_search_close">Close search</string>
+</resources>

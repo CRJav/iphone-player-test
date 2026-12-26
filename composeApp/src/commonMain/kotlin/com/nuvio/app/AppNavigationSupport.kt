@@ -64,6 +64,8 @@ internal val navigationSavedStateConfiguration = SavedStateConfiguration {
             subclass(LiveTvMultiviewRoute::class, LiveTvMultiviewRoute.serializer())
             subclass(LiveTvSportsGameRoute::class, LiveTvSportsGameRoute.serializer())
             subclass(LiveTvSportsLeagueRoute::class, LiveTvSportsLeagueRoute.serializer())
+            subclass(LiveTvSportsSportRoute::class, LiveTvSportsSportRoute.serializer())
+            subclass(LiveTvSportsSettingsRoute::class, LiveTvSportsSettingsRoute.serializer())
         }
     }
 }

@@ -233,12 +233,41 @@ data class LiveTvSportsGameRoute(
 ) : AppRoute {
     override val preferredTabName: String
         get() = destinationTabName ?: "LiveTv"
+
+    /** The page draws its own header with Back: the native bar would show the title twice. */
+    override val hidesNavigationBar: Boolean
+        get() = true
 }
 
 @Serializable
-data class LiveTvSportsLeagueRoute(val leagueId: String, override val title: String = "") : AppRoute {
-    override val preferredTabName: String
-        get() = "LiveTv"
+data class LiveTvSportsLeagueRoute(
+    val leagueId: String,
+    override val title: String = "",
+    val destinationTabName: String? = null,
+    /** Opens in the tab it was opened from (Sports settings), so Back returns there. */
+    val inCurrentTab: Boolean = false,
+) : AppRoute {
+    override val preferredTabName: String?
+        get() = if (inCurrentTab) null else destinationTabName ?: "LiveTv"
+}
+
+/**
+ * A sport's page, from its card on the Sports start page ([sportId]: a SportCards id). No preferred
+ * tab: on the native iOS tabs it opens in the tab it was opened from, so Back returns there.
+ */
+@Serializable
+data class LiveTvSportsSportRoute(val sportId: String, override val title: String = "") : AppRoute {
+    /** As the game's page: its own header with Back. */
+    override val hidesNavigationBar: Boolean
+        get() = true
+}
+
+/** The one Sports settings screen, from the Sports page or Settings > Live TV (stays in that tab, as above). */
+@Serializable
+data class LiveTvSportsSettingsRoute(override val title: String = "") : AppRoute {
+    /** It draws its own back arrow and has a page inside it: the native bar's Back would leave both at once. */
+    override val hidesNavigationBar: Boolean
+        get() = true
 }
 
 @Serializable

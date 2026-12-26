@@ -75,6 +75,7 @@ import com.nuvio.app.core.ui.NuvioLoadingIndicator
 import com.nuvio.app.core.ui.NuvioSectionLabel
 import com.nuvio.app.core.ui.NuvioTokens
 import com.nuvio.app.core.ui.nuvio
+import com.nuvio.app.LocalOpenSportsSettings
 import com.nuvio.app.isIos
 import com.nuvio.app.features.settings.IosAvailabilityCopy
 import com.nuvio.app.features.settings.IosAvailabilityNoticeRow
@@ -105,14 +106,6 @@ import com.nuvio.app.features.livetv.record.NetworkLibraryPlatform
 import com.nuvio.app.features.livetv.record.NetworkUploads
 import com.nuvio.app.features.livetv.record.RecordingPlatform
 import com.nuvio.app.features.livetv.record.RecordingRules
-import com.nuvio.app.features.livetv.sports.SportsAutoplay
-import com.nuvio.app.features.livetv.sports.SportsAutoplayMode
-import com.nuvio.app.features.livetv.sports.SportsRepository
-import com.nuvio.app.features.livetv.sports.SportsScoreDelay
-import com.nuvio.app.features.livetv.sports.probe.sportsProbeSupported
-import com.nuvio.app.features.livetv.ui.sports.SportsPreferredGroupsRow
-import com.nuvio.app.features.livetv.ui.sports.GameAlertsRow
-import com.nuvio.app.features.livetv.ui.sports.GameAlertsSheet
 import com.nuvio.app.features.livetv.parental.ParentalControls
 import com.nuvio.app.features.livetv.ondemand.VodCategory
 import com.nuvio.app.features.livetv.ondemand.OnDemandGroups
@@ -176,8 +169,6 @@ import nuvio.composeapp.generated.resources.mobile_auto_clean
 import nuvio.composeapp.generated.resources.mobile_auto_clean_desc
 import nuvio.composeapp.generated.resources.mobile_clean_terms
 import nuvio.composeapp.generated.resources.mobile_clean_terms_desc
-import nuvio.composeapp.generated.resources.mobile_card_design
-import nuvio.composeapp.generated.resources.mobile_card_design_desc
 import nuvio.composeapp.generated.resources.mobile_sports_restore
 import nuvio.composeapp.generated.resources.mobile_sports_only
 import nuvio.composeapp.generated.resources.mobile_sports_label
@@ -467,7 +458,6 @@ import nuvio.composeapp.generated.resources.livetv_vod_tab_position_description
 import nuvio.composeapp.generated.resources.livetv_vod_import
 import nuvio.composeapp.generated.resources.livetv_vod_import_description
 import nuvio.composeapp.generated.resources.livetv_vod_merge_duplicates
-import nuvio.composeapp.generated.resources.livetv_goal_popups
 import nuvio.composeapp.generated.resources.livetv_epg_file_ready
 import nuvio.composeapp.generated.resources.livetv_epg_file_failed
 import nuvio.composeapp.generated.resources.livetv_epg_choose_file
@@ -478,7 +468,6 @@ import nuvio.composeapp.generated.resources.livetv_audio_sync_none
 import nuvio.composeapp.generated.resources.livetv_audio_sync_reset_all
 import nuvio.composeapp.generated.resources.livetv_group_duplicate_channels
 import nuvio.composeapp.generated.resources.livetv_group_duplicate_channels_description
-import nuvio.composeapp.generated.resources.livetv_goal_popups_description
 import nuvio.composeapp.generated.resources.livetv_vod_hide_non_english
 import nuvio.composeapp.generated.resources.livetv_vod_hide_non_english_description
 import nuvio.composeapp.generated.resources.livetv_vod_merge_duplicates_description
@@ -502,6 +491,8 @@ import nuvio.composeapp.generated.resources.livetv_now_line
 import nuvio.composeapp.generated.resources.livetv_now_line_description
 import nuvio.composeapp.generated.resources.livetv_show_tab
 import nuvio.composeapp.generated.resources.livetv_sports
+import nuvio.composeapp.generated.resources.livetv_sports_settings
+import nuvio.composeapp.generated.resources.sports_settings_open_description
 import nuvio.composeapp.generated.resources.livetv_parental
 import nuvio.composeapp.generated.resources.livetv_section_reminders
 import nuvio.composeapp.generated.resources.livetv_reminders_list
@@ -533,42 +524,6 @@ import nuvio.composeapp.generated.resources.livetv_parental_locked_count
 import nuvio.composeapp.generated.resources.livetv_parental_channel_groups
 import nuvio.composeapp.generated.resources.livetv_parental_vod_groups
 import nuvio.composeapp.generated.resources.action_close
-import nuvio.composeapp.generated.resources.livetv_sports_show
-import nuvio.composeapp.generated.resources.livetv_sports_show_description
-import nuvio.composeapp.generated.resources.livetv_sports_best_channel_first
-import nuvio.composeapp.generated.resources.livetv_sports_autoplay
-import nuvio.composeapp.generated.resources.livetv_sports_autoplay_hint
-import nuvio.composeapp.generated.resources.livetv_sports_autoplay_off
-import nuvio.composeapp.generated.resources.livetv_sports_autoplay_off_hint
-import nuvio.composeapp.generated.resources.livetv_sports_autoplay_immediate
-import nuvio.composeapp.generated.resources.livetv_sports_autoplay_immediate_hint
-import nuvio.composeapp.generated.resources.livetv_sports_autoplay_check
-import nuvio.composeapp.generated.resources.livetv_sports_autoplay_check_hint
-import nuvio.composeapp.generated.resources.livetv_sports_autoplay_limit
-import nuvio.composeapp.generated.resources.livetv_sports_autoplay_limit_hint
-import nuvio.composeapp.generated.resources.livetv_sports_best_channel_first_description
-import nuvio.composeapp.generated.resources.sports_channel_checks
-import nuvio.composeapp.generated.resources.sports_channel_checks_description
-import nuvio.composeapp.generated.resources.sports_channel_checks_idle
-import nuvio.composeapp.generated.resources.sports_channel_checks_idle_description
-import nuvio.composeapp.generated.resources.sports_channel_checks_off
-import nuvio.composeapp.generated.resources.sports_channel_checks_off_description
-import nuvio.composeapp.generated.resources.sports_channel_checks_preview
-import nuvio.composeapp.generated.resources.sports_channel_checks_preview_description
-import nuvio.composeapp.generated.resources.livetv_sports_hide_scores
-import nuvio.composeapp.generated.resources.livetv_sports_score_delay
-import nuvio.composeapp.generated.resources.livetv_sports_score_delay_description
-import nuvio.composeapp.generated.resources.livetv_sports_score_delay_off
-import nuvio.composeapp.generated.resources.livetv_sports_score_delay_seconds
-import nuvio.composeapp.generated.resources.livetv_sports_score_delay_one_minute
-import nuvio.composeapp.generated.resources.livetv_sports_score_delay_minutes
-import nuvio.composeapp.generated.resources.livetv_sports_hide_scores_description
-import nuvio.composeapp.generated.resources.livetv_sports_score_chip
-import nuvio.composeapp.generated.resources.livetv_sports_score_chip_description
-import nuvio.composeapp.generated.resources.livetv_sports_show_condensed
-import nuvio.composeapp.generated.resources.livetv_sports_show_condensed_description
-import nuvio.composeapp.generated.resources.livetv_sports_show_highlights
-import nuvio.composeapp.generated.resources.livetv_sports_show_highlights_description
 import nuvio.composeapp.generated.resources.livetv_show_tab_description
 import nuvio.composeapp.generated.resources.livetv_stream_format
 import nuvio.composeapp.generated.resources.livetv_stream_format_auto
@@ -758,12 +713,7 @@ private sealed interface LiveDialog {
     data object ParentalGroups : LiveDialog
     data object Reminders : LiveDialog
     data object ReminderLead : LiveDialog
-    data object CardDesign : LiveDialog
     data object CleanupTerms : LiveDialog
-    data object ScoreDelay : LiveDialog
-    data object SportsChannelChecks : LiveDialog
-    data object GameAutoplay : LiveDialog
-    data object GameAutoplayChecks : LiveDialog
 }
 
 /** The Live TV page in Settings: playlists, guides, watching options, Google Drive backup. */
@@ -828,7 +778,7 @@ internal fun LiveTvSettingsBody(
     val status by remember { LiveTvRepository.ensureLoaded(); LiveTvRepository.status }.collectAsStateWithLifecycle()
     val drive by remember { LiveTvDriveSync.start(); LiveTvDriveSync.state }.collectAsStateWithLifecycle()
     val vodStatus by remember { OnDemandRepository.start(); OnDemandRepository.status }.collectAsStateWithLifecycle()
-    val sports by SportsRepository.settings.collectAsStateWithLifecycle()
+    val openSportsSettings = LocalOpenSportsSettings.current
     val networkFolderJson by LiveTvPreferences.networkFolderJson.collectAsStateWithLifecycle(LiveTvPreferences.currentNetworkFolderJson())
     val userState by LiveTvPreferences.userState.collectAsStateWithLifecycle()
     val profileState by ProfileRepository.state.collectAsStateWithLifecycle()
@@ -843,7 +793,6 @@ internal fun LiveTvSettingsBody(
     val scope = rememberCoroutineScope()
     var exactAlarms by remember { mutableStateOf(RecordingPlatform.canScheduleExact()) }
     var notificationsOn by remember { mutableStateOf(RecordingPlatform.notificationsAllowed()) }
-    var showGameAlerts by remember { mutableStateOf(false) }
     fun update(transform: (com.nuvio.app.features.livetv.model.LiveTvSettings) -> com.nuvio.app.features.livetv.model.LiveTvSettings) =
         LiveTvPreferences.updateSettings(transform)
 
@@ -1483,149 +1432,14 @@ internal fun LiveTvSettingsBody(
 
         SettingsSection(title = stringResource(Res.string.livetv_sports), isTablet = isTablet) {
             SettingsGroup(isTablet = isTablet) {
-                SettingsSwitchRow(
-                    title = stringResource(Res.string.livetv_sports_show),
-                    description = stringResource(Res.string.livetv_sports_show_description),
-                    checked = sports.showInSidebar,
-                    isTablet = isTablet,
-                    onCheckedChange = { on -> SportsRepository.setShowInSidebar(on) },
-                )
-                SettingsGroupDivider(isTablet = isTablet)
-                SettingsSwitchRow(
-                    title = stringResource(Res.string.livetv_sports_best_channel_first),
-                    description = stringResource(Res.string.livetv_sports_best_channel_first_description),
-                    checked = sports.bestChannelFirst,
-                    isTablet = isTablet,
-                    onCheckedChange = { on -> SportsRepository.updateSettings { it.copy(bestChannelFirst = on) } },
-                )
-                SettingsGroupDivider(isTablet = isTablet)
                 SettingsNavigationRow(
-                    title = stringResource(Res.string.livetv_sports_autoplay),
-                    description = stringResource(Res.string.livetv_sports_autoplay_hint),
+                    title = stringResource(Res.string.livetv_sports_settings),
+                    description = stringResource(Res.string.sports_settings_open_description),
                     isTablet = isTablet,
-                    trailingContent = { ValueLabel(stringResource(sports.gameAutoplay.titleResource())) },
-                    onClick = { dialog = LiveDialog.GameAutoplay },
-                )
-                if (sports.gameAutoplay == SportsAutoplayMode.CHECK) {
-                    SettingsGroupDivider(isTablet = isTablet)
-                    SettingsNavigationRow(
-                        title = stringResource(Res.string.livetv_sports_autoplay_limit),
-                        description = stringResource(Res.string.livetv_sports_autoplay_limit_hint),
-                        isTablet = isTablet,
-                        trailingContent = { ValueLabel(sports.gameAutoplayChecks.toString()) },
-                        onClick = { dialog = LiveDialog.GameAutoplayChecks },
-                    )
-                }
-                SettingsGroupDivider(isTablet = isTablet)
-                SportsPreferredGroupsRow(settings = sports, isTablet = isTablet)
-                if (isIos && !sportsProbeSupported && onIosAvailabilityClick != null) {
-                    SettingsGroupDivider(isTablet = isTablet)
-                    IosAvailabilityNoticeRow(
-                        topic = IosAvailabilityCopy.sportsChecks,
-                        isTablet = isTablet,
-                        onClick = onIosAvailabilityClick,
-                    )
-                }
-                if (sportsProbeSupported) {
-                    SettingsGroupDivider(isTablet = isTablet)
-                    val mode = sportsChannelCheckMode(sports.autoCheckChannels, sports.checkChannelsDuringPlayback)
-                    SettingsNavigationRow(
-                        title = stringResource(Res.string.sports_channel_checks),
-                        description = stringResource(Res.string.sports_channel_checks_description),
-                        isTablet = isTablet,
-                        trailingContent = { ValueLabel(stringResource(mode.label)) },
-                        onClick = { dialog = LiveDialog.SportsChannelChecks },
-                    )
-                }
-                SettingsGroupDivider(isTablet = isTablet)
-                SettingsNavigationRow(
-                    title = stringResource(Res.string.mobile_card_design),
-                    description = stringResource(Res.string.mobile_card_design_desc),
-                    isTablet = isTablet,
-                    trailingContent = { ValueLabel(sports.cardDesign.replaceFirstChar { it.uppercase() }) },
-                    onClick = { dialog = LiveDialog.CardDesign },
-                )
-                SettingsGroupDivider(isTablet = isTablet)
-                SettingsSwitchRow(
-                    title = stringResource(Res.string.livetv_sports_hide_scores),
-                    description = stringResource(Res.string.livetv_sports_hide_scores_description),
-                    checked = sports.hideScores,
-                    isTablet = isTablet,
-                    onCheckedChange = { on -> SportsRepository.updateSettings { it.copy(hideScores = on) } },
-                )
-                if (!sports.hideScores) {
-                    SettingsGroupDivider(isTablet = isTablet)
-                    SettingsNavigationRow(
-                        title = stringResource(Res.string.livetv_sports_score_delay),
-                        description = stringResource(Res.string.livetv_sports_score_delay_description),
-                        isTablet = isTablet,
-                        trailingContent = { ValueLabel(scoreDelayLabel(sports.scoreDelaySeconds)) },
-                        onClick = { dialog = LiveDialog.ScoreDelay },
-                    )
-                }
-                SettingsGroupDivider(isTablet = isTablet)
-                SettingsSwitchRow(
-                    title = stringResource(Res.string.livetv_sports_score_chip),
-                    description = stringResource(Res.string.livetv_sports_score_chip_description),
-                    checked = sports.scoreOnInfoBar,
-                    isTablet = isTablet,
-                    onCheckedChange = { on -> SportsRepository.updateSettings { it.copy(scoreOnInfoBar = on) } },
-                )
-                SettingsGroupDivider(isTablet = isTablet)
-                SettingsSwitchRow(
-                    title = "Game corner card",
-                    description = "Show the current game when Live TV controls are open.",
-                    checked = sports.cornerCard != false,
-                    isTablet = isTablet,
-                    onCheckedChange = { on -> SportsRepository.updateSettings { it.copy(cornerCard = on) } },
-                )
-                SettingsGroupDivider(isTablet = isTablet)
-                SettingsSwitchRow(
-                    title = "Pinned scores",
-                    description = "Pin up to three live games from their game pages during playback.",
-                    checked = sports.pinnedScores != false,
-                    isTablet = isTablet,
-                    onCheckedChange = { on -> SportsRepository.updateSettings { it.copy(pinnedScores = on) } },
-                )
-                if (!sports.hideScores) {
-                    SettingsGroupDivider(isTablet = isTablet)
-                    SettingsSwitchRow(
-                        title = stringResource(Res.string.livetv_goal_popups),
-                        description = stringResource(Res.string.livetv_goal_popups_description),
-                        checked = sports.goalPopups,
-                        isTablet = isTablet,
-                        onCheckedChange = { on -> SportsRepository.updateSettings { it.copy(goalPopups = on) } },
-                    )
-                }
-                SettingsGroupDivider(isTablet = isTablet)
-                GameAlertsRow(isTablet = isTablet, onClick = { showGameAlerts = true })
-                if (isIos && onIosAvailabilityClick != null) {
-                    SettingsGroupDivider(isTablet = isTablet)
-                    IosAvailabilityNoticeRow(
-                        topic = IosAvailabilityCopy.sportsUpdates,
-                        isTablet = isTablet,
-                        onClick = onIosAvailabilityClick,
-                    )
-                }
-                SettingsGroupDivider(isTablet = isTablet)
-                SettingsSwitchRow(
-                    title = stringResource(Res.string.livetv_sports_show_highlights),
-                    description = stringResource(Res.string.livetv_sports_show_highlights_description),
-                    checked = sports.showHighlights,
-                    isTablet = isTablet,
-                    onCheckedChange = { on -> SportsRepository.updateSettings { it.copy(showHighlights = on) } },
-                )
-                SettingsGroupDivider(isTablet = isTablet)
-                SettingsSwitchRow(
-                    title = stringResource(Res.string.livetv_sports_show_condensed),
-                    description = stringResource(Res.string.livetv_sports_show_condensed_description),
-                    checked = sports.showCondensed,
-                    isTablet = isTablet,
-                    onCheckedChange = { on -> SportsRepository.updateSettings { it.copy(showCondensed = on) } },
+                    onClick = openSportsSettings,
                 )
             }
         }
-        if (showGameAlerts) GameAlertsSheet(onDismiss = { showGameAlerts = false })
 
         SettingsSection(title = stringResource(Res.string.livetv_parental), isTablet = isTablet) {
             SettingsGroup(isTablet = isTablet) {
@@ -2562,73 +2376,6 @@ internal fun LiveTvSettingsBody(
                 }
             }
         }
-        LiveDialog.CardDesign -> ChoiceDialog(
-            title = stringResource(Res.string.mobile_card_design),
-            options = listOf("gradient", "split", "ghost", "studio").map { key -> key to key.replaceFirstChar { it.uppercase() } },
-            selected = sports.cardDesign,
-            onDismiss = close,
-        ) { v -> SportsRepository.updateSettings { it.copy(cardDesign = v) } }
-        LiveDialog.ScoreDelay -> ChoiceDialog(
-            title = stringResource(Res.string.livetv_sports_score_delay),
-            options = SportsScoreDelay.CHOICES.map { it to scoreDelayLabel(it) },
-            selected = sports.scoreDelaySeconds,
-            onDismiss = close,
-        ) { v -> SportsRepository.updateSettings { it.copy(scoreDelaySeconds = v) } }
-        LiveDialog.SportsChannelChecks -> SportsChannelChecksDialog(
-            selected = sportsChannelCheckMode(sports.autoCheckChannels, sports.checkChannelsDuringPlayback),
-            onDismiss = close,
-        )
-        LiveDialog.GameAutoplay -> ChoiceDialog(
-            title = stringResource(Res.string.livetv_sports_autoplay),
-            options = SportsAutoplayMode.entries.map { it to stringResource(it.titleResource()) + " · " + stringResource(it.hintResource()) },
-            selected = sports.gameAutoplay,
-            onDismiss = close,
-        ) { v -> SportsRepository.updateSettings { it.copy(gameAutoplayChoice = v) } }
-        LiveDialog.GameAutoplayChecks -> ChoiceDialog(
-            title = stringResource(Res.string.livetv_sports_autoplay_limit),
-            options = SportsAutoplay.checkChoices.map { it to it.toString() },
-            selected = sports.gameAutoplayChecks,
-            onDismiss = close,
-        ) { v -> SportsRepository.updateSettings { it.copy(gameAutoplayChecks = v) } }
-    }
-}
-
-private enum class SportsChannelCheckMode(val label: StringResource, val description: StringResource) {
-    OFF(Res.string.sports_channel_checks_off, Res.string.sports_channel_checks_off_description),
-    IDLE(Res.string.sports_channel_checks_idle, Res.string.sports_channel_checks_idle_description),
-    WITH_PREVIEW(Res.string.sports_channel_checks_preview, Res.string.sports_channel_checks_preview_description),
-}
-
-private fun sportsChannelCheckMode(enabled: Boolean, withPreview: Boolean): SportsChannelCheckMode = when {
-    !enabled -> SportsChannelCheckMode.OFF
-    withPreview -> SportsChannelCheckMode.WITH_PREVIEW
-    else -> SportsChannelCheckMode.IDLE
-}
-
-@Composable
-private fun SportsChannelChecksDialog(selected: SportsChannelCheckMode, onDismiss: () -> Unit) {
-    DialogSurface(
-        onDismissRequest = onDismiss,
-        title = stringResource(Res.string.sports_channel_checks),
-        message = stringResource(Res.string.sports_channel_checks_description),
-    ) {
-        SportsChannelCheckMode.entries.forEach { mode ->
-            DialogOption(
-                text = stringResource(mode.label),
-                description = stringResource(mode.description),
-                selected = mode == selected,
-                onClick = {
-                    SportsRepository.updateSettings {
-                        it.copy(
-                            autoCheckChannels = mode != SportsChannelCheckMode.OFF,
-                            checkChannelsDuringPlayback = mode == SportsChannelCheckMode.WITH_PREVIEW,
-                        )
-                    }
-                    onDismiss()
-                },
-            )
-        }
-        DialogButtons { DialogButton(text = stringResource(Res.string.action_cancel), onClick = onDismiss) }
     }
 }
 
@@ -2640,20 +2387,12 @@ private fun dnsLabel(value: DnsChoice): String = when (value) {
 }
 
 @Composable
-private fun ValueLabel(text: String) {
+internal fun ValueLabel(text: String) {
     Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.nuvio.colors.accent)
 }
 
 @Composable
 private fun minutesLabel(m: Int) = if (m == 0) stringResource(Res.string.livetv_ui_none) else pluralStringResource(Res.plurals.livetv_ui_minutes, m, m)
-
-@Composable
-private fun scoreDelayLabel(seconds: Int): String = when {
-    seconds <= 0 -> stringResource(Res.string.livetv_sports_score_delay_off)
-    seconds < 60 -> stringResource(Res.string.livetv_sports_score_delay_seconds, seconds)
-    seconds == 60 -> stringResource(Res.string.livetv_sports_score_delay_one_minute)
-    else -> stringResource(Res.string.livetv_sports_score_delay_minutes, seconds / 60)
-}
 
 @Composable
 private fun leadLabel(m: Int): String = if (m == 0) stringResource(Res.string.livetv_reminder_lead_at_start) else stringResource(Res.string.livetv_reminder_lead_minutes, m)
@@ -2771,7 +2510,7 @@ private fun vodTabPositionLabel(v: String): String = stringResource(
 )
 
 @Composable
-private fun <T> ChoiceDialog(title: String, options: List<Pair<T, String>>, selected: T, onDismiss: () -> Unit, message: String? = null, onPick: (T) -> Unit) {
+internal fun <T> ChoiceDialog(title: String, options: List<Pair<T, String>>, selected: T, onDismiss: () -> Unit, message: String? = null, onPick: (T) -> Unit) {
     // Long lists (catch-up time shift has 49 choices) scroll, and open at the current choice.
     val listState = rememberLazyListState(
         initialFirstVisibleItemIndex = (options.indexOfFirst { it.first == selected } - 2).coerceAtLeast(0),
@@ -3566,18 +3305,6 @@ private suspend fun backupFileErrorText(e: Throwable, reading: Boolean): String 
     e is IllegalArgumentException || e is IllegalStateException -> e.message?.takeIf { it.isNotBlank() }
         ?.let { getString(Res.string.livetv_file_error_import, it) } ?: getString(Res.string.livetv_file_error_read)
     else -> getString(Res.string.livetv_file_error_read)
-}
-
-private fun SportsAutoplayMode.titleResource(): StringResource = when (this) {
-    SportsAutoplayMode.OFF -> Res.string.livetv_sports_autoplay_off
-    SportsAutoplayMode.IMMEDIATE -> Res.string.livetv_sports_autoplay_immediate
-    SportsAutoplayMode.CHECK -> Res.string.livetv_sports_autoplay_check
-}
-
-private fun SportsAutoplayMode.hintResource(): StringResource = when (this) {
-    SportsAutoplayMode.OFF -> Res.string.livetv_sports_autoplay_off_hint
-    SportsAutoplayMode.IMMEDIATE -> Res.string.livetv_sports_autoplay_immediate_hint
-    SportsAutoplayMode.CHECK -> Res.string.livetv_sports_autoplay_check_hint
 }
 
 @androidx.compose.runtime.Composable

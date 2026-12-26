@@ -27,6 +27,8 @@ internal fun liveTvSettingsSearchEntries(): List<SettingsSearchEntry> {
     val entries = mutableListOf<SettingsSearchEntry>()
     entries.add(SettingsSearchEntry("live-tv", pageTitle, "", pageTitle, "", "", page.icon, SettingsSearchTarget.Page(page)))
     var section: StringResource = Res.string.livetv_section_playlists
+    // Sports settings have their own screen, not a page of Settings.
+    var onSportsScreen = false
 
     @Composable
     fun row(name: StringResource, summary: StringResource? = null) {
@@ -36,11 +38,11 @@ internal fun liveTvSettingsSearchEntries(): List<SettingsSearchEntry> {
                 key = "live-tv-" + title,
                 title = title,
                 description = summary?.let { stringResource(it) }.orEmpty(),
-                page = when (targetPage) { page -> pageTitle; SettingsPage.Sharing -> sharingTitle; else -> stringResource(targetPage.titleRes) },
+                page = if (onSportsScreen) stringResource(Res.string.livetv_sports_settings) else when (targetPage) { page -> pageTitle; SettingsPage.Sharing -> sharingTitle; else -> stringResource(targetPage.titleRes) },
                 section = stringResource(section),
                 category = "",
                 icon = targetPage.icon,
-                target = SettingsSearchTarget.Row(targetPage, title),
+                target = if (onSportsScreen) SettingsSearchTarget.SportsSettings else SettingsSearchTarget.Row(targetPage, title),
             ),
         )
     }
@@ -133,6 +135,8 @@ internal fun liveTvSettingsSearchEntries(): List<SettingsSearchEntry> {
     row(Res.string.livetv_vod_autoplay, Res.string.livetv_vod_autoplay_description)
 
     section = Res.string.livetv_sports
+    onSportsScreen = true
+    row(Res.string.livetv_sports_settings, Res.string.sports_settings_open_description)
     row(Res.string.livetv_game_alerts, Res.string.livetv_game_alerts_description)
     row(Res.string.livetv_sports_preferred_groups)
     row(Res.string.livetv_sports_show, Res.string.livetv_sports_show_description)
@@ -147,6 +151,7 @@ internal fun liveTvSettingsSearchEntries(): List<SettingsSearchEntry> {
     if (!sports.hideScores) row(Res.string.livetv_goal_popups, Res.string.livetv_goal_popups_description)
     row(Res.string.livetv_sports_show_highlights, Res.string.livetv_sports_show_highlights_description)
     row(Res.string.livetv_sports_show_condensed, Res.string.livetv_sports_show_condensed_description)
+    onSportsScreen = false
 
     section = Res.string.livetv_parental
     row(Res.string.livetv_parental_pin, Res.string.livetv_parental_pin_description)

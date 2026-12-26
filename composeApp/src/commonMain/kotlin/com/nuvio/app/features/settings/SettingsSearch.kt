@@ -50,6 +50,8 @@ internal sealed class SettingsSearchTarget {
     object Collections : SettingsSearchTarget()
     object SwitchProfile : SettingsSearchTarget()
     object CheckForUpdates : SettingsSearchTarget()
+    /** The Sports settings screen (outside Settings; Settings › Live TV and the Sports page open it). */
+    object SportsSettings : SettingsSearchTarget()
 }
 
 internal val SettingsSearchTarget.icon: ImageVector
@@ -59,6 +61,7 @@ internal val SettingsSearchTarget.icon: ImageVector
         SettingsSearchTarget.Collections -> Icons.Default.CollectionsBookmark
         SettingsSearchTarget.SwitchProfile -> Icons.Default.People
         SettingsSearchTarget.CheckForUpdates -> Icons.Default.CloudDownload
+        SettingsSearchTarget.SportsSettings -> SettingsPage.LiveTv.icon
     }
 
 internal data class SettingsSearchEntry(

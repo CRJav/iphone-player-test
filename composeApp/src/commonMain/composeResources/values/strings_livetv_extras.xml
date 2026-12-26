@@ -416,11 +416,11 @@
 <string name="livetv_sports_row_schedule">Schedule</string>
 <string name="livetv_sports_row_coming_up">Coming Up</string>
 <string name="livetv_sports_row_this_week">This Week</string>
-<string name="livetv_sports_american_football">American Football</string>
+<string name="livetv_sports_american_football">Football</string>
 <string name="livetv_sports_basketball">Basketball</string>
 <string name="livetv_sports_hockey">Hockey</string>
 <string name="livetv_sports_baseball">Baseball</string>
-<string name="livetv_sports_football">Football</string>
+<string name="livetv_sports_football">Soccer</string>
 <string name="livetv_sports_rugby">Rugby</string>
 <string name="livetv_sports_fighting">Fighting</string>
 <string name="livetv_sports_racing">Racing</string>

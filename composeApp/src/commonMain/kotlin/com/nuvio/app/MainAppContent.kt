@@ -85,6 +85,7 @@ import com.nuvio.app.core.sync.SyncManager
 import com.nuvio.app.core.ui.DisintegrationRequestController
 import com.nuvio.app.core.ui.NativeTabBridge
 import com.nuvio.app.features.livetv.data.LiveTvPreferences
+import com.nuvio.app.features.livetv.sports.SportsEvent
 import com.nuvio.app.features.livetv.sports.SportsRepository
 import com.nuvio.app.core.ui.NuvioCardDepthSurface
 import com.nuvio.app.core.ui.NuvioContinueWatchingActionSheet
@@ -185,10 +186,13 @@ import com.nuvio.app.features.livetv.ui.OnDemandSeeAllScreen
 import com.nuvio.app.features.livetv.ui.CalendarScreen
 import com.nuvio.app.features.livetv.ui.RecordingsScreen
 import com.nuvio.app.features.livetv.ui.LiveTvManageScreen
+import com.nuvio.app.features.livetv.sports.SportCards
 import com.nuvio.app.features.livetv.ui.sports.SportsActions
 import com.nuvio.app.features.livetv.ui.sports.SportsGameScreen
 import com.nuvio.app.features.livetv.ui.sports.SportsLeagueScreen
 import com.nuvio.app.features.livetv.ui.sports.SportsScreen
+import com.nuvio.app.features.livetv.ui.sports.SportsSettingsScreen
+import com.nuvio.app.features.livetv.ui.sports.SportsSportScreen
 import com.nuvio.app.features.livetv.LiveTvDeepLinks
 import com.nuvio.app.features.livetv.LiveTvLink
 import com.nuvio.app.features.livetv.data.LiveTvRepository
@@ -499,6 +503,8 @@ internal fun MainAppContent(
     val liveTvRecordingsTitle = stringResource(Res.string.livetv_recordings)
     val liveTvCalendarTitle = stringResource(Res.string.livetv_calendar)
     val liveTvSportsTitle = stringResource(Res.string.livetv_sports)
+    val sportsSettingsTitle = stringResource(Res.string.livetv_sports_settings)
+    val sportCardTitles = SportCards.all.associate { it.id to stringResource(it.nameRes) }
     val liveTvChannelGone = stringResource(Res.string.livetv_channel_gone)
     val liveTvManageTitle = stringResource(Res.string.livetv_manage)
     val isRemoteLibrarySource = librarySourceMode != LibrarySourceMode.LOCAL
@@ -1296,14 +1302,36 @@ internal fun MainAppContent(
             }
         }
 
+        // Remembered: it's handed to every page through a static composition local.
+        val openSportsSettings: () -> Unit = remember(navController, sportsSettingsTitle) {
+            { navController.navigate(LiveTvSportsSettingsRoute(sportsSettingsTitle)) { launchSingleTop = true } }
+        }
+        // Read at the tap: the Sports tab can be hidden and shown in settings.
+        fun openSportsGame(ev: SportsEvent) = navController.navigate(
+            LiveTvSportsGameRoute(
+                eventId = ev.id,
+                title = ev.title,
+                destinationTabName = sportsDestinationTab(SportsRepository.settings.value.showInSidebar, useNativeNavigation),
+            ),
+        )
         val sportsActions = SportsActions(
             onPlay = ::openLiveChannel,
             onPlayCatchup = ::openLiveCatchup,
-            onOpenGame = { ev -> navController.navigate(LiveTvSportsGameRoute(eventId = ev.id, title = ev.title)) },
-            onOpenLeague = { l -> navController.navigate(LiveTvSportsLeagueRoute(leagueId = l.id, title = l.name)) },
+            onOpenGame = ::openSportsGame,
+            onOpenLeague = { l ->
+                navController.navigate(
+                    LiveTvSportsLeagueRoute(
+                        leagueId = l.id,
+                        title = l.name,
+                        destinationTabName = sportsDestinationTab(SportsRepository.settings.value.showInSidebar, useNativeNavigation),
+                    ),
+                )
+            },
             onOpenMultiview = { openSportsMultiview() },
             onPlayRecording = { rec -> openRecording(rec) },
             onOpenAddons = { navController.navigate(AddonsSettingsRoute(addonsSettingsTitle)) { launchSingleTop = true } },
+            onOpenSport = { id -> navController.navigate(LiveTvSportsSportRoute(sportId = id, title = sportCardTitles[id].orEmpty())) { launchSingleTop = true } },
+            onOpenSettings = openSportsSettings,
         )
 
         // Live TV hook: what Home's Live TV, Sports and On Demand rows open.
@@ -1311,7 +1339,7 @@ internal fun MainAppContent(
             com.nuvio.app.features.livetv.home.HomeLiveRowActions.apply {
                 playChannel = { channel, nowTitle -> openLiveChannel(channel, nowTitle) }
                 openGuide = { navController.navigate(LiveTvGuideRoute(liveTvGuideTitle)) }
-                openGame = { ev -> navController.navigate(LiveTvSportsGameRoute(eventId = ev.id, title = ev.title)) }
+                openGame = ::openSportsGame
                 openMultiview = if (isMultiviewSupported) { key -> openSportsMultiview(key) } else null
                 openVodSeeAll = { kind, categoryUid, title ->
                     navController.navigate(LiveTvOnDemandSeeAllRoute(kind = kind.key, categoryUid = categoryUid, title = title))
@@ -1923,6 +1951,7 @@ internal fun MainAppContent(
                 CompositionLocalProvider(
                     LocalOpenMultiview provides ::openMultiviewWith,
                     LocalOpenNuvioTitle provides ::openNuvioTitleFromPlayer,
+                    LocalOpenSportsSettings provides openSportsSettings,
                     LocalPosterClickAnchor provides if (posterNavigationEnabled) posterNavigation::prepare else null,
                     LocalUseNativeNavigation provides useNativeNavigation,
                     LocalNativeNavigationBarHidden provides (currentRoute?.hidesNavigationBar == true),
@@ -2318,7 +2347,7 @@ internal fun MainAppContent(
                 }
                 entry<LiveTvSportsRoute> { route ->
                     val onBack = rememberGuardedPopBackStack(navController, route)
-                    SportsScreen(onBack = onBack, actions = sportsActions, modifier = Modifier.fillMaxSize())
+                    SportsScreen(onBack = onBack, actions = sportsActions, modifier = Modifier.fillMaxSize(), pushed = true)
                 }
                 entry<LiveTvMultiviewRoute> { route ->
                     val onBack = rememberGuardedPopBackStack(navController, route)
@@ -2343,6 +2372,19 @@ internal fun MainAppContent(
                 entry<LiveTvSportsLeagueRoute> { route ->
                     val onBack = rememberGuardedPopBackStack(navController, route)
                     SportsLeagueScreen(leagueId = route.leagueId, onBack = onBack, actions = sportsActions, modifier = Modifier.fillMaxSize())
+                }
+                entry<LiveTvSportsSportRoute> { route ->
+                    val onBack = rememberGuardedPopBackStack(navController, route)
+                    SportsSportScreen(sportId = route.sportId, onBack = onBack, actions = sportsActions, modifier = Modifier.fillMaxSize())
+                }
+                entry<LiveTvSportsSettingsRoute> { route ->
+                    val onBack = rememberGuardedPopBackStack(navController, route)
+                    SportsSettingsScreen(
+                        onBack = onBack,
+                        modifier = Modifier.fillMaxSize(),
+                        // In this tab: the settings can be open in the Settings tab.
+                        onOpenLeague = { l -> navController.navigate(LiveTvSportsLeagueRoute(leagueId = l.id, title = l.name, inCurrentTab = true)) },
+                    )
                 }
                 entry<LiveTvOnDemandSeeAllRoute> { route ->
                     val onBack = rememberGuardedPopBackStack(navController, route)

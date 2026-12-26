@@ -33,14 +33,20 @@ import androidx.compose.material.icons.filled.LiveTv
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -114,7 +120,7 @@ import nuvio.composeapp.generated.resources.livetv_sports_open_name
 
 // ------------------------------------------------------------------ search
 
-/** The search bar at the top of My Sports and All Events: typing shows teams, leagues and names in place of the page. */
+/** The search bar, from the Sports page's search button: teams, leagues and names in place of the tab. */
 @Composable
 internal fun SportsSearchBar(query: String, onQuery: (String) -> Unit, modifier: Modifier = Modifier) {
     val tokens = MaterialTheme.nuvio
@@ -132,6 +138,31 @@ internal fun SportsSearchBar(query: String, onQuery: (String) -> Unit, modifier:
             }
         },
     )
+}
+
+// ------------------------------------------------------------------ pull down to refresh
+
+/**
+ * Pull the list in [content] down to call [onRefresh]. The mark shows for your own pull only, not
+ * for the updates the page makes by itself ([loading] covers both).
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun SportsPullToRefresh(loading: Boolean, onRefresh: () -> Unit, content: @Composable () -> Unit) {
+    var pulled by remember { mutableStateOf(false) }
+    val busy by rememberUpdatedState(loading)
+    LaunchedEffect(pulled) {
+        if (!pulled) return@LaunchedEffect
+        // Loading starts a moment after the pull, or not at all when nothing needs it.
+        withTimeoutOrNull(2_000L) { snapshotFlow { busy }.first { it } }
+        withTimeoutOrNull(30_000L) { snapshotFlow { busy }.first { !it } }
+        pulled = false
+    }
+    PullToRefreshBox(
+        isRefreshing = pulled,
+        onRefresh = { pulled = true; onRefresh() },
+        modifier = Modifier.fillMaxSize(),
+    ) { content() }
 }
 
 // ------------------------------------------------------------------ the big card
@@ -200,10 +231,11 @@ private fun FeaturedCard(
     val league = SportsCatalog.league(ev.leagueId)
     val sides = ev.ordered(league?.sport ?: Sport.OTHER)
     val showScore = ev.hasScore && !hideScores
+    val settings by SportsRepository.settings.collectAsStateWithLifecycle()
     Box(
-        modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(NuvioTokens.Radius.xl)).background(featuredBrush(sides, league)).clickable(onClick = onClick),
+        modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(NuvioTokens.Radius.xl)).background(MaterialTheme.nuvio.colors.surface)
+            .sportsCardBackground(sides, league, settings.cardDesign).clickable(onClick = onClick),
     ) {
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.4f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.55f))))
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = NuvioTokens.Space.s14, vertical = NuvioTokens.Space.s12),
             verticalAlignment = Alignment.CenterVertically,

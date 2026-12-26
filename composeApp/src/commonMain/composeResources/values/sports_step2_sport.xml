@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sports_page_pick_for_table">Pick a league above to see its table.</string>
+    <string name="sports_page_pick_for_teams">Pick a league above to see its teams.</string>
+    <string name="sports_page_follow_title">Which leagues do you want to follow?</string>
+    <string name="sports_page_none_on_channels">None of the games ahead are on your channels.</string>
+</resources>

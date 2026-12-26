@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sports_card_futbol">Fútbol</string>
+    <string name="sports_card_nfl">NFL</string>
+    <string name="sports_card_nba">NBA</string>
+    <string name="sports_card_college_football">College Football</string>
+    <string name="sports_card_nhl">NHL</string>
+    <string name="sports_card_college_basketball">College Basketball</string>
+    <string name="sports_card_mma">MMA / Muay Thai</string>
+    <string name="sports_card_boxing">Boxing</string>
+    <string name="sports_card_wwe">WWE</string>
+    <string name="sports_card_mlb">MLB</string>
+    <string name="sports_card_f1">F1</string>
+    <string name="sports_card_more">More sports</string>
+</resources>

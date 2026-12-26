@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sports_game_preview">Preview</string>
+    <string name="sports_game_score_alerts">Score alerts</string>
+    <string name="sports_game_score_alerts_on">Alerts on</string>
+    <string name="sports_game_recording_set">Recording set</string>
+    <string name="sports_game_pin_score">Pin score</string>
+    <string name="sports_game_score_pinned">Score pinned</string>
+    <string name="sports_game_on_your_channels">On your channels</string>
+    <string name="sports_game_hold_channel">Hold a channel: watch from start, right channel, not this channel</string>
+    <string name="sports_game_more_league_today">More %1$s games today</string>
+    <string name="sports_game_more_league">More %1$s games</string>
+    <string name="sports_game_more_today">More games today</string>
+    <string name="sports_game_more">More games</string>
+</resources>

@@ -16,7 +16,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.nuvio.app.core.ui.Chip
 import com.nuvio.app.core.ui.DialogButton
 import com.nuvio.app.core.ui.DialogButtons
 import com.nuvio.app.core.ui.DialogOption
@@ -41,26 +40,30 @@ import nuvio.composeapp.generated.resources.livetv_sports_no_live_channels
 import nuvio.composeapp.generated.resources.livetv_sports_watch_live_channel
 import org.jetbrains.compose.resources.stringResource
 
+/** Whether a finished game's page offers "Watch live channel": there is a channel or an add-on to look in. */
+@Composable
+internal fun finishedGameLiveChannelOffered(event: SportsEvent, now: Long, matches: List<ChannelMatch>, hasPlaylistChannels: Boolean): Boolean {
+    val addons by AddonRepository.uiState.collectAsStateWithLifecycle()
+    val searchAddons = remember(event, now, addons.addons) {
+        SportsAddonSource.canLookForOvertime(event, now, addons.addons)
+    }
+    return hasPlaylistChannels || searchAddons || matches.any { it.channel.sourceId != SportsAddonSource.SOURCE_ID }
+}
+
 /** Final describes the score feed. A viewer can still pick the channel's current broadcast. */
 @Composable
-internal fun FinishedGameLiveChannelAction(
+internal fun FinishedGameLiveChannelPicker(
     event: SportsEvent,
     now: Long,
     matches: List<ChannelMatch>,
-    hasPlaylistChannels: Boolean,
     onPlay: (LiveChannel, String?) -> Unit,
+    onDismiss: () -> Unit,
 ) {
     val addons by AddonRepository.uiState.collectAsStateWithLifecycle()
     val searchAddons = remember(event, now, addons.addons) {
         SportsAddonSource.canLookForOvertime(event, now, addons.addons)
     }
-    if (!hasPlaylistChannels && !searchAddons && matches.none { it.channel.sourceId != SportsAddonSource.SOURCE_ID }) return
-
     val profile by LiveTvPreferences.activeProfile.collectAsStateWithLifecycle()
-    var open by remember(event.id, profile) { mutableStateOf(false) }
-    Chip(label = stringResource(Res.string.livetv_sports_watch_live_channel), selected = false, onClick = { open = true })
-    if (!open) return
-
     val controller = remember(profile) { SportsWatchController(profile) }
     DisposableEffect(controller) { onDispose(controller::close) }
     val allowed by controller.allowedChannels.collectAsStateWithLifecycle()
@@ -87,10 +90,10 @@ internal fun FinishedGameLiveChannelAction(
     val unavailable = stringResource(Res.string.livetv_channel_gone)
     fun tune(candidate: LiveChannel, matched: Boolean) {
         val channel = controller.overtimeChannel(event, candidate, matched)
-        open = false
+        onDismiss()
         if (channel != null) onPlay(channel, null) else NuvioToastController.show(unavailable)
     }
-    FinishedGameChannelPicker(choices, playlist, searching = searchAddons && streams == null, onPick = ::tune, onDismiss = { open = false })
+    FinishedGameChannelPicker(choices, playlist, searching = searchAddons && streams == null, onPick = ::tune, onDismiss = onDismiss)
 }
 
 @Composable
