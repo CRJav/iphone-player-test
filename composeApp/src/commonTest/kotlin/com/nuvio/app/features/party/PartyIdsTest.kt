@@ -9,6 +9,31 @@ import kotlin.test.assertTrue
 class PartyIdsTest {
     private val item = "0123456789abcdef0123456789abcdef"
     private val other = "fedcba9876543210fedcba9876543210"
+    private val phone = "party-test"
+    private val shared = sharedServerId("srv1:own:$item", phone)
+
+    @Test
+    fun theConnectionIdNeverLeavesThePhone() {
+        assertFalse("own" in shared)
+        assertTrue(shared.endsWith(":$item"))
+        assertEquals("tt1", sharedServerId("tt1", phone))
+        val media = PartyMedia(type = "series", metaId = "tt1", metaType = "series", videoId = "srv1:own:$item")
+        assertNull(media.forServer().videoId)
+    }
+
+    @Test
+    fun equalItemNumbersOfTwoServersAreTwoTitles() {
+        val first = sharedServerId("srv1:one:12", phone)
+        assertFalse(samePartyTitle(first, sharedServerId("srv1:two:12", phone)))
+        assertFalse(samePartyTitle(first, sharedServerId("srv1:one:12", "party-other")))
+        assertEquals(first, partyMetaIdFor("srv1:one:12", null, first, phone))
+    }
+
+    @Test
+    fun idsThatDifferInCaseAreTwoTitlesUnlessTheyAreImdbIds() {
+        assertFalse(samePartyTitle("yt:aBc", "yt:AbC"))
+        assertTrue(samePartyTitle("tt12", "TT12"))
+    }
 
     @Test
     fun onlyFilmsAndShowsCanBeWatchedTogether() {
@@ -57,6 +82,7 @@ class PartyIdsTest {
         assertNull(media.copy(videoId = "http://media.example.invalid/1").forServer().videoId)
         assertEquals("", media.copy(title = "A.Film.2020.1080p.mkv").forServer().title)
         assertEquals("", media.copy(title = "https://media.example.invalid/film").forServer().title)
+        assertEquals("", media.copy(title = "A.Film.2020.1080p.x265-GROUP").forServer().title)
         assertEquals("", media.copy(title = "192.0.2.7 film").forServer().title)
         assertEquals("Mr. Film", media.copy(title = "Mr. Film").forServer().title)
     }
@@ -69,20 +95,20 @@ class PartyIdsTest {
 
     @Test
     fun aMediaServerFilmIsSentByItsImdbId() {
-        assertEquals("tt12", partyMetaIdFor("srv1:own:$item", "tt12", null))
-        assertEquals("tt12", partyMetaIdFor("tmdb:5", " TT12 ", null))
-        assertEquals("srv1:own:$item", partyMetaIdFor("srv1:own:$item", null, null))
-        assertEquals("srv1:own:$item", partyMetaIdFor("srv1:own:$item", "nonsense", null))
-        assertEquals("kitsu:5", partyMetaIdFor("kitsu:5", "tt12", null))
+        assertEquals("tt12", partyMetaIdFor("srv1:own:$item", "tt12", null, phone))
+        assertEquals("tt12", partyMetaIdFor("tmdb:5", " TT12 ", null, phone))
+        assertEquals(shared, partyMetaIdFor("srv1:own:$item", null, null, phone))
+        assertEquals(shared, partyMetaIdFor("srv1:own:$item", "nonsense", null, phone))
+        assertEquals("kitsu:5", partyMetaIdFor("kitsu:5", "tt12", null, phone))
     }
 
     @Test
     fun theRoomsIdIsUsedForTheSameTitle() {
-        assertEquals("srv1:tv:$item", partyMetaIdFor("srv1:own:$item", "tt12", "srv1:tv:$item"))
-        assertEquals("jellyfin-home-$item", partyMetaIdFor("srv1:own:$item", null, "jellyfin-home-$item"))
-        assertEquals("tt12", partyMetaIdFor("srv1:own:$item", "tt12", "tt12"))
-        assertEquals("tt12", partyMetaIdFor("srv1:own:$item", "tt12", "srv1:tv:$other"))
-        assertEquals("tt1", partyMetaIdFor("tt1", "tt1", "tt2"))
+        assertEquals("srv1:tv:$item", partyMetaIdFor("srv1:own:$item", "tt12", "srv1:tv:$item", phone))
+        assertEquals("jellyfin-home-$item", partyMetaIdFor("srv1:own:$item", null, "jellyfin-home-$item", phone))
+        assertEquals("tt12", partyMetaIdFor("srv1:own:$item", "tt12", "tt12", phone))
+        assertEquals("tt12", partyMetaIdFor("srv1:own:$item", "tt12", "srv1:tv:$other", phone))
+        assertEquals("tt1", partyMetaIdFor("tt1", "tt1", "tt2", phone))
     }
 
     @Test
@@ -104,11 +130,12 @@ class PartyIdsTest {
 
     @Test
     fun anotherDevicesServerIdOpensOnTheOnlyJellyfinServer() {
-        assertEquals("srv1:own:$item", ownServerId("srv1:tv:$item", listOf("own")))
-        assertEquals("srv1:own:$item", ownServerId("jellyfin-home-$item", listOf("own")))
-        assertEquals("srv1:tv:$item", ownServerId("srv1:tv:$item", listOf("one", "two")))
-        assertEquals("srv1:tv:$item", ownServerId("srv1:tv:$item", emptyList()))
-        assertEquals("tt1", ownServerId("tt1", listOf("own")))
+        assertEquals("srv1:own:$item", ownServerId("srv1:tv:$item", listOf("own", "plex"), listOf("own"), phone))
+        assertEquals("srv1:own:$item", ownServerId("jellyfin-home-$item", listOf("own"), listOf("own"), phone))
+        assertEquals("srv1:tv:$item", ownServerId("srv1:tv:$item", listOf("one", "two"), listOf("one", "two"), phone))
+        assertEquals("srv1:tv:$item", ownServerId("srv1:tv:$item", emptyList(), emptyList(), phone))
+        assertEquals("tt1", ownServerId("tt1", listOf("own"), listOf("own"), phone))
+        assertEquals("srv1:two:12", ownServerId(sharedServerId("srv1:two:12", phone), listOf("one", "two"), emptyList(), phone))
     }
 
     @Test

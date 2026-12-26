@@ -1,0 +1,8 @@
+<resources>
+    <string name="replays_heading">من قوائم أفلامك</string>
+    <string name="replays_looking">جارٍ البحث في قوائم أفلام مزوّديك…</string>
+    <string name="replays_none">لا توجد إعادة كاملة في قوائم أفلام مزوّديك بعد. غالبًا ما تُضاف بعد يوم.</string>
+    <string name="replays_only_maybe">لم يُعثر على نتيجة مؤكدة. قد تكون إحدى هذه:</string>
+    <string name="replays_play_anyway">تشغيل على أي حال</string>
+    <string name="replays_full_event">الحدث كاملًا</string>
+</resources>

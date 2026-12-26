@@ -194,6 +194,9 @@ import com.nuvio.app.features.livetv.ui.sports.SportsLeagueScreen
 import com.nuvio.app.features.livetv.ui.sports.SportsScreen
 import com.nuvio.app.features.livetv.ui.sports.SportsSettingsScreen
 import com.nuvio.app.features.livetv.ui.sports.SportsSportScreen
+import com.nuvio.app.features.livetv.ui.sports.clips.BigPlaysScreen
+import com.nuvio.app.features.livetv.ui.sports.fantasy.FantasyPage
+import com.nuvio.app.features.livetv.ui.sports.fights.FightsScreen
 import com.nuvio.app.features.livetv.LiveTvDeepLinks
 import com.nuvio.app.features.livetv.LiveTvLink
 import com.nuvio.app.features.livetv.data.LiveTvRepository
@@ -313,7 +316,7 @@ internal fun MainAppContent(
                 onLocalNavigate = if (posterNavigationEnabled) posterNavigation::navigate else null,
                 onLocalPop = if (posterNavigationEnabled) posterNavigation::clear else null,
                 beforeNavigate = { route ->
-                    if (route is PlayerRoute || route is StreamRoute || route is PartyRoute || route is LiveTvMultiviewRoute) {
+                    if (route is PlayerRoute || route is StreamRoute || route is PartyRoute || route is LiveTvMultiviewRoute || route is BigPlaysRoute) {
                         pendingLiveTvLaunch.cancel()
                     }
                 },
@@ -417,7 +420,7 @@ internal fun MainAppContent(
     )
     var visiblePlayerEntries by remember { mutableIntStateOf(0) }
     var streamLandscapeLoadingVisible by remember(currentRoute) { mutableStateOf(false) }
-    if (currentRoute is PlayerRoute || visiblePlayerEntries > 0 || streamLandscapeLoadingVisible ||
+    if (currentRoute is PlayerRoute || visiblePlayerEntries > 0 || streamLandscapeLoadingVisible || currentRoute is BigPlaysRoute ||
         (isMultiviewSupported && currentRoute is LiveTvMultiviewRoute)
     ) {
         LockPlayerToLandscape()
@@ -505,6 +508,9 @@ internal fun MainAppContent(
     val liveTvCalendarTitle = stringResource(Res.string.livetv_calendar)
     val liveTvSportsTitle = stringResource(Res.string.livetv_sports)
     val sportsSettingsTitle = stringResource(Res.string.livetv_sports_settings)
+    val bigPlaysTitle = stringResource(Res.string.clips_title)
+    val fightsTitle = stringResource(Res.string.fights_title)
+    val fantasyTitle = stringResource(Res.string.fantasy_title)
     val sportCardTitles = SportCards.all.associate { it.id to stringResource(it.nameRes) }
     val liveTvChannelGone = stringResource(Res.string.livetv_channel_gone)
     val liveTvManageTitle = stringResource(Res.string.livetv_manage)
@@ -945,7 +951,7 @@ internal fun MainAppContent(
         if (!ownsAppRuntime) return@LaunchedEffect
         if (!initialHomeReady || profileSwitchLoading) return@LaunchedEffect
         if (resumePromptItem != null) return@LaunchedEffect
-        if (currentRoute is StreamRoute || currentRoute is PlayerRoute || currentRoute is PartyRoute ||
+        if (currentRoute is StreamRoute || currentRoute is PlayerRoute || currentRoute is PartyRoute || currentRoute is BigPlaysRoute ||
             (isMultiviewSupported && currentRoute is LiveTvMultiviewRoute)
         ) return@LaunchedEffect
         if (showResumePromptOnLaunch) {
@@ -954,7 +960,7 @@ internal fun MainAppContent(
     }
 
     LaunchedEffect(currentRoute, ownsAppRuntime) {
-        val inPlaybackFlow = currentRoute is StreamRoute || currentRoute is PlayerRoute || currentRoute is PartyRoute ||
+        val inPlaybackFlow = currentRoute is StreamRoute || currentRoute is PlayerRoute || currentRoute is PartyRoute || currentRoute is BigPlaysRoute ||
             (isMultiviewSupported && currentRoute is LiveTvMultiviewRoute)
         if (inPlaybackFlow) {
             resumePromptItem = null
@@ -1016,14 +1022,6 @@ internal fun MainAppContent(
                     AppDeepLink.Downloads -> {
                         activateTab(AppScreenTab.Library)
                         navController.navigate(DownloadsRoute(downloadsTitle)) {
-                            launchSingleTop = true
-                        }
-                        AppDeepLinkRepository.markConsumed(deepLink)
-                    }
-
-                    is AppDeepLink.Party -> {
-                        appGateController?.appReady?.first { it }
-                        navController.navigate(PartyRoute(code = deepLink.code, title = watchPartyTitle)) {
                             launchSingleTop = true
                         }
                         AppDeepLinkRepository.markConsumed(deepLink)
@@ -1338,6 +1336,10 @@ internal fun MainAppContent(
             onOpenSport = { id -> navController.navigate(LiveTvSportsSportRoute(sportId = id, title = sportCardTitles[id].orEmpty())) { launchSingleTop = true } },
             onOpenSettings = openSportsSettings,
             onOpenCardChoices = { sport -> navController.navigate(LiveTvSportsSettingsRoute(sportsSettingsTitle, cardChoices = sport)) { launchSingleTop = true } },
+            onOpenBigPlays = { navController.navigate(BigPlaysRoute(bigPlaysTitle)) { launchSingleTop = true } },
+            onOpenFights = { promotion -> navController.navigate(LiveTvFightsRoute(fightsTitle, promotion)) { launchSingleTop = true } },
+            onOpenFantasy = { navController.navigate(LiveTvFantasyRoute(fantasyTitle)) { launchSingleTop = true } },
+            onPlayFilm = ::openOnDemandLaunch,
         )
         // Score cards and Follow the action in the player.
         LaunchedEffect(Unit) { ScoreCardsOnPlayer.start() }
@@ -1572,7 +1574,7 @@ internal fun MainAppContent(
         fun openPartyMedia(media: PartyMedia) {
             if (navController.currentRoute is PlayerRoute) navController.popBackStack()
             val resumePositionMs = PartyRepository.playback.value
-                ?.takeIf { it.mediaKey == null || it.mediaKey == media.key }
+                ?.takeIf { it.mediaKey == null || it.mediaKey == media.key || it.mediaKey == PartyRepository.state.value.party?.media?.key }
                 ?.let { PartySync.expectedPositionMs(it, PartyRepository.nowMs()) }
             launchPlaybackWithDownloadPreference(
                 type = media.type,
@@ -2384,6 +2386,22 @@ internal fun MainAppContent(
                 entry<LiveTvSportsSportRoute> { route ->
                     val onBack = rememberGuardedPopBackStack(navController, route)
                     SportsSportScreen(sportId = route.sportId, onBack = onBack, actions = sportsActions, modifier = Modifier.fillMaxSize())
+                }
+                entry<BigPlaysRoute> { route ->
+                    val onBack = rememberGuardedPopBackStack(navController, route)
+                    BigPlaysScreen(
+                        onBack = onBack,
+                        active = currentRoute == route && visiblePlayerEntries == 0,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+                entry<LiveTvFightsRoute> { route ->
+                    val onBack = rememberGuardedPopBackStack(navController, route)
+                    FightsScreen(onBack = onBack, onPlay = ::openOnDemandLaunch, promotion = route.promotion, modifier = Modifier.fillMaxSize())
+                }
+                entry<LiveTvFantasyRoute> { route ->
+                    val onBack = rememberGuardedPopBackStack(navController, route)
+                    FantasyPage(onBack = onBack, onOpenGame = sportsActions.onOpenGame, modifier = Modifier.fillMaxSize())
                 }
                 entry<LiveTvSportsSettingsRoute> { route ->
                     val onBack = rememberGuardedPopBackStack(navController, route)

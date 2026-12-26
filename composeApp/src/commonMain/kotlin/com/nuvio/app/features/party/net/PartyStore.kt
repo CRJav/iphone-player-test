@@ -14,21 +14,20 @@ internal object PartyStore {
     private const val KEY_DEVICE = "party_device_id"
     private const val KEY_NAME = "party_name"
     private const val ID_ALPHABET = "abcdefghijklmnopqrstuvwxyz0123456789"
-    private var cachedDeviceId: String? = null
+
+    // Lazy, so that two threads asking first at the same time get the same one.
+    private val ownDeviceId: String by lazy {
+        read(KEY_DEVICE)?.takeIf { it.isNotBlank() }
+            ?: ("party-" + (1..32).map { ID_ALPHABET[Random.nextInt(ID_ALPHABET.length)] }.joinToString(""))
+                .also { write(KEY_DEVICE, it) }
+    }
 
     var session: String?
         get() = read(KEY_SESSION)
         set(value) = write(KEY_SESSION, value)
 
     /** Random and used for parties only: it says nothing about this phone or its profile. */
-    fun deviceId(): String {
-        cachedDeviceId?.let { return it }
-        val id = read(KEY_DEVICE)?.takeIf { it.isNotBlank() }
-            ?: ("party-" + (1..32).map { ID_ALPHABET[Random.nextInt(ID_ALPHABET.length)] }.joinToString(""))
-                .also { write(KEY_DEVICE, it) }
-        cachedDeviceId = id
-        return id
-    }
+    fun deviceId(): String = ownDeviceId
 
     /** What the viewer typed; never the profile's name. */
     var name: String

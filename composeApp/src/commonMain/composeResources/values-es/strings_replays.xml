@@ -1,0 +1,8 @@
+<resources>
+    <string name="replays_heading">De tus listas de películas</string>
+    <string name="replays_looking">Buscando en las listas de películas de tus proveedores…</string>
+    <string name="replays_none">Aún no hay repetición completa en las listas de películas de tus proveedores. Suelen añadirse un día después.</string>
+    <string name="replays_only_maybe">No se encontró nada seguro. Puede ser una de estas:</string>
+    <string name="replays_play_anyway">Reproducir de todos modos</string>
+    <string name="replays_full_event">Evento completo</string>
+</resources>

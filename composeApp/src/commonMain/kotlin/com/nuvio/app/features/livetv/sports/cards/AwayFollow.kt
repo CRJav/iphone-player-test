@@ -18,7 +18,6 @@ import com.nuvio.app.features.player.PlayerWindow
 import com.nuvio.app.features.player.WindowKind
 import com.nuvio.app.features.player.WindowSwitchResult
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.delay
 
 /**
  * What happens on another game's start or score while the viewer is in another app and the small window plays: the window
@@ -41,6 +40,10 @@ internal class AwayFollow(
     private var startedAt = 0L
     private var moving = false
 
+    /** The game the window is on its way to: watched already, or its next score would be told before the video shows it. */
+    var movingTo: String? = null
+        private set
+
     private enum class Move { MOVED, STAYED, STOPPED }
 
     /** [channel] null: none may be opened now, because of [why]. */
@@ -60,9 +63,8 @@ internal class AwayFollow(
 
     // ---- A start or a score ----
 
-    /** True: the viewer knows, by the window or a notification. [waitMs]: for a game the window's channel may be showing. */
-    suspend fun onNews(event: CardEvent, followed: Boolean, waitMs: Long): Boolean {
-        if (waitMs > 0L) delay(waitMs)
+    /** True: the viewer knows, by the window or a notification. */
+    suspend fun onNews(event: CardEvent, followed: Boolean): Boolean {
         val game = eventOf(event.gameId) ?: return false
         val wants = follow.wouldGoTo(event) && picker.search(game)
         if (!isAway || isWatched(event.gameId)) return false
@@ -124,10 +126,12 @@ internal class AwayFollow(
 
     private suspend fun move(gameId: String, asked: Boolean): Move {
         moving = true
+        movingTo = gameId
         try {
             return tryMove(gameId, asked)
         } finally {
             moving = false
+            movingTo = null
         }
     }
 
@@ -149,7 +153,7 @@ internal class AwayFollow(
         }
         when (open(gameId, first, asked)) {
             WindowSwitchResult.OK -> return moved(first, gameId, asked)
-            WindowSwitchResult.TOO_MANY -> return tooMany(gameId)
+            WindowSwitchResult.TOO_MANY -> return tooMany(first, gameId)
             WindowSwitchResult.REFUSED -> {
                 if (asked) openInstead(gameId)
                 return Move.STAYED
@@ -157,29 +161,51 @@ internal class AwayFollow(
             WindowSwitchResult.FAILED -> Unit
         }
         // One other channel of the game, no more. The phone holds no stream now: someone else may have taken its place.
-        val second = if (isAway) pick(channelsOf(gameId), holds = null).channel else null
+        val second = try {
+            if (isAway) pick(channelsOf(gameId), holds = null).channel else null
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // The stream of the first one still has to be given back below.
+            null
+        }
         if (second != null) {
             when (open(gameId, second, asked)) {
                 WindowSwitchResult.OK -> return moved(second, gameId, asked)
-                WindowSwitchResult.TOO_MANY -> return tooMany(gameId)
+                WindowSwitchResult.TOO_MANY -> return tooMany(second, gameId)
                 WindowSwitchResult.REFUSED, WindowSwitchResult.FAILED -> Unit
             }
         }
         // Back in the app meanwhile: the player there shows the error and goes on from it.
-        if (!isAway) return Move.STOPPED
+        if (!isAway) {
+            listOfNotNull(second, first).firstOrNull { standsOn(it.key) }?.let { arrive(it.key, gameId) }
+            return Move.STOPPED
+        }
         limits.failed()
         val following = follow.isOn
         follow.end(null)
         AwayLog.add("$name did not play: notifications only from now on")
-        AwayNotices.stopped(following, gameId)
-        PlayerWindow.stop()
+        giveUp { AwayNotices.stopped(following, gameId) }
         return Move.STOPPED
     }
 
     private fun moved(channel: LiveChannel, gameId: String, asked: Boolean): Move {
         limits.switched(LiveTvClock.nowMs(), asked)
-        arrive(channel.key, gameId)
+        // Back in the app meanwhile, the viewer may have chosen another channel already.
+        if (isAway || standsOn(channel.key)) arrive(channel.key, gameId)
         return Move.MOVED
+    }
+
+    /** Whether the player itself is on that channel, playing or not. */
+    private fun standsOn(channelKey: String): Boolean = PlayerSeam.state.value.let { it.open && it.channelKey == channelKey }
+
+    /** The viewer is told first: iOS may stop the app once nothing plays. The stream is given back whatever happens. */
+    private suspend fun giveUp(tell: suspend () -> Unit) {
+        try {
+            tell()
+        } finally {
+            if (isAway) PlayerWindow.stop()
+        }
     }
 
     private fun arrive(channelKey: String, gameId: String) {
@@ -189,12 +215,15 @@ internal class AwayFollow(
         arrived(channelKey, gameId)
     }
 
-    private suspend fun tooMany(gameId: String): Move {
+    private suspend fun tooMany(channel: LiveChannel, gameId: String): Move {
+        // The player stays on the refused channel and opens it on the return: Follow the action names that game too.
+        if (standsOn(channel.key)) arrive(channel.key, gameId)
+        // Back in the app already: this is not for the next time it is left, and the player there shows the error.
+        if (PlayerWindow.awaySinceMs == null) return Move.STOPPED
         limits.tooMany()
         AwayLog.add("Too many connections: no more switches until the app is open again")
-        AwayNotices.tooMany(gameId)
         // The old channel is gone, and a late start of the new one could cost another device its stream.
-        if (isAway) PlayerWindow.stop()
+        giveUp { AwayNotices.tooMany(gameId) }
         return Move.STOPPED
     }
 

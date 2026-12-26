@@ -1,0 +1,8 @@
+<resources>
+    <string name="replays_heading">Uit je filmlijsten</string>
+    <string name="replays_looking">Zoeken in de filmlijsten van je aanbieders…</string>
+    <string name="replays_none">Nog geen volledige herhaling in de filmlijsten van je aanbieders. Ze worden vaak een dag later toegevoegd.</string>
+    <string name="replays_only_maybe">Niets zekers gevonden. Misschien is het een van deze:</string>
+    <string name="replays_play_anyway">Toch afspelen</string>
+    <string name="replays_full_event">Volledig evenement</string>
+</resources>

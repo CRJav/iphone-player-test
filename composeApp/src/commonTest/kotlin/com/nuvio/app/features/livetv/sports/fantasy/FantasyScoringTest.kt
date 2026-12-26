@@ -46,6 +46,18 @@ class FantasyScoringTest {
     }
 
     @Test
+    fun theLeaguesBonusesOnAPlayCount() {
+        val pass = play(FantasyPlayKind.PASS_TOUCHDOWN, 52, "1" to FantasyRole.PASSER, "2" to FantasyRole.RECEIVER)
+        val more = scoring + mapOf("pass_td_40p" to 10_000L, "pass_td_50p" to 10_000L, "rec_40p" to 5_000L, "bonus_rec_te" to 5_000L)
+        assertEquals(808, fantasyPlayPoints(pass, "1", more))
+        assertEquals(1_220, fantasyPlayPoints(pass, "2", more, "WR"))
+        assertEquals(1_270, fantasyPlayPoints(pass, "2", more, "TE"))
+        val far = play(FantasyPlayKind.FIELD_GOAL_GOOD, 55, "1" to FantasyRole.KICKER)
+        assertEquals(500, fantasyPlayPoints(far, "1", mapOf("fgm_50_59" to 50_000L, "fgm_60p" to 60_000L)))
+        assertEquals(550, fantasyPlayPoints(far, "1", mapOf("fgm_yds" to 1_000L)))
+    }
+
+    @Test
     fun aReturnTouchdownIsTheOtherTeams() {
         val kick = play(FantasyPlayKind.OTHER, 99, "1" to FantasyRole.SCORER, typeText = "Kickoff Return Touchdown", teamId = "7", startTeamId = "8", scoreValue = 6)
         assertEquals(500, fantasyPlayPoints(kick, "1", scoring))

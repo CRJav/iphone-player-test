@@ -9,5 +9,7 @@ internal data class FightReplayQuery(
     val number: Int?,
     /** Both last names. */
     val mainEvent: Pair<String, String>?,
+    /** With [hasTime] off: midnight on the phone of the day it is on. */
     val startMs: Long,
+    val hasTime: Boolean = true,
 )

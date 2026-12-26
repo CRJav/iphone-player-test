@@ -1,0 +1,8 @@
+<resources>
+    <string name="replays_heading">Film listelerinizden</string>
+    <string name="replays_looking">Sağlayıcılarınızın film listelerinde aranıyor…</string>
+    <string name="replays_none">Sağlayıcılarınızın film listelerinde henüz tam tekrar yok. Genellikle bir gün sonra eklenir.</string>
+    <string name="replays_only_maybe">Kesin bir sonuç bulunamadı. Bunlardan biri olabilir:</string>
+    <string name="replays_play_anyway">Yine de oynat</string>
+    <string name="replays_full_event">Etkinliğin tamamı</string>
+</resources>

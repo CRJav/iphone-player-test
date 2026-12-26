@@ -48,6 +48,16 @@ import kotlinx.coroutines.launch
 /** A channel card: the channel, what's on now and what's on next (guide offset applied). */
 internal data class HomeChannelEntry(val channel: LiveChannel, val now: EpgProgram?, val next: EpgProgram?)
 
+/**
+ * For Hide scores: a sports replay started with it on was saved with a name of its own and without a picture, as the
+ * file's own can give the result away. Such a film shows that name and no picture here too; any other stays as it is.
+ */
+internal fun spoilerFreeReplay(item: VodItem, saved: WatchProgressEntry): VodItem {
+    val isReplay = item.kind == VodKind.MOVIE && saved.poster.isNullOrBlank() && saved.background.isNullOrBlank() &&
+        saved.title.isNotBlank() && saved.title != item.displayTitle
+    return if (isReplay) item.copy(name = saved.title, icon = null) else item
+}
+
 /** A provider-group Home row uses the same saved sort and seed as its On Demand shelf. */
 internal suspend fun homeVodCategoryItems(category: VodCategory, hidden: Set<String>, user: LiveUserState, settings: LiveTvSettings): List<VodItem> =
     OnDemandRepository.items(category.kind, category, hidden, HomeLiveRowsData.VOD_TITLES, 0,
@@ -159,7 +169,7 @@ internal object HomeLiveRowsData {
             ) { rows, _, user, settings, _ -> Triple(rows, user, settings) }
                 // Continue Watching On Demand also follows what you watch.
                 .let { flow ->
-                    combine(flow, continueChanges) { t, _ -> t }
+                    combine(flow, continueChanges, SportsRepository.settings.map { it.hideScores }.distinctUntilChanged()) { t, _, _ -> t }
                 }
                 .collectLatest { (rows, user, settings) ->
                     if (rows.isEmpty()) { _vodItems.value = emptyMap(); return@collectLatest }
@@ -257,6 +267,7 @@ internal object HomeLiveRowsData {
             .filter { e -> e.lastPositionMs > 0L || (e.progressPercent ?: 0f) > 0f }
             .sortedByDescending { it.lastUpdatedEpochMs }
             .toList()
+        val hideScores = SportsRepository.settings.value.hideScores
         val out = ArrayList<VodItem>()
         val seen = HashSet<String>()
         for (e in started) {
@@ -265,7 +276,7 @@ internal object HomeLiveRowsData {
             if (!seen.add(uid)) continue
             val item = OnDemandRepository.itemByUid(uid) ?: continue
             if ("${item.kind.key}:${item.playlistId}:${item.categoryId}" in hidden) continue
-            out += item
+            out += if (hideScores) spoilerFreeReplay(item, e) else item
         }
         return out
     }

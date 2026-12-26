@@ -1,0 +1,8 @@
+<resources>
+    <string name="replays_heading">S vaših popisa filmova</string>
+    <string name="replays_looking">Pretraživanje popisa filmova vaših pružatelja…</string>
+    <string name="replays_none">Na popisima filmova vaših pružatelja još nema cijele reprize. Često se dodaju dan kasnije.</string>
+    <string name="replays_only_maybe">Nema sigurnog rezultata. Možda je jedno od ovih:</string>
+    <string name="replays_play_anyway">Svejedno reproduciraj</string>
+    <string name="replays_full_event">Cijeli događaj</string>
+</resources>

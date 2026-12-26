@@ -5,6 +5,7 @@ import com.nuvio.app.features.livetv.sports.EventSource
 import com.nuvio.app.features.livetv.sports.GameState
 import com.nuvio.app.features.livetv.sports.Side
 import com.nuvio.app.features.livetv.sports.SportsCatalog
+import com.nuvio.app.features.livetv.sports.SportsDates
 import com.nuvio.app.features.livetv.sports.SportsEvent
 import com.nuvio.app.features.livetv.sports.TeamInfo
 import kotlin.test.Test
@@ -146,7 +147,31 @@ class ReplayMatchingTest {
     fun aDayReadTwoWaysIsNeverADayOff() {
         val q = game(epl, chelsea, arsenal, utc(2026, 5, 7, 16))
         assertEquals(ReplayGrade.UNSURE, grade(q, "EPL 06/05/2026 Arsenal vs Chelsea"))
-        assertEquals(ReplayGrade.EXACT, grade(q, "EPL 07/05/2026 Arsenal vs Chelsea"))
+        assertEquals(ReplayGrade.UNSURE, grade(q, "EPL 07/05/2026 Arsenal vs Chelsea"))
+        assertEquals(ReplayGrade.EXACT, grade(q, "EPL 07/05/2026 Arsenal vs Chelsea", addedMs = utc(2026, 5, 8)))
+        assertEquals(ReplayGrade.UNSURE, grade(q, "EPL 07/05/2026 Arsenal vs Chelsea", addedMs = utc(2026, 7, 6)))
+    }
+
+    @Test
+    fun hockeyTeamsPlayDaysInARowToo() {
+        val ahl = "hockeytech/ahl"
+        val q = game(ahl, team(ahl, "Springfield", "Foxes"), team(ahl, "Hartford", "Owls"), utc(2026, 11, 28))
+        assertEquals(false, ReplayMatching.nearCanBeSure(q))
+    }
+
+    @Test
+    fun aPieceOfAGameIsMaybe() {
+        assertEquals(ReplayGrade.UNSURE, grade(eplGame, "EPL 2026-11-29 Arsenal vs Chelsea 2nd Half"))
+        assertEquals(ReplayGrade.UNSURE, grade(eplGame, "EPL 2026-11-29 Arsenal vs Chelsea Part 1"))
+    }
+
+    @Test
+    fun oneOfTwoGamesOnADayIsMaybe() {
+        val mlb = "baseball/mlb"
+        val q = game(mlb, team(mlb, "Chicago", "Cubs"), team(mlb, "Milwaukee", "Brewers"), utc(2026, 7, 18))
+        assertEquals(ReplayGrade.UNSURE, grade(q, "MLB 2026-07-18 Cubs vs Brewers Game 2"))
+        assertEquals(ReplayGrade.EXACT, grade(q, "MLB 2026-07-18 Cubs vs Brewers"))
+        assertEquals(ReplayGrade.EXACT, grade(q, "MLB 2026-07-18 NLDS Game 2 Cubs vs Brewers"))
     }
 
     @Test
@@ -179,6 +204,8 @@ class ReplayMatchingTest {
     fun aWomensGameHasToSaySo() {
         assertNull(grade(eplGame, "Premier League Women 2026-11-29 Arsenal vs Chelsea"))
         assertNull(grade(eplGame, "EPL U21 2026-11-29 Arsenal vs Chelsea"))
+        assertNull(grade(eplGame, "EPL U-21 2026-11-29 Arsenal vs Chelsea"))
+        assertNull(grade(eplGame, "EPL 2026-11-29 Arsenal W vs Chelsea W"))
         val w = "basketball/womens-college-basketball"
         val q = game(w, team(w, "Iowa", "Hawkeyes"), team(w, "Purdue", "Boilermakers"), utc(2026, 12, 5))
         assertEquals(ReplayGrade.EXACT, grade(q, "NCAAW 2026-12-05 Iowa vs Purdue"))
@@ -220,6 +247,8 @@ class ReplayMatchingTest {
     @Test
     fun theNumberIsSure() {
         assertEquals(ReplayGrade.EXACT, fight(numbered, "UFC 335 Main Card 1080p"))
+        assertEquals(ReplayGrade.UNSURE, fight(numbered, "UFC 335 Early Prelims 1080p"))
+        assertEquals(ReplayGrade.EXACT, fight(numbered, "UFC 335 Prelims + Main Card"))
         assertEquals(ReplayGrade.EXACT, fight(numbered, "UFC PPV 335: Silva vs Jones"))
         assertEquals(ReplayGrade.EXACT, fight(raw, "WWE Raw #1753"))
         assertEquals(ReplayGrade.EXACT, fight(raw, "Monday Night RAW 1753 720p"))
@@ -267,6 +296,16 @@ class ReplayMatchingTest {
     }
 
     @Test
+    fun withoutATimeTheDayItselfCounts() {
+        // Midnight on the phone, wherever the phone is.
+        val show = raw.copy(number = null, startMs = SportsDates.localDate(2026, 12, 21), hasTime = false)
+        assertEquals(ReplayGrade.EXACT, fight(show, "WWE Raw 2026-12-21"))
+        assertEquals(ReplayGrade.NEAR, fight(show, "WWE Raw 2026-12-20"))
+        val newYear = boxing.copy(startMs = SportsDates.localDate(2027, 1, 1), hasTime = false)
+        assertEquals(ReplayGrade.EXACT, fight(newYear, "Boxing Ortega vs Novak 2027-01-01"))
+    }
+
+    @Test
     fun aBigEventIsKnownByItsName() {
         val series = FightReplayQuery("wwe", "WWE Survivor Series: WarGames", null, null, utc(2026, 11, 29, 0))
         assertEquals(ReplayGrade.EXACT, fight(series, "WWE Survivor Series 28 Nov 2026"))
@@ -274,6 +313,25 @@ class ReplayMatchingTest {
         assertEquals(ReplayGrade.UNSURE, fight(series, "WWE Survivor Series 2026"))
         assertNull(fight(series, "WWE Survivor Series 2024"))
         assertNull(fight(series, "WWE Royal Rumble 2026"))
+    }
+
+    @Test
+    fun pflNumbersComeBackEverySeason() {
+        val pfl = FightReplayQuery("pfl", "PFL 5", 5, null, utc(2026, 6, 20, 0))
+        assertEquals(ReplayGrade.EXACT, fight(pfl, "PFL 5 2026-06-19"))
+        assertEquals(ReplayGrade.EXACT, fight(pfl, "PFL 5", addedMs = utc(2026, 6, 21)))
+        assertEquals(ReplayGrade.UNSURE, fight(pfl, "PFL 5"))
+        assertNull(fight(pfl, "PFL 5 2024"))
+        assertNull(fight(pfl, "PFL 4 2026-06-19"))
+    }
+
+    @Test
+    fun anotherEditionOrNightIsRejected() {
+        val mania = FightReplayQuery("wwe", "WWE WrestleMania 42 Night 1", null, null, utc(2026, 4, 18, 23))
+        assertEquals(ReplayGrade.EXACT, fight(mania, "WWE WrestleMania 42 Night 1", addedMs = utc(2026, 4, 20)))
+        assertEquals(ReplayGrade.UNSURE, fight(mania, "WWE WrestleMania 42", addedMs = utc(2026, 4, 20)))
+        assertNull(fight(mania, "WWE WrestleMania 42 Night 2", addedMs = utc(2026, 4, 20)))
+        assertNull(fight(mania, "WWE WrestleMania 41 Night 1", addedMs = utc(2026, 4, 20)))
     }
 
     @Test

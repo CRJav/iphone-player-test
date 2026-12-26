@@ -30,6 +30,9 @@ internal class FantasyKept<T : Any>(private val keepMs: Long, private val now: (
         return value
     }
 
+    /** The next [get] asks again, however short ago the last try failed. */
+    fun retryNow() = failedAt.clear()
+
     fun clear() {
         kept.clear()
         failedAt.clear()
@@ -76,6 +79,13 @@ internal class FantasyRepository {
             null
         }
     }.orEmpty()
+
+    /** What failed is asked for again at the next round, without the usual wait. */
+    fun retryNow() {
+        states.retryNow()
+        users.retryNow()
+        rosters.retryNow()
+    }
 
     /** Everything of the league; the feed's rosters stay. */
     fun clear() {

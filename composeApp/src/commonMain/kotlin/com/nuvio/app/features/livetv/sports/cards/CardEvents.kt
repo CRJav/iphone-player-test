@@ -1,5 +1,6 @@
 package com.nuvio.app.features.livetv.sports.cards
 
+import com.nuvio.app.features.livetv.sports.fantasy.FantasyPopup
 import kotlin.math.abs
 
 /*
@@ -51,7 +52,9 @@ internal data class CardEvent(
     /** Set for a [CardKind.BIG_PLAY]. For a [CardKind.SCORE] the caller may add it from the play list, see [scoringCardPlay]. */
     val play: CardPlay? = null,
     /** Football big plays: the yards of the play. */
-    val yards: Int? = null
+    val yards: Int? = null,
+    /** Set for a fantasy pop-up only: then [game] says nothing, the real game is [FantasyPopup.gameId]. */
+    val fantasy: FantasyPopup? = null
 ) {
     val gameId: String get() = game.id
     val leagueId: String get() = game.leagueId
@@ -125,8 +128,8 @@ internal fun cardEventBetween(previous: CardGame, current: CardGame, nowMs: Long
     return CardEvent(CardKind.SCORE, scoreWord(current, points), current, nowMs)
 }
 
-/** A final card has nothing to switch to: tapping it doesn't change the channel. Every other card offers it. */
-internal fun cardOffersSwitch(event: CardEvent): Boolean = event.kind != CardKind.FINAL
+/** A final card has nothing to switch to and a fantasy pop-up only tells: tapping those doesn't change the channel. Every other card offers it. */
+internal fun cardOffersSwitch(event: CardEvent): Boolean = event.fantasy == null && event.kind != CardKind.FINAL
 
 /** Order of waiting cards, lower first: touchdown or goal 0, any other score 1, big play 2, final 3, start 4, plain play 5. */
 internal fun cardRank(event: CardEvent): Int = when (event.kind) {

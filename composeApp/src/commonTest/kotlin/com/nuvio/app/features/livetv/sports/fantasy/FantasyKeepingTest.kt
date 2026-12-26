@@ -75,4 +75,13 @@ class FantasyKeepingTest {
         assertEquals("b", ask("b"))
         assertEquals(4, reads)
     }
+
+    @Test
+    fun tryAgainDoesNotWait() = runTest {
+        val kept = FantasyKept<String>(60 * minute) { 0L }
+        assertNull(kept.get("k") { null })
+        assertNull(kept.get("k") { "a" })
+        kept.retryNow()
+        assertEquals("a", kept.get("k") { "a" })
+    }
 }

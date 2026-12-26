@@ -1,0 +1,8 @@
+<resources>
+    <string name="replays_heading">От вашите списъци с филми</string>
+    <string name="replays_looking">Търсене в списъците с филми на доставчиците ви…</string>
+    <string name="replays_none">Все още няма пълен повторен запис в списъците с филми на доставчиците ви. Често се добавят ден по-късно.</string>
+    <string name="replays_only_maybe">Няма сигурно съвпадение. Може да е някое от тези:</string>
+    <string name="replays_play_anyway">Пусни въпреки това</string>
+    <string name="replays_full_event">Цялото събитие</string>
+</resources>

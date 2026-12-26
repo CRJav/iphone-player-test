@@ -96,6 +96,19 @@ class FightFeedTest {
     }
 
     @Test
+    fun aFinishedBoutIsHiddenAlsoWhenItsCardLagsBehind() {
+        val e = espn(
+            card(
+                "2031-03-01T22:00Z", "STATUS_SCHEDULED", "pre",
+                bout(1, "2031-03-01T22:00Z", "STATUS_FINAL", "post", side(1, "Ann First", 1, winner = true) + "," + side(2, "Bea Second", 2)),
+            ),
+            now = "2031-03-01T23:00Z",
+        )
+        assertEquals(GameState.PRE, e.state)
+        assertTrue(e.hasSpoilers(at("2031-03-01T23:00Z")))
+    }
+
+    @Test
     fun aCardWithoutATimeIsOnItsAmericanDay() {
         val e = espn(
             card("2031-03-02T04:00Z", "STATUS_SCHEDULED", "pre", bout(1, "2031-03-02T04:00Z", "STATUS_SCHEDULED", "pre", side(3, "Al Example", 1) + "," + side(4, "Bo Sample", 2), timeValid = false)),
@@ -125,6 +138,8 @@ class FightFeedTest {
         assertEquals(GameState.PRE, before.stateAt(before.startMs - 1))
         assertEquals(GameState.LIVE, before.stateAt(before.startMs))
         assertEquals(GameState.POST, before.stateAt(before.endMs))
+        assertFalse(before.hasSpoilers(before.startMs - 1))
+        assertTrue(before.hasSpoilers(before.startMs))
         val after = FightFeed.parseSportsDb(show("RAW #9001", "2031-03-04T01:00:00", "20:00:00", "FT", "A defeats B"), FightPromotion.WWE).single()
         assertEquals("A defeats B", after.result)
         assertTrue(after.hasSpoilers(after.endMs))

@@ -116,6 +116,7 @@ import com.nuvio.app.features.livetv.sports.buildMySportsPage
 import com.nuvio.app.features.livetv.sports.buildSportsDayPage
 import com.nuvio.app.features.livetv.sports.prepareSportsPages
 import com.nuvio.app.features.livetv.sports.SportsSettings
+import com.nuvio.app.features.player.PlayerLaunch
 import com.nuvio.app.navigation.LocalUseNativeNavigation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collect
@@ -190,6 +191,13 @@ data class SportsActions(
     val onOpenSettings: () -> Unit = {},
     /** Score card choices in Sports settings: one sport's (its SportCards id), or all ([ALL_CARD_CHOICES]). */
     val onOpenCardChoices: (String) -> Unit = {},
+    val onOpenBigPlays: () -> Unit = {},
+    /** The fight cards, at one promotion (a FightPromotion key) or, when null, the first. */
+    val onOpenFights: (promotion: String?) -> Unit = {},
+    /** The connected fantasy team's page. */
+    val onOpenFantasy: () -> Unit = {},
+    /** A replay from the film lists, played as a film is. */
+    val onPlayFilm: (PlayerLaunch) -> Unit = {},
 )
 
 private enum class SportsTab(val label: StringResource) {

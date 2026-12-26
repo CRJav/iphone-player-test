@@ -40,16 +40,18 @@ internal data class GameReplayQuery(
             val league = SportsCatalog.league(event.leagueId) ?: return null
             val sides = event.ordered(league.sport)
             if (sides.size != 2) return null
-            // A date without a time is midnight on the phone.
-            val day = if (event.hasTime) easternDay(event.startMs) else dayIn(event.startMs, LiveTvTimeZones.SYSTEM)
-            return GameReplayQuery(league, sides[0].team, sides[1].team, day, event.startMs, event.week)
+            val day = dayOf(event.startMs, event.hasTime)
+            return GameReplayQuery(league, bare(sides[0].team), bare(sides[1].team), day, event.startMs, event.week)
         }
+
+        /** Only the names: a new record or logo from the scoreboard is no reason to search again. */
+        private fun bare(team: TeamInfo) = team.copy(record = null, logo = null, color = null, altColor = null)
     }
 }
 
-private fun easternDay(ms: Long): Long = dayIn(ms, SportsDates.EASTERN)
-
-private fun dayIn(ms: Long, zone: String): Long = CivilTime.at(ms, zone).let { CivilTime.daysFromCivil(it.year, it.month, it.day) }
+/** The day in days since 1970: the US Eastern one. A date without a time is midnight on the phone: then that day itself. */
+private fun dayOf(ms: Long, hasTime: Boolean): Long =
+    CivilTime.at(ms, if (hasTime) SportsDates.EASTERN else LiveTvTimeZones.SYSTEM).let { CivilTime.daysFromCivil(it.year, it.month, it.day) }
 
 /**
  * Which films in a provider's list are the replay of a game or a fight evening. Pure rules: names in, grades out.
@@ -63,7 +65,7 @@ internal object ReplayMatching {
 
     /**
      * What each title is, in the titles' order: true sure, false maybe, null not it. A title that is a day off is sure
-     * only when no other has the day itself, and never in baseball, where the same teams play days in a row.
+     * only when no other has the day itself, and never where the same teams play days in a row ([nearCanBeSure]).
      */
     fun decide(grades: List<ReplayGrade?>, nearCanBeSure: Boolean): List<Boolean?> {
         val exact = grades.any { it == ReplayGrade.EXACT }
@@ -79,7 +81,10 @@ internal object ReplayMatching {
 
     // ------------------------------------------------------------------ games
 
-    fun nearCanBeSure(query: GameReplayQuery): Boolean = query.league.sport != Sport.BASEBALL
+    fun nearCanBeSure(query: GameReplayQuery): Boolean = query.league.sport !in DAYS_IN_A_ROW && query.league.id != "basketball/nba-development"
+
+    /** Series, and weekends of two games against the same team (minor league and college hockey, volleyball). */
+    private val DAYS_IN_A_ROW = setOf(Sport.BASEBALL, Sport.HOCKEY, Sport.VOLLEYBALL, Sport.CRICKET)
 
     /** What to look for in the lists' own search: every pair of the teams' shortest names. */
     fun searches(query: GameReplayQuery): List<String> {
@@ -102,9 +107,9 @@ internal object ReplayMatching {
         val folder = SportsCatalog.norm(title.folder)
         if (isShort(name, folder)) return null
         val womens = isWomens(query.league)
-        val saysWomen = WOMENS_WORDS.any { has(name, it) || has(folder, it) }
+        val saysWomen = WOMENS_WORDS.any { has(name, it) || has(folder, it) } || WOMENS_LETTER.containsMatchIn(name)
         if (saysWomen && !womens) return null
-        if (YOUTH_WORDS.any { has(name, it) }) return null
+        if (!YOUTH_LEAGUE.containsMatchIn(query.league.id) && (YOUTH.containsMatchIn(name) || YOUTH.containsMatchIn(folder))) return null
 
         val (strongA, weakA) = SportsCatalog.teamNames(query.first, query.league)
         val (strongB, weakB) = SportsCatalog.teamNames(query.second, query.league)
@@ -122,15 +127,20 @@ internal object ReplayMatching {
         // A written day says more than the week: the scoreboard starts counting again in the play-offs.
         val week = WEEK.find(name)?.groupValues?.get(1)?.toIntOrNull()
         val weekFits = week != null && week == query.week
-        if (week != null && query.week != null && !weekFits && fit != DayFit.EXACT) return null
+        if (week != null && query.week != null && !weekFits && fit != DayFit.EXACT && fit != DayFit.EITHER) return null
         if (fit == DayFit.NONE && isTooEarly(title.addedMs, query.startMs)) return null
 
         val dayKnown = fit != DayFit.NONE
+        // "03/04" is also their game a month away, unless the week or the list's own date says which.
+        val daySure = fit == DayFit.EXACT || (fit == DayFit.EITHER && (weekFits || addedSoonAfter(title.addedMs, query.startMs)))
+        // Two games on one day are told apart by nothing the scoreboard gives. In the play-offs it is the series' game.
+        val oneOfTwo = query.league.sport == Sport.BASEBALL && DOUBLE_HEADER.containsMatchIn(name) && SERIES_WORDS.none { has(name, it) }
         return when {
             // A city plays in many leagues: nothing without the league and a time.
             !strong -> if (league && (dayKnown || weekFits)) ReplayGrade.UNSURE else null
             !league -> if (dayKnown) ReplayGrade.UNSURE else null
-            fit == DayFit.EXACT -> ReplayGrade.EXACT
+            oneOfTwo || PART.containsMatchIn(name) -> ReplayGrade.UNSURE
+            daySure -> ReplayGrade.EXACT
             fit == DayFit.NEAR -> ReplayGrade.NEAR
             else -> ReplayGrade.UNSURE
         }
@@ -167,9 +177,9 @@ internal object ReplayMatching {
         "state", "st", "tech", "am", "college", "christian", "southern", "central", "atlantic", "international", "gulf", "coast",
         "valley", "poly", "baptist", "wesleyan", "upstate", "monroe", "wilmington", "greensboro", "asheville", "charlotte",
         "birmingham", "omaha", "milwaukee", "green", "little", "pine", "martin", "fort", "el", "san", "arlington", "oh", "ohio",
-        "chicago", "chattanooga", "edwardsville",
+        "chicago", "chattanooga", "edwardsville", "city", "commonwealth", "military", "eastern", "rio", "las", "lowell", "baltimore",
     )
-    private val SCHOOL_BEFORE = setOf("western", "eastern", "central", "northern", "southern", "north", "south", "east", "west", "middle", "northwestern", "southeastern")
+    private val SCHOOL_BEFORE = setOf("western", "eastern", "central", "northern", "southern", "north", "south", "east", "west", "middle", "northwestern", "southeastern", "northwest", "northeast", "southwest", "southeast", "sam", "george")
 
     // ------------------------------------------------------------------ leagues
 
@@ -193,10 +203,15 @@ internal object ReplayMatching {
     private val COLLEGE_WORDS = listOf("ncaa", "college")
 
     private fun isWomens(league: League): Boolean =
-        league.women || Regex("women|softball|nwsl|wnba|pwhl|lpga|wta|\\.w\\.|\\.ncaa\\.w").containsMatchIn(league.id)
+        league.women || Regex("women|wchampions|softball|nwsl|wnba|pwhl|lpga|wta|\\.w\\.|\\.ncaa\\.w").containsMatchIn(league.id)
 
-    private val WOMENS_WORDS = listOf("women", "womens", "women s", "ladies", "female", "wnba", "nwsl", "wsl", "pwhl", "ncaaw", "softball")
-    private val YOUTH_WORDS = listOf("u17", "u18", "u19", "u20", "u21", "u23", "youth", "reserves")
+    private val WOMENS_WORDS = listOf("women", "womens", "women s", "ladies", "female", "wnba", "nwsl", "wsl", "pwhl", "ncaaw", "softball",
+        "uwcl", "uswnt", "wnt", "feminine", "feminines", "feminin", "femenino", "femenina", "femenil", "feminina", "femminile", "frauen", "vrouwen")
+    /** "Arsenal W vs Chelsea W". */
+    private val WOMENS_LETTER = Regex(" w (?:vs? |at |$)")
+    /** "U21", "U-21" and "Under 21". */
+    private val YOUTH = Regex(" (?:u ?(?:1[5-9]|2[0-3])|under ?(?:1[5-9]|2[0-3])|youth|reserves) ")
+    private val YOUTH_LEAGUE = Regex("u\\d{2}")
 
     /** Words that stand for a sport as a whole. Plain "football" is two sports, so it is in neither. */
     private val SPORT_WORDS: Map<Sport, List<String>> = mapOf(
@@ -269,8 +284,12 @@ internal object ReplayMatching {
         "highlights", "highlight", "hlts", "condensed", "recap", "preview", "review", "reaction", "mini match", "best of", "goals",
         "in 30", "in 40", "in 60", "in 90", "top plays", "all touchdowns", "magazine", "pregame", "pre game", "postgame", "post game",
         "pre match", "post match", "press conference", "interview", "interviews", "analysis", "countdown", "embedded", "trailer",
-        "promo", "weigh in", "weigh ins", "face off", "faceoff", "documentary",
+        "promo", "pre show", "preshow", "kickoff show", "post show", "weigh in", "weigh ins", "face off", "faceoff", "documentary",
     )
+    /** A piece of a game. */
+    private val PART = Regex(" (?:(?:1st|2nd|first|second) half|part (?:\\d|one|two)) ")
+    private val DOUBLE_HEADER = Regex(" (?:game|gm) ?[12] ")
+    private val SERIES_WORDS = listOf("series", "alcs", "nlcs", "alds", "nlds", "wild card", "playoff", "playoffs", "postseason")
     private val WHOLE_WORDS = listOf("full", "replay", "replays")
 
     private fun isShort(name: String, folder: String): Boolean =
@@ -282,12 +301,14 @@ internal object ReplayMatching {
 
     private val WEEK = Regex(""" (?:w|wk|week) ?(\d{1,2}) """)
 
-    private enum class DayFit { EXACT, NEAR, UNSURE, NONE, OTHER }
+    /** EITHER: the day fits, but it can be read as another one too. */
+    private enum class DayFit { EXACT, EITHER, NEAR, UNSURE, NONE, OTHER }
 
     private fun dayFit(dates: ReplayDates, day: Long): DayFit {
         val sure = dates.days.filter { !it.guessed }
         return when {
-            sure.any { it.day == day } -> DayFit.EXACT
+            sure.any { it.day == day && !it.ambiguous } -> DayFit.EXACT
+            sure.any { it.day == day } -> DayFit.EITHER
             sure.any { !it.ambiguous && it.day in day - 1..day + 1 } -> DayFit.NEAR
             dates.days.any { it.day in day - 1..day + 1 } -> DayFit.UNSURE
             dates.days.isNotEmpty() -> DayFit.OTHER
@@ -315,6 +336,8 @@ internal object ReplayMatching {
         "vs", "v", "versus", "the", "and", "at", "in", "on", "of", "live", "event", "fight", "night", "card", "main", "monday", "tuesday",
         "wednesday", "thursday", "friday", "saturday", "sunday", "ppv", "premium", "presents", "boxing", "ufc", "pfl", "wwe",
     )
+
+    private val NIGHT = Regex(" night (\\d) ")
 
     /** What the evening itself is called: its show, else the words of its name that say something. */
     private fun eventKeys(query: FightReplayQuery): List<String> {
@@ -347,7 +370,17 @@ internal object ReplayMatching {
         return out.take(MAX_SEARCHES)
     }
 
+    /** The fights ahead of the main card, in a file of their own. */
+    private val PRELIMS = Regex(" (?:prelims?|preliminary|preliminaries) ")
+
     fun grade(query: FightReplayQuery, title: ReplayTitle): ReplayGrade? {
+        val grade = gradeEvening(query, title) ?: return null
+        val name = SportsCatalog.norm(title.name)
+        val piece = PART.containsMatchIn(name) || (PRELIMS.containsMatchIn(name) && !has(name, "main card") && !has(name, "full"))
+        return if (piece) ReplayGrade.UNSURE else grade
+    }
+
+    private fun gradeEvening(query: FightReplayQuery, title: ReplayTitle): ReplayGrade? {
         val name = SportsCatalog.norm(title.name)
         val folder = SportsCatalog.norm(title.folder)
         if (isShort(name, folder)) return null
@@ -355,7 +388,8 @@ internal object ReplayMatching {
         if (said.isNotEmpty() && query.promotion !in said) return null
         val promotion = said.isNotEmpty() || (query.promotion == "boxing" && (has(name, "boxing") || has(folder, "boxing")))
 
-        val dates = ReplayDates.of(title.name, CivilTime.at(query.startMs, SportsDates.EASTERN).year)
+        val day = dayOf(query.startMs, query.hasTime)
+        val dates = ReplayDates.of(title.name, CivilTime.atUtc(day * DAY_MS).year)
         val anchors = numberAnchors(query)
         // Read without the days, or "UFC 26 12 2026" would be number 26.
         val undated = SportsCatalog.norm(dates.rest)
@@ -364,15 +398,18 @@ internal object ReplayMatching {
                 // "RAW 12 21 26" is a day: the weekly shows are far past a hundred.
                 .filter { anchor !in WEEKLY || it >= 100 }
         }.filter { it !in 1990..2099 || it == query.number }
-        if (query.number != null && numbers.isNotEmpty()) return if (query.number in numbers) ReplayGrade.EXACT else null
+        val numberFits = query.number != null && query.number in numbers
+        if (query.number != null && numbers.isNotEmpty() && !numberFits) return null
+        // The PFL counts from 1 again every season: there the number needs a when too.
+        if (numberFits && query.promotion != "pfl") return ReplayGrade.EXACT
 
-        val fit = dayFit(dates, easternDay(query.startMs))
+        val fit = dayFit(dates, day)
         if (fit == DayFit.OTHER) return null
         if (fit == DayFit.NONE && isTooEarly(title.addedMs, query.startMs)) return null
 
         val fighters = query.mainEvent?.let { (a, b) -> has(name, SportsCatalog.norm(a).trim()) && has(name, SportsCatalog.norm(b).trim()) } == true
-        if (fighters) return when {
-            fit == DayFit.EXACT -> ReplayGrade.EXACT
+        if (fighters || numberFits) return when {
+            fit == DayFit.EXACT || fit == DayFit.EITHER -> ReplayGrade.EXACT
             fit == DayFit.NEAR -> ReplayGrade.NEAR
             fit == DayFit.NONE && addedSoonAfter(title.addedMs, query.startMs) -> ReplayGrade.EXACT
             else -> ReplayGrade.UNSURE
@@ -384,11 +421,27 @@ internal object ReplayMatching {
         val weekly = keys.any { it in WEEKLY }
         if (keys.isEmpty() || !keys.all { has(name, it) }) {
             // "UFC Fight Night" and the day: the promotion has one evening a day, but the file may be a part of it.
-            return if (promotion && query.promotion != "boxing" && fit == DayFit.EXACT && WEEKLY.none { has(name, it) }) ReplayGrade.UNSURE else null
+            return if (promotion && query.promotion != "boxing" && (fit == DayFit.EXACT || fit == DayFit.EITHER) && WEEKLY.none { has(name, it) }) ReplayGrade.UNSURE else null
         }
+        val event = SportsCatalog.norm(query.eventName)
+        if (!weekly) keys.forEach { key ->
+            // "WrestleMania 41" isn't 42.
+            val edition = Regex(" ${Regex.escape(key)} (\\d{1,2}) ")
+            val wanted = edition.find(event)?.groupValues?.get(1)
+            val written = edition.find(undated)?.groupValues?.get(1)
+            if (wanted != null && written != null && wanted != written) return null
+        }
+        // An event of two nights: only the day itself tells an unnamed one.
+        val wantedNight = NIGHT.find(event)?.groupValues?.get(1)
+        val writtenNight = NIGHT.find(undated)?.groupValues?.get(1)
+        if (wantedNight != null && writtenNight != null && wantedNight != writtenNight) return null
+        val nightOpen = wantedNight != writtenNight
         return when {
             !promotion && !weekly -> if (fit != DayFit.NONE) ReplayGrade.UNSURE else null
             fit == DayFit.EXACT -> ReplayGrade.EXACT
+            nightOpen -> ReplayGrade.UNSURE
+            // A weekly show can have been on both days.
+            fit == DayFit.EITHER -> if (!weekly || addedSoonAfter(title.addedMs, query.startMs, 6 * DAY_MS)) ReplayGrade.EXACT else ReplayGrade.UNSURE
             fit == DayFit.NEAR -> ReplayGrade.NEAR
             fit == DayFit.UNSURE -> ReplayGrade.UNSURE
             weekly -> if (addedSoonAfter(title.addedMs, query.startMs, 6 * DAY_MS)) ReplayGrade.UNSURE else null

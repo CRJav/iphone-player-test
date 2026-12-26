@@ -87,8 +87,11 @@ import com.nuvio.app.features.livetv.sports.SportsFollows
 import com.nuvio.app.features.livetv.sports.SportsRepository
 import com.nuvio.app.features.livetv.sports.SportsSettings
 import com.nuvio.app.features.livetv.sports.TeamInfo
+import com.nuvio.app.features.livetv.sports.fights.FightPromotion
 import com.nuvio.app.features.livetv.ui.liveTvSideInsets
 import com.nuvio.app.features.livetv.ui.localizedGuideTitle
+import com.nuvio.app.features.livetv.ui.sports.fantasy.FantasyStartCard
+import com.nuvio.app.features.livetv.ui.sports.fantasy.rememberFantasyConnection
 import com.nuvio.app.navigation.nativeNavigationBarVisible
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -135,6 +138,13 @@ private val OWN_NETWORKS: Map<String, List<String>> = mapOf(
     "hockey/nhl" to listOf("nhl"),
     "soccer/esp.1" to listOf("laliga"),
     "soccer/fra.1" to listOf("ligue1"),
+)
+
+/** The sports with fight cards, by their [SportCards] id: the promotion Fights opens at. */
+private val FIGHT_PAGES: Map<String, String> = mapOf(
+    "mma" to FightPromotion.UFC.key,
+    "boxing" to FightPromotion.BOXING.key,
+    "wwe" to FightPromotion.WWE.key,
 )
 
 /** The leagues with a team list, as Pick your teams has them. */
@@ -239,6 +249,7 @@ fun SportsSportScreen(
     }
 
     val barColor = remember(card) { lerp(Color(card?.colorA ?: 0xFF3F4A5F), Color.Black, 0.25f) }
+    val fantasy = rememberFantasyConnection()
     val fadeHeight = with(LocalDensity.current) { 330.dp.toPx() }
     Column(
         modifier = modifier
@@ -270,6 +281,21 @@ fun SportsSportScreen(
                         followStarter, leagueIds = { cardLeagueIds }, onAlerts = { actions.onOpenCardChoices(card.id) },
                         modifier = Modifier.padding(horizontal = PageSide, vertical = NuvioTokens.Space.s6),
                     )
+                }
+            }
+            val fights = card?.let { FIGHT_PAGES[it.id] }
+            if (card?.id == "nfl" || fights != null) {
+                item(key = "page-more") {
+                    SportsPagesRow(
+                        onBigPlays = actions.onOpenBigPlays.takeIf { fights == null },
+                        onFights = fights?.let { promotion -> { actions.onOpenFights(promotion) } },
+                        modifier = Modifier.padding(horizontal = PageSide, vertical = NuvioTokens.Space.s6),
+                    )
+                }
+            }
+            if (card?.id == "nfl" && fantasy != null) {
+                item(key = "page-fantasy") {
+                    FantasyStartCard(onOpen = actions.onOpenFantasy, modifier = Modifier.padding(horizontal = PageSide, vertical = NuvioTokens.Space.s6))
                 }
             }
             if (leagues.size > 1) {

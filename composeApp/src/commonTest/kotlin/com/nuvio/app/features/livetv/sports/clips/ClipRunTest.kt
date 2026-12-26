@@ -7,8 +7,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class ClipRunTest {
-    private fun state(opening: Boolean = false, playing: Boolean = false, ended: Boolean = false, position: Long = 0L, duration: Long = 20_000L) =
-        ClipState(opening, playing, ended, position, duration)
+    private fun state(opening: Boolean = false, playing: Boolean = false, ended: Boolean = false, position: Long = 0L, duration: Long = 20_000L, loading: Boolean = false) =
+        ClipState(opening, playing, ended, position, duration, loading)
 
     @Test
     fun threeFailuresInARowEndIt() {
@@ -69,10 +69,23 @@ class ClipRunTest {
     }
 
     @Test
-    fun aClipThatStartedIsNotSkippedForWaiting() {
+    fun aClipPausedFromOutsideIsNotSkipped() {
         val watch = ClipWatch(null)
         watch.onState(state(playing = true, position = 10L), 250, true)
         repeat(100) { assertEquals(ClipSignal.NONE, watch.onState(state(position = 10L), 250, true)) }
         assertEquals(ClipSignal.FAILED, watch.onError())
+    }
+
+    @Test
+    fun aClipThatStandsStillInTheMiddleIsSkippedAfterTheLimit() {
+        val watch = ClipWatch(null)
+        watch.onState(state(playing = true, position = 10L), 250, true)
+        repeat(79) { assertEquals(ClipSignal.NONE, watch.onState(state(position = 10L, loading = true), 250, true)) }
+        // The page is paused or not in front.
+        repeat(99) { assertEquals(ClipSignal.NONE, watch.onState(state(position = 10L, loading = true), 250, false)) }
+        // It goes on, so the count starts again.
+        assertEquals(ClipSignal.NONE, watch.onState(state(playing = true, position = 260L), 250, true))
+        repeat(79) { assertEquals(ClipSignal.NONE, watch.onState(state(position = 260L, loading = true), 250, true)) }
+        assertEquals(ClipSignal.FAILED, watch.onState(state(position = 260L, loading = true), 250, true))
     }
 }

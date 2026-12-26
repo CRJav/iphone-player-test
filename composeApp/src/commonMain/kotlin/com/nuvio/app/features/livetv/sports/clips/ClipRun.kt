@@ -3,6 +3,9 @@ package com.nuvio.app.features.livetv.sports.clips
 /** A clip that isn't playing after this long is skipped. */
 internal const val CLIP_START_LIMIT_MS = 12_000L
 
+/** A clip that stands still this long in the middle, without an error, is skipped. */
+internal const val CLIP_STALL_LIMIT_MS = 20_000L
+
 /** This many clips in a row that don't play end the run: the cause is not the clip. */
 internal const val CLIP_FAILURES_MAX = 3
 
@@ -48,6 +51,8 @@ internal class ClipState(
     val ended: Boolean,
     val positionMs: Long,
     val durationMs: Long,
+    /** It waits for data. Off when it is only paused. */
+    val loading: Boolean,
 )
 
 internal enum class ClipSignal { NONE, ENDED, FAILED }
@@ -55,11 +60,13 @@ internal enum class ClipSignal { NONE, ENDED, FAILED }
 /**
  * Watches one clip in the player. The same player goes on from clip to clip, so right after a change
  * it still tells about the clip [before]; nothing counts until the new one is seen. The start limit
- * runs only while the page is in front and not paused.
+ * and the one for standing still run only while the page is in front and not paused.
  */
 internal class ClipWatch(private val before: ClipState?) {
     private var seen = before == null
     private var waitedMs = 0L
+    private var stalledMs = 0L
+    private var lastPositionMs = -1L
 
     /** The clip has played. */
     var shown = false
@@ -74,9 +81,18 @@ internal class ClipWatch(private val before: ClipState?) {
             if (now.playing) shown = true
             if (now.ended) return ClipSignal.ENDED
         }
-        if (shown || !counting) return ClipSignal.NONE
+        val moved = now.positionMs != lastPositionMs
+        lastPositionMs = now.positionMs
+        if (moved) stalledMs = 0L
+        if (!counting) return ClipSignal.NONE
         // A long gap is the app having slept, not the clip having failed.
-        waitedMs += sinceMs.coerceIn(0L, 1_000L)
+        val step = sinceMs.coerceIn(0L, 1_000L)
+        if (shown) {
+            // Neither loading nor playing: paused from outside the page (headphones, a call).
+            if (!moved && (now.loading || now.playing)) stalledMs += step
+            return if (stalledMs >= CLIP_STALL_LIMIT_MS) ClipSignal.FAILED else ClipSignal.NONE
+        }
+        waitedMs += step
         return if (waitedMs >= CLIP_START_LIMIT_MS) ClipSignal.FAILED else ClipSignal.NONE
     }
 

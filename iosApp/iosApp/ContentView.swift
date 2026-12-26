@@ -830,7 +830,7 @@ final class AppNavigationCoordinator: ObservableObject {
         if let playerRoute = route as? PlayerRoute {
             showHostedPlayer(playerRoute, origin: target, launchSingleTop: launchSingleTop)
         } else {
-            if route is LiveTvMultiviewRoute { closeHostedPlayer() }
+            if route is LiveTvMultiviewRoute || route is BigPlaysRoute { closeHostedPlayer() }
             target.push(route, launchSingleTop: launchSingleTop)
         }
     }
@@ -848,7 +848,7 @@ final class AppNavigationCoordinator: ObservableObject {
             target.pop()
             showHostedPlayer(playerRoute, origin: target, launchSingleTop: false)
         } else {
-            if route is LiveTvMultiviewRoute { closeHostedPlayer() }
+            if route is LiveTvMultiviewRoute || route is BigPlaysRoute { closeHostedPlayer() }
             target.replace(route)
         }
     }

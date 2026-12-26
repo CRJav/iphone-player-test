@@ -262,6 +262,29 @@ data class LiveTvSportsSportRoute(val sportId: String, override val title: Strin
         get() = true
 }
 
+/** Big plays: clips full screen, over whatever tab it was opened from. */
+@Serializable
+data class BigPlaysRoute(override val title: String = "") : AppRoute {
+    override val hidesNavigationBar: Boolean
+        get() = true
+}
+
+/** The fight cards ([promotion]: a FightPromotion key; null: the first). No preferred tab, as a sport's page. */
+@Serializable
+data class LiveTvFightsRoute(override val title: String = "", val promotion: String? = null) : AppRoute {
+    /** As the game's page: its own header with Back. */
+    override val hidesNavigationBar: Boolean
+        get() = true
+}
+
+/** The connected fantasy team's week. No preferred tab, as a sport's page. */
+@Serializable
+data class LiveTvFantasyRoute(override val title: String = "") : AppRoute {
+    /** As the game's page: its own header with Back. */
+    override val hidesNavigationBar: Boolean
+        get() = true
+}
+
 /** The one Sports settings screen, from the Sports page or Settings > Live TV (stays in that tab, as above). */
 @Serializable
 data class LiveTvSportsSettingsRoute(

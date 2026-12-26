@@ -1,0 +1,8 @@
+<resources>
+    <string name="replays_heading">來自你的影片清單</string>
+    <string name="replays_looking">正在搜尋供應商的影片清單…</string>
+    <string name="replays_none">供應商的影片清單中還沒有完整重播，通常會在一天後加入。</string>
+    <string name="replays_only_maybe">沒有確定的結果，可能是以下其中之一：</string>
+    <string name="replays_play_anyway">仍要播放</string>
+    <string name="replays_full_event">完整賽事</string>
+</resources>

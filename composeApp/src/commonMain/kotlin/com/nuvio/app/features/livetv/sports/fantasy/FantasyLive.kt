@@ -21,6 +21,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -116,7 +117,10 @@ internal object FantasyLive {
     private var foreground = false
     private var sportsShown = true
     private var player = PlayerSeamState()
+    /** What is open: the page and the cards; and of those the page alone, which shows the stats. */
     private var views = 0
+    private var pageViews = 0
+    private var retriedAt = 0L
     private var openedAt = 0L
 
     private var work: Job? = null
@@ -179,11 +183,15 @@ internal object FantasyLive {
 
     // ---- What the viewer does ----
 
-    /** The page or the card is on screen until the answer is closed. Closing goes back to this week. */
-    fun view(): AutoCloseable {
+    /**
+     * The page or the card is on screen until the answer is closed. The card needs no [details]: its totals come with the
+     * matchups, without the large list of stats. Closing the page goes back to this week.
+     */
+    fun view(details: Boolean = true): AutoCloseable {
         start()
         scope.launchSafely {
             views++
+            if (details) pageViews++
             opened()
             refreshWork()
         }
@@ -191,7 +199,10 @@ internal object FantasyLive {
         return AutoCloseable {
             if (closed.compareAndSet(expect = false, update = true)) scope.launchSafely {
                 views--
-                offset = 0
+                if (details) {
+                    pageViews--
+                    offset = 0
+                }
                 publish()
                 refreshWork()
             }
@@ -204,6 +215,23 @@ internal object FantasyLive {
             this@FantasyLive.offset = offset.coerceIn(-1, 1)
             publish()
             kick.trySend(Unit)
+        }
+    }
+
+    /** "Try again" on a page that has nothing to show. A second press within 5 seconds does nothing. */
+    fun retry() {
+        scope.launchSafely {
+            val now = LiveTvClock.nowMs()
+            if (now - retriedAt < RETRY_PRESS_MS) return@launchSafely
+            retriedAt = now
+            for (week in weeks.values) if (week.matchupsMark.failed) {
+                week.matchupsMark.at = 0L
+                week.matchupsMark.failed = false
+            }
+            repository.retryNow()
+            stateFailed = false
+            publish()
+            opened()
         }
     }
 
@@ -272,8 +300,9 @@ internal object FantasyLive {
             while (isActive) {
                 try {
                     round(this)
-                } catch (e: CancellationException) {
-                    throw e
+                } catch (_: CancellationException) {
+                    // A request can end in one of its own: only this work's own end stops the rounds.
+                    ensureActive()
                 } catch (_: Exception) {
                     // One bad answer doesn't stop the next. Not logged: a text could name the league.
                 }
@@ -341,20 +370,26 @@ internal object FantasyLive {
         rosters = repository.rosters(team.leagueId)
         users = repository.users(team.leagueId)
 
-        val live = gamesOfStarters(season, current).any { it.state == GameState.LIVE }
+        val live = gamesOfStarters(season, current).any { it.state == GameState.LIVE } ||
+            // The page and the card show the opponent's points too.
+            (views > 0 && gamesOf(playersOf(opponentLineupOf(weeks[current], team)), season, current).any { it.state == GameState.LIVE })
         val shown = (current + offset).coerceIn(FANTASY_FIRST_WEEK, FANTASY_LAST_WEEK)
-        read(team, season, current, live, withStats = views > 0 && shown == current)
-        if (views > 0 && shown != current) {
+        read(team, season, current, live, withStats = pageViews > 0 && shown == current)
+        if (pageViews > 0 && shown != current) {
             if (shown < current) SportsRepository.wantPast()
             read(team, season, shown, live = false, withStats = true)
         }
 
         val ids = HashSet<String>()
-        for (week in weeks.values) lineupOf(week, team)?.let { ids += it }
+        for (week in weeks.values) {
+            lineupOf(week, team)?.let { ids += it }
+            opponentLineupOf(week, team)?.let { ids += it }
+        }
         rosters.firstOrNull { it.rosterId == team.rosterId }?.let { ids += it.players }
         if (ids.isNotEmpty()) knownPlayers = players.get(ids)
         publish()
-        if (playersJob?.isActive != true && players.isDue(LiveTvClock.nowMs())) {
+        // Completed, not only cancelled: a stopped download still tidies up the files a new one would write.
+        if (playersJob?.isCompleted != false && players.isDue(LiveTvClock.nowMs())) {
             playersJob = work.launchSafely {
                 players.refresh()
                 kick.trySend(Unit)
@@ -382,7 +417,7 @@ internal object FantasyLive {
         if (withStats && !lineup.isNullOrEmpty() && data.statsMark.isDue(live, openedAt, LiveTvClock.nowMs())) {
             // The points don't wait for the big list of stats.
             publish()
-            val answer = repository.stats(season.season, week, lineup.toSet())
+            val answer = repository.stats(season.season, week, lineup.toSet() + opponentLineupOf(data, team).orEmpty())
             if (answer != null) data.stats = answer
             data.statsMark.done(live, answer == null, LiveTvClock.nowMs())
         }
@@ -391,14 +426,25 @@ internal object FantasyLive {
     private fun lineupOf(week: Week?, team: FantasyConnection): List<String>? =
         week?.matchups?.firstOrNull { it.rosterId == team.rosterId }?.lineup()
 
-    private fun starters(week: Int, team: FantasyConnection): List<SleeperPlayer> =
-        lineupOf(weeks[week], team).orEmpty().mapNotNull { knownPlayers[it] }
+    private fun opponentLineupOf(week: Week?, team: FantasyConnection): List<String>? {
+        val matchups = week?.matchups ?: return null
+        return matchups.firstOrNull { it.rosterId == team.rosterId }?.let { opponentOf(it, matchups) }?.lineup()
+    }
+
+    private fun playersOf(lineup: List<String>?): List<SleeperPlayer> = lineup.orEmpty().mapNotNull { knownPlayers[it] }
+
+    /** My own only: the pop-ups are made from these. */
+    private fun starters(week: Int, team: FantasyConnection): List<SleeperPlayer> = playersOf(lineupOf(weeks[week], team))
 
     /** This week's games with a starter in them, by the newest scores. */
     private fun gamesOfStarters(season: SleeperState, week: Int): List<SportsEvent> {
         val team = _connection.value ?: return emptyList()
+        return gamesOf(starters(week, team), season, week)
+    }
+
+    private fun gamesOf(players: List<SleeperPlayer>, season: SleeperState, week: Int): List<SportsEvent> {
         val window = fantasyWeekWindow(season, week, LiveTvClock.nowMs())
-        return fantasyStarterGames(SportsRepository.undelayedEvents.value.filter { it.startMs in window }, starters(week, team))
+        return fantasyStarterGames(SportsRepository.undelayedEvents.value.filter { it.startMs in window }, players)
     }
 
     // ---- Plays ----
@@ -440,7 +486,8 @@ internal object FantasyLive {
                 if (popupsWanted) for (popup in fantasyPopups(new, game.id, now)) _popups.tryEmit(popup)
             }
             val next = nextPlaysPage(page, answer.pageCount)
-            page = next ?: if (answer.pageCount <= 0) 1 else page
+            // Only a game not read yet starts at page 1: one empty answer mid-game must not bring all its plays back as new.
+            page = next ?: if (answer.pageCount <= 0 && page == PLAYS_PROBE_PAGE) 1 else page
             pages[game.id] = page
             if (next == null) return
         }
@@ -485,6 +532,7 @@ internal object FantasyLive {
     }
 
     private const val TICK_MS = 10_000L
+    private const val RETRY_PRESS_MS = 5_000L
     private const val TIMER_SLACK_MS = 500L
     private const val KICKOFF_LEAD_MS = 10 * 60_000L
     private const val PLAYS_BACKOFF_MS = 60_000L

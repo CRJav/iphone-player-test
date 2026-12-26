@@ -87,12 +87,13 @@ internal data class FightEvent(
 
     val mainEvent: FightBout? get() = bouts.firstOrNull { it.state != GameState.OFF }
 
-    /** Something in it gives a result away. */
-    fun hasSpoilers(now: Long): Boolean = when (stateAt(now)) {
-        GameState.POST -> description != null || result != null || bouts.any { it.state == GameState.POST }
-        GameState.LIVE -> result != null || bouts.any { it.state == GameState.POST }
-        else -> false
-    }
+    /**
+     * Something in it gives a result away. The event's own state can lag behind its bouts, and an
+     * event known by the clock only can be over early: then its description may tell how it ended.
+     */
+    fun hasSpoilers(now: Long): Boolean =
+        result != null || bouts.any { it.state == GameState.POST } ||
+            (description != null && stateAt(now) != GameState.OFF && now >= startMs)
 
     companion object {
         /** A date without a time is over this long after that day began, as on the Sports pages. */
@@ -217,6 +218,7 @@ internal fun replayQuery(e: FightEvent): FightReplayQuery = FightReplayQuery(
     number = fightNumber(e.promotion, e.title),
     mainEvent = mainNames(e),
     startMs = e.startMs,
+    hasTime = e.hasTime,
 )
 
 private val CARD_NUMBER = Regex("""(?i)\b(?:ufc|pfl)\s+(\d{1,3})\b""")

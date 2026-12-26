@@ -5,10 +5,12 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -23,6 +25,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.SportsMma
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -34,7 +38,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -65,9 +71,13 @@ import com.nuvio.app.features.livetv.sports.SportsMatcher
 import com.nuvio.app.features.livetv.sports.SportsRepository
 import com.nuvio.app.features.livetv.sports.SportsSettings
 import com.nuvio.app.features.livetv.sports.clockText
+import com.nuvio.app.features.livetv.ui.sports.fantasy.FantasyStartCard
+import com.nuvio.app.features.livetv.ui.sports.fantasy.rememberFantasyConnection
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import nuvio.composeapp.generated.resources.Res
+import nuvio.composeapp.generated.resources.clips_title
+import nuvio.composeapp.generated.resources.fights_title
 import nuvio.composeapp.generated.resources.iptv_sports_live
 import nuvio.composeapp.generated.resources.livetv_sports_following
 import nuvio.composeapp.generated.resources.livetv_sports_getting_games
@@ -163,6 +173,7 @@ internal fun SportsStartPage(
     val loaded = known.isNotEmpty() && (updatedAt > 0L || !loading)
     val wide = shown.cards.firstOrNull { it.face.fullWidth }
     val rest = shown.cards.filter { it !== wide }
+    val fantasy = rememberFantasyConnection()
     // No keys: with keys the grid would hold on to its first card when a live one comes in above it.
     LazyVerticalGrid(
         columns = GridCells.Fixed(2),
@@ -172,11 +183,33 @@ internal fun SportsStartPage(
         verticalArrangement = Arrangement.spacedBy(NuvioTokens.Space.s12),
     ) {
         item(span = { GridItemSpan(maxLineSpan) }) {
-            FollowAndAlertsRow(
-                followStarter, leagueIds = { startPageFollowLeagues(settings, follows) },
-                onAlerts = { actions.onOpenCardChoices(ALL_CARD_CHOICES) },
-            )
+            BoxWithConstraints {
+                // Side by side where all four fit, else on a second line.
+                val oneLine = maxWidth >= 600.dp
+                val follow: @Composable (Modifier) -> Unit = { m ->
+                    FollowAndAlertsRow(
+                        followStarter, leagueIds = { startPageFollowLeagues(settings, follows) },
+                        onAlerts = { actions.onOpenCardChoices(ALL_CARD_CHOICES) },
+                        modifier = m,
+                    )
+                }
+                val pages: @Composable (Modifier) -> Unit = { m ->
+                    SportsPagesRow(onBigPlays = actions.onOpenBigPlays, onFights = { actions.onOpenFights(null) }, modifier = m)
+                }
+                if (oneLine) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(NuvioTokens.Space.s8)) {
+                        follow(Modifier.weight(1.2f))
+                        pages(Modifier.weight(1f))
+                    }
+                } else {
+                    Column(verticalArrangement = Arrangement.spacedBy(NuvioTokens.Space.s8)) {
+                        follow(Modifier)
+                        pages(Modifier)
+                    }
+                }
+            }
         }
+        if (fantasy != null) item(span = { GridItemSpan(maxLineSpan) }) { FantasyStartCard(onOpen = actions.onOpenFantasy) }
         if (wide != null) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 WideLiveCard(wide, matches, settings) { actions.onOpenSport(wide.face.card.id) }
@@ -193,6 +226,33 @@ internal fun SportsStartPage(
                 SmallCard(card, settings, now, use24h, nothingLine(card, loaded, loading, problem)) { actions.onOpenSport(card.face.card.id) }
             }
         }
+    }
+}
+
+/** The buttons to Big plays and Fights; null leaves one out. */
+@Composable
+internal fun SportsPagesRow(onBigPlays: (() -> Unit)?, onFights: (() -> Unit)?, modifier: Modifier = Modifier) {
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(NuvioTokens.Space.s8)) {
+        onBigPlays?.let { PagePill(stringResource(Res.string.clips_title), Icons.Filled.PlayArrow, it) }
+        onFights?.let { PagePill(stringResource(Res.string.fights_title), Icons.Filled.SportsMma, it) }
+    }
+}
+
+/** The look of Follow the action and Alerts (FollowActionUi). */
+@Composable
+private fun RowScope.PagePill(label: String, icon: ImageVector, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier.weight(1f).height(44.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.14f))
+            .clickable(role = Role.Button, onClick = onClick).padding(horizontal = NuvioTokens.Space.s12),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(NuvioTokens.Space.s7, Alignment.CenterHorizontally),
+    ) {
+        Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+        Text(
+            label,
+            style = MaterialTheme.typography.labelLarge.copy(fontSize = 15.sp), color = Color.White, fontWeight = FontWeight.SemiBold,
+            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false),
+        )
     }
 }
 

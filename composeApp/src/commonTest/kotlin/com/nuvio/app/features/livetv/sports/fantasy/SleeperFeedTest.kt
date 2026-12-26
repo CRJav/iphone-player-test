@@ -35,6 +35,9 @@ class SleeperFeedTest {
         assertEquals(12_636, m.points)
         assertEquals(listOf(1_210, 0), m.startersPoints)
         assertEquals(345, m.playersPoints["12"])
+        // A place without a value stays a place, or the points after it would move up.
+        val gap = parseSleeperMatchups("""[{"roster_id":1,"starters":["11",null,"12"],"starters_points":[1.0,0.0,2.5]}]""")!!.single()
+        assertEquals(listOf("11", "0", "12"), gap.starters)
     }
 
     @Test

@@ -11,6 +11,7 @@ import com.nuvio.app.features.livetv.sports.SportsRepository
 import com.nuvio.app.features.livetv.sports.probe.sportsProbeSupported
 import com.nuvio.app.features.livetv.sync.LiveTvDriveSync
 import com.nuvio.app.features.livetv.ui.CrashReportPlatform
+import com.nuvio.app.features.livetv.ui.sports.fantasy.rememberFantasyConnection
 import com.nuvio.app.features.livetv.record.RecordingCommercialPlatform
 import nuvio.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.StringResource
@@ -23,6 +24,7 @@ internal fun liveTvSettingsSearchEntries(): List<SettingsSearchEntry> {
     val sharingTitle = stringResource(SettingsPage.Sharing.titleRes)
     var targetPage = page
     val sports by SportsRepository.settings.collectAsStateWithLifecycle()
+    val fantasy = rememberFantasyConnection()
     val drive by LiveTvDriveSync.state.collectAsStateWithLifecycle()
     val entries = mutableListOf<SettingsSearchEntry>()
     entries.add(SettingsSearchEntry("live-tv", pageTitle, "", pageTitle, "", "", page.icon, SettingsSearchTarget.Page(page)))
@@ -156,7 +158,17 @@ internal fun liveTvSettingsSearchEntries(): List<SettingsSearchEntry> {
     if (sports.scoreCards) row(Res.string.sports_cards_set_time, Res.string.sports_cards_set_time_hint)
     row(Res.string.sports_cards_set_mine, Res.string.sports_cards_set_mine_hint)
     row(Res.string.sports_cards_set_quiet, Res.string.sports_cards_set_quiet_hint)
+    row(Res.string.sports_away_set_switch, Res.string.sports_away_set_switch_hint)
+    row(Res.string.sports_away_set_goals, Res.string.sports_away_set_goals_hint)
+    row(Res.string.sports_away_log, Res.string.sports_away_log_hint)
+    row(Res.string.clips_own_title, Res.string.clips_own_hint)
     if (sports.scoreCards) row(Res.string.sports_cards_set_big, Res.string.sports_cards_set_big_hint)
+    if (fantasy == null) {
+        row(Res.string.fantasy_connect, Res.string.fantasy_connect_hint)
+    } else {
+        row(Res.string.fantasy_popups, Res.string.fantasy_popups_hint)
+        row(Res.string.fantasy_disconnect)
+    }
     onSportsScreen = false
 
     section = Res.string.livetv_parental

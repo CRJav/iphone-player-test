@@ -59,8 +59,11 @@ internal class AwayLimits {
 
     /** Null: it may switch now. [arrivedAtMs]: when Follow the action came to its game, also with the app in front. */
     fun block(nowMs: Long, awaySinceMs: Long, locked: Boolean, lowPower: Boolean, arrivedAtMs: Long? = null): AwayBlock? {
+        // The phone's clock was set back: what lies ahead of it counts from now, or it would block for as long as that was.
+        lastAt = lastAt?.let { minOf(it, nowMs) }
+        for (i in byItself.indices) byItself[i] = minOf(byItself[i], nowMs)
         byItself.removeAll { nowMs - it >= AWAY_HOUR_MS }
-        val last = listOfNotNull(lastAt, arrivedAtMs).maxOrNull()
+        val last = listOfNotNull(lastAt, arrivedAtMs?.takeIf { it <= nowMs }).maxOrNull()
         return when {
             failed -> AwayBlock.FAILED_BEFORE
             tooMany -> AwayBlock.TOO_MANY_STREAMS

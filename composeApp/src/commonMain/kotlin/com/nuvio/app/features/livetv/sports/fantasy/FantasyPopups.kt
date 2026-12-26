@@ -77,7 +77,7 @@ internal fun fantasyPlayLines(play: FantasyPlay, starters: List<FantasyStarterRe
             points = fantasyDefenseTdPoints(play, scoring)
         } else {
             action = fantasyAction(play.kind, play.rolesOf(starter.athleteId), play.isDefenseOrSpecialTeamsTd) ?: return@mapNotNull null
-            points = fantasyPlayPoints(play, starter.athleteId, scoring)
+            points = fantasyPlayPoints(play, starter.athleteId, scoring, starter.position)
         }
         FantasyPlayLine(
             playId = play.id,
@@ -147,5 +147,5 @@ internal fun fantasyCardEvent(popup: FantasyPopup): CardEvent {
         else -> CardKind.BIG_PLAY to CardWord.LONG_CATCH
     }
     val game = CardGame(id = FANTASY_CARD_GAME_ID, leagueId = FANTASY_LEAGUE_ID, state = CardGameState.LIVE, startMs = 0L)
-    return CardEvent(kind, word, game, popup.atMs)
+    return CardEvent(kind, word, game, popup.atMs, fantasy = popup)
 }

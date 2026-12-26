@@ -32,7 +32,9 @@ internal data class FantasyPanel(
     val opponentTeamName: String?,
     /** Null without an opponent this week. */
     val opponentPoints: Int?,
-    val rows: List<FantasyRow>
+    val rows: List<FantasyRow>,
+    /** The opponent's lineup; empty without one. */
+    val opponentRows: List<FantasyRow> = emptyList()
 ) {
     /** Starters playing now, and those whose game is still to come. */
     val liveCount: Int get() = rows.count { it.gameState == GameState.LIVE }
@@ -43,6 +45,10 @@ private const val EMPTY_SLOT = "0"
 
 /** The filled places of a lineup. */
 internal fun SleeperMatchup.lineup(): List<String> = starters.filter { it != EMPTY_SLOT }
+
+/** Who [mine] plays against this week; null without an opponent. */
+internal fun opponentOf(mine: SleeperMatchup, matchups: List<SleeperMatchup>): SleeperMatchup? =
+    mine.matchupId?.let { id -> matchups.firstOrNull { it.matchupId == id && it.rosterId != mine.rosterId } }
 
 /** Null when roster [rosterId] has no part in this week's [matchups]. [games] are looked up in [window]. */
 internal fun buildFantasyPanel(
@@ -58,8 +64,8 @@ internal fun buildFantasyPanel(
     window: LongRange
 ): FantasyPanel? {
     val mine = matchups.firstOrNull { it.rosterId == rosterId } ?: return null
-    val opponent = mine.matchupId?.let { id -> matchups.firstOrNull { it.matchupId == id && it.rosterId != rosterId } }
-    val rows = mine.starters.mapIndexedNotNull { slot, id ->
+    val opponent = opponentOf(mine, matchups)
+    fun rowsOf(matchup: SleeperMatchup): List<FantasyRow> = matchup.starters.mapIndexedNotNull { slot, id ->
         if (id == EMPTY_SLOT) return@mapIndexedNotNull null
         val player = players[id]
         val game = fantasyGameOf(player?.team, games, window)
@@ -68,7 +74,7 @@ internal fun buildFantasyPanel(
             name = player?.displayName,
             position = player?.position,
             team = player?.team,
-            points = mine.startersPoints.getOrNull(slot) ?: mine.playersPoints[id] ?: 0,
+            points = matchup.startersPoints.getOrNull(slot) ?: matchup.playersPoints[id] ?: 0,
             stats = fantasyStatLine(player?.position, stats[id].orEmpty()),
             gameId = game?.id,
             gameState = game?.state
@@ -81,7 +87,8 @@ internal fun buildFantasyPanel(
         myPoints = mine.points,
         opponentTeamName = opponent?.let { fantasyTeamName(it.rosterId, rosters, users) },
         opponentPoints = opponent?.points,
-        rows = rows
+        rows = rowsOf(mine),
+        opponentRows = opponent?.let(::rowsOf).orEmpty()
     )
 }
 

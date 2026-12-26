@@ -76,6 +76,7 @@ import com.nuvio.app.features.livetv.sports.cards.cardPeriodLine
 import com.nuvio.app.features.livetv.sports.cards.cardPlayTeam
 import com.nuvio.app.features.livetv.sports.cards.cardPlayTitle
 import com.nuvio.app.features.livetv.sports.cards.spoilerFree
+import com.nuvio.app.features.livetv.ui.sports.fantasy.FantasyCardView
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.action_close
 import nuvio.composeapp.generated.resources.iptv_rec_watch
@@ -172,6 +173,10 @@ internal fun ScoreCardView(card: ShownCard, onTap: () -> Unit, onClose: () -> Un
     val leagueId = when (card) {
         is ShownCard.Full -> card.event.leagueId
         is ShownCard.SpoilerFree -> card.card.leagueId
+        is ShownCard.Fantasy -> {
+            FantasyCardView(card.popup, card.number, onTap, onClose, gestures = { onDrag -> cardGestures(card.number, onDrag, onTap, onClose) })
+            return
+        }
     }
     val league = SportsCatalog.league(leagueId)
     val homeFirst = league?.sport?.homeFirst == true
@@ -179,6 +184,7 @@ internal fun ScoreCardView(card: ShownCard, onTap: () -> Unit, onClose: () -> Un
     val neutral = when (card) {
         is ShownCard.SpoilerFree -> card.card
         is ShownCard.Full -> if (settings.hideScores) spoilerFree(card.event) else null
+        is ShownCard.Fantasy -> return
     }
     if (neutral == null && settings.hideScores) return
     val text = when {

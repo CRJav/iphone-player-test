@@ -150,7 +150,7 @@ object PartyChat {
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Throwable) {
-                log.w(error) { "Chat history failed" }
+                log.w { "Chat history failed: ${error::class.simpleName}" }
                 return
             }
             if (target != room?.partyId || history.error != null) return
@@ -170,7 +170,7 @@ object PartyChat {
         } catch (error: CancellationException) {
             throw error
         } catch (error: Throwable) {
-            log.w(error) { "Chat message failed" }
+            log.w { "Chat message failed: ${error::class.simpleName}" }
             null
         }
         if (target != room?.partyId) return
@@ -213,10 +213,10 @@ object PartyChat {
         key = "id:$id",
         id = id,
         memberId = memberId,
-        name = name,
+        name = name.take(PartyStore.NAME_LENGTH),
         avatarUrl = avatarUrl,
         avatarColor = avatarColor,
-        body = body,
+        body = body.take(MAX_LENGTH),
         sentAt = sentAt,
         mine = mine || memberId in ownMemberIds,
         clientId = clientId,

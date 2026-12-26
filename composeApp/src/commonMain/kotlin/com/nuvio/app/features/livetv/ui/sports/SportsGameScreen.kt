@@ -156,6 +156,7 @@ import com.nuvio.app.features.livetv.sports.probe.SportsProbeStatus
 import com.nuvio.app.features.livetv.sports.probe.sportsProbeSupported
 import com.nuvio.app.features.livetv.ui.ChannelLogo
 import com.nuvio.app.features.livetv.ui.GameSourceOrderButton
+import com.nuvio.app.features.livetv.ui.sports.replays.GameReplaySection
 import com.nuvio.app.features.profiles.ProfileRepository
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -538,6 +539,8 @@ private fun GameBody(ev: SportsEvent, gameActions: SportsActions, active: Boolea
         },
         onPlayCatchup = { channel, programme -> handOffPlayback { gameActions.onPlayCatchup(channel, programme) } },
         onOpenMultiview = { handOffPlayback(gameActions.onOpenMultiview) },
+        // The preview gives its stream back first: the film can be on the same provider.
+        onPlayFilm = { launch -> handOffPlayback { gameActions.onPlayFilm(launch) } },
     )
     val automaticChecks = sportsProbeSupported && settings.autoCheckChannels && ev.state != GameState.POST
     val canRecheckGame = sportsProbeSupported && (ev.state == GameState.PRE || ev.state == GameState.LIVE)
@@ -867,6 +870,8 @@ private fun GameBody(ev: SportsEvent, gameActions: SportsActions, active: Boolea
                         )
                     }
                 }
+                // From the film lists on this phone; gone again when they have nothing.
+                item(key = "film-replays") { GameReplaySection(ev, actions.onPlayFilm) }
                 // Only for people who don't have Nuvio Live Sports, when it has nothing else to watch again: a button
                 // straight to Add-ons (the TV's card).
                 if (suggestNuvioSports && !looking && replays.isEmpty()) {

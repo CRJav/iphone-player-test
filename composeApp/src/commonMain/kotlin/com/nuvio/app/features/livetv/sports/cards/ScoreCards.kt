@@ -11,6 +11,9 @@ import com.nuvio.app.features.livetv.sports.SportsEvent
 import com.nuvio.app.features.livetv.sports.SportsLive
 import com.nuvio.app.features.livetv.sports.SportsRepository
 import com.nuvio.app.features.livetv.sports.SportsSettings
+import com.nuvio.app.features.livetv.sports.fantasy.FantasyLive
+import com.nuvio.app.features.livetv.sports.fantasy.FantasyPopup
+import com.nuvio.app.features.livetv.sports.fantasy.fantasyCardEvent
 import com.nuvio.app.features.player.PlayerFailure
 import com.nuvio.app.features.player.PlayerKind
 import com.nuvio.app.features.player.PlayerSeam
@@ -38,7 +41,7 @@ import kotlin.concurrent.Volatile
 
 /**
  * The engine of the score cards and Follow the action. It works only while the app is in front, and only with a player
- * open and cards switched on, or with Follow the action on or being started; otherwise it asks for nothing and forgets
+ * open and cards or fantasy pop-ups switched on, or with Follow the action on or being started; otherwise it asks for nothing and forgets
  * what it knew. One exception: the app was left and its small window plays on ([awayRuns]). Then no card is made, and
  * [AwayFollow] goes to another game or sends a notification, as far as the settings allow. It makes no score requests of
  * its own: it names the leagues it needs and [SportsRepository]'s one loop reads them.
@@ -64,9 +67,9 @@ internal object ScoreCards {
     private val screen = CardScreen(queue)
     private val plays = PlayListReader(scope, onPlays = ::onPlays, onScore = ::offer)
     private val follow = FollowRunner(scope, picker, streams, failed, { tracker.lastEventAt() }, { freshness.isReady(it) }, ::notice, ::onFollowChanged)
+    private var player = PlayerSeamState()
     private val awayFollow = AwayFollow(picker, streams, failed, follow, { player.channelKey }, { it in watchedNow() }, ::onWindowArrived)
 
-    private var player = PlayerSeamState()
     private var foreground = false
     private var windowKind = WindowKind.NONE
     private var settings = SportsSettings()
@@ -76,7 +79,7 @@ internal object ScoreCards {
     private var work: Job? = null
     /** [work] runs for the small window, with the viewer in another app. */
     @Volatile private var awayRuns = false
-    /** The games in that window, for [isWatchedAway]. */
+    /** The games in that window, for [isWatchedAway]. After a switch in it also once [work] has ended, until the return. */
     @Volatile private var awayWatched: Set<String> = emptySet()
     private var inWindow: InWindow? = null
     private var viewerJob: Job? = null
@@ -115,6 +118,9 @@ internal object ScoreCards {
         scope.launchSafely { PlayerSeam.failures.collect { safely { onFailure(it) } } }
         scope.launchSafely { PlayerSeam.playingBefore.collect { safely { onPlayingBefore(it) } } }
         scope.launchSafely { combine(SportsRepository.settings, SportsRepository.follows) { s, _ -> s }.collect { safely { onSettings(it) } } }
+        FantasyLive.start()
+        scope.launchSafely { FantasyLive.popupsOn.collect { safely { onPopupsOn() } } }
+        scope.launchSafely { FantasyLive.popups.collect { safely { onPopup(it) } } }
     }
 
     private inline fun safely(block: () -> Unit) {
@@ -135,13 +141,17 @@ internal object ScoreCards {
     private val cardsWanted: Boolean get() = cardsOn && player.open && player.kind != PlayerKind.OTHER
     private val cardsRun: Boolean get() = cardsWanted && !awayRuns
 
+    /** Fantasy pop-ups over the same players, whether score cards are on or not; never while the viewer is in another app. */
+    private val popupsWanted: Boolean
+        get() = FantasyLive.popupsOn.value && settings.showInSidebar && player.open && player.kind != PlayerKind.OTHER && windowKind != WindowKind.AWAY
+
     /** The small window plays with the viewer in another app, and one of the two switches for that has something to do. */
     private val awayWanted: Boolean
         get() = !foreground && windowKind == WindowKind.AWAY && player.open &&
             (AwayFollow.notificationsOn || (settings.switchInWindow && follow.isOn && !follow.isStaying && !awayFollow.isOver))
 
     private fun refreshWork() {
-        val inFront = foreground && settings.showInSidebar && (cardsWanted || follow.isWanted)
+        val inFront = foreground && settings.showInSidebar && (cardsWanted || popupsWanted || follow.isWanted)
         val away = !inFront && settings.showInSidebar && awayWanted
         if (work != null && ((!inFront && !away) || away != awayRuns)) stopWork()
         if ((!inFront && !away) || work?.isActive == true) return
@@ -161,7 +171,7 @@ internal object ScoreCards {
         work?.cancel()
         work = null
         awayRuns = false
-        awayWatched = emptySet()
+        awayWatched = setOfNotNull(inWindow?.gameId)
         SportsRepository.setCardLeagues(emptySet(), playerOpen = false)
         tracker.clear()
         freshness.clear()
@@ -180,6 +190,7 @@ internal object ScoreCards {
             awayFollow.back()
             // From here on the player's own state is right.
             inWindow = null
+            awayWatched = emptySet()
         }
         // iOS answers a moment later and the answer is kept: it has to be there once the app is left.
         if (settings.goalNotificationsAway) GameAlerts.notificationsAllowed()
@@ -190,6 +201,8 @@ internal object ScoreCards {
         if (kind == WindowKind.AWAY && windowKind != WindowKind.AWAY) awayFollow.left()
         windowKind = kind
         refreshWork()
+        // Closed: nothing is watched any more.
+        if (kind == WindowKind.NONE) awayWatched = emptySet()
     }
 
     private fun onSettings(next: SportsSettings) {
@@ -197,6 +210,14 @@ internal object ScoreCards {
         choices = next.cardChoices.mapValues { decodeCardChoice(it.value) }
         queue.showMs = next.cardSeconds * 1_000L
         if (!next.showInSidebar) follow.stop()
+        queue.removeWaiting { !mayShow(it) }
+        refreshWork()
+        refreshCard()
+        publish()
+    }
+
+    /** Pop-ups were switched on or off, or the team was disconnected: then none waits or stays. */
+    private fun onPopupsOn() {
         queue.removeWaiting { !mayShow(it) }
         refreshWork()
         refreshCard()
@@ -213,7 +234,8 @@ internal object ScoreCards {
 
     private fun onWindowArrived(channelKey: String, gameId: String) {
         val reported = PlayerSeam.state.value
-        inWindow = InWindow(reported.channelKey, channelKey, gameId)
+        // Back in the app meanwhile: the player's own state is right.
+        inWindow = if (foreground) null else InWindow(reported.channelKey, channelKey, gameId)
         player = seen(reported)
         watchedFor = null
         lookAtWatched(LiveTvClock.nowMs())
@@ -231,6 +253,7 @@ internal object ScoreCards {
             returnTo = null
         }
         refreshWork()
+        if (!awayRuns && inWindow == null) awayWatched = emptySet()
         lookAtWatched(now)
         refreshCard()
         publish()
@@ -321,7 +344,7 @@ internal object ScoreCards {
         plays.round(read, games, ::playModes, { byId[it] }, { cardGameIsFollowed(it, follows) }, scores, now).forEach(::offer)
     }
 
-    private fun watchedNow(): Set<String> = setOfNotNull(watchedId, follow.gameId, inWindow?.gameId)
+    private fun watchedNow(): Set<String> = setOfNotNull(watchedId, follow.gameId, inWindow?.gameId, awayFollow.movingTo)
 
     private fun onAwayNews(event: CardEvent) {
         if ((event.kind != CardKind.START && event.kind != CardKind.SCORE) || event.gameId in watchedNow()) return
@@ -331,7 +354,12 @@ internal object ScoreCards {
         // The channel in the window may be showing it: not before the video does.
         val waitMs = if (event.gameId in maybeWatched) settings.scoreDelaySeconds * 1_000L else 0L
         scope.launchSafely {
-            val told = awayFollow.onNews(event, followed, waitMs)
+            if (waitMs > 0L) {
+                delay(waitMs)
+                // The app's own alert comes about now too, and [AlertCover] has forgotten the score by then.
+                if (score) alertCover.detected(event.gameId, LiveTvClock.nowMs())
+            }
+            val told = awayFollow.onNews(event, followed)
             if (score && told) alertCover.offered(event.gameId, LiveTvClock.nowMs())
             if (score && !told) alertCover.dropped(event.gameId)
         }
@@ -383,16 +411,23 @@ internal object ScoreCards {
         cardModeFor(event.leagueId, cardsOn, cardGameIsFollowed(event.game, SportsRepository.follows.value), choices)
 
     /** What the settings allow now: asked when a card is made and again when it would show. */
-    private fun mayShow(event: CardEvent): Boolean =
-        event.leagueId !in settings.hiddenLeagues && cardModeAllows(modeOf(event), event) &&
+    private fun mayShow(event: CardEvent): Boolean {
+        if (event.fantasy != null) return popupsWanted
+        return event.leagueId !in settings.hiddenLeagues && cardModeAllows(modeOf(event), event) &&
             !(settings.hideScores && spoilerFree(event) == null)
+    }
 
     private fun skip(event: CardEvent): Boolean = !mayShow(event) ||
-        followHoldsBackCard(follow.isOn, event.leagueId in follow.leaguesRun(), event.kind, settings.bigPlaysWhileFollowing)
+        event.fantasy == null && followHoldsBackCard(follow.isOn, event.leagueId in follow.leaguesRun(), event.kind, settings.bigPlaysWhileFollowing)
 
     /** [skip] when a card would show: also one made before the channel changed to one that may be showing its game, until the video is there too. */
-    private fun skipNow(event: CardEvent): Boolean = skip(event) ||
-        (event.gameId in maybeWatched && LiveTvClock.nowMs() < event.atMs + settings.scoreDelaySeconds * 1_000L)
+    private fun skipNow(event: CardEvent): Boolean {
+        if (skip(event)) return true
+        // A pop-up's own game can be the one watched too: a card of that one never gets here.
+        val gameId = event.fantasy?.gameId ?: event.gameId
+        val onScreen = gameId in maybeWatched || (event.fantasy != null && gameId == watchedId)
+        return onScreen && LiveTvClock.nowMs() < event.atMs + settings.scoreDelaySeconds * 1_000L
+    }
 
     private fun mayCard(event: CardEvent): Boolean {
         if (!cardsRun || skip(event) || event.gameId == watchedId) return false
@@ -410,9 +445,7 @@ internal object ScoreCards {
             return
         }
         val now = LiveTvClock.nowMs()
-        val live = player.kind != PlayerKind.FILM_OR_EPISODE
-        val delayMs = cardDelayOnChannel(settings.scoreDelaySeconds * 1_000L, live, watchedId, maybeWatched, event.gameId)
-        queue.offer(event, now, watchedId, delayMs, ::skipNow)
+        queue.offer(event, now, watchedId, delayOf(event.gameId), ::skipNow)
         if (event.kind == CardKind.SCORE || event.kind == CardKind.FINAL) alertCover.offered(event.gameId, now)
         if (cardOffersSwitch(event) && !picker.hasSure(event.gameId)) {
             SportsRepository.undelayedEvents.value.firstOrNull { it.id == event.gameId }?.let { game ->
@@ -421,6 +454,17 @@ internal object ScoreCards {
         }
         publish()
     }
+
+    /** A fantasy pop-up, as a card of its own. It covers no alert: it doesn't tell the game's score the way a card does. */
+    private fun onPopup(popup: FantasyPopup) {
+        if (work == null || awayRuns || !popupsWanted) return
+        queue.offer(fantasyCardEvent(popup), LiveTvClock.nowMs(), watchedId, delayOf(popup.gameId), ::skipNow)
+        publish()
+    }
+
+    /** How long news of [gameId] waits for the video. */
+    private fun delayOf(gameId: String): Long =
+        cardDelayOnChannel(settings.scoreDelaySeconds * 1_000L, player.kind != PlayerKind.FILM_OR_EPISODE, watchedId, maybeWatched, gameId)
 
     /** Moves the queue on; [player]'s last known visibility is what counted since the last call. */
     private fun refreshCard() {
@@ -433,8 +477,8 @@ internal object ScoreCards {
      * delay, or up to a moment before the card.
      */
     suspend fun coversAlert(gameId: String): Boolean {
+        if (isWatchedAway(gameId)) return true
         if (awayRuns) {
-            if (isWatchedAway(gameId)) return true
             delay(AWAY_ALERT_WAIT_MS)
             return withContext(lane) {
                 gameId in watchedNow() || alertCover.covers(gameId, LiveTvClock.nowMs(), settings.scoreDelaySeconds * 1_000L + ALERT_WINDOW_MS)
@@ -448,7 +492,7 @@ internal object ScoreCards {
     }
 
     /** The game in the small window while the viewer is in another app: no notification may give its score away. */
-    fun isWatchedAway(gameId: String): Boolean = awayRuns && gameId in awayWatched
+    fun isWatchedAway(gameId: String): Boolean = gameId in awayWatched
 
     // ---- What is shown ----
 
@@ -467,6 +511,7 @@ internal object ScoreCards {
     }
 
     private fun shownCard(event: CardEvent): ShownCard? {
+        event.fantasy?.let { return ShownCard.Fantasy(it, cardNumber) }
         val hasChannel = cardOffersSwitch(event) && picker.hasSure(event.gameId)
         if (!settings.hideScores) return ShownCard.Full(event, cardNumber, hasChannel)
         return spoilerFree(event)?.let { ShownCard.SpoilerFree(it, cardNumber, hasChannel) }

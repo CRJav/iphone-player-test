@@ -6,6 +6,7 @@ import com.nuvio.app.features.livetv.model.LiveTvClock
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.isActive
 import kotlin.coroutines.CoroutineContext
 
 /** One entry of the players' list from its simple fields; null without an id. */
@@ -31,6 +32,8 @@ internal class SleeperPlayers {
     /** Those looked for in the file, found or not. */
     private val asked = HashSet<String>()
     private var failedAt = 0L
+    /** When a download was last stopped half-way: the page closed, the app left the front. */
+    private var stoppedAt = 0L
 
     /** Whether waiting for the names makes sense: no list yet, and the last try didn't fail. */
     fun isMissing(): Boolean = failedAt == 0L && !LiveTvFiles.exists(FantasyStore.DIR, FILE)
@@ -53,7 +56,8 @@ internal class SleeperPlayers {
     }
 
     fun isDue(nowMs: Long): Boolean =
-        nowMs - LiveTvFiles.lastModified(FantasyStore.DIR, FILE) >= KEEP_MS && nowMs - failedAt >= RETRY_MS
+        nowMs - LiveTvFiles.lastModified(FantasyStore.DIR, FILE) >= KEEP_MS && nowMs - failedAt >= RETRY_MS &&
+            nowMs - stoppedAt >= STOPPED_MS
 
     /** Gets a new list; the old one stays when that fails or the new one is not whole. True when there is a new one. */
     suspend fun refresh(): Boolean {
@@ -65,7 +69,11 @@ internal class SleeperPlayers {
                 return true
             }
         } catch (e: CancellationException) {
-            currentCoroutineContext().ensureActive()
+            if (!currentCoroutineContext().isActive) {
+                stoppedAt = LiveTvClock.nowMs()
+                LiveTvFiles.delete(FantasyStore.DIR, NEW_FILE)
+                throw e
+            }
         } catch (_: Exception) {
             // Tried again later.
         }
@@ -100,6 +108,7 @@ internal class SleeperPlayers {
         known.clear()
         asked.clear()
         failedAt = 0L
+        stoppedAt = 0L
     }
 
     private companion object {
@@ -109,5 +118,7 @@ internal class SleeperPlayers {
         const val MIN_PLAYERS = 1_000
         const val KEEP_MS = 24 * 60 * 60_000L
         const val RETRY_MS = 30 * 60_000L
+        /** Opening and closing the page again and again must not start the big list each time. */
+        const val STOPPED_MS = 60_000L
     }
 }

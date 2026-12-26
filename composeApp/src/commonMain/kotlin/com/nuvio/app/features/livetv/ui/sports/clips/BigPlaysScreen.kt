@@ -42,6 +42,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.currentStateAsState
@@ -164,8 +165,10 @@ private class PlayerMemory {
 @Composable
 private fun ClipPlayer(clip: Clip, run: ClipRun, onRun: ((ClipRun) -> ClipRun) -> Unit) {
     val sports by SportsRepository.settings.collectAsStateWithLifecycle()
-    val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
-    val inFront = LocalScreenActive.current && lifecycleState.isAtLeast(Lifecycle.State.RESUMED)
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val lifecycleState by lifecycle.currentStateAsState()
+    val screenActive = LocalScreenActive.current
+    val inFront = screenActive && lifecycleState.isAtLeast(Lifecycle.State.RESUMED)
     var paused by remember { mutableStateOf(false) }
     var controls by remember { mutableStateOf(true) }
     var waiting by remember { mutableStateOf(true) }
@@ -186,6 +189,20 @@ private fun ClipPlayer(clip: Clip, run: ClipRun, onRun: ((ClipRun) -> ClipRun) -
             onDispose { VideoPlaying.closed() }
         }
     }
+    // At once, not with the next drawing: iOS opens its small window by itself only over a video that
+    // still plays when the app leaves. On the return the iPhone player starts by itself, also a clip
+    // the viewer had paused.
+    DisposableEffect(lifecycle, controller, screenActive) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_PAUSE -> controller?.pause()
+                Lifecycle.Event.ON_RESUME -> if (screenActive && !paused) controller?.play() else controller?.pause()
+                else -> Unit
+            }
+        }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
+    }
     LaunchedEffect(controls, paused, run.load) {
         if (controls && !paused) {
             delay(CONTROLS_SHOWN_MS)
@@ -200,7 +217,7 @@ private fun ClipPlayer(clip: Clip, run: ClipRun, onRun: ((ClipRun) -> ClipRun) -
             playWhenReady = inFront && !paused,
             onControllerReady = { controller = it },
             onSnapshot = { now ->
-                val state = ClipState(now.isOpening, now.isPlaying, now.isEnded, now.positionMs, now.durationMs)
+                val state = ClipState(now.isOpening, now.isPlaying, now.isEnded, now.positionMs, now.durationMs, now.isLoading)
                 val sinceMs = memory.at?.elapsedNow()?.inWholeMilliseconds ?: 0L
                 memory.at = TimeSource.Monotonic.markNow()
                 memory.state = state

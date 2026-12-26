@@ -58,8 +58,14 @@ internal fun fantasyRostersNeeded(starters: List<SleeperPlayer>, games: List<Spo
     return teams.mapNotNullTo(HashSet()) { team -> games.firstNotNullOfOrNull { it.sideOf(team) }?.team?.id }
 }
 
-/** A starter as the play list knows him: [athleteId], or for a team defense [teamId]. */
-internal data class FantasyStarterRef(val playerId: String, val shortName: String, val athleteId: String?, val teamId: String?)
+/** A starter as the play list knows him: [athleteId], or for a team defense [teamId]. [position]: for the points that go by it. */
+internal data class FantasyStarterRef(
+    val playerId: String,
+    val shortName: String,
+    val athleteId: String?,
+    val teamId: String?,
+    val position: String? = null
+)
 
 /** The starters of [games] that can be found in the play list; the others only show in the list of the team. */
 internal fun fantasyStarterRefs(starters: List<SleeperPlayer>, games: List<SportsEvent>, athletes: List<FantasyAthlete>): List<FantasyStarterRef> =
@@ -69,6 +75,6 @@ internal fun fantasyStarterRefs(starters: List<SleeperPlayer>, games: List<Sport
             val id = games.firstNotNullOfOrNull { it.sideOf(team) }?.team?.id ?: return@mapNotNull null
             FantasyStarterRef(player.playerId, player.shortName, null, id)
         } else {
-            fantasyMatchAthlete(player, athletes)?.let { FantasyStarterRef(player.playerId, player.shortName, it, null) }
+            fantasyMatchAthlete(player, athletes)?.let { FantasyStarterRef(player.playerId, player.shortName, it, null, player.position) }
         }
     }

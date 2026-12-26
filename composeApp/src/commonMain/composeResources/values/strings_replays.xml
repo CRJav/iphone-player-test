@@ -1,0 +1,8 @@
+<resources>
+    <string name="replays_heading">From your film lists</string>
+    <string name="replays_looking">Looking in your providers’ film lists…</string>
+    <string name="replays_none">No full replay in your providers’ film lists yet. They are often added a day later.</string>
+    <string name="replays_only_maybe">Nothing certain found. It may be one of these:</string>
+    <string name="replays_play_anyway">Play anyway</string>
+    <string name="replays_full_event">Full event</string>
+</resources>

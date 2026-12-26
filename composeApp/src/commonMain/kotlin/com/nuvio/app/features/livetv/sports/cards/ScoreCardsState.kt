@@ -1,5 +1,7 @@
 package com.nuvio.app.features.livetv.sports.cards
 
+import com.nuvio.app.features.livetv.sports.fantasy.FantasyPopup
+
 /*
  * What the card engine (ScoreCards) shows, and nothing about how: the player's card, the line of
  * Follow the action and its buttons are drawn from these types. No text in here.
@@ -30,6 +32,15 @@ internal sealed interface ShownCard {
         override val hasChannel: Boolean,
     ) : ShownCard {
         override val gameId: String get() = card.gameId
+    }
+
+    /** What a starter of the connected fantasy team just did; a tap closes it. */
+    data class Fantasy(
+        val popup: FantasyPopup,
+        override val number: Long,
+    ) : ShownCard {
+        override val gameId: String get() = popup.gameId
+        override val hasChannel: Boolean get() = false
     }
 }
 

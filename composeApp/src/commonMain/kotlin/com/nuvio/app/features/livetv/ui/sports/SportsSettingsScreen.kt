@@ -48,6 +48,8 @@ import com.nuvio.app.features.livetv.sports.probe.sportsProbeSupported
 import com.nuvio.app.features.livetv.ui.ChoiceDialog
 import com.nuvio.app.features.livetv.ui.ValueLabel
 import com.nuvio.app.features.livetv.ui.liveTvSideInsets
+import com.nuvio.app.features.livetv.ui.sports.clips.OwnClipListSection
+import com.nuvio.app.features.livetv.ui.sports.fantasy.FantasySettingsSection
 import com.nuvio.app.features.settings.IosAvailabilityCopy
 import com.nuvio.app.features.settings.IosAvailabilityNoticeRow
 import com.nuvio.app.features.settings.SettingsGroup
@@ -201,6 +203,8 @@ fun SportsSettingsScreen(
                 onOpenLog = { showWindowLog = true },
             )
         }
+        item(key = "bigplays") { OwnClipListSection() }
+        item(key = "fantasy") { FantasySettingsSection() }
     }
     dialog?.let { SportsSettingsDialogs(it, sports, onDismiss = { dialog = null }) }
 }

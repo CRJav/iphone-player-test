@@ -1,0 +1,8 @@
+<resources>
+    <string name="replays_heading">Từ danh sách phim của bạn</string>
+    <string name="replays_looking">Đang tìm trong danh sách phim của các nhà cung cấp…</string>
+    <string name="replays_none">Chưa có bản phát lại đầy đủ trong danh sách phim của các nhà cung cấp. Chúng thường được thêm sau một ngày.</string>
+    <string name="replays_only_maybe">Không tìm thấy kết quả chắc chắn. Có thể là một trong số này:</string>
+    <string name="replays_play_anyway">Vẫn phát</string>
+    <string name="replays_full_event">Toàn bộ sự kiện</string>
+</resources>

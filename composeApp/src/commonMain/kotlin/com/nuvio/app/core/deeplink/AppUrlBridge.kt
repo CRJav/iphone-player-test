@@ -22,11 +22,6 @@ internal sealed interface AppDeepLink {
     ) : AppDeepLink
 
     data object Downloads : AppDeepLink
-
-    /** No link makes one any more; its last reader still names it. */
-    data class Party(
-        val code: String,
-    ) : AppDeepLink
 }
 
 internal object AppDeepLinkRepository {

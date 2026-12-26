@@ -9,6 +9,7 @@ import io.github.jan.supabase.annotations.SupabaseInternal
 import io.github.jan.supabase.auth.Auth
 import io.github.jan.supabase.auth.MemoryCodeVerifierCache
 import io.github.jan.supabase.createSupabaseClient
+import io.github.jan.supabase.logging.LogLevel
 import io.github.jan.supabase.postgrest.Postgrest
 import io.github.jan.supabase.realtime.Realtime
 import io.github.jan.supabase.realtime.RealtimeMessage
@@ -44,6 +45,8 @@ internal fun createPartyClient(server: PartyServer): SupabaseClient {
     client = createSupabaseClient(supabaseUrl = server.url, supabaseKey = server.key) {
         // The phone's system version is nobody's business there.
         osInformation = null
+        // The library's error lines hold the address, the key, the session token and chat messages.
+        defaultLogLevel = LogLevel.NONE
         httpConfig {
             followRedirects = false
             installPartyAllowlist(server.host)

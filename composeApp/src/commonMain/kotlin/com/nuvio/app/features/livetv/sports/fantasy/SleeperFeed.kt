@@ -126,7 +126,8 @@ internal fun parseSleeperMatchups(body: String): List<SleeperMatchup>? = objects
             rosterId = id.toInt(),
             matchupId = o.number("matchup_id")?.toInt(),
             points = hundredths(o.number("points") ?: 0.0),
-            starters = o["starters"].strings(),
+            // Every place is kept, also one without a value: [startersPoints] goes by the same order.
+            starters = (o["starters"] as? JsonArray)?.map { (it as? JsonPrimitive)?.contentOrNull ?: "0" } ?: emptyList(),
             startersPoints = (o["starters_points"] as? JsonArray)?.map { hundredths((it as? JsonPrimitive)?.doubleOrNull ?: 0.0) } ?: emptyList(),
             playersPoints = o["players_points"].numberMap(::hundredths)
         )

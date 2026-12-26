@@ -215,12 +215,14 @@ data class ActiveParty(
     val maxMembers: Int,
     val connected: Boolean,
     val hostOnly: Boolean = false,
+    /** The host left films and shows (a live channel, say): this phone stays where it is, free and out of step. */
+    val elsewhere: Boolean = false,
 ) {
     val isHost: Boolean
         get() = memberId == hostMemberId
 
     val canControl: Boolean
-        get() = !hostOnly || isHost
+        get() = !hostOnly || isHost || elsewhere
 
     fun member(id: String?): PartyMember? = members.firstOrNull { it.id == id }
 }

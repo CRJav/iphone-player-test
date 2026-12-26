@@ -1,0 +1,8 @@
+<resources>
+    <string name="replays_heading">Z vašich zoznamov filmov</string>
+    <string name="replays_looking">Hľadá sa v zoznamoch filmov vašich poskytovateľov…</string>
+    <string name="replays_none">V zoznamoch filmov vašich poskytovateľov zatiaľ nie je celý záznam. Často sa pridávajú o deň neskôr.</string>
+    <string name="replays_only_maybe">Nenašlo sa nič isté. Môže to byť jeden z týchto:</string>
+    <string name="replays_play_anyway">Napriek tomu prehrať</string>
+    <string name="replays_full_event">Celé podujatie</string>
+</resources>

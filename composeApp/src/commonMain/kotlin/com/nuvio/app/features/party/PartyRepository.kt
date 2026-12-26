@@ -66,9 +66,6 @@ object PartyRepository {
     private val _notices = MutableSharedFlow<PartyNotice>(extraBufferCapacity = 8)
     val notices: SharedFlow<PartyNotice> = _notices.asSharedFlow()
 
-    /** Always null: streams are neither shared nor taken over. The stream page still reads it. */
-    val sharedStream: StateFlow<PartyStream?> = MutableStateFlow<PartyStream?>(null).asStateFlow()
-
     /** Whether this build has Watch Party at all. Without it nothing of it is visible. */
     val available: StateFlow<Boolean> = MutableStateFlow(PartyServer.current != null).asStateFlow()
 
@@ -92,9 +89,6 @@ object PartyRepository {
     private var resumedAt: TimeMark? = null
     private val ignoredWaiting = mutableSetOf<String>()
     private var rejoining = false
-
-    /** The host left films and shows (a live channel, say): this phone stays where it is and out of step. */
-    private var roomElsewhere = false
 
     init {
         scope.launch {
@@ -156,7 +150,7 @@ object PartyRepository {
                 _enabled.value = false
                 PartyPreview(error = "unavailable")
             } catch (error: Throwable) {
-                log.w(error) { "Watch party preview failed" }
+                log.w { "Watch party preview failed: ${error::class.simpleName}" }
                 PartyPreview(error = "network")
             }
         }
@@ -208,10 +202,9 @@ object PartyRepository {
     fun publishMedia(media: PartyMedia, positionMs: Long) {
         scope.launch {
             val party = _state.value.party ?: return@launch
-            if (media == party.media || !party.isHost || !media.isPartyTitle()) return@launch
-            roomElsewhere = false
+            if ((media == party.media && !party.elsewhere) || !party.isHost || !media.isPartyTitle()) return@launch
             val sameContent = media.key == party.media.key
-            updateParty { it.copy(media = media) }
+            updateParty { it.copy(media = media, elsewhere = false) }
             val next = if (sameContent) {
                 _playback.value
             } else {
@@ -274,7 +267,7 @@ object PartyRepository {
                     _enabled.value = false
                     PartyError.Unavailable
                 } catch (error: Throwable) {
-                    log.w(error) { "Watch party request failed" }
+                    log.w { "Watch party request failed: ${error::class.simpleName}" }
                     PartyError.Network
                 } finally {
                     _state.update { it.copy(busy = false) }
@@ -294,7 +287,6 @@ object PartyRepository {
         ignoredWaiting.clear()
         waitStartedAt = null
         resumedAt = null
-        roomElsewhere = false
         _playback.value = playback?.takeIf { it.mediaKey == null || it.mediaKey == party.media.key }
         _state.value = PartyUiState(party = party)
         session.launch {
@@ -305,7 +297,7 @@ object PartyRepository {
                     onPresence = { joins, leaves -> session.launch { onPresence(joins, leaves) } },
                     onConnected = { connected -> session.launch { onConnection(connected) } },
                 )
-            }.onFailure { log.w(it) { "Watch party channel failed" } }
+            }.onFailure { error -> log.w { "Watch party channel failed: ${error::class.simpleName}" } }
         }
         session.launch { heartbeatLoop() }
         session.launch { refineClock() }
@@ -475,17 +467,22 @@ object PartyRepository {
                 presence = current.presence.filterKeys { key -> snapshot.members.any { it.id == key } },
             )
         }
-        if (roomElsewhere || info.media.key != _state.value.party?.media?.key) applyMedia(info.media, info.playback)
+        val known = _state.value.party
+        if (known?.elsewhere == true || info.media.key != known?.media?.key) applyMedia(info.media, info.playback)
         info.playback?.let(::accept)
     }
 
     private fun applyMedia(sent: PartyMedia, playback: PartyPlayback?) {
         val party = _state.value.party ?: return
-        roomElsewhere = !sent.isPartyTitle()
-        if (roomElsewhere) return
+        if (!sent.isPartyTitle()) {
+            // Without a playback to follow, the player no longer pulls the viewer back to the old one.
+            _playback.value = null
+            updateParty { it.copy(elsewhere = true) }
+            return
+        }
         val media = sent.fromOthers()
         val changed = media.key != party.media.key
-        updateParty { it.copy(media = media) }
+        updateParty { it.copy(media = media, elsewhere = false) }
         if (changed) {
             _playback.value = playback?.takeIf { it.mediaKey == null || it.mediaKey == media.key }
             ignoredWaiting.clear()
@@ -498,7 +495,7 @@ object PartyRepository {
 
     private fun accept(candidate: PartyPlayback) {
         val party = _state.value.party ?: return
-        if (roomElsewhere) return
+        if (party.elsewhere) return
         if (candidate.mediaKey != null && candidate.mediaKey != party.media.key) return
         if (party.hostOnly && candidate.memberId != party.hostMemberId) return
         val current = _playback.value
@@ -522,7 +519,7 @@ object PartyRepository {
         at: Long = clock.nowMs(),
     ) {
         val party = _state.value.party ?: return
-        if (!party.canControl || roomElsewhere) return
+        if (!party.canControl || party.elsewhere) return
         val current = _playback.value
         val next = nextPlayback(party, paused, positionMs, rate, waiting, party.media.key, at)
         if (current != null && current.paused && !paused) {
@@ -667,7 +664,8 @@ object PartyRepository {
             switchedOff()
             null
         } catch (error: Throwable) {
-            log.w(error) { "Watch party call failed" }
+            // The kind only: the text may hold the server's address, or a party code from a reply that couldn't be read.
+            log.w { "Watch party call failed: ${error::class.simpleName}" }
             null
         }
 

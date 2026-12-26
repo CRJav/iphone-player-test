@@ -325,8 +325,8 @@ private fun FightEventDetails(e: FightEvent, state: GameState, hidden: Boolean, 
     }
     if (hidden) Chip(stringResource(Res.string.fights_show_result), selected = false, onClick = onReveal)
 
-    // A past event's own words tell how it ended.
-    val text = if (!over) e.description else if (hidden) null else e.result ?: e.description
+    // The own words of an event that began can tell how it ended.
+    val text = if (hidden) null else if (!over) e.description else e.result ?: e.description
     if (text != null) Text(text, style = MaterialTheme.typography.bodyMedium, color = tokens.colors.textSecondary)
 
     val main = e.mainEvent

@@ -45,6 +45,14 @@ class AwayRulesTest {
     }
 
     @Test
+    fun aClockSetBackDoesNotBlockForLongerThanTheGap() {
+        val limits = AwayLimits()
+        limits.switched(now + 300 * minute, asked = false)
+        assertEquals(AwayBlock.TOO_SOON, limits.at(now, arrivedAt = now + 300 * minute))
+        assertNull(limits.at(now + 3 * minute, arrivedAt = now + 300 * minute))
+    }
+
+    @Test
     fun lockedLowPowerAndTwoHoursAwayStopIt() {
         val limits = AwayLimits()
         assertEquals(AwayBlock.LOCKED, limits.at(now, locked = true))

@@ -44,6 +44,17 @@ class FantasyPanelModelTest {
     }
 
     @Test
+    fun theOpponentsLineupHasItsOwnPoints() {
+        val p = panel(listOf(matchup(1, 5, 400, listOf("11"), listOf(400)), matchup(2, 5, 700, listOf("0", "12"), listOf(0, 700)), matchup(3, 6, 1, listOf("11"))))!!
+        assertEquals(listOf("12"), p.opponentRows.map { it.playerId })
+        assertEquals(listOf(700), p.opponentRows.map { it.points })
+        assertEquals(listOf("later"), p.opponentRows.map { it.gameId })
+        // "Still to play" counts my own team only.
+        assertEquals(0, p.toPlayCount)
+        assertEquals(emptyList(), panel(listOf(matchup(1, null, 0, listOf("11")), matchup(2, null, 0, listOf("12"))))!!.opponentRows)
+    }
+
+    @Test
     fun aWeekWithoutAnOpponentOrWithoutTheTeam() {
         assertNull(panel(listOf(matchup(1, null, 0), matchup(2, null, 0)))!!.opponentPoints)
         assertNull(panel(listOf(matchup(2, 5, 0))))

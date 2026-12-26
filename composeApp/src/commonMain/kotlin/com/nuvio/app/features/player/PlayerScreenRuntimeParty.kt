@@ -64,6 +64,7 @@ import com.nuvio.app.features.party.UnreadBadge
 import com.nuvio.app.features.party.hasReplaceableId
 import com.nuvio.app.features.party.isPartyTitle
 import com.nuvio.app.features.party.messageRes
+import com.nuvio.app.features.party.net.PartyStore
 import com.nuvio.app.features.party.ownPartyMedia
 import com.nuvio.app.features.party.partyMediaKey
 import com.nuvio.app.features.party.partyMetaIdFor
@@ -101,7 +102,11 @@ internal val PlayerScreenRuntime.partyOffered: Boolean
         isPartyTitle(contentType, parentMetaType, parentMetaId)
 
 private val PlayerScreenRuntime.partyMetaId: String
-    get() = partyMetaIdFor(parentMetaId, playerMeta?.imdbId, PartyRepository.state.value.party?.media?.metaId)
+    get() = if (PartyRepository.available.value) {
+        partyMetaIdFor(parentMetaId, playerMeta?.imdbId, PartyRepository.state.value.party?.media?.metaId, PartyStore.deviceId())
+    } else {
+        parentMetaId
+    }
 
 internal val PlayerScreenRuntime.isPartySynced: Boolean
     get() = PartyRepository.state.value.party?.media?.key == partyKey
@@ -302,7 +307,7 @@ internal fun PlayerScreenRuntime.BindPartyEffects() {
         var lastSeek: TimeMark? = null
         var lastCorrection: TimeMark? = null
         var lastSeq: Pair<Long, String?>? = null
-        var lastStatus: Triple<PartyMemberStatus, String, Long?>? = null
+        var lastStatus: Triple<PartyMemberStatus, String?, Long?>? = null
         var wasInBackground = false
         var publishedInitial = false
         var seekLeadMs = 0L
@@ -338,14 +343,16 @@ internal fun PlayerScreenRuntime.BindPartyEffects() {
                     PartyMemberStatus.Ready
                 }
             }
+            // Others learn that this phone plays something else, never what.
+            val sharedKey = partyKey.takeIf { it == party.media.key }
             val reportedStatus = Triple(
                 status,
-                partyKey,
+                sharedKey,
                 behindGap?.takeIf { status == PartyMemberStatus.Behind }?.let(PartySync::reportedGapMs),
             )
             if (reportedStatus != lastStatus) {
                 lastStatus = reportedStatus
-                PartyRepository.setLocalStatus(status, partyKey, reportedStatus.third)
+                PartyRepository.setLocalStatus(status, sharedKey, reportedStatus.third)
             }
 
             val controller = playerController
@@ -355,6 +362,7 @@ internal fun PlayerScreenRuntime.BindPartyEffects() {
             }
             val playback = PartyRepository.playback.value
             if (playback == null) {
+                clearPartyNudge()
                 if (initialLoadCompleted && !publishedInitial && party.isHost) {
                     publishedInitial = true
                     PartyRepository.publishPlayback(

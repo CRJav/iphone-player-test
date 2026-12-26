@@ -5,6 +5,7 @@ import com.nuvio.app.features.livetv.sports.Side
 import com.nuvio.app.features.livetv.sports.SportsEvent
 import com.nuvio.app.features.livetv.sports.TeamInfo
 import com.nuvio.app.features.livetv.sports.cards.CardKind
+import com.nuvio.app.features.livetv.sports.cards.cardOffersSwitch
 import com.nuvio.app.features.livetv.sports.cards.cardRank
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -94,7 +95,9 @@ class FantasyPlaysTest {
         val popups = listOf(FantasyAction.TD_CATCH, FantasyAction.FIELD_GOAL, FantasyAction.CATCH).map { fantasyCardEvent(FantasyPopup(line(100, 5L, it), "g1", 5L)) }
         assertEquals(listOf(0, 1, 2), popups.map(::cardRank))
         assertEquals(CardKind.BIG_PLAY, popups.last().kind)
-        assertTrue(popups.all { it.gameId == FANTASY_CARD_GAME_ID && it.atMs == 5L })
+        assertTrue(popups.all { it.gameId == FANTASY_CARD_GAME_ID && it.atMs == 5L && it.fantasy?.gameId == "g1" })
+        // A tap only closes it.
+        assertTrue(popups.none(::cardOffersSwitch))
     }
 
     @Test
@@ -116,7 +119,7 @@ class FantasyPlaysTest {
         assertEquals(setOf("2"), fantasyRostersNeeded(starters, listOf(game)))
         assertEquals(listOf(game), fantasyStarterGames(listOf(game, fantasyTestGame("g2", away = "BBB", home = "CCC")), starters))
         val refs = fantasyStarterRefs(starters, listOf(game), emptyList())
-        assertEquals(listOf(FantasyStarterRef("12", "Booter", "502", null), FantasyStarterRef("AAA", "Town", null, "1")), refs)
+        assertEquals(listOf(FantasyStarterRef("12", "Booter", "502", null, "K"), FantasyStarterRef("AAA", "Town", null, "1")), refs)
     }
 
     @Test
