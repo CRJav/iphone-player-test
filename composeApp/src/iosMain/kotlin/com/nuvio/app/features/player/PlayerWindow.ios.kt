@@ -7,6 +7,7 @@ import platform.UIKit.UIBackgroundTaskInvalid
 /** Swift's side of [PlayerWindow]: read when asked. */
 interface IosLowPowerSource {
     fun isLowPower(): Boolean
+    fun isInCall(): Boolean
 }
 
 /** Called once by Swift at app start; the functions below tell what changes afterwards. Main thread only. */
@@ -22,6 +23,7 @@ fun setIosPhoneLocked(locked: Boolean) = PlayerWindow.onLocked(locked)
 
 private class IosPlayerWindow(private val lowPowerSource: IosLowPowerSource) : PlayerWindowPlatform {
     override val lowPower: Boolean get() = lowPowerSource.isLowPower()
+    override val inCall: Boolean get() = lowPowerSource.isInCall()
 
     override fun appState(): String {
         val app = UIApplication.sharedApplication

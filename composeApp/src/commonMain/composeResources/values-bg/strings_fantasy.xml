@@ -18,7 +18,7 @@
     <string name="fantasy_opponent">Съперник</string>
     <string name="fantasy_no_opponent">Няма съперник тази седмица</string>
     <string name="fantasy_popups">Фентъзи прозорци</string>
-    <string name="fantasy_popups_hint">Върху видеото, когато разиграване донесе на ваш играч точка или повече</string>
+    <string name="fantasy_popups_hint">Върху видеото, когато разиграване донесе на ваш играч точка или повече. Не се показват, докато „Скрий резултатите“ е включено</string>
     <string name="fantasy_disconnect">Прекъсване на връзката</string>
     <string name="fantasy_disconnect_title">Прекъсване на връзката със Sleeper?</string>
     <string name="fantasy_disconnect_message">Отборът ви се премахва от този телефон. В Sleeper нищо не се променя.</string>

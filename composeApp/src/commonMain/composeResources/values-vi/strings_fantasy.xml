@@ -18,7 +18,7 @@
     <string name="fantasy_opponent">Đối thủ</string>
     <string name="fantasy_no_opponent">Tuần này không có đối thủ</string>
     <string name="fantasy_popups">Cửa sổ bật lên fantasy</string>
-    <string name="fantasy_popups_hint">Hiện trên video khi một pha bóng mang lại cho cầu thủ của bạn từ một điểm trở lên</string>
+    <string name="fantasy_popups_hint">Hiện trên video khi một pha bóng mang lại cho cầu thủ của bạn từ một điểm trở lên. Không hiện khi bật “Ẩn tỉ số”</string>
     <string name="fantasy_disconnect">Ngắt kết nối</string>
     <string name="fantasy_disconnect_title">Ngắt kết nối Sleeper?</string>
     <string name="fantasy_disconnect_message">Đội của bạn sẽ bị xóa khỏi điện thoại này. Không có gì thay đổi trên Sleeper.</string>

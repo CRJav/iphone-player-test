@@ -13,4 +13,6 @@
     <string name="sports_away_stopped">Arrêté : la chaîne n’a pas démarré</string>
     <string name="sports_away_too_many">Trop de flux utilisés chez votre fournisseur. Plus aucun changement avant votre retour dans l’app.</string>
     <string name="sports_away_open">Touchez pour ouvrir %1$s</string>
+    <string name="sports_away_back_stopped">La petite fenêtre s’est arrêtée : la chaîne de l’autre match n’a pas démarré.</string>
+    <string name="sports_away_back_too_many">La petite fenêtre s’est arrêtée : trop de flux utilisés chez votre fournisseur.</string>
 </resources>

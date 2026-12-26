@@ -13,4 +13,6 @@
     <string name="sports_away_stopped">Leállt: a csatorna nem indult el</string>
     <string name="sports_away_too_many">Túl sok adatfolyam van használatban a szolgáltatódnál. Nincs több váltás, amíg vissza nem térsz az alkalmazásba.</string>
     <string name="sports_away_open">Koppints a megnyitáshoz: %1$s</string>
+    <string name="sports_away_back_stopped">A kis ablak leállt: a másik meccs csatornája nem indult el.</string>
+    <string name="sports_away_back_too_many">A kis ablak leállt: túl sok adatfolyam van használatban a szolgáltatódnál.</string>
 </resources>

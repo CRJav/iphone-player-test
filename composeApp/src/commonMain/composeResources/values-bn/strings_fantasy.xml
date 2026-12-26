@@ -18,7 +18,7 @@
     <string name="fantasy_opponent">প্রতিপক্ষ</string>
     <string name="fantasy_no_opponent">এই সপ্তাহে কোনো প্রতিপক্ষ নেই</string>
     <string name="fantasy_popups">ফ্যান্টাসি পপ-আপ</string>
-    <string name="fantasy_popups_hint">ভিডিওর উপরে, যখন কোনো খেলায় আপনার খেলোয়াড় এক বা তার বেশি পয়েন্ট পায়</string>
+    <string name="fantasy_popups_hint">ভিডিওর উপরে, যখন কোনো খেলায় আপনার খেলোয়াড় এক বা তার বেশি পয়েন্ট পায়। “স্কোর লুকান” চালু থাকলে দেখানো হয় না</string>
     <string name="fantasy_disconnect">সংযোগ বিচ্ছিন্ন করুন</string>
     <string name="fantasy_disconnect_title">Sleeper-এর সংযোগ বিচ্ছিন্ন করবেন?</string>
     <string name="fantasy_disconnect_message">আপনার দল এই ফোন থেকে সরানো হবে। Sleeper-এ কিছুই বদলাবে না।</string>

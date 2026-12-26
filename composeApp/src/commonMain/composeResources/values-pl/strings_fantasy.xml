@@ -18,7 +18,7 @@
     <string name="fantasy_opponent">Przeciwnik</string>
     <string name="fantasy_no_opponent">Brak przeciwnika w tym tygodniu</string>
     <string name="fantasy_popups">Okienka fantasy</string>
-    <string name="fantasy_popups_hint">Nad filmem, gdy akcja daje twojemu zawodnikowi punkt lub więcej</string>
+    <string name="fantasy_popups_hint">Nad filmem, gdy akcja daje twojemu zawodnikowi punkt lub więcej. Nie pojawiają się, gdy włączone jest „Ukryj wyniki”</string>
     <string name="fantasy_disconnect">Rozłącz</string>
     <string name="fantasy_disconnect_title">Rozłączyć ze Sleeperem?</string>
     <string name="fantasy_disconnect_message">Twoja drużyna zostanie usunięta z tego telefonu. W Sleeperze nic się nie zmieni.</string>

@@ -13,4 +13,6 @@
     <string name="sports_away_stopped">נעצר: הערוץ לא פעל</string>
     <string name="sports_away_too_many">יותר מדי שידורים בשימוש אצל הספק. לא יהיו מעברים נוספים עד שתחזרו לאפליקציה.</string>
     <string name="sports_away_open">הקישו כדי לפתוח את %1$s</string>
+    <string name="sports_away_back_stopped">החלון הקטן נעצר: הערוץ של המשחק האחר לא פעל.</string>
+    <string name="sports_away_back_too_many">החלון הקטן נעצר: יותר מדי שידורים בשימוש אצל הספק.</string>
 </resources>

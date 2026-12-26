@@ -13,4 +13,6 @@
     <string name="sports_away_stopped">থেমে গেছে: চ্যানেলটি চলেনি</string>
     <string name="sports_away_too_many">আপনার প্রদানকারীর অনেক বেশি স্ট্রিম ব্যবহৃত হচ্ছে। অ্যাপে না ফেরা পর্যন্ত আর বদল হবে না।</string>
     <string name="sports_away_open">%1$s খুলতে ট্যাপ করুন</string>
+    <string name="sports_away_back_stopped">ছোট উইন্ডোটি থেমে গেছে: অন্য খেলার চ্যানেলটি চলেনি।</string>
+    <string name="sports_away_back_too_many">ছোট উইন্ডোটি থেমে গেছে: আপনার প্রদানকারীর অনেক বেশি স্ট্রিম ব্যবহৃত হচ্ছে।</string>
 </resources>

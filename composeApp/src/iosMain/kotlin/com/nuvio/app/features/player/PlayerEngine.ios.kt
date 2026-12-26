@@ -100,7 +100,6 @@ actual fun PlatformPlayerSurface(
     val playerSettings by PlayerSettingsRepository.uiState.collectAsStateWithLifecycle()
     val latestPlayerSettings = rememberUpdatedState(playerSettings)
     var playbackRoute by remember { mutableStateOf(currentIosPlaybackRoute()) }
-    var subtitleText by remember(sourceUrl) { mutableStateOf("") }
     var subtitleStyle by remember { mutableStateOf(SubtitleStyleState.DEFAULT) }
 
     val bridge = remember {
@@ -113,6 +112,9 @@ actual fun PlatformPlayerSurface(
         }
         return
     }
+
+    // The bridge keeps its text handler over a new address, so the text belongs to the bridge; every load clears it.
+    var subtitleText by remember(bridge) { mutableStateOf("") }
 
     LaunchedEffect(bridge) {
         while (isActive) {
@@ -129,6 +131,7 @@ actual fun PlatformPlayerSurface(
                 val route = currentIosPlaybackRoute()
                 windowLoads.loaded = IosWindowLoad(url, route)
                 windowLoads.count++
+                subtitleText = ""
                 val finished = CompletableDeferred<WindowLoad>()
                 bridge.setPlaybackProxy(route.proxyUrl, route.protectionRequired)
                 bridge.switchInWindow(
@@ -158,9 +161,11 @@ actual fun PlatformPlayerSurface(
                 } ?: false
             }
 
+            override fun closeWindow() = bridge.closeWindow()
+
             override fun playsNow(): Boolean {
                 bridge.getIsLoading() // reads the state afresh
-                return bridge.getIsPlaying()
+                return bridge.getIsPlaying() && !bridge.isStreamOver()
             }
 
             override fun audioOutputName(): String = bridge.getProperty("current-ao")
@@ -470,6 +475,7 @@ actual fun PlatformPlayerSurface(
         }
         bridge.applyIosVideoOutputSettings(latestPlayerSettings.value)
         bridge.setPlaybackProxy(playbackRoute.proxyUrl, playbackRoute.protectionRequired)
+        subtitleText = ""
         bridge.loadFileWithAudio(
             videoUrl = sourceUrl,
             audioUrl = sourceAudioUrl,

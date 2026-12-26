@@ -13,4 +13,6 @@
     <string name="sports_away_stopped">Parou: o canal não reproduziu</string>
     <string name="sports_away_too_many">Demasiadas transmissões em uso no seu fornecedor. Não há mais mudanças até voltar à app.</string>
     <string name="sports_away_open">Toque para abrir %1$s</string>
+    <string name="sports_away_back_stopped">A janela pequena parou: o canal do outro jogo não reproduziu.</string>
+    <string name="sports_away_back_too_many">A janela pequena parou: demasiadas transmissões em uso no seu fornecedor.</string>
 </resources>

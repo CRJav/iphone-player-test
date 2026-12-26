@@ -830,7 +830,9 @@ final class AppNavigationCoordinator: ObservableObject {
         if let playerRoute = route as? PlayerRoute {
             showHostedPlayer(playerRoute, origin: target, launchSingleTop: launchSingleTop)
         } else {
-            if route is LiveTvMultiviewRoute || route is BigPlaysRoute { closeHostedPlayer() }
+            // A game's page from a tapped notification comes while a player covers everything; a minimized one stays.
+            if route is LiveTvMultiviewRoute || route is BigPlaysRoute ||
+                (route is LiveTvSportsGameRoute && !SystemUI.shared.isPlayerMinimized) { closeHostedPlayer() }
             target.push(route, launchSingleTop: launchSingleTop)
         }
     }

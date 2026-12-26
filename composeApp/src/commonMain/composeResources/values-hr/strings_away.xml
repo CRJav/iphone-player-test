@@ -13,4 +13,6 @@
     <string name="sports_away_stopped">Zaustavljeno: kanal se nije pokrenuo</string>
     <string name="sports_away_too_many">Previše streamova u upotrebi kod pružatelja. Nema više promjena dok se ne vratite u aplikaciju.</string>
     <string name="sports_away_open">Dodirnite za otvaranje %1$s</string>
+    <string name="sports_away_back_stopped">Mali prozor je zaustavljen: kanal druge utakmice nije se pokrenuo.</string>
+    <string name="sports_away_back_too_many">Mali prozor je zaustavljen: previše streamova u upotrebi kod pružatelja.</string>
 </resources>

@@ -13,4 +13,6 @@
     <string name="sports_away_stopped">Gestopt: de zender speelde niet</string>
     <string name="sports_away_too_many">Te veel streams in gebruik bij je provider. Er wordt niet meer gewisseld tot je terug bent in de app.</string>
     <string name="sports_away_open">Tik om %1$s te openen</string>
+    <string name="sports_away_back_stopped">Het kleine venster is gestopt: de zender van de andere wedstrijd speelde niet.</string>
+    <string name="sports_away_back_too_many">Het kleine venster is gestopt: te veel streams in gebruik bij je provider.</string>
 </resources>

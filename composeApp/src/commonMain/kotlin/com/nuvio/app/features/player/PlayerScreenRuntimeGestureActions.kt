@@ -165,6 +165,10 @@ internal fun PlayerScreenRuntime.changeVolumeBy(delta: Float) {
 }
 
 internal fun PlayerScreenRuntime.togglePlayback() {
+    if (windowStopped != null) {
+        playAfterWindowStop()
+        return
+    }
     if (isPartyControlLocked) {
         toggleOwnPlayback()
         return
@@ -190,6 +194,8 @@ internal fun PlayerScreenRuntime.togglePlayback() {
 
 /** Sets the requested state; system controls may send pause, skip and play in a row. */
 internal fun PlayerScreenRuntime.setPlaybackPlaying(playing: Boolean) {
+    // Stopped in the window there is nothing to play or pause: only Play in the player opens a stream again.
+    if (windowStopped != null) return
     if (!playing) cancelLiveEndReconnect()
     if (playing == shouldPlay) return
     if (isPartyControlLocked) {

@@ -13,4 +13,6 @@
     <string name="sports_away_stopped">Zastavené: kanál sa neprehral</string>
     <string name="sports_away_too_many">U poskytovateľa sa používa priveľa streamov. Ďalšie prepnutia až po návrate do aplikácie.</string>
     <string name="sports_away_open">Ťuknutím otvoríte %1$s</string>
+    <string name="sports_away_back_stopped">Malé okno sa zastavilo: kanál druhého zápasu sa neprehral.</string>
+    <string name="sports_away_back_too_many">Malé okno sa zastavilo: u poskytovateľa sa používa priveľa streamov.</string>
 </resources>

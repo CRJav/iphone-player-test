@@ -6,6 +6,7 @@ import com.nuvio.app.features.livetv.sports.Side
 import com.nuvio.app.features.livetv.sports.SportsEvent
 import com.nuvio.app.features.livetv.sports.SportsFollows
 import com.nuvio.app.features.livetv.sports.TeamInfo
+import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -30,6 +31,8 @@ class AwayRulesTest {
         limits.switched(now + 4 * minute, asked = true)
         assertEquals(AwayBlock.TOO_SOON, limits.at(now + 6 * minute))
         assertEquals(AwayBlock.TOO_SOON, limits.at(now + 10 * minute, arrivedAt = now + 9 * minute))
+        // The game Follow the action began on, before any switch.
+        assertEquals(AwayBlock.TOO_SOON, AwayLimits().at(now + 5_000L, arrivedAt = now))
     }
 
     @Test
@@ -50,6 +53,36 @@ class AwayRulesTest {
         limits.switched(now + 300 * minute, asked = false)
         assertEquals(AwayBlock.TOO_SOON, limits.at(now, arrivedAt = now + 300 * minute))
         assertNull(limits.at(now + 3 * minute, arrivedAt = now + 300 * minute))
+    }
+
+    @Test
+    fun aLostStreamIsNobodysPlaceToTake() = runTest {
+        suspend fun decide(plays: Boolean, count: Pair<Int?, Int?>) =
+            StreamLook(awayHolds(plays, "a"), emptyMap(), 2, { true }) { count }.decide("a").verdict
+        // One stream allowed and one in use: ours while the window plays, someone else's once it doesn't.
+        assertEquals(StreamVerdict.ALLOW_AFTER_CLOSING_OWN, decide(true, Pair(1, 1)))
+        assertEquals(StreamVerdict.BLOCKED, decide(false, Pair(1, 1)))
+        assertEquals(StreamVerdict.BLOCKED, decide(false, Pair(null, null)))
+        // A place that is really free stays usable for a Switch the viewer pressed.
+        assertEquals(StreamVerdict.ALLOW, decide(false, Pair(2, 1)))
+    }
+
+    @Test
+    fun aStreamLostSinceTheQuestionStopsTheSwitch() {
+        assertTrue(awayStillHeld("a", "a"))
+        assertFalse(awayStillHeld("a", awayHolds(false, "a")))
+        assertFalse(awayStillHeld("a", "b"))
+        // Nothing was counted as ours, so nothing can be lost.
+        assertTrue(awayStillHeld(null, "a"))
+        assertTrue(awayStillHeld<String>(null, null))
+    }
+
+    @Test
+    fun aWindowThatStandsStillAndACallStopIt() {
+        val limits = AwayLimits()
+        assertEquals(AwayBlock.NOT_PLAYING, limits.block(now, now, locked = false, lowPower = false, plays = false))
+        assertEquals(AwayBlock.IN_CALL, limits.block(now, now, locked = false, lowPower = false, inCall = true))
+        assertNull(limits.block(now, now, locked = false, lowPower = false))
     }
 
     @Test

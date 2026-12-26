@@ -18,7 +18,7 @@
     <string name="fantasy_opponent">יריבה</string>
     <string name="fantasy_no_opponent">אין יריבה השבוע</string>
     <string name="fantasy_popups">חלונות פנטזי קופצים</string>
-    <string name="fantasy_popups_hint">מעל הווידאו, כשמהלך מזכה שחקן שלך בנקודה או יותר</string>
+    <string name="fantasy_popups_hint">מעל הווידאו, כשמהלך מזכה שחקן שלך בנקודה או יותר. לא מוצגים כאשר ״הסתרת תוצאות״ פועלת</string>
     <string name="fantasy_disconnect">ניתוק</string>
     <string name="fantasy_disconnect_title">לנתק את Sleeper?</string>
     <string name="fantasy_disconnect_message">הקבוצה שלך תוסר מהטלפון הזה. שום דבר לא ישתנה ב-Sleeper.</string>

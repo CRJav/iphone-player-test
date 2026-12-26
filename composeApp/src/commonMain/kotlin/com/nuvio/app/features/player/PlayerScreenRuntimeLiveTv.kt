@@ -126,7 +126,7 @@ internal fun PlayerScreenRuntime.liveLogoOr(fallback: String?): String? {
 
 /** Changes channel in place (the channel panel or a swipe), keeping the player open. */
 internal fun PlayerScreenRuntime.switchLiveChannel(channel: LiveChannel, nowTitle: String?) {
-    if (channel.key == activeVideoId && LiveTvPlayback.owns(activeProviderAddonId) && errorMessage == null) return
+    if (channel.key == activeVideoId && LiveTvPlayback.owns(activeProviderAddonId) && errorMessage == null && windowStopped == null) return
     cancelLiveEndReconnect(resetAttempts = true)
     adaptiveBackupJob?.cancel()
     PlayerSeam.channelChosen()
@@ -149,8 +149,15 @@ internal fun PlayerScreenRuntime.switchLiveChannel(channel: LiveChannel, nowTitl
 /** Asks for the channel's stream and hands it to this player in place of the one it has. */
 internal suspend fun PlayerScreenRuntime.applyLiveChannel(channel: LiveChannel, nowTitle: String?) {
     takeLiveRequest(channel, LiveTvPlayback.switchTo(channel), nowTitle)
+    lastPlayed.forget()
+    if (windowStopped != null) {
+        windowStopped = null
+        playbackSnapshot = PlayerPlaybackSnapshot()
+        // Opened again, so it counts when it is left.
+        if (activeSourceUrl == drawnSourceUrl) leftInWindowUrl = null
+    }
     // Its programme is an old one when the viewer comes back to that channel later.
-    windowNowPlaying = null
+    if (windowNowPlaying?.first != channel.key) windowNowPlaying = null
 }
 
 /** The state of this player for a channel whose stream [req] it is about to play. */

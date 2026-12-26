@@ -27,6 +27,10 @@ interface NuvioPlayerBridge {
     fun endWindowGap()
     /** mpv's own stop, on the same engine; the window is told "paused". */
     fun stopInWindow()
+    /** The stream itself has ended; what was loaded of it may still play for some seconds. */
+    fun isStreamOver(): Boolean
+    /** The window goes away while the app stays in the background; a minimized player comes back to its place first. */
+    fun closeWindow()
     fun play()
     fun pause()
     fun seekTo(positionMs: Long)

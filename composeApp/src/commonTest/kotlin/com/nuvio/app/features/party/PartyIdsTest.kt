@@ -77,6 +77,19 @@ class PartyIdsTest {
     }
 
     @Test
+    fun aProvidersOwnIdIsNotSentAndTheTitleStaysTheSame() {
+        val film = PartyMedia(type = "movie", metaId = "tmdb:12", metaType = "movie", videoId = "livetv-ondemand:movie:list:0a1b2c")
+        assertNull(film.forServer().videoId)
+        assertEquals(film.key, film.forServer().key)
+        val episode = film.copy(type = "series", metaType = "series", season = 1, episode = 2)
+        assertEquals(episode.key, episode.forServer().key)
+        listOf("LiveTV-OnDemand:movie:list:7", "recording:7", "File:7", "cloud:7").forEach {
+            assertNull(film.copy(videoId = it).forServer().videoId, it)
+        }
+        assertEquals("tmdb:12", film.copy(videoId = "tmdb:12").forServer().videoId)
+    }
+
+    @Test
     fun addressesAndFileNamesAreNotSent() {
         val media = PartyMedia(type = "movie", metaId = "tt1", metaType = "movie")
         assertNull(media.copy(videoId = "http://media.example.invalid/1").forServer().videoId)

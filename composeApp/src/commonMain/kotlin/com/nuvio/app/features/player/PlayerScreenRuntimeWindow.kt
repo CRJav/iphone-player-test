@@ -1,16 +1,22 @@
 package com.nuvio.app.features.player
 
+import com.nuvio.app.core.ui.NuvioToastController
 import com.nuvio.app.features.livetv.data.LiveTvPreferences
 import com.nuvio.app.features.livetv.data.ProviderStreams
 import com.nuvio.app.features.livetv.data.StreamProvider
 import com.nuvio.app.features.livetv.model.LiveChannel
 import com.nuvio.app.features.livetv.player.LivePlayRequest
 import com.nuvio.app.features.livetv.player.LiveTvPlayback
+import com.nuvio.app.features.livetv.sports.cards.ScoreCards
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import nuvio.composeapp.generated.resources.Res
+import nuvio.composeapp.generated.resources.sports_cards_notice_warn
+import org.jetbrains.compose.resources.getString
 
 /** How long a portal or an add-on may take to give the new channel's link; what plays goes on meanwhile. */
 private const val LINK_WAIT_MS = 8_000L
@@ -28,6 +34,31 @@ internal class WindowSurface(val composedAs: SurfaceKey, val plays: SurfaceKey)
 internal fun surfaceKeyFor(plays: SurfaceKey, window: WindowSurface?): SurfaceKey =
     window?.takeIf { it.plays == plays }?.composedAs ?: plays
 
+/** What played before the switches in the window. A channel that doesn't play never takes the place of the last one that did. */
+internal class LastPlayed<C : Any> {
+    private var kept: C? = null
+
+    /** A switch leaves [current]. */
+    fun leaving(current: C) {
+        if (kept == null) kept = current
+    }
+
+    /** The channel now on plays, or the viewer looks after it. */
+    fun forget() {
+        kept = null
+    }
+
+    fun take(): C? = kept.also { kept = null }
+}
+
+/** One channel as the player had it. */
+internal class WindowPlayed(
+    val channel: LiveChannel,
+    val request: LivePlayRequest,
+    val nowTitle: String?,
+    val nowPlaying: Pair<String, PlayerNowPlayingInfo>?,
+)
+
 /** Whether the switched channel can be heard. [output]: mpv's audio output; "null" is its silent stand-in. */
 internal fun windowHasSound(output: String, hasAudioTrack: Boolean): Boolean =
     output != "null" && (output.isNotBlank() || !hasAudioTrack)
@@ -42,11 +73,12 @@ private fun PlayerScreenRuntime.windowRefusal(channel: LiveChannel): String? {
     val recording = ProviderStreams.recording().keys
     return when {
         PlayerWindow.kind.value != WindowKind.AWAY -> "no window outside the app"
-        windowStopped -> "given up until the return"
+        windowStopped != null -> "given up until the return"
         surfaceEngine == null || surfaceComposedAs == null || surfaceHold != null -> "the player is not ready"
         !isContinuousLivePlayback -> "no live channel is playing"
         seamInParty -> "in a Watch Party"
         viewerPaused || !shouldPlay -> "paused"
+        PlayerWindow.platform?.inCall == true -> "a call"
         ProviderStreams.providerOf(channel) in recording || providerPlaying(activeSourceUrl)?.let { it in recording } == true ->
             "a recording is running there"
         else -> null
@@ -69,6 +101,7 @@ internal suspend fun PlayerScreenRuntime.switchLiveChannelInWindow(channel: Live
         AwayLog.add("Result: that channel is on already")
         return WindowSwitchResult.OK
     }
+    val played = surfaceEngine?.playsNow() == true
     val giveTimeBack = PlayerWindow.platform?.extraTime("Live TV window") { AwayLog.add("iOS took the extra time back") } ?: {}
     var failed = false
     try {
@@ -76,6 +109,8 @@ internal suspend fun PlayerScreenRuntime.switchLiveChannelInWindow(channel: Live
         // The link can take a while.
         windowRefusal(channel)?.let { return refused(it) }
         val engine = surfaceEngine ?: return refused("the player is not ready")
+        // The provider was asked while our own stream still played; without it another device may have the place now.
+        if (played && !engine.playsNow()) return refused("the stream was lost")
         takeWindowChannel(channel, request, nowTitle)
         val mine = SurfaceKey(activePlaybackKey, livePlaybackGeneration)
         var done = false
@@ -85,6 +120,9 @@ internal suspend fun PlayerScreenRuntime.switchLiveChannelInWindow(channel: Live
             val load = engine.switchInWindow(request.url, activeSourceHeaders)
             val result = windowResult(engine, load, mine)
             failed = result != WindowSwitchResult.OK
+            if (!failed || PlayerWindow.awaySinceMs == null) lastPlayed.forget()
+            // Not a channel that never played, nor one the viewer has left again meanwhile.
+            if (!failed && mine == SurfaceKey(activePlaybackKey, livePlaybackGeneration)) LiveTvPlayback.noteWatched(channel)
             AwayLog.add("Result: $result, ${PlayerWindow.describe()}")
             return result
         } finally {
@@ -97,22 +135,56 @@ internal suspend fun PlayerScreenRuntime.switchLiveChannelInWindow(channel: Live
 }
 
 /** See [PlayerWindow.stop]. A switch still waiting for its picture ends as failed. */
-internal suspend fun PlayerScreenRuntime.stopLiveInWindow() {
+internal suspend fun PlayerScreenRuntime.stopLiveInWindow(why: WindowStopReason, closeWindow: Boolean) {
     val engine = surfaceEngine
-    if (PlayerWindow.kind.value != WindowKind.AWAY || engine == null || windowStopped || !isContinuousLivePlayback) return
+    if (PlayerWindow.kind.value != WindowKind.AWAY || engine == null || windowStopped != null || !isContinuousLivePlayback) return
     val giveTimeBack = PlayerWindow.platform?.extraTime("Live TV window stop") {} ?: {}
     try {
-        windowStopped = true
+        windowStopped = why
         cancelLiveEndReconnect(resetAttempts = true)
         adaptiveBackupJob?.cancel()
         credentialRefreshJob?.cancel()
-        // Another generation: the old engine's late reports count for nothing, and the return makes a new one.
+        val provider = providerPlaying(activeSourceUrl)
+        // Another generation: the old engine's late reports count for nothing, and Play makes a new one.
         reopenLiveSource()
+        lastPlayed.take()?.let {
+            LiveTvPlayback.handedOver(it.channel, it.request)
+            takeLiveRequest(it.channel, it.request, it.nowTitle)
+            windowNowPlaying = it.nowPlaying
+        }
+        // Standing still, not loading: no spinner, and the screen may go dark.
+        playbackSnapshot = PlayerPlaybackSnapshot(isLoading = false)
+        shouldPlay = true
+        controlsVisible = true
+        // Its provider is told below.
+        leftInWindowUrl = drawnSourceUrl
+        (engine as? PlayerEngineController)?.updateNowPlayingMetadata(buildNowPlayingInfo())
+        PlayerSeam.switchedInWindow(this)
         val closed = engine.stopInWindow()
-        providerPlaying(activeSourceUrl)?.let(ProviderStreams::left)
+        provider?.let(ProviderStreams::left)
+        if (closeWindow) engine.closeWindow()
         AwayLog.add("Given up: stream ${if (closed) "closed" else "not seen closing"}, ${PlayerWindow.describe()}")
     } finally {
         giveTimeBack()
+    }
+}
+
+/**
+ * Play on the stopped player: its channel again, with the warning of a pressed Watch when the provider's streams are in
+ * use. The question comes before the stream, which would count as our own.
+ */
+internal fun PlayerScreenRuntime.playAfterWindowStop() {
+    fun choosing() = surfaceHold != null || credentialRefreshJob?.isActive == true
+    if (windowPlayJob?.isActive == true || choosing()) return
+    val channel = LiveTvPlayback.continuousChannel(activeSourceUrl) ?: return
+    val changes = PlayerSeam.viewerChanges
+    windowPlayJob = scope.launch {
+        val warning = ScoreCards.watchWarning(channel.key)
+        // Another channel was chosen meanwhile.
+        if (windowStopped == null || PlayerSeam.viewerChanges != changes || choosing()) return@launch
+        shouldPlay = true
+        switchLiveChannel(channel, activePauseDescription)
+        if (warning != null) NuvioToastController.show(getString(Res.string.sports_cards_notice_warn))
     }
 }
 
@@ -135,6 +207,11 @@ private fun PlayerScreenRuntime.takeWindowChannel(channel: LiveChannel, request:
     credentialRefreshJob?.cancel()
     providerPlaying(activeSourceUrl)?.let(ProviderStreams::left)
     if (activeSourceUrl == drawnSourceUrl) leftInWindowUrl = drawnSourceUrl
+    // Before [LiveTvPlayback.handedOver], which forgets the channel of the old link.
+    LiveTvPlayback.continuousChannel(activeSourceUrl)?.let {
+        val old = LivePlayRequest(activeSourceUrl, activeSourceHeaders, activeStreamType, activeStalkerMediaPolicy)
+        lastPlayed.leaving(WindowPlayed(it, old, activePauseDescription, windowNowPlaying))
+    }
     LiveTvPlayback.handedOver(channel, request)
     takeLiveRequest(channel, request, nowTitle)
     // Going back to the first channel later must not look like the surface that is already there.
@@ -158,7 +235,7 @@ private suspend fun PlayerScreenRuntime.windowResult(
     load: WindowLoad?,
     mine: SurfaceKey,
 ): WindowSwitchResult {
-    if (windowStopped) return WindowSwitchResult.FAILED
+    if (windowStopped != null) return WindowSwitchResult.FAILED
     fun stillMine() = mine == SurfaceKey(activePlaybackKey, livePlaybackGeneration)
     if (load == null) {
         AwayLog.add("No picture in time")
@@ -171,7 +248,7 @@ private suspend fun PlayerScreenRuntime.windowResult(
         return if (LiveTvPlayback.connectionLimit(load.error) == true) WindowSwitchResult.TOO_MANY else WindowSwitchResult.FAILED
     }
     delay(SOUND_SETTLE_MS)
-    if (windowStopped) return WindowSwitchResult.FAILED
+    if (windowStopped != null) return WindowSwitchResult.FAILED
     // The viewer is back and chose something else, or closed the player: this channel did play.
     if (!stillMine() || surfaceEngine == null) return WindowSwitchResult.OK
     val output = engine.audioOutputName()

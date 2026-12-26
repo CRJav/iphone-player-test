@@ -18,7 +18,7 @@
     <string name="fantasy_opponent">Protivnik</string>
     <string name="fantasy_no_opponent">Ovaj tjedan nema protivnika</string>
     <string name="fantasy_popups">Fantasy skočni prozori</string>
-    <string name="fantasy_popups_hint">Preko videa, kad akcija tvom igraču donese bod ili više</string>
+    <string name="fantasy_popups_hint">Preko videa, kad akcija tvom igraču donese bod ili više. Ne prikazuju se dok je uključeno „Sakrij rezultate”</string>
     <string name="fantasy_disconnect">Prekini vezu</string>
     <string name="fantasy_disconnect_title">Prekinuti vezu sa Sleeperom?</string>
     <string name="fantasy_disconnect_message">Tvoja momčad uklanja se s ovog telefona. Na Sleeperu se ništa ne mijenja.</string>

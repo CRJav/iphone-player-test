@@ -18,7 +18,7 @@
     <string name="fantasy_opponent">Adversaire</string>
     <string name="fantasy_no_opponent">Pas d'adversaire cette semaine</string>
     <string name="fantasy_popups">Fenêtres fantasy</string>
-    <string name="fantasy_popups_hint">Sur la vidéo, quand une action rapporte au moins un point à l'un de vos joueurs</string>
+    <string name="fantasy_popups_hint">Sur la vidéo, quand une action rapporte au moins un point à l'un de vos joueurs. Aucune quand « Masquer les scores » est activé</string>
     <string name="fantasy_disconnect">Déconnecter</string>
     <string name="fantasy_disconnect_title">Déconnecter Sleeper ?</string>
     <string name="fantasy_disconnect_message">Votre équipe est retirée de ce téléphone. Rien ne change dans Sleeper.</string>

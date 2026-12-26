@@ -18,7 +18,7 @@
     <string name="fantasy_opponent">Rakip</string>
     <string name="fantasy_no_opponent">Bu hafta rakip yok</string>
     <string name="fantasy_popups">Fantasy açılır pencereleri</string>
-    <string name="fantasy_popups_hint">Bir oyun, oyuncularından birine bir veya daha fazla puan kazandırınca videonun üzerinde</string>
+    <string name="fantasy_popups_hint">Bir oyun, oyuncularından birine bir veya daha fazla puan kazandırınca videonun üzerinde. “Skorları gizle” açıkken gösterilmez</string>
     <string name="fantasy_disconnect">Bağlantıyı kes</string>
     <string name="fantasy_disconnect_title">Sleeper bağlantısı kesilsin mi?</string>
     <string name="fantasy_disconnect_message">Takımın bu telefondan kaldırılır. Sleeper'da hiçbir şey değişmez.</string>

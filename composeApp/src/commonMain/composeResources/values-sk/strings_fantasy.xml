@@ -18,7 +18,7 @@
     <string name="fantasy_opponent">Súper</string>
     <string name="fantasy_no_opponent">Tento týždeň bez súpera</string>
     <string name="fantasy_popups">Vyskakovacie okná fantasy</string>
-    <string name="fantasy_popups_hint">Nad videom, keď akcia prinesie vášmu hráčovi bod alebo viac</string>
+    <string name="fantasy_popups_hint">Nad videom, keď akcia prinesie vášmu hráčovi bod alebo viac. Nezobrazujú sa, keď je zapnuté „Skryť skóre“</string>
     <string name="fantasy_disconnect">Odpojiť</string>
     <string name="fantasy_disconnect_title">Odpojiť Sleeper?</string>
     <string name="fantasy_disconnect_message">Váš tím sa odstráni z tohto telefónu. V Sleeperi sa nič nezmení.</string>

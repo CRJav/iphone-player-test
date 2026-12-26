@@ -18,7 +18,7 @@
     <string name="fantasy_opponent">Avversario</string>
     <string name="fantasy_no_opponent">Nessun avversario questa settimana</string>
     <string name="fantasy_popups">Avvisi fantasy</string>
-    <string name="fantasy_popups_hint">Sopra il video, quando un'azione dà a un tuo giocatore un punto o più</string>
+    <string name="fantasy_popups_hint">Sopra il video, quando un'azione dà a un tuo giocatore un punto o più. Nessuno quando «Nascondi punteggi» è attivo</string>
     <string name="fantasy_disconnect">Scollega</string>
     <string name="fantasy_disconnect_title">Scollegare Sleeper?</string>
     <string name="fantasy_disconnect_message">La tua squadra viene rimossa da questo telefono. Su Sleeper non cambia nulla.</string>

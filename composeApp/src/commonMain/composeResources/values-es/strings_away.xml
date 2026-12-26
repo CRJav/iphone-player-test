@@ -13,4 +13,6 @@
     <string name="sports_away_stopped">Se ha detenido: el canal no se reprodujo</string>
     <string name="sports_away_too_many">Demasiadas transmisiones en uso en tu proveedor. No habrá más cambios hasta que vuelvas a la app.</string>
     <string name="sports_away_open">Toca para abrir %1$s</string>
+    <string name="sports_away_back_stopped">La ventana pequeña se ha detenido: el canal del otro partido no se reprodujo.</string>
+    <string name="sports_away_back_too_many">La ventana pequeña se ha detenido: demasiadas transmisiones en uso en tu proveedor.</string>
 </resources>

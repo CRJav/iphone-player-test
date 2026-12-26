@@ -18,7 +18,7 @@
     <string name="fantasy_opponent">Соперник</string>
     <string name="fantasy_no_opponent">На этой неделе нет соперника</string>
     <string name="fantasy_popups">Всплывающие окна фэнтези</string>
-    <string name="fantasy_popups_hint">Поверх видео, когда розыгрыш приносит вашему игроку одно очко или больше</string>
+    <string name="fantasy_popups_hint">Поверх видео, когда розыгрыш приносит вашему игроку одно очко или больше. Не показываются, когда включено «Скрывать счет»</string>
     <string name="fantasy_disconnect">Отключить</string>
     <string name="fantasy_disconnect_title">Отключить Sleeper?</string>
     <string name="fantasy_disconnect_message">Ваша команда будет удалена с этого телефона. В Sleeper ничего не изменится.</string>

@@ -22,9 +22,15 @@ enum class WindowKind { NONE, IN_APP, AWAY }
  */
 enum class WindowSwitchResult { OK, REFUSED, FAILED, TOO_MANY }
 
+/** Why the window was given up ([PlayerWindow.stop]); the player says so when the app is in front again. */
+enum class WindowStopReason { DID_NOT_PLAY, TOO_MANY }
+
 /** What only the phone knows or can give. Without one (Android, desktop) there is never a window. */
 internal interface PlayerWindowPlatform {
     val lowPower: Boolean
+
+    /** A phone or video call, ringing or going on. */
+    val inCall: Boolean
 
     /** For the log: where the app is, and how long iOS still lets it run. */
     fun appState(): String
@@ -44,6 +50,10 @@ internal interface PlayerWindowEngine {
     /** Ends the running or pending load and stands still. True: its connection is closed. */
     suspend fun stopInWindow(): Boolean
 
+    /** Takes the window away while the app stays in the background; the player keeps its place in the app. */
+    fun closeWindow()
+
+    /** False also when the stream itself has ended, while the engine still plays what it had loaded. */
     fun playsNow(): Boolean
 
     /** The name of the audio output in use; blank: none. */
@@ -65,6 +75,14 @@ object PlayerWindow {
     val locked: StateFlow<Boolean> = _locked.asStateFlow()
 
     val lowPower: Boolean get() = platform?.lowPower == true
+
+    suspend fun inCall(): Boolean = withContext(Dispatchers.Main) { platform?.inCall == true }
+
+    /**
+     * False: the player stands still, or its stream has ended and only what was loaded still plays. A provider that sends
+     * nothing more without ending the stream shows once that has run out.
+     */
+    suspend fun playsNow(): Boolean = withContext(Dispatchers.Main) { PlayerSeam.playsNow() }
 
     private val away = MutableStateFlow<Long?>(null)
 
@@ -92,11 +110,13 @@ object PlayerWindow {
     }
 
     /**
-     * Gives up while the app is away: ends the running or pending load and frees its stream. Nothing opens one again
-     * before the return, which opens the channel the player stands on; [switchTo] is refused until then.
-     * Does nothing unless [kind] is AWAY.
+     * Gives up while the app is away: ends the running or pending load and frees its stream. The player goes back to the
+     * last channel that played and stands still there, also after the return: it says [why], and only the viewer opens a
+     * stream again. [switchTo] is refused until then. [closeWindow]: also takes away the window, which would keep its
+     * last picture. Does nothing unless [kind] is AWAY.
      */
-    suspend fun stop() = withContext(Dispatchers.Main) { PlayerSeam.stopInWindow() }
+    suspend fun stop(why: WindowStopReason, closeWindow: Boolean) =
+        withContext(Dispatchers.Main) { PlayerSeam.stopInWindow(why, closeWindow) }
 
     // ---- From the phone, main thread ----
 

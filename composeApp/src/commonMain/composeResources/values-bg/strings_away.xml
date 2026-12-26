@@ -13,4 +13,6 @@
     <string name="sports_away_stopped">Спряно: каналът не тръгна</string>
     <string name="sports_away_too_many">Твърде много потоци се използват при доставчика ви. Няма повече смени, докато не се върнете в приложението.</string>
     <string name="sports_away_open">Докоснете, за да отворите %1$s</string>
+    <string name="sports_away_back_stopped">Малкият прозорец спря: каналът на другия мач не тръгна.</string>
+    <string name="sports_away_back_too_many">Малкият прозорец спря: твърде много потоци се използват при доставчика ви.</string>
 </resources>

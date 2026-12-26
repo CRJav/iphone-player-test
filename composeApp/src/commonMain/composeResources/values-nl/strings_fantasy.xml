@@ -18,7 +18,7 @@
     <string name="fantasy_opponent">Tegenstander</string>
     <string name="fantasy_no_opponent">Geen tegenstander deze week</string>
     <string name="fantasy_popups">Fantasy-pop-ups</string>
-    <string name="fantasy_popups_hint">Over de video, als een actie een van je spelers een punt of meer oplevert</string>
+    <string name="fantasy_popups_hint">Over de video, als een actie een van je spelers een punt of meer oplevert. Niet als ‘Scores verbergen’ aanstaat</string>
     <string name="fantasy_disconnect">Ontkoppelen</string>
     <string name="fantasy_disconnect_title">Sleeper ontkoppelen?</string>
     <string name="fantasy_disconnect_message">Je team wordt van deze telefoon verwijderd. In Sleeper verandert er niets.</string>

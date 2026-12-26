@@ -218,12 +218,10 @@ private fun PlayerScreenRuntime.handlePartyMediaChange(media: PartyMedia) {
     val season = media.season
     val episode = media.episode
     if (media.metaId == partyMetaId && isSeries && season != null && episode != null) {
+        // Nothing starts by itself on another member's word: the next episode waits in the party panel.
         val next = nextEpisodeInfo
-        if (next != null && next.hasAired && next.season == season && next.episode == episode) {
-            playNextEpisode()
-            return
-        }
-        val video = playerMetaVideos.firstOrNull { it.season == season && it.episode == episode }
+        val isNext = next != null && next.hasAired && next.season == season && next.episode == episode
+        val video = if (isNext) null else playerMetaVideos.firstOrNull { it.season == season && it.episode == episode }
         if (video != null) {
             episodeStreamsPanelState = EpisodeStreamsPanelState(showStreams = true, selectedEpisode = video)
             showEpisodesPanel = true

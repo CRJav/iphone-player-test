@@ -18,7 +18,7 @@
     <string name="fantasy_opponent">对手</string>
     <string name="fantasy_no_opponent">本周没有对手</string>
     <string name="fantasy_popups">梦幻球队弹窗</string>
-    <string name="fantasy_popups_hint">当某次进攻让你的球员得到 1 分以上时，显示在视频上方</string>
+    <string name="fantasy_popups_hint">当某次进攻让你的球员得到 1 分以上时，显示在视频上方；开启“隐藏比分”时不显示</string>
     <string name="fantasy_disconnect">取消关联</string>
     <string name="fantasy_disconnect_title">要取消关联 Sleeper 吗？</string>
     <string name="fantasy_disconnect_message">你的队伍会从这部手机中移除。Sleeper 上的内容不会改变。</string>

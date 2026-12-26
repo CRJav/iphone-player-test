@@ -60,6 +60,8 @@ internal fun PlayerScreenRuntime.releaseSurface(hold: SurfaceHold) {
         val error = errorMessage
         reopenLiveSource()
         errorMessage = error
+        // Stopped in the window, and the chosen channel could not be had: still nothing loads.
+        if (windowStopped != null) playbackSnapshot = PlayerPlaybackSnapshot(isLoading = false)
         activeInitialPositionMs = hold.positionMs
         activeInitialProgressFraction = hold.progressFraction
         initialSeekApplied = hold.positionMs <= 0L && (hold.progressFraction ?: 0f) <= 0f
@@ -76,7 +78,7 @@ internal suspend fun PlayerScreenRuntime.switchLiveChannelForSeam(
     closeFirst: Boolean,
 ): PlayerSwitchResult {
     if (surfaceHold != null) return PlayerSwitchResult.NOT_POSSIBLE
-    if (channel.key == activeVideoId && errorMessage == null) return PlayerSwitchResult.OK
+    if (channel.key == activeVideoId && errorMessage == null && windowStopped == null) return PlayerSwitchResult.OK
     cancelLiveEndReconnect(resetAttempts = true)
     adaptiveBackupJob?.cancel()
     credentialRefreshJob?.cancel()
@@ -168,7 +170,7 @@ internal fun PlayerScreenRuntime.seamState(): PlayerSeamState {
                 PlayerBusy.WATCH_PARTY to seamInParty,
                 PlayerBusy.LOCKED to playerControlsLocked,
                 PlayerBusy.PANEL_OPEN to panel,
-                PlayerBusy.ERROR to (errorMessage != null),
+                PlayerBusy.ERROR to (errorMessage != null || windowStopped != null),
                 PlayerBusy.ENDED to snapshot.isEnded,
                 PlayerBusy.PAUSED to (!shouldPlay || (!loading && !snapshot.isPlaying)),
                 PlayerBusy.LOADING to loading,
@@ -177,7 +179,8 @@ internal fun PlayerScreenRuntime.seamState(): PlayerSeamState {
         ),
         cardVisible = kind != PlayerKind.OTHER && !controls && !panel && !playerControlsLocked && !seamInPip &&
             !seamInBackground && !goalPopupShown,
-        viewerPaused = viewerPaused,
+        // Stopped in the window it waits for the viewer, as after a pause.
+        viewerPaused = viewerPaused || windowStopped != null,
     )
 }
 
@@ -194,6 +197,8 @@ internal fun PlayerScreenRuntime.BindPlayerSeam() {
         val url = activeSourceUrl
         val provider = providerPlaying(url)
         drawnSourceUrl = url
+        // Stopped in the window: this one isn't opened, so it can't be left either.
+        if (windowStopped != null) leftInWindowUrl = url
         onDispose {
             // Left in the window already, and said so then.
             if (leftInWindowUrl == url) leftInWindowUrl = null
@@ -204,7 +209,7 @@ internal fun PlayerScreenRuntime.BindPlayerSeam() {
     LaunchedEffect(Unit) {
         AppForegroundMonitor.events().collect {
             seamInBackground = it == AppVisibility.Background
-            if (!seamInBackground) windowStopped = false
+            if (!seamInBackground) lastPlayed.forget()
         }
     }
     LaunchedEffect(Unit) { snapshotFlow { seamState() }.collect { PlayerSeam.publish(this@BindPlayerSeam, it) } }

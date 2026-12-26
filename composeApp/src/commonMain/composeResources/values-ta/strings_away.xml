@@ -13,4 +13,6 @@
     <string name="sports_away_stopped">நின்றது: சேனல் இயங்கவில்லை</string>
     <string name="sports_away_too_many">உங்கள் வழங்குநரிடம் அதிகமான ஸ்ட்ரீம்கள் பயன்பாட்டில் உள்ளன. நீங்கள் செயலிக்குத் திரும்பும் வரை மாற்றங்கள் இல்லை.</string>
     <string name="sports_away_open">%1$s திறக்க தட்டவும்</string>
+    <string name="sports_away_back_stopped">சிறிய சாளரம் நின்றது: மற்ற ஆட்டத்தின் சேனல் இயங்கவில்லை.</string>
+    <string name="sports_away_back_too_many">சிறிய சாளரம் நின்றது: உங்கள் வழங்குநரிடம் அதிகமான ஸ்ட்ரீம்கள் பயன்பாட்டில் உள்ளன.</string>
 </resources>

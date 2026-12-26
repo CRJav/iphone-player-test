@@ -23,6 +23,11 @@ internal object PartySync {
     const val SEEK_NOTICE_MS = 2_000L
     const val REJOIN_GAP_MS = 2_000L
     const val BEHIND_STEP_MS = 5_000L
+    val RATES = 0.25f..4f
+
+    /** A state from outside with its speed inside [RATES]; null when the speed is no number. */
+    fun limited(playback: PartyPlayback): PartyPlayback? =
+        if (playback.rate.isFinite()) playback.copy(rate = playback.rate.coerceIn(RATES)) else null
 
     fun expectedPositionMs(playback: PartyPlayback, nowMs: Long, durationMs: Long = 0L): Long {
         val position = if (playback.paused) {

@@ -18,7 +18,7 @@
     <string name="fantasy_opponent">Adversário</string>
     <string name="fantasy_no_opponent">Sem adversário esta semana</string>
     <string name="fantasy_popups">Avisos do fantasy</string>
-    <string name="fantasy_popups_hint">Sobre o vídeo, quando uma jogada dá um ponto ou mais a um dos seus jogadores</string>
+    <string name="fantasy_popups_hint">Sobre o vídeo, quando uma jogada dá um ponto ou mais a um dos seus jogadores. Não aparecem com “Ocultar placares” ativado</string>
     <string name="fantasy_disconnect">Desligar</string>
     <string name="fantasy_disconnect_title">Desligar do Sleeper?</string>
     <string name="fantasy_disconnect_message">A sua equipa é removida deste telemóvel. Nada muda no Sleeper.</string>

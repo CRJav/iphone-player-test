@@ -13,4 +13,6 @@
     <string name="sports_away_stopped">توقف: لم تعمل القناة</string>
     <string name="sports_away_too_many">عدد كبير من عمليات البث قيد الاستخدام لدى مزوّدك. لا تبديل آخر حتى تعود إلى التطبيق.</string>
     <string name="sports_away_open">اضغط لفتح %1$s</string>
+    <string name="sports_away_back_stopped">توقفت النافذة الصغيرة: لم تعمل قناة المباراة الأخرى.</string>
+    <string name="sports_away_back_too_many">توقفت النافذة الصغيرة: عدد كبير من عمليات البث قيد الاستخدام لدى مزوّدك.</string>
 </resources>

@@ -14,6 +14,7 @@ import com.nuvio.app.features.livetv.sports.SportsSettings
 import com.nuvio.app.features.livetv.sports.fantasy.FantasyLive
 import com.nuvio.app.features.livetv.sports.fantasy.FantasyPopup
 import com.nuvio.app.features.livetv.sports.fantasy.fantasyCardEvent
+import com.nuvio.app.features.player.PlayerBusy
 import com.nuvio.app.features.player.PlayerFailure
 import com.nuvio.app.features.player.PlayerKind
 import com.nuvio.app.features.player.PlayerSeam
@@ -34,6 +35,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -143,7 +145,7 @@ internal object ScoreCards {
 
     /** Fantasy pop-ups over the same players, whether score cards are on or not; never while the viewer is in another app. */
     private val popupsWanted: Boolean
-        get() = FantasyLive.popupsOn.value && settings.showInSidebar && player.open && player.kind != PlayerKind.OTHER && windowKind != WindowKind.AWAY
+        get() = FantasyLive.popupsOn.value && !settings.hideScores && settings.showInSidebar && player.open && player.kind != PlayerKind.OTHER && windowKind != WindowKind.AWAY
 
     /** The small window plays with the viewer in another app, and one of the two switches for that has something to do. */
     private val awayWanted: Boolean
@@ -344,7 +346,9 @@ internal object ScoreCards {
         plays.round(read, games, ::playModes, { byId[it] }, { cardGameIsFollowed(it, follows) }, scores, now).forEach(::offer)
     }
 
-    private fun watchedNow(): Set<String> = setOfNotNull(watchedId, follow.gameId, inWindow?.gameId, awayFollow.movingTo)
+    /** Nothing after the small window was given up: the player only stands on its channel then. */
+    private fun watchedNow(): Set<String> =
+        if (!foreground && awayFollow.gaveUp) emptySet() else setOfNotNull(watchedId, follow.gameId, inWindow?.gameId, awayFollow.movingTo)
 
     private fun onAwayNews(event: CardEvent) {
         if ((event.kind != CardKind.START && event.kind != CardKind.SCORE) || event.gameId in watchedNow()) return
@@ -492,7 +496,7 @@ internal object ScoreCards {
     }
 
     /** The game in the small window while the viewer is in another app: no notification may give its score away. */
-    fun isWatchedAway(gameId: String): Boolean = gameId in awayWatched
+    fun isWatchedAway(gameId: String): Boolean = !awayFollow.gaveUp && gameId in awayWatched
 
     // ---- What is shown ----
 
@@ -555,7 +559,11 @@ internal object ScoreCards {
     }
 
     private suspend fun goTo(event: CardEvent) {
-        val gameId = event.gameId
+        if (goTo(event.gameId, event.kind) == PlayerSwitchResult.OK) close(event, playingId = event.gameId)
+    }
+
+    /** Null: the game has no channel, or is over. What the viewer has to know is said here, except of NOT_POSSIBLE. */
+    private suspend fun goTo(gameId: String, kind: CardKind): PlayerSwitchResult? {
         val now = LiveTvClock.nowMs()
         // The card may have been up for a while: a game that is over has nothing to go to.
         val game = SportsRepository.undelayedEvents.value.firstOrNull { it.id == gameId }
@@ -563,13 +571,13 @@ internal object ScoreCards {
         val channel = if (on) picker.channels(gameId, failed.failed(gameId, now)).firstOrNull() ?: picker.channels(gameId).firstOrNull() else null
         if (channel == null) {
             notice(CardsNotice.NO_CHANNEL_FOR_GAME)
-            return
+            return null
         }
         val warn = streams.usedByOthers(channel)
         val before = follow.snapshot(player.channelKey)
         val pickedBefore = SportsLive.picked.value
         val picked = channel.key to gameId
-        val keepsFollow = cardTapKeepsFollow(follow.isOn, event.kind)
+        val keepsFollow = cardTapKeepsFollow(follow.isOn, kind)
         follow.expect(channel.key)
         SportsLive.picked.value = picked
         val result = PlayerSeam.openChannel(channel.key, game?.title)
@@ -578,12 +586,54 @@ internal object ScoreCards {
             if (SportsLive.picked.value == picked) SportsLive.picked.value = pickedBefore
             // NOT_POSSIBLE: a Watch Party or picture in picture keeps the player as it is; no channel was tried.
             if (result == PlayerSwitchResult.FAILED) notice(CardsNotice.CHANNEL_FAILED)
-            return
+            return result
         }
         returnTo = Return(before, pickedBefore)
         if (keepsFollow) follow.movedTo(gameId)
         if (warn) notice(CardsNotice.WARN_STREAMS_IN_USE)
-        close(event, playingId = gameId)
+        return result
+    }
+
+    /** Whether a tapped notification of [gameId] is for the open player ([openFromLink]); if not, the game's page opens. */
+    fun linkGoesToChannel(gameId: String): Boolean {
+        val game = SportsRepository.undelayedEvents.value.firstOrNull { it.id == gameId }
+        return gameLinkGoesToChannel(PlayerSeam.state.value, game?.state, game?.startMs ?: 0L, LiveTvClock.nowMs())
+    }
+
+    /**
+     * A notification of [gameId] was tapped: to its channel as with a tapped card, whether cards and Follow the action are
+     * on or not. Call it with the app in front. False: the game's page has to open.
+     */
+    suspend fun openFromLink(gameId: String): Boolean {
+        start()
+        return withContext(lane) {
+            while (viewerJob?.isActive == true) viewerJob?.join()
+            var inPlayer = false
+            val job = scope.launchSafely { inPlayer = follow.whileViewerMoves { goFromLink(gameId) } }
+            viewerJob = job
+            job.join()
+            inPlayer
+        }
+    }
+
+    private suspend fun goFromLink(gameId: String): Boolean {
+        // The player hears a moment later that the app is in front, and refuses until then.
+        withTimeoutOrNull(LINK_FRONT_MS) { PlayerSeam.state.first { !it.open || it.busy != PlayerBusy.APP_IN_BACKGROUND } }
+        if (!linkGoesToChannel(gameId)) return false
+        player = seen(PlayerSeam.state.value)
+        // A card has looked for its channels by the time it is tapped.
+        if (!picker.hasSure(gameId)) {
+            SportsRepository.undelayedEvents.value.firstOrNull { it.id == gameId }?.let { game ->
+                withTimeoutOrNull(LINK_SEARCH_MS) { picker.search(game) }
+            }
+        }
+        val result = goTo(gameId, CardKind.SCORE)
+        if (result == PlayerSwitchResult.OK) return true
+        val stays = withTimeoutOrNull(LINK_SETTLE_MS) { PlayerSeam.state.mapNotNull { gameLinkPlayerStays(it) }.first() }
+            // Still opening its stream: the player shows that itself.
+            ?: (PlayerSeam.state.value.busy == PlayerBusy.LOADING)
+        if (stays && result == PlayerSwitchResult.NOT_POSSIBLE) notice(CardsNotice.CHANNEL_FAILED)
+        return stays
     }
 
     fun closeCard() {
@@ -694,5 +744,8 @@ internal object ScoreCards {
     /** Longer than a read takes to become usable ([LeagueFreshness], [ROUND_TICKS]). */
     private const val AWAY_ALERT_WAIT_MS = 5_000L
     private const val NOTICE_SWITCH_MS = 20_000L
+    private const val LINK_FRONT_MS = 5_000L
+    private const val LINK_SEARCH_MS = 8_000L
+    private const val LINK_SETTLE_MS = 3_000L
     private const val ALERT_WINDOW_MS = 60_000L
 }

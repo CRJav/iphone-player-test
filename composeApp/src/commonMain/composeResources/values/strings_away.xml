@@ -13,4 +13,6 @@
     <string name="sports_away_stopped">It stopped: the channel did not play</string>
     <string name="sports_away_too_many">Too many streams in use at your provider. No more switches until you are back in the app.</string>
     <string name="sports_away_open">Tap to open %1$s</string>
+    <string name="sports_away_back_stopped">The small window stopped: the other game’s channel did not play.</string>
+    <string name="sports_away_back_too_many">The small window stopped: too many streams in use at your provider.</string>
 </resources>

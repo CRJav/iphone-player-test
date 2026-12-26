@@ -18,7 +18,7 @@
     <string name="fantasy_opponent">對手</string>
     <string name="fantasy_no_opponent">本週沒有對手</string>
     <string name="fantasy_popups">夢幻球隊彈出視窗</string>
-    <string name="fantasy_popups_hint">當某次進攻讓你的球員得到 1 分以上時，顯示在影片上方</string>
+    <string name="fantasy_popups_hint">當某次進攻讓你的球員得到 1 分以上時，顯示在影片上方；開啟「隱藏比分」時不顯示</string>
     <string name="fantasy_disconnect">中斷連結</string>
     <string name="fantasy_disconnect_title">要中斷與 Sleeper 的連結嗎？</string>
     <string name="fantasy_disconnect_message">你的隊伍會從這支手機移除。Sleeper 上的內容不會改變。</string>

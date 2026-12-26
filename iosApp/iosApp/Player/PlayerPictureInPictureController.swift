@@ -141,6 +141,17 @@ final class PlayerPictureInPictureController: NSObject,
         controller.stopPictureInPicture()
     }
 
+    /// The app stays in the background and nothing plays any more. A minimized player is put back in its
+    /// place first: AVKit's stop would close it, and with it what it has to tell on the return.
+    func closeInBackground() {
+        guard isBackground, isActive, let controller else { return }
+        if manualSession {
+            guard let owner, MainActor.assumeIsolated({ SystemUI.shared.restoreMinimizedPlayer(owner) }) else { return }
+            manualRestoreRequested = true
+        }
+        controller.stopPictureInPicture()
+    }
+
     private func updateVpnPlaybackLease() {
         IosWireGuardRuntime.shared.setPictureInPicturePlayback(vpnPlaybackOwner, active: keepsPlaybackAlive)
     }

@@ -240,7 +240,7 @@ internal fun PlayerScreenRuntime.RenderPlayerRuntimeUi(
             trackersPrepared = true
         }
 
-        if (playerSurfaceSourceUrl != null && trackersPrepared && surfaceHold == null && !windowStopped) {
+        if (playerSurfaceSourceUrl != null && trackersPrepared && surfaceHold == null && windowStopped == null) {
             val surfaceKey = surfaceKeyFor(SurfaceKey(playbackKey, liveGeneration), windowSurface)
             key(surfaceKey.playback, surfaceKey.generation) {
                 val active = remember { mutableStateOf(true) }
@@ -630,7 +630,7 @@ private fun BoxScope.RenderPlaybackOverlays(
         metrics = metrics,
         horizontalSafePadding = horizontalSafePadding,
         onUnlock = { unlockPlayerControls() },
-        showOpeningOverlay = playerSettingsUiState.showLoadingOverlay && !initialLoadCompleted && errorMessage == null,
+        showOpeningOverlay = playerSettingsUiState.showLoadingOverlay && !initialLoadCompleted && errorMessage == null && windowStopped == null,
         backdropArtwork = background ?: poster,
         logo = logo,
         title = title,
@@ -697,6 +697,23 @@ private fun BoxScope.RenderPlaybackOverlays(
                 args.onBack()
             },
         )
+        val stopped = windowStopped
+        if (stopped != null && errorMessage == null && !seamInPip) {
+            WindowStoppedPanel(
+                channelName = activeStreamTitle,
+                reason = stringResource(
+                    when (stopped) {
+                        WindowStopReason.DID_NOT_PLAY -> Res.string.sports_away_back_stopped
+                        WindowStopReason.TOO_MANY -> Res.string.sports_away_back_too_many
+                    },
+                ),
+                onPlay = { playAfterWindowStop() },
+                onBack = {
+                    flushWatchProgress()
+                    args.onBack()
+                },
+            )
+        }
     }
 }
 

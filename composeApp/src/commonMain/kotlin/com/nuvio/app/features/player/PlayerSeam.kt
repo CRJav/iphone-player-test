@@ -130,9 +130,10 @@ internal object PlayerSeam {
             PlayerKind.LIVE -> {
                 val from = LiveTvPlayback.continuousChannel(player.activeSourceUrl)
                     ?.let { PlayingBefore.Channel(it, player.activePauseDescription) }
-                if (from?.channelKey == channel.key) return@withContext PlayerSwitchResult.OK
+                val same = from?.channelKey == channel.key
+                if (same && player.windowStopped == null) return@withContext PlayerSwitchResult.OK
                 player.switchLiveChannelForSeam(channel, nowTitle, closeFirst = true).also {
-                    if (it == PlayerSwitchResult.OK) _playingBefore.value = beforeAfterCard(_playingBefore.value, from)
+                    if (it == PlayerSwitchResult.OK) _playingBefore.value = beforeAfterCard(_playingBefore.value, from.takeUnless { same })
                 }
             }
             PlayerKind.FILM_OR_EPISODE -> {
@@ -168,12 +169,15 @@ internal object PlayerSeam {
         return player.switchLiveChannelInWindow(channel, nowTitle)
     }
 
+    /** Whether the open player really plays now, outside the app too. Only the iPhone's engine tells; elsewhere false. */
+    internal fun playsNow(): Boolean = host?.let { it.windowStopped == null && it.surfaceEngine?.playsNow() == true } == true
+
     /** For [PlayerWindow]. */
-    internal suspend fun stopInWindow() {
-        host?.stopLiveInWindow()
+    internal suspend fun stopInWindow(why: WindowStopReason, closeWindow: Boolean) {
+        host?.stopLiveInWindow(why, closeWindow)
     }
 
-    /** [runtime] took another channel in the window. */
+    /** [runtime] took another channel in the window, or stopped there. */
     internal fun switchedInWindow(runtime: PlayerScreenRuntime) {
         if (host !== runtime) return
         forgetChannelBefore()
@@ -205,8 +209,11 @@ internal object PlayerSeam {
     var viewerChanges = 0
         private set
 
-    /** What the open player reads from, to tell whose stream it holds. It can hold a login: never log or show it. */
-    internal fun playingLink(): String? = host?.activeSourceUrl
+    /**
+     * What the open player reads from, to tell whose stream it holds; null also when it was stopped in the window and
+     * holds none. It can hold a login: never log or show it.
+     */
+    internal fun playingLink(): String? = host?.takeIf { it.windowStopped == null }?.activeSourceUrl
 
     /** The viewer chose another channel. */
     internal fun channelChosen() {

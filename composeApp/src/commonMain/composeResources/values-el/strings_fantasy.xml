@@ -18,7 +18,7 @@
     <string name="fantasy_opponent">Αντίπαλος</string>
     <string name="fantasy_no_opponent">Χωρίς αντίπαλο αυτή την εβδομάδα</string>
     <string name="fantasy_popups">Αναδυόμενα Fantasy</string>
-    <string name="fantasy_popups_hint">Πάνω από το βίντεο, όταν μια φάση δίνει σε παίκτη σας έναν πόντο ή περισσότερους</string>
+    <string name="fantasy_popups_hint">Πάνω από το βίντεο, όταν μια φάση δίνει σε παίκτη σας έναν πόντο ή περισσότερους. Δεν εμφανίζονται όσο είναι ενεργή η «Απόκρυψη σκορ»</string>
     <string name="fantasy_disconnect">Αποσύνδεση</string>
     <string name="fantasy_disconnect_title">Αποσύνδεση του Sleeper;</string>
     <string name="fantasy_disconnect_message">Η ομάδα σας αφαιρείται από αυτό το τηλέφωνο. Τίποτα δεν αλλάζει στο Sleeper.</string>

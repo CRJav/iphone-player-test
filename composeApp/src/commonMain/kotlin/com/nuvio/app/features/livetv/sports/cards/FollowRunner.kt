@@ -60,7 +60,7 @@ internal class FollowRunner(
         var channelFailedAt: Long? = null
         val channelFailed: Boolean get() = channelFailedAt != null
         var recordingTold = false
-        /** When it came to its game; null: it started there. */
+        /** When it came to its game, or began on it. */
         var arrivedAt: Long? = null
         var nothingElseTold = false
         var stayTold: Pair<CardsNotice, Long>? = null
@@ -238,7 +238,10 @@ internal class FollowRunner(
         moveJob?.cancel()
         start = null
         session = Session(s.leagues, s.gameId, FollowChannel(s.channelKey, PlayerSeam.viewerChanges), player.session)
-            .also { it.state.start(s.gameId, now) }
+            .also {
+                it.arrivedAt = now
+                it.state.start(s.gameId, now)
+            }
         changed()
     }
 

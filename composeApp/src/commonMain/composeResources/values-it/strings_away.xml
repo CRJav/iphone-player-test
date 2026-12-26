@@ -13,4 +13,6 @@
     <string name="sports_away_stopped">Interrotto: il canale non è partito</string>
     <string name="sports_away_too_many">Troppi flussi in uso presso il tuo fornitore. Nessun altro cambio finché non torni nell’app.</string>
     <string name="sports_away_open">Tocca per aprire %1$s</string>
+    <string name="sports_away_back_stopped">La finestra piccola si è interrotta: il canale dell’altra partita non è partito.</string>
+    <string name="sports_away_back_too_many">La finestra piccola si è interrotta: troppi flussi in uso presso il tuo fornitore.</string>
 </resources>

@@ -13,4 +13,6 @@
     <string name="sports_away_stopped">Σταμάτησε: το κανάλι δεν έπαιξε</string>
     <string name="sports_away_too_many">Πάρα πολλές ροές σε χρήση στον πάροχό σας. Καμία άλλη αλλαγή μέχρι να επιστρέψετε στην εφαρμογή.</string>
     <string name="sports_away_open">Πατήστε για άνοιγμα: %1$s</string>
+    <string name="sports_away_back_stopped">Το μικρό παράθυρο σταμάτησε: το κανάλι του άλλου αγώνα δεν έπαιξε.</string>
+    <string name="sports_away_back_too_many">Το μικρό παράθυρο σταμάτησε: πάρα πολλές ροές σε χρήση στον πάροχό σας.</string>
 </resources>

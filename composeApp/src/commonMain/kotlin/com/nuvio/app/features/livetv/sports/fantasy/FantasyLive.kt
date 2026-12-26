@@ -82,7 +82,7 @@ internal fun fantasyPlaysEveryMs(games: Int): Long = maxOf(PLAYS_EVERY_MS, games
 /**
  * The engine of fantasy. It works only while the app is in front, a team is connected, and either its page or card is on
  * screen ([view]) or pop-ups are on with a video open; otherwise it asks for nothing. Pop-ups are sent out as they are
- * found: the score delay and the place on screen are the score cards' work.
+ * found: the score delay and the place on screen are the score cards' work. None are made while Hide scores is on.
  *
  * All its state is confined to [lane], one thread at a time. The public functions may be called from anywhere.
  */
@@ -116,6 +116,7 @@ internal object FantasyLive {
 
     private var foreground = false
     private var sportsShown = true
+    private var hideScores = false
     private var player = PlayerSeamState()
     /** What is open: the page and the cards; and of those the page alone, which shows the stats. */
     private var views = 0
@@ -174,8 +175,13 @@ internal object FantasyLive {
             }
         }
         scope.launchSafely {
-            SportsRepository.settings.map { it.showInSidebar }.distinctUntilChanged().collect {
-                sportsShown = it
+            SportsRepository.settings.map { it.showInSidebar to it.hideScores }.distinctUntilChanged().collect { (shown, hide) ->
+                sportsShown = shown
+                if (hide != hideScores) {
+                    hideScores = hide
+                    // What happens while scores are hidden is never told later: the next read is a first one again.
+                    clearPlays()
+                }
                 refreshWork()
             }
         }
@@ -279,7 +285,7 @@ internal object FantasyLive {
     // ---- When it works ----
 
     /** The same players a score card shows over: a live channel, a film or an episode. */
-    private val popupsWanted: Boolean get() = _popupsOn.value && player.open && player.kind != PlayerKind.OTHER
+    private val popupsWanted: Boolean get() = _popupsOn.value && !hideScores && player.open && player.kind != PlayerKind.OTHER
 
     private fun opened() {
         openedAt = LiveTvClock.nowMs()

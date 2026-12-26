@@ -18,7 +18,7 @@
     <string name="fantasy_opponent">Ellenfél</string>
     <string name="fantasy_no_opponent">Ezen a héten nincs ellenfél</string>
     <string name="fantasy_popups">Fantasy felugró ablakok</string>
-    <string name="fantasy_popups_hint">A videó fölött, amikor egy játék legalább egy pontot hoz valamelyik játékosodnak</string>
+    <string name="fantasy_popups_hint">A videó fölött, amikor egy játék legalább egy pontot hoz valamelyik játékosodnak. Nem jelennek meg, amíg az „Eredmények elrejtése” be van kapcsolva</string>
     <string name="fantasy_disconnect">Leválasztás</string>
     <string name="fantasy_disconnect_title">Leválasztod a Sleepert?</string>
     <string name="fantasy_disconnect_message">A csapatod törlődik erről a telefonról. A Sleeperen semmi sem változik.</string>

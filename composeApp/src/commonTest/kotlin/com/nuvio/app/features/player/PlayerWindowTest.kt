@@ -3,6 +3,7 @@ package com.nuvio.app.features.player
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class PlayerWindowTest {
@@ -24,6 +25,24 @@ class PlayerWindowTest {
         // A reconnect, and going back to the first channel in the player: a new engine each.
         assertEquals(surface("two", 2), surfaceKeyFor(surface("two", 2), window))
         assertEquals(surface("one", 1), surfaceKeyFor(surface("one", 1), window))
+    }
+
+    @Test
+    fun aGiveUpGoesBackToTheLastChannelThatPlayed() {
+        val last = LastPlayed<String>()
+        // A plays, B and its second channel C don't.
+        last.leaving("A")
+        last.leaving("B")
+        assertEquals("A", last.take())
+        assertNull(last.take())
+        // A, then B plays, then C doesn't.
+        last.leaving("A")
+        last.forget()
+        last.leaving("B")
+        assertEquals("B", last.take())
+        last.leaving("A")
+        last.forget()
+        assertNull(last.take())
     }
 
     @Test

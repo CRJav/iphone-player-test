@@ -18,7 +18,7 @@
     <string name="fantasy_opponent">Rival</string>
     <string name="fantasy_no_opponent">Sin rival esta semana</string>
     <string name="fantasy_popups">Avisos emergentes de fantasy</string>
-    <string name="fantasy_popups_hint">Sobre el vídeo, cuando una jugada da a uno de tus jugadores un punto o más</string>
+    <string name="fantasy_popups_hint">Sobre el vídeo, cuando una jugada da a uno de tus jugadores un punto o más. No aparecen con «Ocultar marcadores» activado</string>
     <string name="fantasy_disconnect">Desconectar</string>
     <string name="fantasy_disconnect_title">¿Desconectar Sleeper?</string>
     <string name="fantasy_disconnect_message">Tu equipo se quita de este teléfono. En Sleeper no cambia nada.</string>

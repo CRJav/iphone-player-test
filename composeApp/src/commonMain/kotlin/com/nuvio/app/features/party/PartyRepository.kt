@@ -32,12 +32,11 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
@@ -90,6 +89,17 @@ object PartyRepository {
     private val ignoredWaiting = mutableSetOf<String>()
     private var rejoining = false
 
+    private var refreshJob: Job? = null
+    private var refreshAgain = false
+    private var refreshedAt: TimeMark? = null
+
+    /** A message said this phone was removed. Only the server's "not_member" makes it true. */
+    private var removalTold = false
+
+    /** How often this phone began or ended telling the server its own new title, and how many of those still run. */
+    private var mediaSends = 0
+    private var mediaSending = 0
+
     init {
         scope.launch {
             PartyAccount.state.collect { signIn ->
@@ -121,7 +131,8 @@ object PartyRepository {
             mutex.withLock {
                 val party = _state.value.party
                 stopSession()
-                if (party != null) runRemote { PartyApi.leave(party.id, deviceId()) }
+                // Whatever becomes of this call, the sign-out on this phone follows.
+                if (party != null) runCatching { withTimeoutOrNull(LEAVE_WAIT_MS) { runRemote { PartyApi.leave(party.id, deviceId()) } } }
             }
             PartyAccount.signOut()
         }.join()
@@ -212,7 +223,14 @@ object PartyRepository {
                     .also { _playback.value = it }
             }
             persistJob?.cancel()
-            val snapshot = runRemote { PartyApi.update(party.id, deviceId(), media, next) }
+            mediaSends++
+            mediaSending++
+            val snapshot = try {
+                runRemote { PartyApi.update(party.id, deviceId(), media, next) }
+            } finally {
+                mediaSends++
+                mediaSending--
+            }
             snapshot?.let(::applySnapshot)
         }
     }
@@ -287,7 +305,11 @@ object PartyRepository {
         ignoredWaiting.clear()
         waitStartedAt = null
         resumedAt = null
-        _playback.value = playback?.takeIf { it.mediaKey == null || it.mediaKey == party.media.key }
+        refreshJob = null
+        refreshAgain = false
+        refreshedAt = null
+        removalTold = false
+        _playback.value = playback?.takeIf { it.mediaKey == null || it.mediaKey == party.media.key }?.let(PartySync::limited)
         _state.value = PartyUiState(party = party)
         session.launch {
             runCatching {
@@ -357,26 +379,11 @@ object PartyRepository {
                 runCatching { channel?.send("state", encodePlayback(current)) }
             }
             "status" -> decode(payload, PartyPresence.serializer())?.let(::applyStatus)
-            "control" -> {
-                val hostOnly = (payload["host_only"] as? JsonPrimitive)?.booleanOrNull ?: return
-                if (party.hostOnly == hostOnly) return
-                updateParty { it.copy(hostOnly = hostOnly) }
-                if (!party.isHost) _events.tryEmit(PartyEvent.ControlChanged(hostOnly))
-            }
-            "member_joined" -> refreshMembers(announceMemberId = payload.string("member_id"))
-            "member_left" -> onMemberLeft(
-                memberId = payload.string("member_id"),
-                reason = payload.string("reason"),
-                hostMemberId = payload.string("host_member_id"),
-            )
-            "ended" -> {
-                if (payload.string("reason") == "disabled") _enabled.value = false
-                finish(PartyEvent.Ended)
-            }
-            "media" -> {
-                val media = payload["media"]?.let { decode(it, PartyMedia.serializer()) } ?: return
-                val playback = payload["playback"]?.takeIf { it !is JsonNull }?.let { decode(it, PartyPlayback.serializer()) }
-                applyMedia(media, playback)
+            // Any member can send these, so what they say is not believed: the server is asked, and its answer counts.
+            "control", "member_joined", "ended", "media" -> requestRefresh()
+            "member_left" -> {
+                if (payload.string("member_id") == party.memberId && payload.string("reason") == "removed") removalTold = true
+                requestRefresh()
             }
             "chat" -> PartyChat.receive(payload)
         }
@@ -411,43 +418,51 @@ object PartyRepository {
     private fun ownPresence(party: ActiveParty): PartyPresence =
         localPresence ?: PartyPresence(memberId = party.memberId)
 
-    private fun onMemberLeft(memberId: String?, reason: String?, hostMemberId: String?) {
-        val party = _state.value.party ?: return
-        if (memberId == null) return
-        if (memberId == party.memberId) {
-            if (reason == "removed") finish(PartyEvent.Removed) else rejoinOrFinish()
-            return
+    /** Asks the server how the party stands: one request at a time, with a gap, and once more when something came meanwhile. */
+    private fun requestRefresh() {
+        refreshAgain = true
+        if (refreshJob?.isActive == true) return
+        refreshJob = sessionScope?.launch {
+            while (refreshAgain) {
+                refreshedAt?.let { delay(REFRESH_GAP - it.elapsedNow()) }
+                refreshAgain = false
+                refresh()
+                refreshedAt = clock.mark()
+            }
         }
-        val name = party.member(memberId)?.displayName
-        updateParty { current ->
-            current.copy(
-                members = current.members.filterNot { it.id == memberId },
-                presence = current.presence - memberId,
-                hostMemberId = hostMemberId ?: current.hostMemberId,
-            )
-        }
-        ignoredWaiting.remove(memberId)
-        if (name != null) _events.tryEmit(PartyEvent.MemberLeft(name))
     }
 
-    private suspend fun refreshMembers(announceMemberId: String?) {
+    private suspend fun refresh() {
         val party = _state.value.party ?: return
+        val told = removalTold
+        val sends = mediaSends
         val snapshot = runRemote { PartyApi.heartbeat(party.id, deviceId()) } ?: return
-        applySnapshot(snapshot)
-        val name = _state.value.party?.member(announceMemberId)?.displayName
-        if (announceMemberId != null && announceMemberId != party.memberId && name != null) {
-            _events.tryEmit(PartyEvent.MemberJoined(name))
+        if (mediaSending > 0 || sends != mediaSends) {
+            // This phone changed the title meanwhile: the answer may still hold the old one.
+            refreshAgain = true
+            return
         }
+        // Still a member: the message was wrong. One that came after the question waits for the next answer.
+        if (told && snapshot.error == null && snapshot.party != null) removalTold = false
+        applySnapshot(snapshot)
+        val now = _state.value.party ?: return
+        // A play or pause sent before this answer came was refused as one of another title or host: ask for it again.
+        if (now.media.key != party.media.key || now.hostMemberId != party.hostMemberId || now.hostOnly != party.hostOnly) requestState(now)
     }
 
     private fun applySnapshot(snapshot: PartySnapshot) {
         when (snapshot.error) {
             null -> Unit
             "not_member" -> {
-                rejoinOrFinish()
+                // Whoever was removed doesn't come back by itself.
+                if (removalTold) finish(PartyEvent.Removed) else rejoinOrFinish()
                 return
             }
-            "party_ended" -> {
+            "removed" -> {
+                finish(PartyEvent.Removed)
+                return
+            }
+            "party_ended", "party_not_found" -> {
                 finish(PartyEvent.Ended)
                 return
             }
@@ -458,6 +473,7 @@ object PartyRepository {
             else -> return
         }
         val info = snapshot.party ?: return
+        val before = _state.value.party ?: return
         updateParty { current ->
             current.copy(
                 members = snapshot.members,
@@ -467,9 +483,22 @@ object PartyRepository {
                 presence = current.presence.filterKeys { key -> snapshot.members.any { it.id == key } },
             )
         }
+        announceChanges(before, snapshot.members, info.hostOnly)
         val known = _state.value.party
         if (known?.elsewhere == true || info.media.key != known?.media?.key) applyMedia(info.media, info.playback)
         info.playback?.let(::accept)
+    }
+
+    /** Who came, who left and who may control now, told by comparing the server's answer with what this phone knew. */
+    private fun announceChanges(before: ActiveParty, members: List<PartyMember>, hostOnly: Boolean) {
+        before.members.filter { old -> old.id != before.memberId && members.none { it.id == old.id } }.forEach {
+            ignoredWaiting.remove(it.id)
+            _events.tryEmit(PartyEvent.MemberLeft(it.displayName))
+        }
+        members.filter { it.id != before.memberId && before.member(it.id) == null }.forEach {
+            _events.tryEmit(PartyEvent.MemberJoined(it.displayName))
+        }
+        if (hostOnly != before.hostOnly && !before.isHost) _events.tryEmit(PartyEvent.ControlChanged(hostOnly))
     }
 
     private fun applyMedia(sent: PartyMedia, playback: PartyPlayback?) {
@@ -484,7 +513,7 @@ object PartyRepository {
         val changed = media.key != party.media.key
         updateParty { it.copy(media = media, elsewhere = false) }
         if (changed) {
-            _playback.value = playback?.takeIf { it.mediaKey == null || it.mediaKey == media.key }
+            _playback.value = playback?.takeIf { it.mediaKey == null || it.mediaKey == media.key }?.let(PartySync::limited)
             ignoredWaiting.clear()
             waitStartedAt = null
             _events.tryEmit(PartyEvent.MediaChanged(media))
@@ -493,7 +522,8 @@ object PartyRepository {
         }
     }
 
-    private fun accept(candidate: PartyPlayback) {
+    private fun accept(sent: PartyPlayback) {
+        val candidate = PartySync.limited(sent) ?: return
         val party = _state.value.party ?: return
         if (party.elsewhere) return
         if (candidate.mediaKey != null && candidate.mediaKey != party.media.key) return
@@ -545,7 +575,7 @@ object PartyRepository {
         memberId = party.memberId,
         paused = paused,
         positionMs = positionMs.coerceAtLeast(0L),
-        rate = rate.coerceIn(0.25f, 4f),
+        rate = rate.coerceIn(PartySync.RATES),
         at = at,
         mediaKey = mediaKey,
         waiting = waiting,
@@ -564,9 +594,8 @@ object PartyRepository {
     private suspend fun heartbeatLoop() {
         while (currentScopeActive()) {
             delay(HEARTBEAT_INTERVAL)
-            val party = _state.value.party ?: return
-            val snapshot = runRemote { PartyApi.heartbeat(party.id, deviceId()) } ?: continue
-            applySnapshot(snapshot)
+            if (_state.value.party == null) return
+            requestRefresh()
         }
     }
 
@@ -703,6 +732,8 @@ object PartyRepository {
     }
 
     private val HEARTBEAT_INTERVAL = 2.minutes
+    private val REFRESH_GAP = 2.seconds
+    private const val LEAVE_WAIT_MS = 5_000L
     private val PERSIST_DELAY = 1.5.seconds
     private val COORDINATOR_TICK = 0.5.seconds
     private val RESUME_GRACE = 3.seconds

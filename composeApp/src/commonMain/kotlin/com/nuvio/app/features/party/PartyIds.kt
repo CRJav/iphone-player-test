@@ -8,7 +8,7 @@ internal fun isPartyTitle(type: String?, metaType: String, metaId: String): Bool
     metaType.trim().lowercase() in PARTY_TYPES &&
         type?.trim()?.lowercase() !in LIVE_TYPES &&
         metaId.isNotBlank() &&
-        PHONE_ONLY_IDS.none { metaId.startsWith(it, ignoreCase = true) } &&
+        !isPhoneOnlyId(metaId) &&
         !holdsAddress(metaId)
 
 internal fun PartyMedia.isPartyTitle(): Boolean = isPartyTitle(type, metaType, metaId)
@@ -18,7 +18,7 @@ internal fun PartyMedia.forServer(): PartyMedia = PartyMedia(
     type = type,
     metaId = metaId,
     metaType = metaType,
-    videoId = videoId?.takeUnless { holdsAddress(it) || ServerItemRef.isServerId(it) },
+    videoId = videoId?.takeUnless { holdsAddress(it) || ServerItemRef.isServerId(it) || isPhoneOnlyId(it) },
     season = season,
     episode = episode,
     title = title.takeUnless { holdsAddress(it) || VIDEO_FILE.containsMatchIn(it) }.orEmpty(),
@@ -93,6 +93,9 @@ internal fun ownServerId(roomId: String, connectionIds: List<String>, jellyfinCo
     val connection = jellyfinConnectionIds.singleOrNull() ?: return roomId
     return ServerItemRef(connectionId = connection, itemId = item).encode()
 }
+
+/** A channel, a provider's title, a recording or a file: the id means nothing elsewhere and may name the playlist. */
+private fun isPhoneOnlyId(id: String): Boolean = PHONE_ONLY_IDS.any { id.startsWith(it, ignoreCase = true) }
 
 internal fun holdsAddress(text: String): Boolean = ADDRESS.containsMatchIn(text)
 

@@ -13,4 +13,6 @@
     <string name="sports_away_stopped">Zatrzymano: kanał się nie odtworzył</string>
     <string name="sports_away_too_many">Zbyt wiele strumieni w użyciu u dostawcy. Bez dalszych zmian do powrotu do aplikacji.</string>
     <string name="sports_away_open">Dotknij, aby otworzyć %1$s</string>
+    <string name="sports_away_back_stopped">Małe okno się zatrzymało: kanał drugiego meczu się nie odtworzył.</string>
+    <string name="sports_away_back_too_many">Małe okno się zatrzymało: zbyt wiele strumieni w użyciu u dostawcy.</string>
 </resources>

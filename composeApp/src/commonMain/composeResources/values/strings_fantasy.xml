@@ -18,7 +18,7 @@
     <string name="fantasy_opponent">Opponent</string>
     <string name="fantasy_no_opponent">No opponent this week</string>
     <string name="fantasy_popups">Fantasy pop-ups</string>
-    <string name="fantasy_popups_hint">Over the video, when a play earns one of your players a point or more</string>
+    <string name="fantasy_popups_hint">Over the video, when a play earns one of your players a point or more. None while Hide scores is on</string>
     <string name="fantasy_disconnect">Disconnect</string>
     <string name="fantasy_disconnect_title">Disconnect Sleeper?</string>
     <string name="fantasy_disconnect_message">Your team is removed from this phone. Nothing changes in Sleeper.</string>

@@ -46,7 +46,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.currentStateAsState
 import com.nuvio.app.core.ui.Chip
 import com.nuvio.app.core.ui.LocalScreenActive
 import com.nuvio.app.core.ui.NuvioLoadingIndicator
@@ -107,7 +110,9 @@ private val StartCardShape = RoundedCornerShape(24.dp)
 /** The engine works for the page and the card only while they are the screen in front. [details]: as [FantasyLive.view]. [onOpened]: just after it was asked to. */
 @Composable
 private fun FantasyViewingEffect(details: Boolean, onOpened: () -> Unit = {}) {
-    val active = LocalScreenActive.current
+    // A page of its own stays there under the game opened from it on the iPhone: only its lifecycle tells.
+    val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+    val active = LocalScreenActive.current && lifecycleState.isAtLeast(Lifecycle.State.STARTED)
     val opened by rememberUpdatedState(onOpened)
     DisposableEffect(active) {
         val view = if (active) FantasyLive.view(details) else null

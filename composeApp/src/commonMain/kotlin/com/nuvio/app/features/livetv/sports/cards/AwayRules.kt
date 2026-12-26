@@ -22,7 +22,13 @@ internal const val AWAY_MAX_MS: Long = 2 * 60 * 60_000L
 internal const val AWAY_NOTICE_FRESH_MS: Long = 10 * 60_000L
 
 /** Why the window doesn't switch by itself now. */
-internal enum class AwayBlock { FAILED_BEFORE, TOO_MANY_STREAMS, TOO_LONG_AWAY, LOCKED, LOW_POWER, TOO_SOON, HOURLY_LIMIT }
+internal enum class AwayBlock { FAILED_BEFORE, TOO_MANY_STREAMS, TOO_LONG_AWAY, NOT_PLAYING, IN_CALL, LOCKED, LOW_POWER, TOO_SOON, HOURLY_LIMIT }
+
+/** Whose stream the phone really holds: a window that stands still holds none, whatever its channel is. */
+internal fun <P : Any> awayHolds(plays: Boolean, provider: P?): P? = provider.takeIf { plays }
+
+/** Whether the stream that was [counted] as our own when the provider was asked is still held. Null: none was counted. */
+internal fun <P : Any> awayStillHeld(counted: P?, holdsNow: P?): Boolean = counted == null || counted == holdsNow
 
 /** The limits of one run of the app. Use from one thread. */
 internal class AwayLimits {
@@ -57,8 +63,11 @@ internal class AwayLimits {
     /** Nothing can end this block while the viewer stays away. */
     fun isOver(nowMs: Long, awaySinceMs: Long): Boolean = !windowUsable || nowMs - awaySinceMs > AWAY_MAX_MS
 
-    /** Null: it may switch now. [arrivedAtMs]: when Follow the action came to its game, also with the app in front. */
-    fun block(nowMs: Long, awaySinceMs: Long, locked: Boolean, lowPower: Boolean, arrivedAtMs: Long? = null): AwayBlock? {
+    /** Null: it may switch now. [arrivedAtMs]: when Follow the action came to its game or began on it, also with the app in front. */
+    fun block(
+        nowMs: Long, awaySinceMs: Long, locked: Boolean, lowPower: Boolean, arrivedAtMs: Long? = null,
+        plays: Boolean = true, inCall: Boolean = false
+    ): AwayBlock? {
         // The phone's clock was set back: what lies ahead of it counts from now, or it would block for as long as that was.
         lastAt = lastAt?.let { minOf(it, nowMs) }
         for (i in byItself.indices) byItself[i] = minOf(byItself[i], nowMs)
@@ -68,6 +77,8 @@ internal class AwayLimits {
             failed -> AwayBlock.FAILED_BEFORE
             tooMany -> AwayBlock.TOO_MANY_STREAMS
             nowMs - awaySinceMs > AWAY_MAX_MS -> AwayBlock.TOO_LONG_AWAY
+            !plays -> AwayBlock.NOT_PLAYING
+            inCall -> AwayBlock.IN_CALL
             locked -> AwayBlock.LOCKED
             lowPower -> AwayBlock.LOW_POWER
             last != null && nowMs - last < AWAY_SWITCH_GAP_MS -> AwayBlock.TOO_SOON

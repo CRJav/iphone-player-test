@@ -60,8 +60,6 @@ import com.nuvio.app.features.livetv.sports.clips.ClipSignal
 import com.nuvio.app.features.livetv.sports.clips.ClipState
 import com.nuvio.app.features.livetv.sports.clips.ClipWatch
 import com.nuvio.app.features.player.EnterImmersivePlayerMode
-import com.nuvio.app.features.player.HidePlayerSystemBars
-import com.nuvio.app.features.player.LockPlayerToLandscape
 import com.nuvio.app.features.player.PlatformPlayerSurface
 import com.nuvio.app.features.player.PlayerEngineController
 import com.nuvio.app.features.player.PlayerWindow
@@ -95,7 +93,8 @@ private const val OTHER_VIDEO_WAIT_MS = 1_500L
  * Big plays: this week's short NFL clips one after the other in one player, full screen. Public clips
  * only, so no provider's stream is used. [closeOtherPlayback] closes a player left in the small
  * window; while one is there nothing starts here, so two videos never sound together. [active]: this
- * page is the current one and no player page is still leaving.
+ * page is the current one and no player page is still leaving. Landscape and the hidden system bars come from
+ * MainAppContent, for as long as this is the current page.
  */
 @Composable
 internal fun BigPlaysScreen(
@@ -104,8 +103,6 @@ internal fun BigPlaysScreen(
     active: Boolean = true,
     closeOtherPlayback: () -> Unit = {},
 ) {
-    LockPlayerToLandscape()
-    HidePlayerSystemBars()
     var attempt by remember { mutableIntStateOf(0) }
     var loading by remember { mutableStateOf(true) }
     /** Null: nothing could be read. */

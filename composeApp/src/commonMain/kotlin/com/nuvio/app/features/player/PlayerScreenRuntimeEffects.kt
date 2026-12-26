@@ -130,7 +130,7 @@ internal fun PlayerScreenRuntime.BindPlayerRuntimeEffects() {
         errorMessage = null
         playerController = null
         playerControllerSourceUrl = null
-        playbackSnapshot = PlayerPlaybackSnapshot()
+        playbackSnapshot = PlayerPlaybackSnapshot(isLoading = windowStopped == null)
         playbackSnapshotKey = null
         cancelNextEpisodeAutoPlay()
         isScrubbingTimeline = false
@@ -140,8 +140,11 @@ internal fun PlayerScreenRuntime.BindPlayerRuntimeEffects() {
         lockedOverlayVisible = false
         adaptiveBackupJob?.cancel()
         adaptiveBackupJob = null
-        credentialRefreshJob?.cancel()
-        credentialRefreshJob = null
+        // Back on a player stopped in the window, it can only be the channel the viewer has just chosen.
+        if (windowStopped == null) {
+            credentialRefreshJob?.cancel()
+            credentialRefreshJob = null
+        }
         credentialRefreshAttemptedSourceUrl = null
         initialLoadCompleted = false
         lastProgressPersistEpochMs = 0L
@@ -995,7 +998,7 @@ private suspend fun PlayerScreenRuntime.resolveCreditsMarkerIntervals(
     }
 }
 
-private fun PlayerScreenRuntime.buildNowPlayingInfo(): PlayerNowPlayingInfo {
+internal fun PlayerScreenRuntime.buildNowPlayingInfo(): PlayerNowPlayingInfo {
     windowNowPlaying?.takeIf { (channelKey, _) -> channelKey == activeVideoId && isLiveTv }?.let { (_, info) -> return info }
     val isEpisode = activeSeasonNumber != null && activeEpisodeNumber != null
     return PlayerNowPlayingInfo(

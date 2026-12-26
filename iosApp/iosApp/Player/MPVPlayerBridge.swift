@@ -1,6 +1,7 @@
 import Foundation
 import UIKit
 import AVFoundation
+import CallKit
 import Libmpv
 import ComposeApp
 
@@ -63,6 +64,8 @@ final class MPVPlayerBridgeImpl: NSObject, NuvioPlayerBridge {
     }
     func endWindowGap() { playerVC?.endWindowGap() }
     func stopInWindow() { playerVC?.stopInWindow() }
+    func closeWindow() { playerVC?.closePictureInPictureWindow() }
+    func isStreamOver() -> Bool { playerVC?.isStreamOver() ?? false }
 
     func play() { playerVC?.playPlayback() }
     func pause() { playerVC?.pausePlayback() }
@@ -350,6 +353,7 @@ final class MPVPlayerViewController: UIViewController {
     var systemControlHandler: PlayerSystemControlHandler?
     var keepsPlaybackInBackground: Bool { pictureInPictureController?.keepsPlaybackAlive == true }
     func restoreManualPictureInPicture() { pictureInPictureController?.restoreManually() }
+    func closePictureInPictureWindow() { pictureInPictureController?.closeInBackground() }
     var supportsManualPictureInPicture: Bool {
         SystemUI.shared.hasHostedPlayer && pictureInPictureController?.supportsManualStart == true
     }
@@ -1862,6 +1866,22 @@ final class MPVPlayerViewController: UIViewController {
         return str
     }
 
+    /// mpv's reader thread has hit the end: the provider closed the stream, while the packets already read still
+    /// play. "eof-reached" comes only after those. False whenever mpv doesn't say so.
+    func isStreamOver() -> Bool {
+        guard mpv != nil else { return false }
+        var node = mpv_node()
+        guard mpv_get_property(mpv, "demuxer-cache-state", MPV_FORMAT_NODE, &node) >= 0 else { return false }
+        defer { mpv_free_node_contents(&node) }
+        guard node.format == MPV_FORMAT_NODE_MAP, let map = node.u.list?.pointee,
+              let keys = map.keys, let values = map.values else { return false }
+        for index in 0..<Int(map.num) {
+            guard let key = keys[index], String(cString: key) == "eof" else { continue }
+            return values[index].format == MPV_FORMAT_FLAG && values[index].u.flag != 0
+        }
+        return false
+    }
+
     private func getFlag(_ name: String) -> Bool {
         guard mpv != nil else { return false }
         var data = Int64()
@@ -1975,7 +1995,10 @@ final class MPVPlayerBridgeCreator: NSObject, NuvioPlayerBridgeCreator {
 // MARK: - Registration (called from Swift app startup)
 
 private final class LowPowerSource: NSObject, IosLowPowerSource {
+    private let callObserver = CXCallObserver()
+
     func isLowPower() -> Bool { ProcessInfo.processInfo.isLowPowerModeEnabled }
+    func isInCall() -> Bool { callObserver.calls.contains { !$0.hasEnded } }
 }
 
 enum NuvioPlayerRegistration {

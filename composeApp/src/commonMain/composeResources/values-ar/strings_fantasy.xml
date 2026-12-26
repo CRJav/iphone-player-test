@@ -18,7 +18,7 @@
     <string name="fantasy_opponent">الخصم</string>
     <string name="fantasy_no_opponent">لا يوجد خصم هذا الأسبوع</string>
     <string name="fantasy_popups">نوافذ الفانتازي المنبثقة</string>
-    <string name="fantasy_popups_hint">فوق الفيديو، عندما تمنح لعبة أحد لاعبيك نقطة أو أكثر</string>
+    <string name="fantasy_popups_hint">فوق الفيديو، عندما تمنح لعبة أحد لاعبيك نقطة أو أكثر، ولا تظهر عند تفعيل «إخفاء النتائج»</string>
     <string name="fantasy_disconnect">قطع الربط</string>
     <string name="fantasy_disconnect_title">هل تريد قطع الربط مع Sleeper؟</string>
     <string name="fantasy_disconnect_message">ستتم إزالة فريقك من هذا الهاتف. لن يتغير شيء في Sleeper.</string>

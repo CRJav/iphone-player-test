@@ -46,7 +46,10 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.zIndex
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.currentStateAsState
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
@@ -187,6 +190,7 @@ import com.nuvio.app.features.livetv.ui.CalendarScreen
 import com.nuvio.app.features.livetv.ui.RecordingsScreen
 import com.nuvio.app.features.livetv.ui.LiveTvManageScreen
 import com.nuvio.app.features.livetv.sports.SportCards
+import com.nuvio.app.features.livetv.sports.cards.ScoreCards
 import com.nuvio.app.features.livetv.ui.sports.ScoreCardsOnPlayer
 import com.nuvio.app.features.livetv.ui.sports.SportsActions
 import com.nuvio.app.features.livetv.ui.sports.SportsGameScreen
@@ -256,6 +260,7 @@ import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
 import com.nuvio.app.features.servers.ServerRepository
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.debounce
@@ -420,11 +425,13 @@ internal fun MainAppContent(
     )
     var visiblePlayerEntries by remember { mutableIntStateOf(0) }
     var streamLandscapeLoadingVisible by remember(currentRoute) { mutableStateOf(false) }
-    if (currentRoute is PlayerRoute || visiblePlayerEntries > 0 || streamLandscapeLoadingVisible || currentRoute is BigPlaysRoute ||
+    if (currentRoute is PlayerRoute || visiblePlayerEntries > 0 || streamLandscapeLoadingVisible ||
         (isMultiviewSupported && currentRoute is LiveTvMultiviewRoute)
     ) {
         LockPlayerToLandscape()
         HidePlayerSystemBars()
+    } else if (currentRoute is BigPlaysRoute) {
+        BigPlaysLandscape()
     }
     val p2pSettingsUiState by remember {
         P2pSettingsRepository.ensureLoaded()
@@ -1387,14 +1394,23 @@ internal fun MainAppContent(
                         LiveTvDeepLinks.consume(link)
                     }
                     is LiveTvLink.SportsGame -> {
-                        navController.openSportsGameNotification(
-                            eventId = link.eventId,
-                            title = liveTvSportsTitle,
-                            showSportsTab = SportsRepository.settings.value.showInSidebar,
-                            useNativeNavigation = useNativeNavigation,
-                            activateTab = ::activateTab,
-                        )
+                        // Until then the native shell drops every page it is given.
+                        appGateController?.appReady?.first { it }
+                        val toChannel = ScoreCards.linkGoesToChannel(link.eventId)
+                        if (toChannel) AppForegroundMonitor.events().first { it == AppVisibility.Foreground }
+                        // From here on it is carried out once and to its end: taking the link away would stop this block.
                         LiveTvDeepLinks.consume(link)
+                        withContext(NonCancellable) {
+                            if (!toChannel || !ScoreCards.openFromLink(link.eventId)) {
+                                navController.openSportsGameNotification(
+                                    eventId = link.eventId,
+                                    title = liveTvSportsTitle,
+                                    showSportsTab = SportsRepository.settings.value.showInSidebar,
+                                    useNativeNavigation = useNativeNavigation,
+                                    activateTab = ::activateTab,
+                                )
+                            }
+                        }
                     }
                     LiveTvLink.Sports -> {
                         openSportsRoot()
@@ -2955,6 +2971,19 @@ internal fun MainAppContent(
 
             }
         }
+}
+
+/**
+ * The one lock for Big plays: a second one in the page itself would outlast this one while the page leaves, and Android
+ * would put landscape back. Not while another native page covers it: iPhone can keep the page under that one.
+ */
+@Composable
+private fun BigPlaysLandscape() {
+    val state by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+    if (state.isAtLeast(Lifecycle.State.STARTED)) {
+        LockPlayerToLandscape()
+        HidePlayerSystemBars()
+    }
 }
 
 internal fun AppRoute?.drawsUnderVerticalBar(selectedTab: AppScreenTab): Boolean =

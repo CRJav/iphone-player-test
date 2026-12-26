@@ -18,7 +18,7 @@
     <string name="fantasy_opponent">எதிரணி</string>
     <string name="fantasy_no_opponent">இந்த வாரம் எதிரணி இல்லை</string>
     <string name="fantasy_popups">ஃபேண்டஸி பாப்-அப்கள்</string>
-    <string name="fantasy_popups_hint">ஒரு ஆட்டம் உங்கள் வீரருக்கு ஒரு புள்ளி அல்லது அதற்கு மேல் தரும்போது, வீடியோவின் மேல்</string>
+    <string name="fantasy_popups_hint">ஒரு ஆட்டம் உங்கள் வீரருக்கு ஒரு புள்ளி அல்லது அதற்கு மேல் தரும்போது, வீடியோவின் மேல். “ஸ்கோர்களை மறைக்கவும்” இயக்கத்தில் இருக்கும்போது காட்டப்படாது</string>
     <string name="fantasy_disconnect">இணைப்பைத் துண்டி</string>
     <string name="fantasy_disconnect_title">Sleeper இணைப்பைத் துண்டிக்கவா?</string>
     <string name="fantasy_disconnect_message">உங்கள் அணி இந்த ஃபோனிலிருந்து அகற்றப்படும். Sleeper-இல் எதுவும் மாறாது.</string>

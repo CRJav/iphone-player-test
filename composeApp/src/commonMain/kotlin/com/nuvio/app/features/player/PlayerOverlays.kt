@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.nuvio.app.core.ui.nuvioTypeScale
 import nuvio.composeapp.generated.resources.Res
+import nuvio.composeapp.generated.resources.action_play
 import nuvio.composeapp.generated.resources.compose_player_episode_code_full
 import nuvio.composeapp.generated.resources.compose_player_go_back
 import nuvio.composeapp.generated.resources.compose_player_playback_error
@@ -276,6 +277,81 @@ internal fun PauseMetadataOverlay(
                 )
             }
         }
+    }
+}
+
+/** Back in the app after the small window was given up: nothing plays until the viewer says so. Looks like [ErrorModal]. */
+@Composable
+internal fun WindowStoppedPanel(
+    channelName: String,
+    reason: String,
+    onPlay: () -> Unit,
+    onBack: () -> Unit,
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Black.copy(alpha = 0.9f)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 32.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Text(
+                text = channelName,
+                style = MaterialTheme.nuvioTypeScale.displaySm.copy(fontWeight = FontWeight.Bold),
+                color = Color.White,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = reason,
+                style = MaterialTheme.nuvioTypeScale.bodyLg.copy(lineHeight = 24.sp),
+                color = Color.White.copy(alpha = 0.72f),
+                textAlign = TextAlign.Center,
+                maxLines = 4,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                WindowStoppedButton(
+                    text = stringResource(Res.string.action_play),
+                    color = MaterialTheme.colorScheme.primary,
+                    textColor = MaterialTheme.colorScheme.onPrimary,
+                    onClick = onPlay,
+                )
+                WindowStoppedButton(
+                    text = stringResource(Res.string.compose_player_go_back),
+                    color = Color.White.copy(alpha = 0.16f),
+                    textColor = Color.White,
+                    onClick = onBack,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun WindowStoppedButton(text: String, color: Color, textColor: Color, onClick: () -> Unit) {
+    Surface(
+        modifier = Modifier
+            .widthIn(min = 120.dp, max = 180.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(onClick = onClick),
+        color = color,
+        shape = RoundedCornerShape(12.dp),
+    ) {
+        Text(
+            text = text,
+            modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
+            style = MaterialTheme.nuvioTypeScale.bodyLg.copy(fontWeight = FontWeight.Bold),
+            color = textColor,
+            textAlign = TextAlign.Center,
+        )
     }
 }
 

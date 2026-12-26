@@ -195,8 +195,12 @@ internal class PlayerScreenRuntime(
     var surfaceDrawnFor: SurfaceKey? = null
     /** Set by a switch in the iOS window ([PlayerWindow]): the surface keeps its engine for the new channel. */
     var windowSurface by mutableStateOf<WindowSurface?>(null)
-    /** Given up in the window: no surface, so no stream, before the app is in front again. */
-    var windowStopped by mutableStateOf(false)
+    /** Given up in the window, and why: no surface, so no stream, until the viewer plays or chooses a channel. */
+    var windowStopped by mutableStateOf<WindowStopReason?>(null)
+    /** What the player goes back to then. */
+    val lastPlayed = LastPlayed<WindowPlayed>()
+    /** Play was pressed on the stopped player: its provider is asked first. */
+    var windowPlayJob: Job? = null
     /** The channel switched to in the window, and what the lock screen shows for it. */
     var windowNowPlaying: Pair<String, PlayerNowPlayingInfo>? = null
     /** The source Compose last drew, and the one a switch in the window closed since. */

@@ -4,6 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TestTimeSource
@@ -31,6 +32,15 @@ class PartySyncTest {
     fun playingTimelineAdvancesWithRate() {
         val state = playback(rate = 1.5f)
         assertEquals(10_000 + 3_000, PartySync.expectedPositionMs(state, nowMs = 1_002_000))
+    }
+
+    @Test
+    fun aSpeedFromOutsideIsLimited() {
+        assertEquals(4f, PartySync.limited(playback(rate = 1_000f))?.rate)
+        assertEquals(0.25f, PartySync.limited(playback(rate = -1f))?.rate)
+        assertEquals(1.5f, PartySync.limited(playback(rate = 1.5f))?.rate)
+        assertNull(PartySync.limited(playback(rate = Float.NaN)))
+        assertNull(PartySync.limited(playback(rate = Float.POSITIVE_INFINITY)))
     }
 
     @Test
