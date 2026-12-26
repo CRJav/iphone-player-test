@@ -71,6 +71,8 @@ import nuvio.composeapp.generated.resources.sports_cards_set_leagues
 import nuvio.composeapp.generated.resources.sports_cards_set_leagues_hint
 import nuvio.composeapp.generated.resources.sports_cards_set_mine
 import nuvio.composeapp.generated.resources.sports_cards_set_mine_hint
+import nuvio.composeapp.generated.resources.sports_cards_set_quiet
+import nuvio.composeapp.generated.resources.sports_cards_set_quiet_hint
 import nuvio.composeapp.generated.resources.sports_cards_set_time
 import nuvio.composeapp.generated.resources.sports_cards_set_time_hint
 import nuvio.composeapp.generated.resources.sports_cards_teams
@@ -141,6 +143,14 @@ internal fun ScoreCardsSection(sports: SportsSettings, onOpenChoices: () -> Unit
                 checked = sports.followOnlyMyLeagues,
                 isTablet = false,
                 onCheckedChange = { on -> SportsRepository.updateSettings { it.copy(followOnlyMyLeagues = on) } },
+            )
+            SettingsGroupDivider(isTablet = false)
+            SettingsSwitchRow(
+                title = stringResource(Res.string.sports_cards_set_quiet),
+                description = stringResource(Res.string.sports_cards_set_quiet_hint),
+                checked = sports.followQuietMoves,
+                isTablet = false,
+                onCheckedChange = { on -> SportsRepository.updateSettings { it.copy(followQuietMoves = on) } },
             )
             // These are cards too.
             if (sports.scoreCards) {

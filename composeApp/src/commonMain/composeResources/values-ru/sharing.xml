@@ -489,6 +489,7 @@
     <string name="sharing_f_live_sports_scoredelayseconds">Задержка счёта (секунд)</string>
     <string name="sharing_f_live_sports_scoreoninfobar">Счёт на информационной панели</string>
     <string name="sharing_f_live_sports_in_sidebar">Спорт в меню</string>
+    <string name="sharing_f_live_sports_followquietmoves">Следить за игрой: переходить после 5 спокойных минут</string>
     <string name="sharing_f_live_sports_videowindow">Видеоокно</string>
     <string name="sharing_f_native_nuvio_player_settings_subtitle_ass_style">Стиль субтитров ASS</string>
     <string name="sharing_f_native_nuvio_player_settings_still_watching_episode_threshold">Спрашивать после (серий)</string>

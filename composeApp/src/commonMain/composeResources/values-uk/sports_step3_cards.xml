@@ -56,10 +56,11 @@
     <string name="sports_cards_shootout">Серія пенальті</string>
     <string name="sports_cards_follow">Стежити за грою</string>
     <string name="sports_cards_follow_game">Стежити за грою: %1$s</string>
+    <string name="sports_cards_follow_waits">Змінить при рахунку чи початку іншого матчу</string>
     <string name="sports_cards_going_in">Перехід на %1$s за %2$s</string>
     <string name="sports_cards_going">Перехід на %1$s</string>
-    <string name="sports_cards_staying">Лишаємося на цьому матчі</string>
-    <string name="sports_cards_stay">Лишитися, доки я не натисну «Наступний матч»</string>
+    <string name="sports_cards_staying">Лишаємося, доки ви не натиснете «Наступний матч»</string>
+    <string name="sports_cards_stay">Лишитися на цьому матчі</string>
     <string name="sports_cards_next">Наступний матч</string>
     <string name="sports_cards_back">Назад до того, що було</string>
     <string name="sports_cards_notice_in_use">Лишаємося: потоки провайдера зайняті</string>
@@ -91,6 +92,8 @@
     <string name="sports_cards_set_time_hint">Скільки видно картку</string>
     <string name="sports_cards_set_mine">Стежити за грою: лише мої команди й ліги</string>
     <string name="sports_cards_set_mine_hint">Переходить лише на матчі команд і ліг, за якими ви стежите</string>
+    <string name="sports_cards_set_quiet">Переходити після 5 спокійних хвилин</string>
+    <string name="sports_cards_set_quiet_hint">Коли в інших матчах немає голів і жоден не починається, переходить на наступний матч наживо</string>
     <string name="sports_cards_set_big">Яскраві моменти під час стеження</string>
     <string name="sports_cards_set_big_hint">«Стежити за грою» показує й картки яскравих моментів</string>
     <string name="sports_cards_teams">Мої команди</string>

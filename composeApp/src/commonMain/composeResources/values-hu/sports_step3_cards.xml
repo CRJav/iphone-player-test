@@ -56,10 +56,11 @@
     <string name="sports_cards_shootout">Szétlövés</string>
     <string name="sports_cards_follow">Kövesd az akciót</string>
     <string name="sports_cards_follow_game">Kövesd az akciót: %1$s</string>
+    <string name="sports_cards_follow_waits">Vált, ha máshol pont születik vagy meccs kezdődik</string>
     <string name="sports_cards_going_in">Váltás: %1$s, még %2$s</string>
     <string name="sports_cards_going">Váltás: %1$s</string>
-    <string name="sports_cards_staying">Marad ennél a meccsnél</string>
-    <string name="sports_cards_stay">Maradok, amíg meg nem nyomom: „Következő meccs”</string>
+    <string name="sports_cards_staying">Itt marad, amíg meg nem nyomod: „Következő meccs”</string>
+    <string name="sports_cards_stay">Maradok ennél a meccsnél</string>
     <string name="sports_cards_next">Következő meccs</string>
     <string name="sports_cards_back">Vissza ahhoz, amit néztem</string>
     <string name="sports_cards_notice_in_use">Itt marad: a szolgáltató streamjei foglaltak</string>
@@ -91,6 +92,8 @@
     <string name="sports_cards_set_time_hint">Meddig látszik egy kártya</string>
     <string name="sports_cards_set_mine">Kövesd az akciót: csak az én csapataim és ligáim</string>
     <string name="sports_cards_set_mine_hint">Csak a követett csapatok és ligák meccseire vált</string>
+    <string name="sports_cards_set_quiet">Továbblépés 5 csendes perc után</string>
+    <string name="sports_cards_set_quiet_hint">Ha más meccsen nincs pont vagy kezdés, a következő élő meccsre vált</string>
     <string name="sports_cards_set_big">Nagy játékok követés közben</string>
     <string name="sports_cards_set_big_hint">A Kövesd az akciót nagy játék kártyákat is mutat</string>
     <string name="sports_cards_teams">Követett csapatok</string>

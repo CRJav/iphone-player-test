@@ -38,6 +38,7 @@ internal class FollowRunner(
     private class Session(val leagues: Set<String>, var gameId: String, val channel: FollowChannel, var playerSession: Int) {
         val state = FollowState()
         val streak = FailureStreak<String>()
+        val quiet = FollowQuiet()
         /** Providers that said "too many connections", until when they are left alone. */
         val limitedUntil = HashMap<StreamProvider, Long>()
         var previousGameId: String? = null
@@ -93,16 +94,19 @@ internal class FollowRunner(
         val moving = s.movingTo
         val pending = s.state.pending?.takeIf { it.gameId != s.gameId }
         // While the provider has no room the line promises nothing.
-        val next = moving?.first ?: pending?.gameId?.takeIf { LiveTvClock.nowMs() >= s.streamsBlockedUntil }
+        val next = moving?.first
+            ?: if (pending != null) pending.gameId.takeIf { LiveTvClock.nowMs() >= s.streamsBlockedUntil } else s.quiet.nextGameId
         return FollowShown(
             game = nameOf(s.gameId),
             next = if (s.staying) null else next?.let(::nameOf),
             switchAtMs = when {
                 s.staying || next == null -> null
                 moving != null -> moving.second
+                pending == null -> s.quiet.switchAtMs
                 else -> maxOf(s.state.allowedAtMs, s.blockedUntil)
             },
-            staying = s.staying
+            staying = s.staying,
+            held = !s.staying && next == null && pending != null
         )
     }
 
@@ -324,6 +328,7 @@ internal class FollowRunner(
 
     private fun take(s: Session, event: CardEvent) {
         val now = LiveTvClock.nowMs()
+        if (event.gameId != s.gameId) s.quiet.restart()
         val handed = s.state.onEvent(event, now)
         if (handed != null) {
             if (now >= s.streamsBlockedUntil) s.blockedUntil = 0L
@@ -345,12 +350,20 @@ internal class FollowRunner(
         onPlayer(player, now)
         val s = session ?: return
         noteEnd(s, now)
+        if (s.staying || !SportsRepository.settings.value.followQuietMoves) s.quiet.restart()
         if (s.staying) return
         dropStale(s, now)
-        if (moveJob?.isActive == true) return
+        if (moveJob?.isActive == true) {
+            s.quiet.hold(now)
+            return
+        }
         val move = moveNow(s, now)
-        if (move == FollowMove.NOT_NOW) return
+        if (move == FollowMove.NOT_NOW) {
+            s.quiet.hold(now)
+            return
+        }
         if (s.channelFailed) {
+            s.quiet.hold(now)
             // Without an error on screen the channel may just be playing again (see onPlayer).
             if (move == FollowMove.AFTER_FAILURE) recover(s)
             return
@@ -358,7 +371,60 @@ internal class FollowRunner(
         // The video runs behind the feed: the end of the game on screen shows first.
         val ended = s.endedAt?.let { now >= it + SportsRepository.settings.value.scoreDelaySeconds * 1_000L } == true
         if (ended && s.state.pending == null) queueFallback(s, now)
-        s.state.tick(now)?.let { move(s, it, now) }
+        val waiting = s.state.tick(now)
+        if (waiting != null) move(s, waiting, now) else tickQuiet(s, now)
+    }
+
+    /** Nothing is in the way of a move after a quiet time, and nothing that comes before it waits. */
+    private fun mayMoveQuietly(s: Session, now: Long): Boolean =
+        SportsRepository.settings.value.followQuietMoves && s.endedAt == null && !s.channelFailed && s.state.pending == null &&
+            moveNow(s, now) == FollowMove.FREE && eventOf(s.gameId)?.toCardGame()?.let { followLateWindow(it) } != true
+
+    /** After a quiet time without another game's start or score the next game is announced, and then it goes there. */
+    private fun tickQuiet(s: Session, now: Long) {
+        if (!mayMoveQuietly(s, now)) {
+            s.quiet.hold(now)
+            return
+        }
+        s.quiet.count(now)
+        if (!s.quiet.mayAnnounce && !s.quiet.isOver) return
+        val order = followNextOrder(liveGamesWithChannel(s), lastEventAt(), s.gameId, s.left).map { it.id }
+        val announced = s.quiet.nextGameId
+        if (order.isEmpty()) {
+            s.quiet.restart()
+        } else if (announced == null) {
+            s.quiet.announce(order.first(), now)
+        } else if (announced in order) {
+            moveQuietly(s, (listOf(announced) + order).distinct().take(NEXT_TRIES), now)
+        } else {
+            // Over or without a channel by now: another game is announced first.
+            s.quiet.hold(now)
+        }
+    }
+
+    /** No place is reserved in the state for it: a score that arrives meanwhile waits there and calls this move off. */
+    private fun moveQuietly(s: Session, order: List<String>, now: Long) {
+        s.movingTo = order.first() to now
+        changed()
+        moveJob = scope.launchSafely {
+            for (gameId in order) {
+                s.movingTo = gameId to now
+                changed()
+                val outcome = attempt(s, gameId) { mayMoveQuietly(s, LiveTvClock.nowMs()) }
+                if (session !== s) return@launchSafely
+                if (outcome == Outcome.DONE) s.state.moveTo(gameId, LiveTvClock.nowMs())
+                if (outcome == Outcome.BLOCKED) {
+                    // Nobody waits for this game: the next one may be on another provider, and a score may not be held back by it.
+                    s.blockedUntil = 0L
+                    s.streamsBlockedUntil = 0L
+                } else if (outcome != Outcome.NO_CHANNEL) {
+                    break
+                }
+            }
+            s.movingTo = null
+            s.quiet.restart()
+            changed()
+        }
     }
 
     /** Over, or gone from the list of games and not back within [GONE_MS]. */
@@ -440,8 +506,8 @@ internal class FollowRunner(
     }
 
     /** [automatic], where an unexpected error counts as "not now", so a reserved place is always given back. */
-    private suspend fun attempt(s: Session, gameId: String): Outcome = try {
-        automatic(s, gameId)
+    private suspend fun attempt(s: Session, gameId: String, still: () -> Boolean = { true }): Outcome = try {
+        automatic(s, gameId, still)
     } catch (e: CancellationException) {
         throw e
     } catch (_: Exception) {
@@ -451,9 +517,9 @@ internal class FollowRunner(
 
     /**
      * One switch by itself to [gameId]: at most two providers asked, never into a recording's provider, and never when it
-     * could cost another device its stream.
+     * could cost another device its stream. [still] is asked right before the player is touched: false calls it off.
      */
-    private suspend fun automatic(s: Session, gameId: String): Outcome {
+    private suspend fun automatic(s: Session, gameId: String, still: () -> Boolean): Outcome {
         val asked = LiveTvClock.nowMs()
         s.limitedUntil.values.removeAll { it <= asked }
         val channels = picker.channels(gameId, failed.failed(gameId, asked)).filter { streams.providerOf(it) !in s.limitedUntil }
@@ -487,9 +553,11 @@ internal class FollowRunner(
         }
         val now = LiveTvClock.nowMs()
         val move = moveNow(s, now)
-        if (session !== s || move == FollowMove.NOT_NOW) return Outcome.LATER
+        if (session !== s || move == FollowMove.NOT_NOW || !still()) return Outcome.LATER
         if (!isLive(gameId)) return Outcome.NO_CHANNEL
+        val from = s.gameId
         val outcome = switch(s, gameId, chosen, automatic = move == FollowMove.FREE)
+        if (outcome == Outcome.DONE) s.left = followLeftAfter(s.left, from, gameId)
         if (outcome == Outcome.DONE && chosen !== first) notice(CardsNotice.SKIPPED_TO_OTHER_PROVIDER)
         return outcome
     }
@@ -561,6 +629,7 @@ internal class FollowRunner(
         s.blockedUntil = 0L
         s.streamsBlockedUntil = 0L
         s.stayTold = null
+        s.quiet.restart()
     }
 
     // ---- What the viewer asks for ----
@@ -568,6 +637,7 @@ internal class FollowRunner(
     fun stay() {
         val s = session ?: return
         s.staying = true
+        s.quiet.restart()
         s.state.pending?.let(s.state::dropPending)
         notice(CardsNotice.STAYING)
         changed()
@@ -605,6 +675,7 @@ internal class FollowRunner(
     suspend fun next() = whileViewerMoves {
         val s = session ?: return@whileViewerMoves
         s.staying = false
+        s.quiet.restart()
         val live = liveGames(s.leagues)
         val order = followNextOrder(live.filter { picker.hasSure(it.id) }, lastEventAt(), s.gameId, s.left)
         if (order.isEmpty()) {

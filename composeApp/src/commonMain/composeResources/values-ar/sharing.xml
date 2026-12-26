@@ -489,6 +489,7 @@
     <string name="sharing_f_live_sports_scoredelayseconds">تأخير النتيجة (ثوانٍ)</string>
     <string name="sharing_f_live_sports_scoreoninfobar">النتيجة على شريط المعلومات</string>
     <string name="sharing_f_live_sports_in_sidebar">الرياضة في القائمة</string>
+    <string name="sharing_f_live_sports_followquietmoves">تابع الإثارة: الانتقال بعد 5 دقائق هادئة</string>
     <string name="sharing_f_live_sports_videowindow">نافذة الفيديو</string>
     <string name="sharing_f_native_nuvio_player_settings_subtitle_ass_style">نمط ترجمة ASS</string>
     <string name="sharing_f_native_nuvio_player_settings_still_watching_episode_threshold">السؤال بعد (حلقات)</string>

@@ -56,10 +56,11 @@
     <string name="sports_cards_shootout">シュートアウト</string>
     <string name="sports_cards_follow">アクションを追う</string>
     <string name="sports_cards_follow_game">アクションを追う: %1$s</string>
+    <string name="sports_cards_follow_waits">他の試合の得点や開始で切り替わります</string>
     <string name="sports_cards_going_in">%2$s後に%1$sへ</string>
     <string name="sports_cards_going">%1$sへ移動</string>
-    <string name="sports_cards_staying">この試合のまま</string>
-    <string name="sports_cards_stay">「次の試合」を押すまでこのまま</string>
+    <string name="sports_cards_staying">「次の試合」を押すまでこのまま</string>
+    <string name="sports_cards_stay">この試合のままにする</string>
     <string name="sports_cards_next">次の試合</string>
     <string name="sports_cards_back">見ていた番組に戻る</string>
     <string name="sports_cards_notice_in_use">このまま: プロバイダーの配信枠が使用中</string>
@@ -91,6 +92,8 @@
     <string name="sports_cards_set_time_hint">カードを表示する長さ</string>
     <string name="sports_cards_set_mine">アクションを追う: 自分のチームとリーグのみ</string>
     <string name="sports_cards_set_mine_hint">フォロー中のチームとリーグの試合だけに移動します</string>
+    <string name="sports_cards_set_quiet">静かな5分の後に移動</string>
+    <string name="sports_cards_set_quiet_hint">ほかの試合で得点も開始もないとき、次のライブ試合に移動します</string>
     <string name="sports_cards_set_big">追跡中のビッグプレー</string>
     <string name="sports_cards_set_big_hint">「アクションを追う」中もビッグプレーのカードを表示</string>
     <string name="sports_cards_teams">フォロー中のチーム</string>

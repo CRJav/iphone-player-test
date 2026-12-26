@@ -326,7 +326,7 @@ private fun SportsRow(row: HomeLiveRow, title: String, sectionPadding: Dp, modif
         else fallback[row.id].orEmpty().map { SportsWatchGame(it, emptyList()) }
     if (cards.isEmpty()) return
     var held by remember { mutableStateOf<SportsWatchGame?>(null) }
-    fun play(game: SportsWatchGame, match: ChannelMatch? = game.channels.firstOrNull()) {
+    fun play(game: SportsWatchGame, match: ChannelMatch? = game.channels.firstOrNull { !it.teamChannelOnly }) {
         if (match == null) HomeLiveRowActions.openGame?.invoke(game.event)
         else HomeLiveRowActions.playChannel?.invoke(match.channel, null)
     }

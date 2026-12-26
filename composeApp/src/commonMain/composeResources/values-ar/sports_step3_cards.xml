@@ -56,10 +56,11 @@
     <string name="sports_cards_shootout">ركلات الترجيح</string>
     <string name="sports_cards_follow">تابع الإثارة</string>
     <string name="sports_cards_follow_game">تابع الإثارة: %1$s</string>
+    <string name="sports_cards_follow_waits">ينتقل عند تسجيل أو بدء مباراة أخرى</string>
     <string name="sports_cards_going_in">الانتقال إلى %1$s خلال %2$s</string>
     <string name="sports_cards_going">الانتقال إلى %1$s</string>
-    <string name="sports_cards_staying">البقاء مع هذه المباراة</string>
-    <string name="sports_cards_stay">البقاء حتى أضغط «المباراة التالية»</string>
+    <string name="sports_cards_staying">باقٍ هنا حتى تضغط «المباراة التالية»</string>
+    <string name="sports_cards_stay">البقاء مع هذه المباراة</string>
     <string name="sports_cards_next">المباراة التالية</string>
     <string name="sports_cards_back">العودة إلى ما كنت أشاهده</string>
     <string name="sports_cards_notice_in_use">البقاء هنا: بثوث المزود مستخدمة</string>
@@ -91,6 +92,8 @@
     <string name="sports_cards_set_time_hint">كم تبقى البطاقة</string>
     <string name="sports_cards_set_mine">تابع الإثارة: فرقي ودورياتي فقط</string>
     <string name="sports_cards_set_mine_hint">ينتقل فقط إلى مباريات الفرق والدوريات التي تتابعها</string>
+    <string name="sports_cards_set_quiet">الانتقال بعد 5 دقائق هادئة</string>
+    <string name="sports_cards_set_quiet_hint">عندما لا تسجل أي مباراة أخرى ولا تبدأ، ينتقل إلى المباراة المباشرة التالية</string>
     <string name="sports_cards_set_big">اللقطات الكبيرة أثناء المتابعة</string>
     <string name="sports_cards_set_big_hint">يعرض تابع الإثارة أيضًا بطاقات اللقطات الكبيرة</string>
     <string name="sports_cards_teams">الفرق التي أتابعها</string>

@@ -489,6 +489,7 @@
     <string name="sharing_f_live_sports_scoredelayseconds">স্কোর দেরি (সেকেন্ড)</string>
     <string name="sharing_f_live_sports_scoreoninfobar">তথ্য বারে স্কোর</string>
     <string name="sharing_f_live_sports_in_sidebar">মেনুতে স্পোর্টস</string>
+    <string name="sharing_f_live_sports_followquietmoves">অ্যাকশন অনুসরণ: ৫ মিনিট শান্ত থাকলে এগিয়ে যান</string>
     <string name="sharing_f_live_sports_videowindow">ভিডিও উইন্ডো</string>
     <string name="sharing_f_native_nuvio_player_settings_subtitle_ass_style">ASS সাবটাইটেল স্টাইল</string>
     <string name="sharing_f_native_nuvio_player_settings_still_watching_episode_threshold">পরে জিজ্ঞাসা করুন (পর্ব)</string>

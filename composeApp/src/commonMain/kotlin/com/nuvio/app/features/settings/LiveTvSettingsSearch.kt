@@ -155,6 +155,7 @@ internal fun liveTvSettingsSearchEntries(): List<SettingsSearchEntry> {
     if (sports.scoreCards) row(Res.string.sports_cards_set_leagues, Res.string.sports_cards_set_leagues_hint)
     if (sports.scoreCards) row(Res.string.sports_cards_set_time, Res.string.sports_cards_set_time_hint)
     row(Res.string.sports_cards_set_mine, Res.string.sports_cards_set_mine_hint)
+    row(Res.string.sports_cards_set_quiet, Res.string.sports_cards_set_quiet_hint)
     if (sports.scoreCards) row(Res.string.sports_cards_set_big, Res.string.sports_cards_set_big_hint)
     onSportsScreen = false
 

@@ -56,10 +56,11 @@
     <string name="sports_cards_shootout">Rigori</string>
     <string name="sports_cards_follow">Segui l’azione</string>
     <string name="sports_cards_follow_game">Segui l’azione: %1$s</string>
+    <string name="sports_cards_follow_waits">Cambia se un’altra partita segna o inizia</string>
     <string name="sports_cards_going_in">Si va a %1$s tra %2$s</string>
     <string name="sports_cards_going">Si va a %1$s</string>
-    <string name="sports_cards_staying">Resta su questa partita</string>
-    <string name="sports_cards_stay">Resta finché non premo “Prossima partita”</string>
+    <string name="sports_cards_staying">Resta qui finché non premi “Prossima partita”</string>
+    <string name="sports_cards_stay">Resta su questa partita</string>
     <string name="sports_cards_next">Prossima partita</string>
     <string name="sports_cards_back">Torna a ciò che guardavo</string>
     <string name="sports_cards_notice_in_use">Resta qui: stream del fornitore in uso</string>
@@ -91,6 +92,8 @@
     <string name="sports_cards_set_time_hint">Quanto resta una scheda</string>
     <string name="sports_cards_set_mine">Segui l’azione: solo le mie squadre e leghe</string>
     <string name="sports_cards_set_mine_hint">Va solo alle partite di squadre e leghe che segui</string>
+    <string name="sports_cards_set_quiet">Cambia dopo 5 minuti tranquilli</string>
+    <string name="sports_cards_set_quiet_hint">Quando nessun’altra partita segna o inizia, va alla prossima partita in diretta</string>
     <string name="sports_cards_set_big">Grandi giocate mentre segui</string>
     <string name="sports_cards_set_big_hint">Segui l’azione mostra anche le schede delle grandi giocate</string>
     <string name="sports_cards_teams">Squadre che seguo</string>

@@ -56,10 +56,11 @@
     <string name="sports_cards_shootout">شوٹ آؤٹ</string>
     <string name="sports_cards_follow">ایکشن کے ساتھ رہیں</string>
     <string name="sports_cards_follow_game">ایکشن کے ساتھ رہیں: %1$s</string>
+    <string name="sports_cards_follow_waits">دوسرے میچ میں اسکور یا آغاز پر بدلے گا</string>
     <string name="sports_cards_going_in">%2$s میں %1$s پر جا رہے ہیں</string>
     <string name="sports_cards_going">%1$s پر جا رہے ہیں</string>
-    <string name="sports_cards_staying">اسی میچ پر رہیں گے</string>
-    <string name="sports_cards_stay">جب تک میں ”اگلا میچ“ نہ دباؤں یہیں رہیں</string>
+    <string name="sports_cards_staying">جب تک آپ ”اگلا میچ“ نہ دبائیں یہیں رہیں گے</string>
+    <string name="sports_cards_stay">اسی میچ پر رہیں</string>
     <string name="sports_cards_next">اگلا میچ</string>
     <string name="sports_cards_back">جو دیکھ رہا تھا اس پر واپس</string>
     <string name="sports_cards_notice_in_use">یہیں رہے: فراہم کنندہ کی اسٹریمز استعمال میں ہیں</string>
@@ -91,6 +92,8 @@
     <string name="sports_cards_set_time_hint">کارڈ کتنی دیر رہتا ہے</string>
     <string name="sports_cards_set_mine">ایکشن کے ساتھ رہیں: صرف میری ٹیمیں اور لیگز</string>
     <string name="sports_cards_set_mine_hint">صرف ان ٹیموں اور لیگز کے میچوں پر جاتا ہے جنہیں آپ فالو کرتے ہیں</string>
+    <string name="sports_cards_set_quiet">5 پرسکون منٹ بعد آگے بڑھیں</string>
+    <string name="sports_cards_set_quiet_hint">جب کسی اور میچ میں اسکور یا آغاز نہ ہو تو اگلے لائیو میچ پر جاتا ہے</string>
     <string name="sports_cards_set_big">فالو کے دوران بڑے پلے</string>
     <string name="sports_cards_set_big_hint">ایکشن کے ساتھ رہیں بڑے پلے کے کارڈ بھی دکھاتا ہے</string>
     <string name="sports_cards_teams">میری فالو کردہ ٹیمیں</string>

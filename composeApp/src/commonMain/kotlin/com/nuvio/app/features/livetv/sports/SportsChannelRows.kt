@@ -129,6 +129,10 @@ internal fun orderSportsMatches(
     return pinned + ranking.sorted(automatic, channel = { it.channel }) { sportsQualityTier(heightOf(it)) }
 }
 
+/** Your Channel Order, then your region's channels first, and a team's own channel (a Maybe) after all others whatever those say. */
+internal fun orderGameChannels(matches: List<ChannelMatch>, ranking: BackupOrder.Ranking?, region: String): List<ChannelMatch> =
+    ChannelRegions.regionFirst(orderSportsMatches(matches, ranking), region).sortedBy { it.teamChannelOnly }
+
 /** The short badge for the picture size: 4K, FHD, HD or SD; null when the size is unknown. */
 internal val SportsChannelQuality.tier: String?
     get() = when {

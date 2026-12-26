@@ -489,6 +489,7 @@
     <string name="sharing_f_live_sports_scoredelayseconds">השהיית תוצאות (שניות)</string>
     <string name="sharing_f_live_sports_scoreoninfobar">תוצאה בסרגל המידע</string>
     <string name="sharing_f_live_sports_in_sidebar">ספורט בתפריט</string>
+    <string name="sharing_f_live_sports_followquietmoves">עקבו אחרי האקשן: מעבר אחרי 5 דקות שקטות</string>
     <string name="sharing_f_live_sports_videowindow">חלון וידאו</string>
     <string name="sharing_f_native_nuvio_player_settings_subtitle_ass_style">סגנון כתוביות ASS</string>
     <string name="sharing_f_native_nuvio_player_settings_still_watching_episode_threshold">שאלה לאחר (פרקים)</string>

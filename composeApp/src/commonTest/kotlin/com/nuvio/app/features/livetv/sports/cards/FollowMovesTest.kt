@@ -4,6 +4,7 @@ import com.nuvio.app.features.player.PlayerBusy
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class FollowMovesTest {
@@ -83,5 +84,142 @@ class FollowMovesTest {
         val channel = FollowChannel("a", 0)
         channel.goTo("b")
         assertEquals(ChannelReport.VIEWER, channel.report("c", 1, 0L))
+    }
+
+    // ---- Moving on after a quiet time ----
+
+    /** A tick every second for [seconds] after [from]; returns the time of the last one. */
+    private fun FollowQuiet.countFor(seconds: Int, from: Long): Long {
+        for (i in 1..seconds) count(from + i * 1_000L)
+        return from + seconds * 1_000L
+    }
+
+    @Test
+    fun theNextGameIsAnnouncedForTheLastFifteenSeconds() {
+        val q = FollowQuiet()
+        q.count(0L)
+        var now = q.countFor(284, 0L)
+        assertFalse(q.mayAnnounce)
+        now = q.countFor(1, now)
+        assertTrue(q.mayAnnounce)
+        q.announce("b", now)
+        assertFalse(q.mayAnnounce)
+        assertEquals(300_000L, q.switchAtMs)
+        now = q.countFor(14, now)
+        assertFalse(q.isOver)
+        assertEquals(300_000L, q.switchAtMs)
+        q.countFor(1, now)
+        assertTrue(q.isOver)
+        assertEquals("b", q.nextGameId)
+    }
+
+    @Test
+    fun onlyFreeTimeCountsAndAGapCountsForAFewSeconds() {
+        val q = FollowQuiet()
+        q.count(0L)
+        var now = q.countFor(100, 0L)
+        for (i in 1..500) q.hold(now + i * 1_000L)
+        now = q.countFor(100, now + 500_000L)
+        // The app was suspended for an hour: 3 seconds of it count.
+        now += 3_600_000L
+        q.count(now)
+        now = q.countFor(81, now)
+        assertFalse(q.mayAnnounce)
+        q.countFor(1, now)
+        assertTrue(q.mayAnnounce)
+    }
+
+    @Test
+    fun whateverGetsInTheWayTakesTheAnnouncementBackToItsBeginning() {
+        val q = FollowQuiet()
+        q.count(0L)
+        var now = q.countFor(285, 0L)
+        q.announce("b", now)
+        now = q.countFor(10, now) + 1_000L
+        q.hold(now)
+        assertNull(q.nextGameId)
+        now = q.countFor(1, now)
+        assertTrue(q.mayAnnounce)
+        q.announce("c", now)
+        assertEquals(now + 15_000L, q.switchAtMs)
+        // The app was away in the middle of it.
+        now = q.countFor(10, now) + 60_000L
+        q.count(now)
+        assertNull(q.nextGameId)
+        assertTrue(q.mayAnnounce)
+        q.announce("c", now)
+        assertEquals(now + 15_000L, q.switchAtMs)
+        now = q.countFor(14, now)
+        assertFalse(q.isOver)
+        q.countFor(1, now)
+        assertTrue(q.isOver)
+    }
+
+    @Test
+    fun aRestartBeginsTheWholeTimeAgain() {
+        val q = FollowQuiet()
+        q.count(0L)
+        var now = q.countFor(290, 0L)
+        q.announce("b", now)
+        q.restart()
+        assertNull(q.nextGameId)
+        assertFalse(q.mayAnnounce)
+        q.count(now)
+        now = q.countFor(284, now)
+        assertFalse(q.mayAnnounce)
+        q.countFor(1, now)
+        assertTrue(q.mayAnnounce)
+    }
+
+    private fun late(leagueId: String, period: Int?, clockSeconds: Int?) = followLateWindow(
+        CardGame(id = "a", leagueId = leagueId, state = CardGameState.LIVE, startMs = 0L, period = period, clockSeconds = clockSeconds)
+    )
+
+    @Test
+    fun theLastTwoMinutesOfFootballAndHockeyAreLate() {
+        for ((league, last) in listOf("football/nfl" to 4, "hockey/nhl" to 3)) {
+            assertFalse(late(league, last, 121), league)
+            assertTrue(late(league, last, 120), league)
+            assertFalse(late(league, last - 1, 30), league)
+            assertTrue(late(league, last + 1, 500), league)
+            assertTrue(late(league, last + 1, null), league)
+            assertFalse(late(league, last, null), league)
+            assertFalse(late(league, null, 30), league)
+        }
+    }
+
+    @Test
+    fun theClutchWindowOfBasketballIsLate() {
+        assertTrue(late("basketball/nba", 4, 300))
+        assertFalse(late("basketball/nba", 4, 301))
+        assertFalse(late("basketball/nba", 3, 10))
+        assertTrue(late("basketball/nba", 5, null))
+        assertTrue(late("basketball/mens-college-basketball", 2, 200))
+        assertFalse(late("basketball/nba", 4, null))
+        assertFalse(late("basketball/nba", null, null))
+    }
+
+    @Test
+    fun soccerIsLateFromThe88thMinuteOn() {
+        fun at(status: String): Boolean {
+            val clock = parseCardClock(status, null, "soccer/eng.1")
+            return late("soccer/eng.1", clock?.period, clock?.seconds)
+        }
+        assertFalse(at("87'"))
+        assertTrue(at("88'"))
+        assertTrue(at("90'+4'"))
+        assertTrue(at("105'"))
+        assertFalse(at("45'+3'"))
+        assertFalse(at("Halftime"))
+        assertFalse(late("soccer/eng.1", null, null))
+    }
+
+    @Test
+    fun onlyExtraInningsAreLateInBaseball() {
+        assertFalse(late("baseball/mlb", 9, null))
+        assertTrue(late("baseball/mlb", 10, null))
+        assertFalse(late("baseball/college-softball", 7, null))
+        assertTrue(late("baseball/college-softball", 8, null))
+        assertFalse(late("baseball/mlb", null, null))
     }
 }

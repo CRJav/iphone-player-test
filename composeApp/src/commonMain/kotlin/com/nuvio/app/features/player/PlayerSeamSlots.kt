@@ -21,6 +21,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nuvio.app.core.ui.NuvioTokens
@@ -50,7 +51,7 @@ internal fun PlayerScreenRuntime.RenderPlayerSeam(modifier: Modifier = Modifier)
                 verticalArrangement = Arrangement.spacedBy(NuvioTokens.Space.s8),
             ) {
                 if (card != null) card()
-                if (status != null) SeamText(status)
+                if (status != null) SeamText(status, maxWidth = 420.dp)
             }
         } else if (controlsVisible && (buttons.isNotEmpty() || status != null)) {
             Column(
@@ -59,7 +60,8 @@ internal fun PlayerScreenRuntime.RenderPlayerSeam(modifier: Modifier = Modifier)
                     .padding(start = NuvioTokens.Space.s16, end = NuvioTokens.Space.s16, top = if (landscape) 0.dp else 132.dp),
                 verticalArrangement = Arrangement.spacedBy(NuvioTokens.Space.s8),
             ) {
-                if (status != null) SeamText(status)
+                // Sideways the controls' play button is next to it.
+                if (status != null) SeamText(status, maxWidth = if (landscape) 300.dp else 420.dp)
                 val pills: @Composable () -> Unit = {
                     buttons.take(3).forEach { button ->
                         SeamButton(button.label) {
@@ -79,16 +81,18 @@ internal fun PlayerScreenRuntime.RenderPlayerSeam(modifier: Modifier = Modifier)
 }
 
 @Composable
-private fun SeamText(text: String) {
+private fun SeamText(text: String, maxWidth: Dp) {
     Text(
         text,
         style = MaterialTheme.typography.labelMedium,
         color = Color.White,
+        // Centred: a text that wraps leaves the same room on both sides of its box.
+        textAlign = TextAlign.Center,
         maxLines = 2, // was 1: the longer languages were cut off
         overflow = TextOverflow.Ellipsis,
-        modifier = Modifier.widthIn(max = 300.dp)
+        modifier = Modifier.widthIn(max = maxWidth)
             .background(Color.Black.copy(alpha = 0.6f), RoundedCornerShape(8.dp))
-            .padding(8.dp),
+            .padding(horizontal = NuvioTokens.Space.s12, vertical = NuvioTokens.Space.s8),
     )
 }
 
@@ -101,7 +105,7 @@ private fun SeamButton(label: String, onClick: () -> Unit) {
         style = MaterialTheme.typography.labelLarge,
         color = Color.White,
         textAlign = TextAlign.Center,
-        // No line limit (was 2): "Stay until I press Next game" would be cut off in long languages with large text.
+        // No line limit (was 2): long languages with large text would be cut off.
         modifier = Modifier.widthIn(max = 200.dp).clip(shape)
             .background(Color.Black.copy(alpha = 0.55f))
             .border(1.dp, Color.White.copy(alpha = 0.2f), shape)

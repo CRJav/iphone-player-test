@@ -56,10 +56,11 @@
     <string name="sports_cards_shootout">PK大戰</string>
     <string name="sports_cards_follow">追隨精彩</string>
     <string name="sports_cards_follow_game">追隨精彩：%1$s</string>
+    <string name="sports_cards_follow_waits">其他比賽得分或開始時切換</string>
     <string name="sports_cards_going_in">%2$s後前往%1$s</string>
     <string name="sports_cards_going">前往%1$s</string>
-    <string name="sports_cards_staying">留在這場比賽</string>
-    <string name="sports_cards_stay">停留，直到我按「下一場比賽」</string>
+    <string name="sports_cards_staying">停留在此，直到你按「下一場比賽」</string>
+    <string name="sports_cards_stay">留在這場比賽</string>
     <string name="sports_cards_next">下一場比賽</string>
     <string name="sports_cards_back">回到剛才看的</string>
     <string name="sports_cards_notice_in_use">留在這裡：供應商的線路已被使用</string>
@@ -91,6 +92,8 @@
     <string name="sports_cards_set_time_hint">卡片停留多久</string>
     <string name="sports_cards_set_mine">追隨精彩：僅我的球隊和聯盟</string>
     <string name="sports_cards_set_mine_hint">只前往你追蹤的球隊和聯盟的比賽</string>
+    <string name="sports_cards_set_quiet">平靜5分鐘後切換</string>
+    <string name="sports_cards_set_quiet_hint">沒有其他比賽得分或開始時，前往下一場直播比賽</string>
     <string name="sports_cards_set_big">追隨時顯示精彩回合</string>
     <string name="sports_cards_set_big_hint">「追隨精彩」期間也顯示精彩回合卡片</string>
     <string name="sports_cards_teams">我追蹤的球隊</string>

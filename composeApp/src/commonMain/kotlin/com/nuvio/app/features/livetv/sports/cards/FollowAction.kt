@@ -120,7 +120,7 @@ internal fun followStartOrder(liveGames: List<CardGame>, lastEventAt: Map<String
 }
 
 /**
- * The games "Next game" tries, best first: [followStartOrder] of the other live games, with the ones already left this way
+ * The games "Next game" and the move after a quiet time try, best first: [followStartOrder] of the other live games, with the ones already left this way
  * ([left], oldest first) at the end, so every live game comes up once before one repeats.
  */
 internal fun followNextOrder(liveGames: List<CardGame>, lastEventAt: Map<String, Long>, currentGameId: String?, left: List<String>): List<CardGame> {
@@ -129,7 +129,7 @@ internal fun followNextOrder(liveGames: List<CardGame>, lastEventAt: Map<String,
     return followStartOrder(others.filter { it.id !in left }, lastEventAt) + left.mapNotNull { byId[it] }
 }
 
-/** [left] after "Next game" moved from [from] to [to]: [from] is the newest, [to] is gone from it, nothing is in it twice. */
+/** [left] after "Next game" or a switch by itself moved from [from] to [to]: [from] is the newest, [to] is gone from it, nothing is in it twice. */
 internal fun followLeftAfter(left: List<String>, from: String?, to: String): List<String> =
     left.filter { it != to && it != from }.distinct() + listOfNotNull(from).filter { it != to }
 

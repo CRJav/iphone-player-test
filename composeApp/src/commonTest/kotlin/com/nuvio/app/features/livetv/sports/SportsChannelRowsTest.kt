@@ -85,6 +85,20 @@ class SportsChannelRowsTest {
     }
 
     @Test
+    fun aTeamsOwnChannelStaysLastWhateverTheRegionAndTheChannelOrder() {
+        val sure = sourceMatch("sure", "UK: Sky Sports Main Event", "backup", "Backup")
+        val team = sourceMatch("team", "US: NBA Washington Wizards", "main", "Main")
+            .copy(score = ChannelMatch.TEAM_CHANNEL_SCORE, how = MatchReason.ChannelName)
+        val mainFirst = BackupOrder.ranking(BackupOrder.withSources(LiveTvSettings(), listOf("main", "backup")))
+        // Each of the two would put it first by itself.
+        assertEquals(listOf("team", "sure"), orderSportsMatches(listOf(sure, team), mainFirst).map { it.channel.key })
+        assertEquals(listOf("team", "sure"), ChannelRegions.regionFirst(listOf(sure, team), "US").map { it.channel.key })
+        assertEquals(listOf("sure", "team"), orderGameChannels(listOf(sure, team), mainFirst, "").map { it.channel.key })
+        assertEquals(listOf("sure", "team"), orderGameChannels(listOf(sure, team), null, "US").map { it.channel.key })
+        assertEquals(listOf("sure", "team"), orderGameChannels(listOf(sure, team), mainFirst, "US").map { it.channel.key })
+    }
+
+    @Test
     fun explicitQualityOrderUsesMeasuredHeightAndSwitchesPriorityWithGrouping() {
         val main = sourceMatch("main", "Final UHD", "main", "Main")
         val backup = sourceMatch("backup", "Final HD", "backup", "Backup")

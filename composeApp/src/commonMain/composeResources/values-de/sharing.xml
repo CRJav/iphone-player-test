@@ -489,6 +489,7 @@
     <string name="sharing_f_live_sports_scoredelayseconds">Spielstand-Verzögerung (Sekunden)</string>
     <string name="sharing_f_live_sports_scoreoninfobar">Spielstand auf der Infoleiste</string>
     <string name="sharing_f_live_sports_in_sidebar">Sport im Menü</string>
+    <string name="sharing_f_live_sports_followquietmoves">Der Action folgen: nach 5 ruhigen Minuten weiter</string>
     <string name="sharing_f_live_sports_videowindow">Videofenster</string>
     <string name="sharing_f_native_nuvio_player_settings_subtitle_ass_style">ASS-Untertitelstil</string>
     <string name="sharing_f_native_nuvio_player_settings_still_watching_episode_threshold">Nachfragen nach (Folgen)</string>

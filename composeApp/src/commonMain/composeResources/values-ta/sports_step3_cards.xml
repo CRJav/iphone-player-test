@@ -56,10 +56,11 @@
     <string name="sports_cards_shootout">ஷூட்அவுட்</string>
     <string name="sports_cards_follow">ஆட்டத்தைப் பின்தொடர்</string>
     <string name="sports_cards_follow_game">ஆட்டத்தைப் பின்தொடர்: %1$s</string>
+    <string name="sports_cards_follow_waits">வேறு ஆட்டத்தில் ஸ்கோர் அல்லது தொடக்கம் வந்தால் மாறும்</string>
     <string name="sports_cards_going_in">%2$s இல் %1$s க்கு செல்கிறது</string>
     <string name="sports_cards_going">%1$s க்கு செல்கிறது</string>
-    <string name="sports_cards_staying">இந்த ஆட்டத்திலேயே இருக்கும்</string>
-    <string name="sports_cards_stay">“அடுத்த ஆட்டம்” அழுத்தும் வரை இங்கேயே இரு</string>
+    <string name="sports_cards_staying">“அடுத்த ஆட்டம்” அழுத்தும் வரை இங்கேயே இருக்கும்</string>
+    <string name="sports_cards_stay">இந்த ஆட்டத்திலேயே இரு</string>
     <string name="sports_cards_next">அடுத்த ஆட்டம்</string>
     <string name="sports_cards_back">பார்த்ததற்குத் திரும்பு</string>
     <string name="sports_cards_notice_in_use">இங்கேயே: வழங்குநரின் ஸ்ட்ரீம்கள் பயன்பாட்டில்</string>
@@ -91,6 +92,8 @@
     <string name="sports_cards_set_time_hint">அட்டை எவ்வளவு நேரம் இருக்கும்</string>
     <string name="sports_cards_set_mine">ஆட்டத்தைப் பின்தொடர்: என் அணிகள், லீக்குகள் மட்டும்</string>
     <string name="sports_cards_set_mine_hint">நீங்கள் பின்தொடரும் அணிகள், லீக்குகளின் ஆட்டங்களுக்கு மட்டுமே செல்லும்</string>
+    <string name="sports_cards_set_quiet">5 அமைதியான நிமிடங்களுக்குப் பின் மாறு</string>
+    <string name="sports_cards_set_quiet_hint">வேறு ஆட்டத்தில் ஸ்கோரோ தொடக்கமோ இல்லாதபோது, அடுத்த நேரலை ஆட்டத்துக்குச் செல்லும்</string>
     <string name="sports_cards_set_big">பின்தொடரும்போது பெரிய ஆட்டங்கள்</string>
     <string name="sports_cards_set_big_hint">பின்தொடரும்போது பெரிய ஆட்ட அட்டைகளும் காட்டப்படும்</string>
     <string name="sports_cards_teams">நான் பின்தொடரும் அணிகள்</string>

@@ -347,6 +347,7 @@ internal class SportsMatcher(private val db: GuideSearch = GuideSearch.Store) {
         val tGuide = LiveTvClock.nowMs()
 
         // ---- 2. The channel's own name.
+        val teamOwn = ArrayList<Pair<SportsEvent, LiveChannel>>()
         for (ev in teamEvents + guideFights) {
             if (ev.id !in explicit && ev.state == GameState.POST && ev.startMs < input.now - 5 * HOUR) continue
             val t = terms[ev.id] ?: continue
@@ -370,6 +371,23 @@ internal class SportsMatcher(private val db: GuideSearch = GuideSearch.Store) {
                         !namesOther(ev.id, nn) && distinctLeague(ev.id, nn) -> { add(ev.id, ch.key, 78, MatchReason.ChannelName, null); byName++ }
                     }
                 }
+                else if (t.teamChannel(nn, ch) && !is247(ch)) teamOwn += ev to ch
+            }
+        }
+
+        // ---- 2b. A team's own channel, unless the guide has something else on it then.
+        for ((_, list) in teamOwn.groupBy { it.first.startMs / (30 * MINUTE) }) {
+            val at = list.minOf { it.first.startMs } + 20 * MINUTE
+            val onThen: Map<String, EpgProgram?> = runCatching {
+                db.showsOnAt(at - input.shiftMs, list.map { it.second.key }.distinct())
+            }.getOrElse { if (input.onlyEventId != null) throw it else emptyMap() }
+            for ((ev, own) in list.groupBy({ it.first }, { it.second })) {
+                val t = terms[ev.id] ?: continue
+                own.filter { ch -> onThen[ch.key]?.let { input.excludedGuideTitles.matches(it.title) || somethingElse(ev, t, it) } != true }
+                    .sortedByDescending { rank(it) }
+                    .take(TEAM_CHANNELS_MAX)
+                    // Without the show: a match with a show on now is played from its card with one tap.
+                    .forEach { ch -> add(ev.id, ch.key, ChannelMatch.TEAM_CHANNEL_SCORE, MatchReason.ChannelName, null); byName++ }
             }
         }
 
@@ -387,7 +405,7 @@ internal class SportsMatcher(private val db: GuideSearch = GuideSearch.Store) {
         }
         val candidates = HashMap<String, List<LiveChannel>>()
         networkEvents.flatMap { it.broadcasts }.map { networkKey(it) }.distinct().forEach { n ->
-            val mapped = NETWORKS[n]
+            val mapped = NETWORKS[n] ?: REGIONAL_NETWORKS[n]
             // A network not on the hand-built list is usually a regional sports network (ESPN's
             // broadcasts say "Bally Sports Detroit", "FanDuel Sports Network - Detroit", "NESN",
             // "MSG Network"...). Requiring the whole phrase, as one unit, almost never matches a
@@ -846,6 +864,26 @@ internal class SportsMatcher(private val db: GuideSearch = GuideSearch.Store) {
         /** The channel's own name carries the competition's name ("Sky Sports F1", "Formula 1 HD"). */
         fun leagueInName(nn: String): Boolean = leagueWords.any { it.length >= 2 && it != "grand prix" && hasWord(nn, it) }
 
+        /**
+         * One of the two teams' own channel: the team's name, the league (in the name or the group)
+         * and nothing else but region, quality and number. Anything more ("NBA 01: Wizards vs. Heat
+         * (12.25)", "Michigan State" for Michigan, "Real Madrid TV") is another game, team or thing.
+         */
+        fun teamChannel(nn: String, ch: LiveChannel): Boolean {
+            val named = when {
+                a.isEmpty() || b.isEmpty() -> return false
+                any(nn, a) -> a + aWeak
+                any(nn, b) -> b + bWeak
+                else -> return false
+            }
+            if (!any(nn, leagueWords) && !any(norm(ch.group), leagueWords)) return false
+            var rest = nn
+            for (w in (named + leagueWords).sortedByDescending { it.length }) rest = rest.replace(" $w ", " ")
+            return rest.split(' ').all { w ->
+                w.isEmpty() || w in TEAM_CHANNEL_WORDS || w in COPY_WORDS || (w.length <= 2 && w.all { it.isDigit() })
+            }
+        }
+
         fun inName(nn: String): Boolean {
             // An event channel named for the fight ("03 - (HD) Canelo v Mbilli"): both fighters.
             if (fightA.isNotEmpty() && fightB.isNotEmpty() && any(nn, fightA) && any(nn, fightB)) return true
@@ -1007,6 +1045,24 @@ internal class SportsMatcher(private val db: GuideSearch = GuideSearch.Store) {
             nt.startsWith(" live ") || hasWord(nt, "live") || nd.startsWith(" live ") ||
                 hasWord(nd, "live coverage") || hasWord(nd, "live action") || hasWord(nd, "coverage of")
 
+        /** Most team channels offered for one game (copies in several qualities count one by one). */
+        private const val TEAM_CHANNELS_MAX = 8
+
+        /** Words a team's own channel may carry besides the team and its league. */
+        private val TEAM_CHANNEL_WORDS = setOf(
+            "us", "usa", "uk", "ca", "tv", "channel", "network", "live", "team", "raw", "vip", "los", "angeles"
+        )
+
+        private val NO_GAME = Regex("""\bno (?:\w+ )?(?:game|games|event|events|match|matches)\b|\boff air\b""")
+
+        /** What the guide has on a team's own channel rules this game out: another game, a replay, no game, another show. */
+        private fun somethingElse(ev: SportsEvent, t: Terms, p: EpgProgram): Boolean {
+            val nt = norm(p.title.replace("@", " at "))
+            return SportsCatalog.NOT_LIVE_WORDS.any { hasWord(nt, it) } || NO_GAME.containsMatchIn(nt) ||
+                // Two sides that aren't both of this game's: the team's other game.
+                (MATCHUP.containsMatchIn(nt) && t.scoreText(nt, "") < 82) || !couldBeGame(ev, p)
+        }
+
         /** "x at y", "x vs y", "x v y" in a show title (text already through norm). */
         private val MATCHUP = Regex("""\s(?:at|vs|v|versus)\s""")
 
@@ -1147,6 +1203,73 @@ internal class SportsMatcher(private val db: GuideSearch = GuideSearch.Store) {
             "bein sports 3" to listOf("bein sports 3", "bein 3")
         )
 
+        /** A FanDuel Sports Network region, under the names playlists use (the older Bally Sports too). */
+        private fun fanDuel(vararg regions: String): List<String> =
+            listOf("fanduel sports network", "fanduel sports", "fanduel sn", "fdsn", "bally sports")
+                .flatMap { brand -> regions.map { "$brand $it" } }
+
+        /**
+         * Regional and smaller networks whose short name at ESPN isn't what playlists call them
+         * ("MNMT" is Monumental Sports Network). Kept apart from [NETWORKS] and never in [NATIONAL]:
+         * a channel found here counts only while its guide shows sport at the game's time.
+         * Names as ESPN's scoreboards listed them in 2026; the Shield app's table is included.
+         */
+        private val REGIONAL_NETWORKS: Map<String, List<String>> = mapOf(
+            "mnmt" to listOf("monumental", "mnmt"),
+            "mnmt2" to listOf("monumental 2", "monumental sports network 2", "mnmt2", "mnmt 2"),
+            "chsn" to listOf("chicago sports network", "chsn"),
+            "chsn plus" to listOf("chicago sports network", "chsn"),
+            "chicago sports network" to listOf("chicago sports network", "chsn"),
+            "marquee" to listOf("marquee"),
+            "marquee sports net" to listOf("marquee"),
+            "marquee sports network" to listOf("marquee"),
+            "spectrum sports net" to listOf("spectrum sportsnet", "spectrum sports net"),
+            "spectrum sports net plus" to listOf("spectrum sportsnet plus", "spectrum sports net plus"),
+            "sportsnet la" to listOf("sportsnet la", "sportsnet los angeles"),
+            "sny" to listOf("sny", "sportsnet new york", "sportsnet ny"),
+            "gcsen" to listOf("gulf coast sports", "gcsen"),
+            "altitude 2 sports" to listOf("altitude 2", "altitude sports 2"),
+            "msg" to listOf("msg"),
+            "msg2" to listOf("msg2", "msg 2"),
+            "msgb" to listOf("msgb", "msg buffalo"),
+            "msgsn" to listOf("msgsn", "msg sportsnet", "msg sports net", "msg plus"),
+            "dazn msg" to listOf("msg network", "msg"),
+            "dazn yes" to listOf("yes network", "yes"),
+            "nbc sports ba" to listOf("nbc sports bay area", "nbcs bay area"),
+            "nbc sports bo" to listOf("nbc sports boston", "nbcs boston"),
+            "nbc sports ca" to listOf("nbc sports california", "nbcs california"),
+            "nbc sports phil" to listOf("nbc sports philadelphia", "nbc sports philly", "nbcs philadelphia"),
+            "fanduel sn det" to fanDuel("detroit"),
+            "fanduel sn det ext" to fanDuel("detroit extra", "detroit plus"),
+            "fanduel sn fl" to fanDuel("florida"),
+            "fanduel sn in" to fanDuel("indiana"),
+            "fanduel sn mw" to fanDuel("midwest"),
+            "fanduel sn north" to fanDuel("north"),
+            "fanduel sn oh" to fanDuel("ohio"),
+            "fanduel sn ok" to fanDuel("oklahoma"),
+            "fanduel sn se" to fanDuel("southeast", "south east"),
+            "fanduel sn socal" to fanDuel("socal", "southern california"),
+            "fanduel sn south" to fanDuel("south"),
+            "fanduel sn sun" to fanDuel("sun"),
+            "fanduel sn sw" to fanDuel("southwest", "south west"),
+            "fanduel sn west" to fanDuel("west"),
+            "fanduel sn wi" to fanDuel("wisconsin"),
+            "fanduel sn wix" to fanDuel("wisconsin extra", "wisconsin plus"),
+            // ---- not regional, but in the Shield's table and missing above
+            "cw" to listOf("cw"),
+            "tele" to listOf("telemundo"),
+            "mlbn" to listOf("mlb network", "mlb net", "mlbn"),
+            "apple tv plus" to listOf("apple tv", "mls season pass"),
+            "mls season pass" to listOf("mls season pass", "apple tv"),
+            "bein" to listOf("bein sports", "bein"),
+            "golazo" to listOf("golazo"),
+            "cbs sports golazo" to listOf("golazo"),
+            "nfl redzone" to listOf("redzone", "red zone"),
+            "disney plus" to listOf("disney plus"),
+            "espn unlmtd" to listOf("espn unlmtd", "espn unlimited", "espn unltd"),
+            "espn unlimited" to listOf("espn unlmtd", "espn unlimited", "espn unltd")
+        )
+
         /** Channel-name words that rule a channel out for that network (FOX News isn't FOX). */
         private val NETWORK_NOT: Map<String, List<String>> = mapOf(
             "fox" to listOf("news", "business", "deportes", "sports 1", "sports 2", "fs1", "fs2", "soccer", "weather", "life", "kids", "movies", "classics", "comedy", "nation", "family", "crime", "reality"),
@@ -1154,6 +1277,10 @@ internal class SportsMatcher(private val db: GuideSearch = GuideSearch.Store) {
             "nbc" to listOf("news", "nbcsn", "sports", "universo", "golf"),
             "abc" to listOf("news", "family", "kids", "me", "australia"),
             "espn" to listOf("2", "u", "news", "deportes", "classic", "plus", "espn2", "espnu", "espnews"),
+            "msg" to listOf("sportsnet", "sports net", "2", "buffalo", "plus"),
+            "dazn msg" to listOf("sportsnet", "sports net", "2", "buffalo", "plus"),
+            "mnmt" to listOf("2"),
+            "spectrum sports net" to listOf("la", "plus"),
             "tnt" to listOf("sports 1", "sports 2", "sports 3", "sports 4", "sports 5", "drama", "series", "film", "comedy"),
             "tbs" to listOf("news"),
             "max" to listOf("cinemax", "maximum", "maxx", "movies"),
@@ -1298,6 +1425,8 @@ internal class SportsMatcher(private val db: GuideSearch = GuideSearch.Store) {
             // Your own picks first; then your groups and region; then how sure and how good.
             return if (bestFirst) list.sortedWith(
                 compareByDescending<ChannelMatch> { if (band(it.score) == 3) 1 else 0 }
+                    // A team's own channel that nothing confirms goes last, whatever its region or quality.
+                    .thenBy { it.teamChannelOnly }
                     .thenByDescending { rank(it.channel) }
                     .thenByDescending { band(it.score) }
                     .thenByDescending { quality(it).height }
@@ -1306,6 +1435,8 @@ internal class SportsMatcher(private val db: GuideSearch = GuideSearch.Store) {
                     .thenBy { it.channel.name.length }
             ) else list.sortedWith(
                 compareByDescending<ChannelMatch> { if (band(it.score) == 3) 1 else 0 }
+                    // A team's own channel that nothing confirms goes last, whatever its region or quality.
+                    .thenBy { it.teamChannelOnly }
                     .thenByDescending { rank(it.channel) }
                     .thenByDescending { it.score }
                     .thenBy { it.channel.number }

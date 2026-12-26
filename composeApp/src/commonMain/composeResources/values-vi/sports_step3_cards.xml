@@ -56,10 +56,11 @@
     <string name="sports_cards_shootout">Loạt sút luân lưu</string>
     <string name="sports_cards_follow">Theo dõi diễn biến</string>
     <string name="sports_cards_follow_game">Theo dõi diễn biến: %1$s</string>
+    <string name="sports_cards_follow_waits">Chuyển khi trận khác ghi điểm hoặc bắt đầu</string>
     <string name="sports_cards_going_in">Chuyển sang %1$s sau %2$s</string>
     <string name="sports_cards_going">Chuyển sang %1$s</string>
-    <string name="sports_cards_staying">Ở lại trận này</string>
-    <string name="sports_cards_stay">Ở lại cho đến khi tôi nhấn “Trận tiếp theo”</string>
+    <string name="sports_cards_staying">Ở lại đây đến khi bạn nhấn “Trận tiếp theo”</string>
+    <string name="sports_cards_stay">Ở lại trận này</string>
     <string name="sports_cards_next">Trận tiếp theo</string>
     <string name="sports_cards_back">Quay lại nội dung đang xem</string>
     <string name="sports_cards_notice_in_use">Ở lại: luồng của nhà cung cấp đang bận</string>
@@ -91,6 +92,8 @@
     <string name="sports_cards_set_time_hint">Thẻ hiện trong bao lâu</string>
     <string name="sports_cards_set_mine">Theo dõi diễn biến: chỉ đội và giải của tôi</string>
     <string name="sports_cards_set_mine_hint">Chỉ chuyển sang trận của đội và giải bạn theo dõi</string>
+    <string name="sports_cards_set_quiet">Chuyển tiếp sau 5 phút yên ắng</string>
+    <string name="sports_cards_set_quiet_hint">Khi không trận nào khác ghi điểm hay bắt đầu, chuyển sang trận trực tiếp tiếp theo</string>
     <string name="sports_cards_set_big">Pha bóng lớn khi theo dõi</string>
     <string name="sports_cards_set_big_hint">Theo dõi diễn biến cũng hiện thẻ pha bóng lớn</string>
     <string name="sports_cards_teams">Đội tôi theo dõi</string>

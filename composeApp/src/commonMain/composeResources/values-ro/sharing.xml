@@ -489,6 +489,7 @@
     <string name="sharing_f_live_sports_scoredelayseconds">Întârziere scor (secunde)</string>
     <string name="sharing_f_live_sports_scoreoninfobar">Scor pe bara de informații</string>
     <string name="sharing_f_live_sports_in_sidebar">Sport în meniu</string>
+    <string name="sharing_f_live_sports_followquietmoves">Urmărește acțiunea: treci mai departe după 5 minute liniștite</string>
     <string name="sharing_f_live_sports_videowindow">Fereastră video</string>
     <string name="sharing_f_native_nuvio_player_settings_subtitle_ass_style">Stilul subtitrărilor ASS</string>
     <string name="sharing_f_native_nuvio_player_settings_still_watching_episode_threshold">Întreabă după (episoade)</string>

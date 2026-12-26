@@ -56,10 +56,11 @@
     <string name="sports_cards_shootout">דו-קרב פנדלים</string>
     <string name="sports_cards_follow">עקבו אחרי האקשן</string>
     <string name="sports_cards_follow_game">עקבו אחרי האקשן: %1$s</string>
+    <string name="sports_cards_follow_waits">עובר כשיש ניקוד או התחלה במשחק אחר</string>
     <string name="sports_cards_going_in">מעבר אל %1$s בעוד %2$s</string>
     <string name="sports_cards_going">מעבר אל %1$s</string>
-    <string name="sports_cards_staying">נשארים במשחק הזה</string>
-    <string name="sports_cards_stay">להישאר עד שאלחץ על „המשחק הבא”</string>
+    <string name="sports_cards_staying">נשארים כאן עד שתלחצו על „המשחק הבא”</string>
+    <string name="sports_cards_stay">להישאר במשחק הזה</string>
     <string name="sports_cards_next">המשחק הבא</string>
     <string name="sports_cards_back">חזרה למה שצפיתי בו</string>
     <string name="sports_cards_notice_in_use">נשארים כאן: הזרמות הספק תפוסות</string>
@@ -91,6 +92,8 @@
     <string name="sports_cards_set_time_hint">כמה זמן כרטיס נשאר</string>
     <string name="sports_cards_set_mine">עקבו אחרי האקשן: רק הקבוצות והליגות שלי</string>
     <string name="sports_cards_set_mine_hint">עובר רק למשחקים של קבוצות וליגות שבמעקב</string>
+    <string name="sports_cards_set_quiet">מעבר אחרי 5 דקות שקטות</string>
+    <string name="sports_cards_set_quiet_hint">כשאין תוצאה או התחלה במשחק אחר, עובר למשחק החי הבא</string>
     <string name="sports_cards_set_big">מהלכים גדולים בזמן מעקב</string>
     <string name="sports_cards_set_big_hint">גם כרטיסי מהלכים גדולים מוצגים בזמן המעקב</string>
     <string name="sports_cards_teams">קבוצות שבמעקב שלי</string>

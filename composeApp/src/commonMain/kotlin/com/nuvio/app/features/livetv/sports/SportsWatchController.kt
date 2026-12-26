@@ -185,7 +185,9 @@ internal class SportsWatchController(
         val matches = repo.matches.value[eventId].orEmpty()
         // No channel asked for: the one this game last played on, when it's still one of its channels.
         val saved = if (channelKey == null) SportsGameChannels.lastLoaded(LiveTvPreferences.activeProfile.value, eventId) else null
-        val ordered = if (saved == null) matches else matches.sortedByDescending { it.channel.key == saved }
+        // A team's own channel is played only when asked for, or when you chose it for this game before.
+        val offered = if (channelKey != null) matches else matches.filter { !it.teamChannelOnly || it.channel.key == saved }
+        val ordered = if (saved == null) offered else offered.sortedByDescending { it.channel.key == saved }
         val match = SportsWatchPolicy.resolveMatch(ordered, channelKey) {
             freshSource(it, currentRules)
         } ?: return null

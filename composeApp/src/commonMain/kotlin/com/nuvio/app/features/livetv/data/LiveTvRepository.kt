@@ -658,6 +658,29 @@ internal object LiveTvRepository {
         ))
     }
 
+    /** When a playlist file was last read early (see [namesOutOfDate]), so a failing download isn't tried at every check. */
+    private val earlyTriedAt = HashMap<String, Long>()
+
+    /** The playlist's event channels are named for other days, none for today: its new names are due (see [PlaylistNameDates]). */
+    private suspend fun namesOutOfDate(pl: PlaylistSource, file: String, now: Long): Boolean {
+        if (now - (earlyTriedAt[file] ?: 0L) < EARLY_RETRY_MS) return false
+        val t = CivilTime.at(now, LiveTvTimeZones.SYSTEM)
+        val due = withContext(Dispatchers.Default) {
+            PlaylistNameDates.dueEarly(
+                names = _channels.value.asSequence().filter { it.sourceId == pl.id }.map { it.name },
+                fileMs = LiveTvFiles.lastModified(LiveTvDirs.PLAYLISTS, file),
+                now = now,
+                todayStartMs = CivilTime.toEpochMs(t.year, t.month, t.day, 0, 0, 0, LiveTvTimeZones.SYSTEM),
+                today = PlaylistNameDates.NameDate(t.year, t.month, t.day),
+            )
+        }
+        if (due) {
+            earlyTriedAt[file] = now
+            REPORT.add("Playlist \"${pl.name}\": its channel names have dates but none for today; reading it again early")
+        }
+        return due
+    }
+
     private suspend fun refreshBody(forcePlaylists: Boolean, forceEpg: Boolean, forceIds: Set<String>, routine: Boolean): String? {
         val settings = prefs.currentSettings()
         val now = LiveTvClock.nowMs()
@@ -673,7 +696,7 @@ internal object LiveTvRepository {
             val lineup = xtreamLineupFile(pl)
             if (lineup != null) {
                 val maxAge = settings.playlistRefreshHours.coerceAtLeast(1) * HOUR
-                val staleLineup = now - LiveTvFiles.lastModified(LiveTvDirs.PLAYLISTS, lineup) > maxAge
+                val staleLineup = now - LiveTvFiles.lastModified(LiveTvDirs.PLAYLISTS, lineup) > maxAge || namesOutOfDate(pl, lineup, now)
                 if (forcePlaylists || pl.id in forceIds || staleLineup || !LiveTvFiles.exists(LiveTvDirs.PLAYLISTS, lineup)) {
                     try {
                         val updated = LiveTvFiles.download(
@@ -692,7 +715,8 @@ internal object LiveTvRepository {
             }
             val file = playlistFile(pl.id)
             val exists = LiveTvFiles.exists(LiveTvDirs.PLAYLISTS, file)
-            val stale = !exists || now - LiveTvFiles.lastModified(LiveTvDirs.PLAYLISTS, file) > settings.playlistRefreshHours.coerceAtLeast(1) * HOUR
+            val stale = !exists || now - LiveTvFiles.lastModified(LiveTvDirs.PLAYLISTS, file) > settings.playlistRefreshHours.coerceAtLeast(1) * HOUR ||
+                namesOutOfDate(pl, file, now)
             if (!(forcePlaylists || stale || pl.id in forceIds)) {
                 if (pl.isM3u && pl.m3uLogin == null && !pl.vodInPlaylist && exists && linkLoginChecked.add(pl.id)) {
                     // Playlists saved before movies, series and logins were read from their links:
@@ -2658,6 +2682,8 @@ internal object LiveTvRepository {
     private const val STALE_CHECK_MS = 30L * 60L * 1000L
     /** Opening Live TV doesn't check again this soon after the last automatic check. */
     private const val RECHECK_GAP_MS = 5L * 60L * 1000L
+    /** An early playlist update that failed is tried again after this (see [namesOutOfDate]). */
+    private const val EARLY_RETRY_MS = 30L * 60L * 1000L
     private const val GUIDE_VERSION = 2
     /** Tried for M3U links that don't send channels to the default user agent (see [downloadM3u]). */
     private const val PLAYER_UA = "VLC/3.0.20 LibVLC/3.0.20"

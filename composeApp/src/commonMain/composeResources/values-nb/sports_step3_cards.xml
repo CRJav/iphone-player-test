@@ -56,10 +56,11 @@
     <string name="sports_cards_shootout">Straffesparkkonkurranse</string>
     <string name="sports_cards_follow">Følg spenningen</string>
     <string name="sports_cards_follow_game">Følg spenningen: %1$s</string>
+    <string name="sports_cards_follow_waits">Bytter når en annen kamp scorer eller starter</string>
     <string name="sports_cards_going_in">Går til %1$s om %2$s</string>
     <string name="sports_cards_going">Går til %1$s</string>
-    <string name="sports_cards_staying">Blir på denne kampen</string>
-    <string name="sports_cards_stay">Bli til jeg trykker «Neste kamp»</string>
+    <string name="sports_cards_staying">Blir her til du trykker «Neste kamp»</string>
+    <string name="sports_cards_stay">Bli på denne kampen</string>
     <string name="sports_cards_next">Neste kamp</string>
     <string name="sports_cards_back">Tilbake til det jeg så på</string>
     <string name="sports_cards_notice_in_use">Blir her: leverandørens strømmer er i bruk</string>
@@ -91,6 +92,8 @@
     <string name="sports_cards_set_time_hint">Hvor lenge et kort vises</string>
     <string name="sports_cards_set_mine">Følg spenningen: bare mine lag og ligaer</string>
     <string name="sports_cards_set_mine_hint">Går bare til kamper med lag og ligaer du følger</string>
+    <string name="sports_cards_set_quiet">Gå videre etter 5 rolige minutter</string>
+    <string name="sports_cards_set_quiet_hint">Når ingen annen kamp har scoring eller starter, går den til neste direktekamp</string>
     <string name="sports_cards_set_big">Store øyeblikk mens du følger</string>
     <string name="sports_cards_set_big_hint">Følg spenningen viser også kort for store øyeblikk</string>
     <string name="sports_cards_teams">Lag jeg følger</string>

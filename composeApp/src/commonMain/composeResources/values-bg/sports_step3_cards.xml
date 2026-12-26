@@ -56,10 +56,11 @@
     <string name="sports_cards_shootout">Дузпи</string>
     <string name="sports_cards_follow">Следвай действието</string>
     <string name="sports_cards_follow_game">Следвай действието: %1$s</string>
+    <string name="sports_cards_follow_waits">Сменя при точка или начало на друг мач</string>
     <string name="sports_cards_going_in">Към %1$s след %2$s</string>
     <string name="sports_cards_going">Към %1$s</string>
-    <string name="sports_cards_staying">Остава на този мач</string>
-    <string name="sports_cards_stay">Остани, докато натисна „Следващ мач“</string>
+    <string name="sports_cards_staying">Остава тук, докато натиснеш „Следващ мач“</string>
+    <string name="sports_cards_stay">Остани на този мач</string>
     <string name="sports_cards_next">Следващ мач</string>
     <string name="sports_cards_back">Обратно към това, което гледах</string>
     <string name="sports_cards_notice_in_use">Остава тук: потоците на доставчика са заети</string>
@@ -91,6 +92,8 @@
     <string name="sports_cards_set_time_hint">Колко дълго остава картата</string>
     <string name="sports_cards_set_mine">Следвай действието: само моите отбори и лиги</string>
     <string name="sports_cards_set_mine_hint">Отива само на мачове на отбори и лиги, които следвате</string>
+    <string name="sports_cards_set_quiet">Преминаване след 5 спокойни минути</string>
+    <string name="sports_cards_set_quiet_hint">Когато друг мач не започва и в него не се отбелязва, отива на следващия мач на живо</string>
     <string name="sports_cards_set_big">Големи моменти при следване</string>
     <string name="sports_cards_set_big_hint">„Следвай действието“ показва и карти за големи моменти</string>
     <string name="sports_cards_teams">Отбори, които следвам</string>

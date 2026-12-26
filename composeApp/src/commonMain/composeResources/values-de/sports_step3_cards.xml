@@ -56,10 +56,11 @@
     <string name="sports_cards_shootout">Penaltyschießen</string>
     <string name="sports_cards_follow">Der Action folgen</string>
     <string name="sports_cards_follow_game">Der Action folgen: %1$s</string>
+    <string name="sports_cards_follow_waits">Wechselt bei Punkten oder Beginn anderswo</string>
     <string name="sports_cards_going_in">Wechsel zu %1$s in %2$s</string>
     <string name="sports_cards_going">Wechsel zu %1$s</string>
-    <string name="sports_cards_staying">Bleibt bei diesem Spiel</string>
-    <string name="sports_cards_stay">Bleiben, bis ich „Nächstes Spiel“ drücke</string>
+    <string name="sports_cards_staying">Bleibt hier, bis du „Nächstes Spiel“ drückst</string>
+    <string name="sports_cards_stay">Bei diesem Spiel bleiben</string>
     <string name="sports_cards_next">Nächstes Spiel</string>
     <string name="sports_cards_back">Zurück zu dem, was lief</string>
     <string name="sports_cards_notice_in_use">Bleibt hier: Streams des Anbieters belegt</string>
@@ -91,6 +92,8 @@
     <string name="sports_cards_set_time_hint">Wie lange eine Karte bleibt</string>
     <string name="sports_cards_set_mine">Der Action folgen: nur meine Teams und Ligen</string>
     <string name="sports_cards_set_mine_hint">Wechselt nur zu Spielen von Teams und Ligen, denen du folgst</string>
+    <string name="sports_cards_set_quiet">Nach 5 ruhigen Minuten weiter</string>
+    <string name="sports_cards_set_quiet_hint">Wenn kein anderes Spiel punktet oder beginnt, geht es zum nächsten Live-Spiel</string>
     <string name="sports_cards_set_big">Big Plays beim Folgen</string>
     <string name="sports_cards_set_big_hint">Der Action folgen zeigt auch Karten für Big Plays</string>
     <string name="sports_cards_teams">Teams, denen ich folge</string>

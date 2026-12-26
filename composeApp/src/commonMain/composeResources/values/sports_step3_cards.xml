@@ -56,10 +56,11 @@
     <string name="sports_cards_shootout">Shootout</string>
     <string name="sports_cards_follow">Follow the action</string>
     <string name="sports_cards_follow_game">Follow the action: %1$s</string>
+    <string name="sports_cards_follow_waits">Moves when another game scores or starts</string>
     <string name="sports_cards_going_in">Going to %1$s in %2$s</string>
     <string name="sports_cards_going">Going to %1$s</string>
-    <string name="sports_cards_staying">Staying on this game</string>
-    <string name="sports_cards_stay">Stay until I press Next game</string>
+    <string name="sports_cards_staying">Staying here until you press Next game</string>
+    <string name="sports_cards_stay">Stay on this game</string>
     <string name="sports_cards_next">Next game</string>
     <string name="sports_cards_back">Back to what I was watching</string>
     <string name="sports_cards_notice_in_use">Staying here: the provider’s streams are in use</string>
@@ -91,6 +92,8 @@
     <string name="sports_cards_set_time_hint">How long a card stays</string>
     <string name="sports_cards_set_mine">Follow the action: only my teams and leagues</string>
     <string name="sports_cards_set_mine_hint">Goes only to games of teams and leagues you follow</string>
+    <string name="sports_cards_set_quiet">Move on after 5 quiet minutes</string>
+    <string name="sports_cards_set_quiet_hint">When no other game scores or starts, goes to the next live game</string>
     <string name="sports_cards_set_big">Big plays while following</string>
     <string name="sports_cards_set_big_hint">Follow the action also shows big-play cards</string>
     <string name="sports_cards_teams">Teams I follow</string>

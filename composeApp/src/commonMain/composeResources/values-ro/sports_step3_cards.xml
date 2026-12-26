@@ -56,10 +56,11 @@
     <string name="sports_cards_shootout">Lovituri de departajare</string>
     <string name="sports_cards_follow">Urmărește acțiunea</string>
     <string name="sports_cards_follow_game">Urmărește acțiunea: %1$s</string>
+    <string name="sports_cards_follow_waits">Schimbă când alt meci înscrie sau începe</string>
     <string name="sports_cards_going_in">Trece la %1$s în %2$s</string>
     <string name="sports_cards_going">Trece la %1$s</string>
-    <string name="sports_cards_staying">Rămâne la acest meci</string>
-    <string name="sports_cards_stay">Rămân până apăs „Meciul următor”</string>
+    <string name="sports_cards_staying">Rămâne aici până apeși „Meciul următor”</string>
+    <string name="sports_cards_stay">Rămân la acest meci</string>
     <string name="sports_cards_next">Meciul următor</string>
     <string name="sports_cards_back">Înapoi la ce urmăream</string>
     <string name="sports_cards_notice_in_use">Rămâne aici: streamurile furnizorului sunt ocupate</string>
@@ -91,6 +92,8 @@
     <string name="sports_cards_set_time_hint">Cât rămâne un card</string>
     <string name="sports_cards_set_mine">Urmărește acțiunea: doar echipele și ligile mele</string>
     <string name="sports_cards_set_mine_hint">Trece doar la meciuri ale echipelor și ligilor urmărite</string>
+    <string name="sports_cards_set_quiet">Treci mai departe după 5 minute liniștite</string>
+    <string name="sports_cards_set_quiet_hint">Când niciun alt meci nu are scor nou sau nu începe, trece la următorul meci live</string>
     <string name="sports_cards_set_big">Faze mari în timpul urmăririi</string>
     <string name="sports_cards_set_big_hint">Urmărește acțiunea arată și carduri cu faze mari</string>
     <string name="sports_cards_teams">Echipe pe care le urmăresc</string>

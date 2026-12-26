@@ -56,10 +56,11 @@
     <string name="sports_cards_shootout">Tirs au but</string>
     <string name="sports_cards_follow">Suivre l’action</string>
     <string name="sports_cards_follow_game">Suivre l’action : %1$s</string>
+    <string name="sports_cards_follow_waits">Change si un autre match marque ou commence</string>
     <string name="sports_cards_going_in">Vers %1$s dans %2$s</string>
     <string name="sports_cards_going">Vers %1$s</string>
-    <string name="sports_cards_staying">On reste sur ce match</string>
-    <string name="sports_cards_stay">Rester jusqu’à ce que j’appuie sur « Match suivant »</string>
+    <string name="sports_cards_staying">Reste ici jusqu’à « Match suivant »</string>
+    <string name="sports_cards_stay">Rester sur ce match</string>
     <string name="sports_cards_next">Match suivant</string>
     <string name="sports_cards_back">Revenir à ce que je regardais</string>
     <string name="sports_cards_notice_in_use">On reste ici : flux du fournisseur occupés</string>
@@ -91,6 +92,8 @@
     <string name="sports_cards_set_time_hint">Combien de temps une carte reste</string>
     <string name="sports_cards_set_mine">Suivre l’action : seulement mes équipes et ligues</string>
     <string name="sports_cards_set_mine_hint">Va seulement aux matchs des équipes et ligues que vous suivez</string>
+    <string name="sports_cards_set_quiet">Changer après 5 minutes calmes</string>
+    <string name="sports_cards_set_quiet_hint">Quand aucun autre match ne marque ou ne commence, va au match en direct suivant</string>
     <string name="sports_cards_set_big">Grandes actions pendant le suivi</string>
     <string name="sports_cards_set_big_hint">Suivre l’action montre aussi les cartes de grandes actions</string>
     <string name="sports_cards_teams">Équipes que je suis</string>

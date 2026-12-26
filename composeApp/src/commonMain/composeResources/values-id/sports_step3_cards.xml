@@ -56,10 +56,11 @@
     <string name="sports_cards_shootout">Adu penalti</string>
     <string name="sports_cards_follow">Ikuti aksinya</string>
     <string name="sports_cards_follow_game">Ikuti aksinya: %1$s</string>
+    <string name="sports_cards_follow_waits">Pindah saat laga lain mencetak skor atau dimulai</string>
     <string name="sports_cards_going_in">Ke %1$s dalam %2$s</string>
     <string name="sports_cards_going">Ke %1$s</string>
-    <string name="sports_cards_staying">Tetap di pertandingan ini</string>
-    <string name="sports_cards_stay">Tetap sampai saya menekan “Pertandingan berikutnya”</string>
+    <string name="sports_cards_staying">Tetap di sini sampai Anda menekan “Pertandingan berikutnya”</string>
+    <string name="sports_cards_stay">Tetap di pertandingan ini</string>
     <string name="sports_cards_next">Pertandingan berikutnya</string>
     <string name="sports_cards_back">Kembali ke yang saya tonton</string>
     <string name="sports_cards_notice_in_use">Tetap di sini: stream penyedia sedang dipakai</string>
@@ -91,6 +92,8 @@
     <string name="sports_cards_set_time_hint">Berapa lama kartu tampil</string>
     <string name="sports_cards_set_mine">Ikuti aksinya: hanya tim dan liga saya</string>
     <string name="sports_cards_set_mine_hint">Hanya ke pertandingan tim dan liga yang Anda ikuti</string>
+    <string name="sports_cards_set_quiet">Pindah setelah 5 menit tenang</string>
+    <string name="sports_cards_set_quiet_hint">Saat tidak ada pertandingan lain yang mencetak skor atau dimulai, ke pertandingan langsung berikutnya</string>
     <string name="sports_cards_set_big">Aksi besar saat mengikuti</string>
     <string name="sports_cards_set_big_hint">Ikuti aksinya juga menampilkan kartu aksi besar</string>
     <string name="sports_cards_teams">Tim yang saya ikuti</string>

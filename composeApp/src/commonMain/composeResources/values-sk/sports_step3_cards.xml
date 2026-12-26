@@ -56,10 +56,11 @@
     <string name="sports_cards_shootout">Rozstrel</string>
     <string name="sports_cards_follow">Sledovať akciu</string>
     <string name="sports_cards_follow_game">Sledovať akciu: %1$s</string>
+    <string name="sports_cards_follow_waits">Prepne pri skóre alebo začiatku iného zápasu</string>
     <string name="sports_cards_going_in">Prechod na %1$s o %2$s</string>
     <string name="sports_cards_going">Prechod na %1$s</string>
-    <string name="sports_cards_staying">Ostáva pri tomto zápase</string>
-    <string name="sports_cards_stay">Ostať, kým nestlačím „Ďalší zápas“</string>
+    <string name="sports_cards_staying">Ostáva tu, kým nestlačíš „Ďalší zápas“</string>
+    <string name="sports_cards_stay">Ostať pri tomto zápase</string>
     <string name="sports_cards_next">Ďalší zápas</string>
     <string name="sports_cards_back">Späť na to, čo bežalo</string>
     <string name="sports_cards_notice_in_use">Ostáva: streamy poskytovateľa sú obsadené</string>
@@ -91,6 +92,8 @@
     <string name="sports_cards_set_time_hint">Ako dlho karta ostane</string>
     <string name="sports_cards_set_mine">Sledovať akciu: len moje tímy a ligy</string>
     <string name="sports_cards_set_mine_hint">Prechádza len na zápasy tímov a líg, ktoré sledujete</string>
+    <string name="sports_cards_set_quiet">Prejsť ďalej po 5 pokojných minútach</string>
+    <string name="sports_cards_set_quiet_hint">Keď sa v inom zápase neskóruje ani žiadny nezačne, prejde na ďalší živý zápas</string>
     <string name="sports_cards_set_big">Veľké akcie pri sledovaní</string>
     <string name="sports_cards_set_big_hint">Sledovať akciu ukazuje aj karty veľkých akcií</string>
     <string name="sports_cards_teams">Tímy, ktoré sledujem</string>

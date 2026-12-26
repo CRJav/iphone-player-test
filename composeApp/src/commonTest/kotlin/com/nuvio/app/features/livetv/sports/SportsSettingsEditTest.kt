@@ -57,16 +57,18 @@ class SportsSettingsEditTest {
     }
 
     @Test
-    fun cardSettingsStartOffAndSurviveARoundTrip() {
+    fun cardSettingsHaveTheirDefaultsAndSurviveARoundTrip() {
         val defaults = SportsSettings.fromJson(null)
         assertEquals(false, defaults.scoreCards)
         assertEquals(emptyMap<String, String>(), defaults.cardChoices)
         assertEquals(15, defaults.cardSeconds)
         assertEquals(false, defaults.bigPlaysWhileFollowing)
         assertEquals(false, defaults.followOnlyMyLeagues)
+        assertEquals(true, defaults.followQuietMoves)
+        assertEquals(true, SportsSettings.fromJson("""{"scoreCards":true}""").followQuietMoves)
         val chosen = SportsSettings(
             scoreCards = true, cardChoices = mapOf("football/nfl" to "ALL|BIG", "soccer" to "SCORES|NONE"),
-            cardSeconds = 7, bigPlaysWhileFollowing = true, followOnlyMyLeagues = true,
+            cardSeconds = 7, bigPlaysWhileFollowing = true, followOnlyMyLeagues = true, followQuietMoves = false,
         )
         assertEquals(chosen, SportsSettings.fromJson(chosen.toJson()))
     }

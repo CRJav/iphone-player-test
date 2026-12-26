@@ -77,6 +77,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nuvio.app.core.ui.Chip
 import com.nuvio.app.core.ui.NuvioLoadingIndicator
@@ -226,6 +228,8 @@ fun SportsScreen(
     ScreenActivityEffect { active ->
         if (active) { SportsReminders.start(); LiveTvRepository.ensureLoaded() }
     }
+    // Opened, or back in the app on this page: today's channel names may be due.
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { LiveTvRepository.refreshIfStale() }
     SportsViewingEffect(repo::setViewing)
 
     val settings by repo.settings.collectAsStateWithLifecycle()
@@ -325,7 +329,7 @@ fun SportsScreen(
                 if (focusSearch) { focusSearch = false; runCatching { searchFocus.requestFocus() } }
             }
             SportsSearchTab(known, follows, actions, searchQuery)
-        } else SportsPullToRefresh(loading, onRefresh = repo::refreshNow) {
+        } else SportsPullToRefresh(loading, onRefresh = { repo.refreshNow(); LiveTvRepository.refreshIfStale() }) {
             when (tab) {
                 SportsTab.START -> SportsStartPage(
                     known, follows, settings, matches, now, use24h, loading, problem, actions,

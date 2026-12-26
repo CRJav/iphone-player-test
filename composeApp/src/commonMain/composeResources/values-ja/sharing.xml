@@ -489,6 +489,7 @@
     <string name="sharing_f_live_sports_scoredelayseconds">スコアの遅延（秒）</string>
     <string name="sharing_f_live_sports_scoreoninfobar">情報バーのスコア</string>
     <string name="sharing_f_live_sports_in_sidebar">メニューにスポーツを表示</string>
+    <string name="sharing_f_live_sports_followquietmoves">アクションを追う: 静かな5分の後に移動</string>
     <string name="sharing_f_live_sports_videowindow">ビデオウィンドウ</string>
     <string name="sharing_f_native_nuvio_player_settings_subtitle_ass_style">ASS字幕スタイル</string>
     <string name="sharing_f_native_nuvio_player_settings_still_watching_episode_threshold">確認する間隔（エピソード数）</string>

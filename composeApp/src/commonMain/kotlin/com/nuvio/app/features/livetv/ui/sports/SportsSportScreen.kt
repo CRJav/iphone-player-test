@@ -60,6 +60,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nuvio.app.core.ui.Chip
 import com.nuvio.app.core.ui.LocalScreenActive
@@ -164,6 +166,8 @@ fun SportsSportScreen(
     val screenActive = LocalScreenActive.current
     val card = remember(sportId) { SportCards.byId(sportId) }
     LaunchedEffect(Unit) { repo.start(); LiveTvRepository.ensureLoaded() }
+    // Opened, or back in the app on this page: today's channel names may be due.
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { LiveTvRepository.refreshIfStale() }
     SportsViewingEffect(repo::setViewing)
     val follows by repo.follows.collectAsStateWithLifecycle()
     val settings by repo.settings.collectAsStateWithLifecycle()

@@ -56,10 +56,11 @@
     <string name="sports_cards_shootout">Shoot-out</string>
     <string name="sports_cards_follow">Volg de actie</string>
     <string name="sports_cards_follow_game">Volg de actie: %1$s</string>
+    <string name="sports_cards_follow_waits">Wisselt bij een score of start elders</string>
     <string name="sports_cards_going_in">Naar %1$s over %2$s</string>
     <string name="sports_cards_going">Naar %1$s</string>
-    <string name="sports_cards_staying">Blijft bij deze wedstrijd</string>
-    <string name="sports_cards_stay">Blijven tot ik op ‘Volgende wedstrijd’ druk</string>
+    <string name="sports_cards_staying">Blijft hier tot je op ‘Volgende wedstrijd’ drukt</string>
+    <string name="sports_cards_stay">Bij deze wedstrijd blijven</string>
     <string name="sports_cards_next">Volgende wedstrijd</string>
     <string name="sports_cards_back">Terug naar wat ik keek</string>
     <string name="sports_cards_notice_in_use">Blijft hier: streams van aanbieder bezet</string>
@@ -91,6 +92,8 @@
     <string name="sports_cards_set_time_hint">Hoe lang een kaart blijft staan</string>
     <string name="sports_cards_set_mine">Volg de actie: alleen mijn teams en competities</string>
     <string name="sports_cards_set_mine_hint">Gaat alleen naar wedstrijden van teams en competities die je volgt</string>
+    <string name="sports_cards_set_quiet">Verder na 5 rustige minuten</string>
+    <string name="sports_cards_set_quiet_hint">Als er in geen andere wedstrijd wordt gescoord en er geen begint, gaat het naar de volgende livewedstrijd</string>
     <string name="sports_cards_set_big">Grote acties tijdens volgen</string>
     <string name="sports_cards_set_big_hint">Volg de actie toont ook kaarten voor grote acties</string>
     <string name="sports_cards_teams">Teams die ik volg</string>

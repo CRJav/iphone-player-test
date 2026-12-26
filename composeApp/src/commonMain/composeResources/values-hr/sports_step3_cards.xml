@@ -56,10 +56,11 @@
     <string name="sports_cards_shootout">Raspucavanje</string>
     <string name="sports_cards_follow">Prati akciju</string>
     <string name="sports_cards_follow_game">Prati akciju: %1$s</string>
+    <string name="sports_cards_follow_waits">Mijenja kad druga utakmica počne ili padne pogodak</string>
     <string name="sports_cards_going_in">Prelazak na %1$s za %2$s</string>
     <string name="sports_cards_going">Prelazak na %1$s</string>
-    <string name="sports_cards_staying">Ostaje na ovoj utakmici</string>
-    <string name="sports_cards_stay">Ostani dok ne pritisnem „Sljedeća utakmica”</string>
+    <string name="sports_cards_staying">Ostaje ovdje dok ne pritisneš „Sljedeća utakmica”</string>
+    <string name="sports_cards_stay">Ostani na ovoj utakmici</string>
     <string name="sports_cards_next">Sljedeća utakmica</string>
     <string name="sports_cards_back">Natrag na ono što sam gledao</string>
     <string name="sports_cards_notice_in_use">Ostaje ovdje: streamovi pružatelja su zauzeti</string>
@@ -91,6 +92,8 @@
     <string name="sports_cards_set_time_hint">Koliko dugo kartica ostaje</string>
     <string name="sports_cards_set_mine">Prati akciju: samo moje momčadi i lige</string>
     <string name="sports_cards_set_mine_hint">Ide samo na utakmice momčadi i liga koje pratite</string>
+    <string name="sports_cards_set_quiet">Prijeđi dalje nakon 5 mirnih minuta</string>
+    <string name="sports_cards_set_quiet_hint">Kad se u drugoj utakmici ne zabija i nijedna ne počinje, ide na sljedeću utakmicu uživo</string>
     <string name="sports_cards_set_big">Velike akcije tijekom praćenja</string>
     <string name="sports_cards_set_big_hint">Prati akciju prikazuje i kartice velikih akcija</string>
     <string name="sports_cards_teams">Momčadi koje pratim</string>

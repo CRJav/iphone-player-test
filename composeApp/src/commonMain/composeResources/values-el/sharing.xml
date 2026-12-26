@@ -489,6 +489,7 @@
     <string name="sharing_f_live_sports_scoredelayseconds">Καθυστέρηση σκορ (δευτερόλεπτα)</string>
     <string name="sharing_f_live_sports_scoreoninfobar">Σκορ στη γραμμή πληροφοριών</string>
     <string name="sharing_f_live_sports_in_sidebar">Sports στο μενού</string>
+    <string name="sharing_f_live_sports_followquietmoves">Ακολούθησε τη δράση: συνέχεια μετά από 5 ήσυχα λεπτά</string>
     <string name="sharing_f_live_sports_videowindow">Παράθυρο βίντεο</string>
     <string name="sharing_f_native_nuvio_player_settings_subtitle_ass_style">Στυλ υποτίτλων ASS</string>
     <string name="sharing_f_native_nuvio_player_settings_still_watching_episode_threshold">Ερώτηση μετά από (επεισόδια)</string>

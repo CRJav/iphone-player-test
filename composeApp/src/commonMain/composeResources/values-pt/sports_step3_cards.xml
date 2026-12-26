@@ -56,10 +56,11 @@
     <string name="sports_cards_shootout">Desempate por penáltis</string>
     <string name="sports_cards_follow">Seguir a ação</string>
     <string name="sports_cards_follow_game">Seguir a ação: %1$s</string>
+    <string name="sports_cards_follow_waits">Muda quando outro jogo marca ou começa</string>
     <string name="sports_cards_going_in">A ir para %1$s em %2$s</string>
     <string name="sports_cards_going">A ir para %1$s</string>
-    <string name="sports_cards_staying">Fica neste jogo</string>
-    <string name="sports_cards_stay">Ficar até eu premir “Próximo jogo”</string>
+    <string name="sports_cards_staying">Fica aqui até premir “Próximo jogo”</string>
+    <string name="sports_cards_stay">Ficar neste jogo</string>
     <string name="sports_cards_next">Próximo jogo</string>
     <string name="sports_cards_back">Voltar ao que estava a ver</string>
     <string name="sports_cards_notice_in_use">Fica aqui: streams do fornecedor em uso</string>
@@ -91,6 +92,8 @@
     <string name="sports_cards_set_time_hint">Quanto tempo fica um cartão</string>
     <string name="sports_cards_set_mine">Seguir a ação: só as minhas equipas e ligas</string>
     <string name="sports_cards_set_mine_hint">Vai só para jogos de equipas e ligas que segue</string>
+    <string name="sports_cards_set_quiet">Avançar após 5 minutos calmos</string>
+    <string name="sports_cards_set_quiet_hint">Quando nenhum outro jogo marca ou começa, vai para o próximo jogo em direto</string>
     <string name="sports_cards_set_big">Grandes jogadas ao seguir</string>
     <string name="sports_cards_set_big_hint">Seguir a ação também mostra cartões de grandes jogadas</string>
     <string name="sports_cards_teams">Equipas que sigo</string>

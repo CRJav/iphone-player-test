@@ -214,6 +214,17 @@ data class ChannelMatch(
     val guideEvidenceTitle: String? = how.guideEvidenceTitle(program)
 ) {
     val sure: Boolean get() = score >= 80
+
+    /**
+     * Only a team's own channel ("NBA: Washington Wizards"), with nothing saying the game is on it.
+     * Shown as Maybe, and never started unless you choose it yourself.
+     */
+    val teamChannelOnly: Boolean get() = how == MatchReason.ChannelName && score <= TEAM_CHANNEL_SCORE
+
+    companion object {
+        /** Below every other score a channel's name gives (78 and up), and below a likely match (52). */
+        const val TEAM_CHANNEL_SCORE = 45
+    }
 }
 
 /** What kind of replay or highlight a video is (shared by add-on lists and official videos). */
@@ -439,6 +450,8 @@ data class SportsSettings(
     val bigPlaysWhileFollowing: Boolean = false,
     /** Follow the action goes only to leagues you follow. */
     val followOnlyMyLeagues: Boolean = false,
+    /** Follow the action goes to the next live game after 5 minutes without another game's start or score. */
+    val followQuietMoves: Boolean = true,
 ) {
     /** What tapping a live game does: open its page until a mode is picked. */
     val gameAutoplay: SportsAutoplayMode get() = gameAutoplayChoice ?: SportsAutoplayMode.OFF
@@ -485,6 +498,7 @@ data class SportsSettings(
         .put("cardSeconds", cardSeconds)
         .put("bigPlaysWhileFollowing", bigPlaysWhileFollowing)
         .put("followOnlyMyLeagues", followOnlyMyLeagues)
+        .put("followQuietMoves", followQuietMoves)
         .toString()
 
     companion object {
@@ -544,6 +558,7 @@ data class SportsSettings(
                     cardSeconds = o.optInt("cardSeconds", d.cardSeconds).takeIf { it in CARD_SECONDS } ?: d.cardSeconds,
                     bigPlaysWhileFollowing = o.optBoolean("bigPlaysWhileFollowing", d.bigPlaysWhileFollowing),
                     followOnlyMyLeagues = o.optBoolean("followOnlyMyLeagues", d.followOnlyMyLeagues),
+                    followQuietMoves = o.optBoolean("followQuietMoves", d.followQuietMoves),
                 )
             }.getOrDefault(SportsSettings())
         }

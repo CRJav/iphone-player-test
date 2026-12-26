@@ -31,6 +31,110 @@ internal fun followMoveNow(
     else -> FollowMove.NOT_NOW
 }
 
+/** This long on one game without another game's start or score, and Follow the action goes to the next one. */
+internal const val FOLLOW_QUIET_MS: Long = 5 * 60_000L
+
+/** The last part of [FOLLOW_QUIET_MS], in which the line says where it goes. */
+internal const val FOLLOW_QUIET_ANNOUNCE_MS: Long = 15_000L
+
+/** One tick (every second) counts for this much at most: more time went by only when the app didn't run. */
+internal const val FOLLOW_QUIET_STEP_MS: Long = 3_000L
+
+/**
+ * The quiet time on the game being followed. Only the time between ticks that [count] adds up; [hold] at a tick where
+ * something is in the way. The move is announced for the last [announceMs]. A [hold] or a gap in that part takes the
+ * announcement back to its beginning, so a jump always comes after all of it. Use from one thread.
+ */
+internal class FollowQuiet(
+    private val quietMs: Long = FOLLOW_QUIET_MS,
+    private val announceMs: Long = FOLLOW_QUIET_ANNOUNCE_MS,
+    private val stepMs: Long = FOLLOW_QUIET_STEP_MS
+) {
+    private var elapsedMs = 0L
+    private var lastTickMs: Long? = null
+
+    /** The game that is announced; null outside the announcement. */
+    var nextGameId: String? = null
+        private set
+
+    /** When it goes there, as long as nothing gets in the way. */
+    var switchAtMs: Long = 0L
+        private set
+
+    /** The time to announce the next game has come: pick one and [announce] it, or [restart] without one. */
+    val mayAnnounce: Boolean get() = nextGameId == null && elapsedMs >= quietMs - announceMs
+
+    /** The announcement is over: go. */
+    val isOver: Boolean get() = nextGameId != null && elapsedMs >= quietMs
+
+    fun restart() {
+        elapsedMs = 0L
+        lastTickMs = null
+        nextGameId = null
+    }
+
+    fun hold(nowMs: Long) {
+        lastTickMs = nowMs
+        takeBack()
+    }
+
+    fun count(nowMs: Long) {
+        val passed = lastTickMs?.let { (nowMs - it).coerceAtLeast(0L) } ?: 0L
+        lastTickMs = nowMs
+        if (passed > stepMs) takeBack()
+        // Without an announcement it never gets past the point where that begins.
+        val limit = if (nextGameId == null) quietMs - announceMs else quietMs
+        elapsedMs = minOf(elapsedMs + minOf(passed, stepMs), limit)
+        if (nextGameId != null) switchAtMs = nowMs + quietMs - elapsedMs
+    }
+
+    fun announce(gameId: String, nowMs: Long) {
+        nextGameId = gameId
+        switchAtMs = nowMs + quietMs - elapsedMs
+    }
+
+    private fun takeBack() {
+        nextGameId = null
+        elapsedMs = minOf(elapsedMs, quietMs - announceMs)
+    }
+}
+
+private const val FOOTBALL_LATE_SECONDS = 2 * 60
+private const val HOCKEY_LATE_SECONDS_LEFT = 2 * 60
+private const val SOCCER_LATE_MINUTE = 88
+
+/** Innings before extra innings. */
+private fun regularInnings(leagueId: String): Int = when (leagueId) {
+    "baseball/college-softball" -> 7
+    "baseball/llb" -> 6
+    else -> 9
+}
+
+/**
+ * The end of a game, which Follow the action doesn't leave because it is quiet elsewhere: the last 2:00 of football and
+ * hockey, the clutch window of basketball whatever the margin, soccer from the 88th minute, and any overtime or extra
+ * innings. An unknown period or clock is not late, and neither is any other sport.
+ */
+internal fun followLateWindow(game: CardGame): Boolean {
+    val period = game.period
+    val clock = game.clockSeconds
+    return when (game.sportKey) {
+        "football" -> lateInLastPeriod(game.leagueId, period, clock, FOOTBALL_LATE_SECONDS)
+        "hockey" -> lateInLastPeriod(game.leagueId, period, clock, HOCKEY_LATE_SECONDS_LEFT)
+        "basketball" -> basketballClutchWindow(game.leagueId, period, clock?.toDouble())
+        // Its clock counts up and goes on in extra time.
+        "soccer" -> clock != null && clock >= SOCCER_LATE_MINUTE * 60
+        "baseball" -> period != null && period > regularInnings(game.leagueId)
+        else -> false
+    }
+}
+
+private fun lateInLastPeriod(leagueId: String, period: Int?, clockSeconds: Int?, lateSeconds: Int): Boolean {
+    val last = cardRegulationPeriods(leagueId)
+    if (period == null || period < last) return false
+    return period > last || (clockSeconds != null && clockSeconds <= lateSeconds)
+}
+
 internal enum class ChannelReport {
     /** Follow the action's own channel, or the one it is just leaving. */
     OWN,

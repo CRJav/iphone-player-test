@@ -52,7 +52,7 @@ internal object SportsAutoplay {
             job = scope.launch {
                 // The channel this game last played on first, else the top of the list.
                 val profile = LiveTvPreferences.activeProfile.value
-                val channels = SportsGameChannels.first(profile, ev.id, pageMatches.map { it.channel })
+                val channels = SportsGameChannels.first(profile, ev.id, pageMatches.sortedBy { it.teamChannelOnly }.map { it.channel })
                 val pick = channels.firstOrNull() ?: return@launch
                 if (LiveTvPreferences.activeProfile.value != profile) return@launch
                 if (ev.state != GameState.POST) SportsLive.picked.value = pick.key to ev.id
@@ -67,7 +67,9 @@ internal object SportsAutoplay {
         job?.cancel()
         job = scope.launch {
             val profile = LiveTvPreferences.activeProfile.value
-            val candidates = (pageMatches ?: SportsRepository.matches.value[ev.id].orEmpty())
+            // From a card (Game Autoplay) a team's own channel is never started; the Watch button tries it last.
+            val candidates = (pageMatches?.sortedBy { it.teamChannelOnly }
+                ?: SportsRepository.matches.value[ev.id].orEmpty().filterNot { it.teamChannelOnly })
                 .map { it.channel }
                 .filter { it.sourceId != SportsVideos.SOURCE_ID }
                 .distinctBy { it.key }
@@ -93,8 +95,8 @@ internal object SportsAutoplay {
             if (candidates.isEmpty() && pageMatches == null) {
                 NuvioToastController.show(getString(Res.string.livetv_sports_autoplay_finding))
                 val found = withTimeoutOrNull(FIND_WAIT_MS) {
-                    SportsRepository.matches.first { !it[ev.id].isNullOrEmpty() }
-                }?.get(ev.id).orEmpty()
+                    SportsRepository.matches.first { all -> all[ev.id].orEmpty().any { !it.teamChannelOnly } }
+                }?.get(ev.id).orEmpty().filterNot { it.teamChannelOnly }
                 if (found.isNotEmpty() && SportsRepository.isGameOpen(ev.id) && LiveTvPreferences.activeProfile.value == profile) {
                     start(ev, actions, mode, found)
                 }

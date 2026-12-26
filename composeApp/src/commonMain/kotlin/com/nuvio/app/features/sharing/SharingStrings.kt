@@ -528,6 +528,7 @@ internal object SharingStrings {
         "live/sports#cardSeconds" to Res.string.sharing_f_live_sports_cardseconds,
         "live/sports#bigPlaysWhileFollowing" to Res.string.sharing_f_live_sports_bigplayswhilefollowing,
         "live/sports#followOnlyMyLeagues" to Res.string.sharing_f_live_sports_followonlymyleagues,
+        "live/sports#followQuietMoves" to Res.string.sharing_f_live_sports_followquietmoves,
         "live/sports#videoWindow" to Res.string.sharing_f_live_sports_videowindow,
         "native:nuvio_player_settings/subtitle_ass_style" to Res.string.sharing_f_native_nuvio_player_settings_subtitle_ass_style,
         "native:nuvio_player_settings/night_mode" to Res.string.settings_playback_night_mode,

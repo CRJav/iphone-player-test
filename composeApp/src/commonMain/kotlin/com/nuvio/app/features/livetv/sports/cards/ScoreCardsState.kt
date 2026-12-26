@@ -44,6 +44,8 @@ internal data class FollowShown(
     val switchAtMs: Long?,
     /** Stay was pressed: it moves only when Next is pressed. */
     val staying: Boolean,
+    /** Another game's start or score waits, but the provider has no stream free for it now. */
+    val held: Boolean = false,
 )
 
 /** One short message at a time, gone after a few seconds. */

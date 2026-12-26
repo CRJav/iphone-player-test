@@ -152,6 +152,22 @@ class FollowActionTest {
     }
 
     @Test
+    fun aScoreInBetweenAlsoCountsAsAGameThatCameUp() {
+        val games = listOf(game("a"), game("b"), game("c"), game("d"))
+        val events = mapOf("a" to 100L, "b" to 200L, "c" to 300L)
+        // From a to c for a score, then on after quiet times.
+        var left = followLeftAfter(emptyList(), "a", "c")
+        var current = "c"
+        val picks = (1..4).map {
+            val next = followNextOrder(games, events, current, left).first().id
+            left = followLeftAfter(left, current, next)
+            current = next
+            next
+        }
+        assertEquals(listOf("b", "d", "a", "c"), picks)
+    }
+
+    @Test
     fun theGamesLeftHaveNoDoubles() {
         assertEquals(listOf("a"), followLeftAfter(emptyList(), "a", "b"))
         assertEquals(listOf("c", "a"), followLeftAfter(listOf("b", "c"), "a", "b"))

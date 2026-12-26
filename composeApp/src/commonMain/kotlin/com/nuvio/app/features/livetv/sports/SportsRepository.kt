@@ -430,13 +430,13 @@ internal object SportsRepository {
         channelRanking,
     ) { channels, region, addon, ranking ->
         val m = if (ranking == null && region.isBlank()) channels else channels.mapValues { (_, list) ->
-            ChannelRegions.regionFirst(orderSportsMatches(list, ranking), region)
+            orderGameChannels(list, ranking, region)
         }
         // Keep addons after your playlist channels until you customize Channel Order.
         if (addon.isEmpty()) m else HashMap(m).apply {
             for ((id, extra) in addon) if (extra.isNotEmpty()) {
                 put(id, if (ranking == null) m[id].orEmpty() + extra else
-                    ChannelRegions.regionFirst(orderSportsMatches(channels[id].orEmpty() + extra, ranking), region))
+                    orderGameChannels(channels[id].orEmpty() + extra, ranking, region))
             }
         }
     }.stateIn(scope, SharingStarted.Eagerly, emptyMap())
@@ -563,18 +563,20 @@ internal object SportsRepository {
     /**
      * A game that's on (or coming up) with no channel yet was opened: look for its channels right
      * now, on their own, instead of waiting for the next full search (which can be ten minutes
-     * off), and keep looking every minute while its page is open (as on the TV).
+     * off), and keep looking every minute while its page is open (as on the TV). A team's own
+     * channel is only a Maybe: it doesn't end the search for the real one.
      */
     fun findChannelsNow(ev: SportsEvent) {
         if (ev.state == GameState.POST || !ev.hasTime) return
         if (ev.startMs > LiveTvClock.nowMs() + SportsMatcher.AHEAD_MS) return
-        if (!_matches.value[ev.id].isNullOrEmpty()) return
+        if (_matches.value[ev.id].orEmpty().any { !it.teamChannelOnly }) return
         if (findJobs[ev.id]?.isActive == true) return
         findJobs[ev.id] = scope.launch {
             var round = 0
             while (kotlinx.coroutines.currentCoroutineContext().isActive) {
                 val found = try {
-                    findChannelsForGame(ev) > 0
+                    findChannelsForGame(ev)
+                    _matches.value[ev.id].orEmpty().any { !it.teamChannelOnly }
                 } catch (e: kotlinx.coroutines.CancellationException) {
                     throw e
                 } catch (_: Throwable) {
@@ -2820,7 +2822,7 @@ internal object SportsRepository {
     fun bestChannel(eventId: String): ChannelMatch? =
         visibleChannelMatches.value[eventId]?.let { own ->
             val ranking = BackupOrder.ranking(prefs.settings.value)
-            ChannelRegions.regionFirst(orderSportsMatches(own, ranking), settings.value.channelRegion)
+            orderGameChannels(own, ranking, settings.value.channelRegion)
         }?.firstOrNull()
 
     /** Opened cards and explicit reminders still resolve when their listing source is hidden. */

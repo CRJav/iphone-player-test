@@ -56,10 +56,11 @@
     <string name="sports_cards_shootout">Διαδικασία πέναλτι</string>
     <string name="sports_cards_follow">Ακολούθησε τη δράση</string>
     <string name="sports_cards_follow_game">Ακολούθησε τη δράση: %1$s</string>
+    <string name="sports_cards_follow_waits">Αλλάζει με σκορ ή έναρξη άλλου αγώνα</string>
     <string name="sports_cards_going_in">Μετάβαση σε %1$s σε %2$s</string>
     <string name="sports_cards_going">Μετάβαση σε %1$s</string>
-    <string name="sports_cards_staying">Μένει σε αυτόν τον αγώνα</string>
-    <string name="sports_cards_stay">Μείνε μέχρι να πατήσω «Επόμενος αγώνας»</string>
+    <string name="sports_cards_staying">Μένει εδώ μέχρι να πατήσεις «Επόμενος αγώνας»</string>
+    <string name="sports_cards_stay">Μείνε σε αυτόν τον αγώνα</string>
     <string name="sports_cards_next">Επόμενος αγώνας</string>
     <string name="sports_cards_back">Πίσω σε ό,τι έβλεπα</string>
     <string name="sports_cards_notice_in_use">Μένει εδώ: οι ροές του παρόχου χρησιμοποιούνται</string>
@@ -91,6 +92,8 @@
     <string name="sports_cards_set_time_hint">Πόσο μένει μια κάρτα</string>
     <string name="sports_cards_set_mine">Ακολούθησε τη δράση: μόνο οι ομάδες και οι λίγκες μου</string>
     <string name="sports_cards_set_mine_hint">Πηγαίνει μόνο σε αγώνες ομάδων και λιγκών που ακολουθείτε</string>
+    <string name="sports_cards_set_quiet">Συνέχεια μετά από 5 ήσυχα λεπτά</string>
+    <string name="sports_cards_set_quiet_hint">Όταν κανένας άλλος αγώνας δεν έχει σκορ ή έναρξη, πηγαίνει στον επόμενο ζωντανό αγώνα</string>
     <string name="sports_cards_set_big">Μεγάλες φάσεις κατά την παρακολούθηση</string>
     <string name="sports_cards_set_big_hint">Το «Ακολούθησε τη δράση» δείχνει και κάρτες μεγάλων φάσεων</string>
     <string name="sports_cards_teams">Ομάδες που ακολουθώ</string>

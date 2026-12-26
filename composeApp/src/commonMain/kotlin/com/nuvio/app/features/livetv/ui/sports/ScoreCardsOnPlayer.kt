@@ -30,6 +30,7 @@ import nuvio.composeapp.generated.resources.livetv_sports_autoplay_off
 import nuvio.composeapp.generated.resources.sports_cards_back
 import nuvio.composeapp.generated.resources.sports_cards_follow
 import nuvio.composeapp.generated.resources.sports_cards_follow_game
+import nuvio.composeapp.generated.resources.sports_cards_follow_waits
 import nuvio.composeapp.generated.resources.sports_cards_going
 import nuvio.composeapp.generated.resources.sports_cards_going_in
 import nuvio.composeapp.generated.resources.sports_cards_next
@@ -129,6 +130,8 @@ internal object ScoreCardsOnPlayer {
         if (follow.staying || next == null) {
             PlayerSeam.statusLine.value = when {
                 follow.staying -> getString(Res.string.sports_cards_staying)
+                // Nothing waits: why it isn't moving. The game's name doesn't fit on the same line of a phone.
+                !follow.held -> getString(Res.string.sports_cards_follow_waits)
                 follow.game != null -> getString(Res.string.sports_cards_follow_game, nameOf(follow.game))
                 else -> getString(Res.string.sports_cards_follow)
             }

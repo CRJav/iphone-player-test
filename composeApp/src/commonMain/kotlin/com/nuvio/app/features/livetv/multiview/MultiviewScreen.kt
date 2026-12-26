@@ -353,7 +353,8 @@ fun MultiviewScreen(
             val (eventId, candidates) = streams ?: return false
             if (!LiveTvPreferences.currentSettings().autoBackupChannel) return false
             for (candidate in candidates) {
-                if (candidate.channel.key in tried) continue
+                // A key handed to resolve counts as the viewer's choice, so a team's own channel is left out here.
+                if (candidate.teamChannelOnly || candidate.channel.key in tried) continue
                 val next = sports?.resolve(eventId, candidate.channel.key)?.channel ?: continue
                 if (next.key in tried || room.leavesOut(ProviderStreams.providerOf(next))) continue
                 if (playerPermission?.invoke(next) == false) continue
