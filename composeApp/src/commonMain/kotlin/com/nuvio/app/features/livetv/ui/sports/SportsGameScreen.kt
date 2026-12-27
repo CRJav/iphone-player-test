@@ -1561,7 +1561,7 @@ internal fun TeamSheet(team: TeamInfo, actions: SportsActions, onDismiss: () -> 
     val follows by repo.follows.collectAsStateWithLifecycle()
     val settings by repo.settings.collectAsStateWithLifecycle()
     val use24h = use24h()
-    val now = LiveTvClock.nowMs()
+    val now by produceState(LiveTvClock.nowMs()) { while (true) { value = LiveTvClock.nowMs(); delay(15_000) } }
     val profile by LiveTvPreferences.activeProfile.collectAsStateWithLifecycle()
     var showPlayers by remember(team, profile) { mutableStateOf(false) }
     var selectedPlayer by remember(team, profile) { mutableStateOf<SportsPlayer?>(null) }

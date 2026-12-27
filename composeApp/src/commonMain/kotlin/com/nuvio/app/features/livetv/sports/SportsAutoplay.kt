@@ -3,6 +3,7 @@ package com.nuvio.app.features.livetv.sports
 import com.nuvio.app.core.ui.NuvioToastController
 import com.nuvio.app.features.livetv.data.LiveTvPreferences
 import com.nuvio.app.features.livetv.model.LiveChannel
+import com.nuvio.app.features.livetv.model.LiveTvClock
 import com.nuvio.app.features.livetv.sports.probe.SportsChannelChecks
 import com.nuvio.app.features.livetv.sports.probe.SportsProbeStatus
 import com.nuvio.app.features.livetv.sports.probe.sportsProbeSupported
@@ -41,15 +42,31 @@ internal object SportsAutoplay {
         job = null
     }
 
-    /** A game card was tapped: play it when it's live, unless Game Autoplay is off; else its page. Holding the card always opens the page.
-     * [evenWhenOff]: it plays also with Game Autoplay off (a Home row set to play). */
+    /** How long after its listed start a game the feed still calls "not started" is taken to be on: feeds are minutes late, and a game that never starts doesn't count for hours. */
+    internal const val LATE_START_MS = 60 * 60_000L
+
+    /** The game is on for a tap: live, or its listed start passed (within [LATE_START_MS]) and the feed says nothing of a delay. Only for taps: badges, scores and Follow the action go by the state. */
+    private fun onNow(ev: SportsEvent, now: Long): Boolean = ev.state == GameState.LIVE ||
+        (ev.state == GameState.PRE && ev.hasTime && !ev.delayed && ev.startMs in (now - LATE_START_MS)..now)
+
+    /** Whether this mode plays at all. [evenWhenOff]: also with Game Autoplay off (a Home row set to play). */
+    fun tapPlays(mode: SportsAutoplayMode, evenWhenOff: Boolean = false): Boolean = evenWhenOff || mode != SportsAutoplayMode.OFF
+
+    /** The one rule for what a tap on a game does, and for what VoiceOver says of it: true plays it, false opens its page. */
+    fun tapPlays(ev: SportsEvent, mode: SportsAutoplayMode, now: Long, evenWhenOff: Boolean = false): Boolean =
+        tapMode(ev, mode, now, evenWhenOff) != null
+
+    /** How a tap plays the game, or null when it opens its page. A Home row set to play does so at once with Game Autoplay off. */
+    internal fun tapMode(ev: SportsEvent, mode: SportsAutoplayMode, now: Long, evenWhenOff: Boolean = false): SportsAutoplayMode? = when {
+        !tapPlays(mode, evenWhenOff) || !onNow(ev, now) -> null
+        mode == SportsAutoplayMode.OFF -> SportsAutoplayMode.IMMEDIATE
+        else -> mode
+    }
+
+    /** A game card was tapped: play it or open its page, as [tapPlays] says. Holding the card always opens the page. */
     fun selectGame(ev: SportsEvent, actions: SportsActions, evenWhenOff: Boolean = false) {
-        val mode = SportsRepository.settings.value.gameAutoplay.let { if (evenWhenOff && it == SportsAutoplayMode.OFF) SportsAutoplayMode.IMMEDIATE else it }
-        if (mode == SportsAutoplayMode.OFF || ev.state != GameState.LIVE) {
-            actions.onOpenGame(ev)
-            return
-        }
-        start(ev, actions, mode, pageMatches = null)
+        val mode = tapMode(ev, SportsRepository.settings.value.gameAutoplay, LiveTvClock.nowMs(), evenWhenOff)
+        if (mode == null) actions.onOpenGame(ev) else start(ev, actions, mode, pageMatches = null)
     }
 
     /** The game page's Watch button: the first channel, or the best one that works with Check streams first. */

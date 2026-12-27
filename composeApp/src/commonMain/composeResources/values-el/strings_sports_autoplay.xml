@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="livetv_sports_autoplay">Αυτόματη αναπαραγωγή αγώνα</string>
-    <string name="livetv_sports_autoplay_hint">Τι συμβαίνει όταν πατάτε έναν ζωντανό αγώνα.</string>
+    <string name="livetv_sports_autoplay_hint">Τι συμβαίνει όταν πατάτε έναν αγώνα σε εξέλιξη.</string>
     <string name="livetv_sports_autoplay_off">Ανενεργή</string>
     <string name="livetv_sports_autoplay_off_hint">Ανοίξτε τον αγώνα και επιλέξτε Παρακολούθηση ή ένα κανάλι.</string>
     <string name="livetv_sports_autoplay_immediate">Άμεση αναπαραγωγή</string>

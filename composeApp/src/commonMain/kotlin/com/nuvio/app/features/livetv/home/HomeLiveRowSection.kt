@@ -64,6 +64,7 @@ import com.nuvio.app.features.livetv.ondemand.VodKind
 import com.nuvio.app.features.livetv.sports.ChannelMatch
 import com.nuvio.app.features.livetv.sports.GameState
 import com.nuvio.app.features.livetv.sports.Sport
+import com.nuvio.app.features.livetv.sports.SportsAutoplay
 import com.nuvio.app.features.livetv.sports.SportsCatalog
 import com.nuvio.app.features.livetv.sports.SportsEvent
 import com.nuvio.app.features.livetv.sports.SportsRepository
@@ -359,7 +360,8 @@ private fun SportsRow(row: HomeLiveRow, title: String, sectionPadding: Dp, modif
             use24h = use24h,
             hideScores = sportsSettings.hideScores,
             // Only a team's own channel, or none yet: the tap opens the page.
-            tapPlays = game.event.state == GameState.LIVE && row.tapPlays(sportsSettings.gameAutoplay) && game.channels.any { !it.teamChannelOnly },
+            tapPlays = !row.opensGamePage && SportsAutoplay.tapPlays(game.event, sportsSettings.gameAutoplay, now, evenWhenOff = row.playsGame) &&
+                game.channels.any { !it.teamChannelOnly },
             onClick = {
                 if (row.opensGamePage) rowActions.openGame?.invoke(game.event)
                 else rowActions.tapGame?.invoke(game.event, row.playsGame)

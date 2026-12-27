@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="livetv_sports_autoplay">Reproducción automática de partidos</string>
-    <string name="livetv_sports_autoplay_hint">Qué pasa cuando tocas un partido en directo.</string>
+    <string name="livetv_sports_autoplay_hint">Qué pasa cuando tocas un partido en curso.</string>
     <string name="livetv_sports_autoplay_off">Apagado</string>
     <string name="livetv_sports_autoplay_off_hint">Abre el partido y elige Ver o un canal.</string>
     <string name="livetv_sports_autoplay_immediate">Reproducir al instante</string>

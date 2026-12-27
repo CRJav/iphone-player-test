@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="livetv_sports_autoplay">Automatisk avspilling av kamper</string>
-    <string name="livetv_sports_autoplay_hint">Hva som skjer når du trykker på en direktesendt kamp.</string>
+    <string name="livetv_sports_autoplay_hint">Hva som skjer når du trykker på en kamp som pågår.</string>
     <string name="livetv_sports_autoplay_off">Av</string>
     <string name="livetv_sports_autoplay_off_hint">Åpne kampen og velg Se eller en kanal.</string>
     <string name="livetv_sports_autoplay_immediate">Spill av med en gang</string>

@@ -123,7 +123,7 @@ import com.nuvio.app.features.livetv.sports.Side
 import com.nuvio.app.features.livetv.sports.Sport
 import com.nuvio.app.features.livetv.sports.SportsCatalog
 import com.nuvio.app.features.livetv.sports.SportsDates
-import com.nuvio.app.features.livetv.sports.SportsAutoplayMode
+import com.nuvio.app.features.livetv.sports.SportsAutoplay
 import com.nuvio.app.features.livetv.sports.SportsEvent
 import com.nuvio.app.features.livetv.sports.SportsSettings
 import com.nuvio.app.features.livetv.sports.SportsFeeds
@@ -618,11 +618,11 @@ private fun StatusLine(ev: SportsEvent, now: Long, use24h: Boolean, hideScores: 
     }
 }
 
-/** A game card's tap and hold, with what they do said by VoiceOver: a tap watches a live game (unless Game Autoplay is off), a hold opens its page. */
+/** A game card's tap and hold, with what they do said by VoiceOver: a tap watches a game that is on ([SportsAutoplay.tapPlays]), a hold opens its page. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-internal fun Modifier.gameCardClicks(ev: SportsEvent, settings: SportsSettings, onHold: (() -> Unit)?, onClick: () -> Unit): Modifier {
-    val plays = onHold != null && ev.state == GameState.LIVE && settings.gameAutoplay != SportsAutoplayMode.OFF
+internal fun Modifier.gameCardClicks(ev: SportsEvent, settings: SportsSettings, now: Long, onHold: (() -> Unit)?, onClick: () -> Unit): Modifier {
+    val plays = onHold != null && SportsAutoplay.tapPlays(ev, settings.gameAutoplay, now)
     return combinedClickable(
         onClick = onClick,
         onClickLabel = if (plays) stringResource(Res.string.iptv_rec_watch) else null,
@@ -669,7 +669,7 @@ internal fun GameCard(
             .clip(tokens.shapes.card)
             .background(tokens.colors.surface)
             .sportsCardBackground(sides, league, settings.cardDesign)
-            .gameCardClicks(ev, settings, onHold, onClick)
+            .gameCardClicks(ev, settings, now, onHold, onClick)
             .padding(start = NuvioTokens.Space.s12, end = NuvioTokens.Space.s10, top = NuvioTokens.Space.s10, bottom = NuvioTokens.Space.s10),
         verticalArrangement = Arrangement.spacedBy(NuvioTokens.Space.s6),
     ) {
@@ -755,7 +755,7 @@ internal fun RowCard(
             .clip(tokens.shapes.card)
             .background(tokens.colors.surface)
             .sportsCardBackground(sides, league, settings.cardDesign)
-            .gameCardClicks(ev, settings, onHold, onClick)
+            .gameCardClicks(ev, settings, now, onHold, onClick)
             .padding(NuvioTokens.Space.s10),
         verticalArrangement = Arrangement.spacedBy(NuvioTokens.Space.s6),
     ) {

@@ -10,6 +10,7 @@ import com.nuvio.app.features.livetv.ondemand.VodKind
 import com.nuvio.app.features.livetv.sports.JSONArray
 import com.nuvio.app.features.livetv.sports.JSONObject
 import com.nuvio.app.features.livetv.sports.Sport
+import com.nuvio.app.features.livetv.sports.SportsAutoplay
 import com.nuvio.app.features.livetv.sports.SportsAutoplayMode
 import com.nuvio.app.features.livetv.sports.SportsCatalog
 import com.nuvio.app.features.livetv.ui.LiveTvViewState
@@ -92,7 +93,7 @@ data class HomeLiveRow(
     val portrait: Boolean get() = shape == SHAPE_PORTRAIT
 
     /** Sports: whether a tap on a live game plays it: your choice for this row, else as Game Autoplay ([mode]) says. */
-    fun tapPlays(mode: SportsAutoplayMode): Boolean = playsGame || (!opensGamePage && mode != SportsAutoplayMode.OFF)
+    fun tapPlays(mode: SportsAutoplayMode): Boolean = !opensGamePage && SportsAutoplay.tapPlays(mode, evenWhenOff = playsGame)
 
     /** Downloaded or Recordings: what you've saved, shown whatever's switched off. */
     val isSavedRow: Boolean get() = kind == KIND_DOWNLOADS || kind == KIND_RECORDINGS

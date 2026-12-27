@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="livetv_sports_autoplay">Tự động phát trận đấu</string>
-    <string name="livetv_sports_autoplay_hint">Điều gì xảy ra khi bạn nhấn vào một trận đấu trực tiếp.</string>
+    <string name="livetv_sports_autoplay_hint">Điều gì xảy ra khi bạn nhấn vào một trận đấu đang diễn ra.</string>
     <string name="livetv_sports_autoplay_off">Tắt</string>
     <string name="livetv_sports_autoplay_off_hint">Mở trận đấu và chọn Xem hoặc một kênh.</string>
     <string name="livetv_sports_autoplay_immediate">Phát ngay</string>

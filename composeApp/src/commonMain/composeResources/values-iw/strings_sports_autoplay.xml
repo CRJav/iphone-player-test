@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="livetv_sports_autoplay">ניגון אוטומטי של משחק</string>
-    <string name="livetv_sports_autoplay_hint">מה קורה כשמקישים על משחק חי.</string>
+    <string name="livetv_sports_autoplay_hint">מה קורה כשמקישים על משחק שמתקיים עכשיו.</string>
     <string name="livetv_sports_autoplay_off">כבוי</string>
     <string name="livetv_sports_autoplay_off_hint">פתיחת המשחק ובחירת צפייה או ערוץ.</string>
     <string name="livetv_sports_autoplay_immediate">ניגון מיידי</string>

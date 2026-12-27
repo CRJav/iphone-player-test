@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="livetv_sports_autoplay">খেলা অটোপ্লে</string>
-    <string name="livetv_sports_autoplay_hint">লাইভ খেলায় ট্যাপ করলে কী হয়।</string>
+    <string name="livetv_sports_autoplay_hint">চলমান খেলায় ট্যাপ করলে কী হয়।</string>
     <string name="livetv_sports_autoplay_off">বন্ধ</string>
     <string name="livetv_sports_autoplay_off_hint">খেলা খুলুন এবং দেখুন বা একটি চ্যানেল বেছে নিন।</string>
     <string name="livetv_sports_autoplay_immediate">সঙ্গে সঙ্গে প্লে করুন</string>

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="livetv_sports_autoplay">Game Autoplay</string>
-    <string name="livetv_sports_autoplay_hint">What happens when you tap a live game.</string>
+    <string name="livetv_sports_autoplay_hint">What happens when you tap a game that is on.</string>
     <string name="livetv_sports_autoplay_off">Off</string>
     <string name="livetv_sports_autoplay_off_hint">Open the game and choose Watch or a channel.</string>
     <string name="livetv_sports_autoplay_immediate">Play immediately</string>

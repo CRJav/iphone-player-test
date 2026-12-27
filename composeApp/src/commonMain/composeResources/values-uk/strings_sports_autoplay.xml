@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="livetv_sports_autoplay">Автовідтворення ігор</string>
-    <string name="livetv_sports_autoplay_hint">Що відбувається, коли ви торкаєтеся гри наживо.</string>
+    <string name="livetv_sports_autoplay_hint">Що відбувається, коли ви торкаєтеся гри, яка вже триває.</string>
     <string name="livetv_sports_autoplay_off">Вимк</string>
     <string name="livetv_sports_autoplay_off_hint">Відкрийте гру та виберіть «Дивитися» або канал.</string>
     <string name="livetv_sports_autoplay_immediate">Відтворювати одразу</string>

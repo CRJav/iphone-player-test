@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="livetv_sports_autoplay">Automatska reprodukcija utakmice</string>
-    <string name="livetv_sports_autoplay_hint">Što se događa kada dodirnete utakmicu uživo.</string>
+    <string name="livetv_sports_autoplay_hint">Što se događa kada dodirnete utakmicu koja je u tijeku.</string>
     <string name="livetv_sports_autoplay_off">Isključeno</string>
     <string name="livetv_sports_autoplay_off_hint">Otvori utakmicu i odaberi Gledaj ili kanal.</string>
     <string name="livetv_sports_autoplay_immediate">Reproduciraj odmah</string>

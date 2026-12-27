@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="livetv_sports_autoplay">比赛自动播放</string>
-    <string name="livetv_sports_autoplay_hint">点按直播比赛时会发生什么。</string>
+    <string name="livetv_sports_autoplay_hint">点按正在进行的比赛时会发生什么。</string>
     <string name="livetv_sports_autoplay_off">关闭</string>
     <string name="livetv_sports_autoplay_off_hint">打开比赛并选择观看或某个频道。</string>
     <string name="livetv_sports_autoplay_immediate">立即播放</string>

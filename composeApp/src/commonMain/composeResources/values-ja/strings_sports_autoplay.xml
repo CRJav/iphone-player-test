@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="livetv_sports_autoplay">試合の自動再生</string>
-    <string name="livetv_sports_autoplay_hint">ライブゲームをタップしたときの動作です。</string>
+    <string name="livetv_sports_autoplay_hint">進行中の試合をタップしたときの動作です。</string>
     <string name="livetv_sports_autoplay_off">オフ</string>
     <string name="livetv_sports_autoplay_off_hint">試合を開いて「視聴」またはチャンネルを選びます。</string>
     <string name="livetv_sports_autoplay_immediate">すぐに再生</string>

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="livetv_sports_autoplay">Lecture automatique des matchs</string>
-    <string name="livetv_sports_autoplay_hint">Ce qui se passe lorsque vous touchez un match en direct.</string>
+    <string name="livetv_sports_autoplay_hint">Ce qui se passe lorsque vous touchez un match en cours.</string>
     <string name="livetv_sports_autoplay_off">Désactivé</string>
     <string name="livetv_sports_autoplay_off_hint">Ouvrez le match et choisissez Regarder ou une chaîne.</string>
     <string name="livetv_sports_autoplay_immediate">Lire immédiatement</string>

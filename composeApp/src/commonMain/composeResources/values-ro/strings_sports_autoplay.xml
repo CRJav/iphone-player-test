@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="livetv_sports_autoplay">Redare automată meci</string>
-    <string name="livetv_sports_autoplay_hint">Ce se întâmplă când atingeți un meci live.</string>
+    <string name="livetv_sports_autoplay_hint">Ce se întâmplă când atingeți un meci în desfășurare.</string>
     <string name="livetv_sports_autoplay_off">Oprit</string>
     <string name="livetv_sports_autoplay_off_hint">Deschide meciul și alege Vizionează sau un canal.</string>
     <string name="livetv_sports_autoplay_immediate">Redă imediat</string>

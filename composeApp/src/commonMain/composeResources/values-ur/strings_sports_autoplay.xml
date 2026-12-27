@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="livetv_sports_autoplay">میچ آٹو پلے</string>
-    <string name="livetv_sports_autoplay_hint">جب آپ لائیو میچ ٹیپ کریں تو کیا ہوتا ہے۔</string>
+    <string name="livetv_sports_autoplay_hint">جب آپ جاری میچ پر ٹیپ کریں تو کیا ہوتا ہے۔</string>
     <string name="livetv_sports_autoplay_off">بند</string>
     <string name="livetv_sports_autoplay_off_hint">میچ کھولیں اور دیکھیں یا چینل منتخب کریں۔</string>
     <string name="livetv_sports_autoplay_immediate">فوراً چلائیں</string>

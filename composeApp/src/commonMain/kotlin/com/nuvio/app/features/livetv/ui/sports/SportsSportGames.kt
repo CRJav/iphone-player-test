@@ -178,7 +178,7 @@ internal fun SportGameCard(
             .clip(RoundedCornerShape(20.dp))
             .background(tokens.colors.surface)
             .sportsCardBackground(sides, league, settings.cardDesign)
-            .gameCardClicks(ev, settings, onHold, onClick)
+            .gameCardClicks(ev, settings, now, onHold, onClick)
             .padding(horizontal = NuvioTokens.Space.s14, vertical = NuvioTokens.Space.s12),
         verticalArrangement = Arrangement.spacedBy(NuvioTokens.Space.s6),
     ) {

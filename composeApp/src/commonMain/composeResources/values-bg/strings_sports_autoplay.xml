@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="livetv_sports_autoplay">Автоматично възпроизвеждане на мача</string>
-    <string name="livetv_sports_autoplay_hint">Какво се случва, когато докоснете мач на живо.</string>
+    <string name="livetv_sports_autoplay_hint">Какво се случва, когато докоснете мач, който се играе в момента.</string>
     <string name="livetv_sports_autoplay_off">Изключено</string>
     <string name="livetv_sports_autoplay_off_hint">Отворете мача и изберете „Гледай“ или канал.</string>
     <string name="livetv_sports_autoplay_immediate">Възпроизвеждане веднага</string>

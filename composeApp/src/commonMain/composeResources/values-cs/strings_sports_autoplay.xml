@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="livetv_sports_autoplay">Automatické přehrávání zápasů</string>
-    <string name="livetv_sports_autoplay_hint">Co se stane, když klepnete na živý zápas.</string>
+    <string name="livetv_sports_autoplay_hint">Co se stane, když klepnete na probíhající zápas.</string>
     <string name="livetv_sports_autoplay_off">Vypnuto</string>
     <string name="livetv_sports_autoplay_off_hint">Otevře zápas a vyberete Sledovat nebo kanál.</string>
     <string name="livetv_sports_autoplay_immediate">Přehrát okamžitě</string>

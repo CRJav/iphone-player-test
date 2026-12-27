@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="livetv_sports_autoplay">Wedstrijd-autoplay</string>
-    <string name="livetv_sports_autoplay_hint">Wat er gebeurt als je op een live wedstrijd tikt.</string>
+    <string name="livetv_sports_autoplay_hint">Wat er gebeurt als je op een wedstrijd tikt die bezig is.</string>
     <string name="livetv_sports_autoplay_off">Uit</string>
     <string name="livetv_sports_autoplay_off_hint">Open de wedstrijd en kies Kijken of een zender.</string>
     <string name="livetv_sports_autoplay_immediate">Direct afspelen</string>

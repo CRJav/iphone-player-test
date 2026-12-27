@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="livetv_sports_autoplay">Putar Otomatis Pertandingan</string>
-    <string name="livetv_sports_autoplay_hint">Apa yang terjadi saat Anda mengetuk pertandingan langsung.</string>
+    <string name="livetv_sports_autoplay_hint">Apa yang terjadi saat Anda mengetuk pertandingan yang sedang berlangsung.</string>
     <string name="livetv_sports_autoplay_off">Mati</string>
     <string name="livetv_sports_autoplay_off_hint">Buka pertandingan dan pilih Tonton atau saluran.</string>
     <string name="livetv_sports_autoplay_immediate">Putar segera</string>

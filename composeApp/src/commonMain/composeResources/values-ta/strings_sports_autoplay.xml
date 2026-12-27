@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="livetv_sports_autoplay">விளையாட்டு தானியங்கு இயக்கம்</string>
-    <string name="livetv_sports_autoplay_hint">நீங்கள் நேரலை விளையாட்டைத் தட்டும்போது என்ன நடக்கும்.</string>
+    <string name="livetv_sports_autoplay_hint">நடந்துகொண்டிருக்கும் விளையாட்டைத் தட்டும்போது என்ன நடக்கும்.</string>
     <string name="livetv_sports_autoplay_off">அணை</string>
     <string name="livetv_sports_autoplay_off_hint">விளையாட்டைத் திறந்து பார்க்கவும் அல்லது சேனலைத் தேர்ந்தெடுக்கவும்.</string>
     <string name="livetv_sports_autoplay_immediate">உடனே இயக்கவும்</string>

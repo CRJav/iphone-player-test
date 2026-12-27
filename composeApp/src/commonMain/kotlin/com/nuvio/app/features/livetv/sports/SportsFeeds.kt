@@ -285,6 +285,9 @@ internal class SportsFeeds {
         /** An event with a date only counts as over this long after that day began (the day and a late night). */
         private const val DATE_ONLY_OVER_MS = 30 * 3_600_000L
 
+        /** A status that says a game isn't being played as listed: ESPN's names ("STATUS_POSTPONED") and other feeds' plain words. */
+        private val OFF_STATUS = Regex("postpon|cancel|suspended|forfeit|abandon", RegexOption.IGNORE_CASE)
+
         /** "football/nfl" + game id -> the address of a page of its plays (the game's id fills both places). */
         fun playsPageUrl(espnPath: String, espnId: String, page: Int, pageSize: Int): String =
             "$ESPN_CORE${espnPath.substringBefore('/')}/leagues/${espnPath.substringAfter('/')}" +
@@ -423,11 +426,13 @@ internal class SportsFeeds {
                     )
                     continue
                 }
+                // nuvio-data turns a postponed game into "off" itself and gives no status with "pre"; read here in case one comes.
+                val said = e.str("status").orEmpty()
                 val state = when (e.str("state")) {
                     "in" -> GameState.LIVE
                     "post" -> GameState.POST
                     "off" -> GameState.OFF
-                    else -> GameState.PRE
+                    else -> if (OFF_STATUS.containsMatchIn(said)) GameState.OFF else GameState.PRE
                 }
                 fun side(nameKey: String, idKey: String, scoreKey: String, home: Boolean): Side? {
                     val n = e.str(nameKey) ?: return null
@@ -448,6 +453,7 @@ internal class SportsFeeds {
                     startMs = start,
                     hasTime = hasTime,
                     state = state,
+                    delayed = state == GameState.PRE && said.contains("delay", true),
                     title = "${h.team.name} v ${a.team.name}",
                     subtitle = listOfNotNull(round?.let { "Round $it" }, e.str("venue")).joinToString(" · ").ifBlank { null },
                     status = when (state) {
@@ -766,11 +772,12 @@ internal class SportsFeeds {
             val stateRaw = type?.str("state")
             val name = type?.str("name").orEmpty()
             val state = when {
-                Regex("POSTPONED|CANCEL|SUSPENDED|FORFEIT|ABANDON").containsMatchIn(name) -> GameState.OFF
+                OFF_STATUS.containsMatchIn(name) -> GameState.OFF
                 stateRaw == "in" -> GameState.LIVE
                 stateRaw == "post" -> GameState.POST
                 else -> GameState.PRE
             }
+            val delayed = state == GameState.PRE && "DELAY" in name
             // Cricket says where the match stands ("India need 45 runs", "Australia won by 5 wickets").
             val short = (if (league.sport == Sport.CRICKET) st?.str("summary") ?: ev.optJSONObject("status")?.str("summary") else null)
                 ?: type?.str("shortDetail") ?: type?.str("detail")
@@ -828,7 +835,7 @@ internal class SportsFeeds {
             // A race weekend (practice, qualifying, the race): go by its sessions, each with its own
             // time and its own state, not by the weekend as a whole.
             if (league.kind == LeagueKind.EVENT && league.sport == Sport.RACING) {
-                raceWeekend(league, ev, espnId, state, broadcasts.toList(), listOfNotNull(headline, venue).joinToString(" · ").ifBlank { null })
+                raceWeekend(league, ev, espnId, state, delayed, broadcasts.toList(), listOfNotNull(headline, venue).joinToString(" · ").ifBlank { null })
                     ?.let { return it }
             }
 
@@ -848,6 +855,7 @@ internal class SportsFeeds {
                     startMs = start,
                     hasTime = !multiDay,
                     state = evState,
+                    delayed = delayed && evState == GameState.PRE,
                     title = ev.str("name") ?: ev.str("shortName") ?: league.name,
                     subtitle = listOfNotNull(headline, venue).joinToString(" · ").ifBlank { null },
                     status = status,
@@ -935,7 +943,8 @@ internal class SportsFeeds {
                 situation = situation,
                 progress = progress,
                 espnId = espnId,
-                week = ev.optJSONObject("week")?.optInt("number", 0)?.takeIf { it > 0 }
+                week = ev.optJSONObject("week")?.optInt("number", 0)?.takeIf { it > 0 },
+                delayed = delayed
             )
         }
 
@@ -992,10 +1001,10 @@ internal class SportsFeeds {
             return matches.singleOrNull()
         }
 
-        private class RaceSession(val label: String, val start: Long, val state: String, val minutes: Int, val race: Boolean)
+        private class RaceSession(val label: String, val start: Long, val state: String, val minutes: Int, val race: Boolean, val delayed: Boolean)
 
         /** A session's name as people say it: "Practice 1", "Qualifying", "Sprint", "Race". */
-        private fun sessionOf(c: JSONObject, raceMinutes: Int): RaceSession? {
+        private fun sessionOf(c: JSONObject, raceMinutes: Int, weekendDelayed: Boolean): RaceSession? {
             val at = parseIso(c.str("date")) ?: return null
             val t = c.optJSONObject("type")
             val abbr = t?.str("abbreviation").orEmpty()
@@ -1012,8 +1021,11 @@ internal class SportsFeeds {
                 Regex("""\brace\b""").containsMatchIn(words) || words.trim() == "r" -> "Race" to raceMinutes
                 else -> (t?.str("text") ?: abbr.ifBlank { "Session" }) to 60
             }
-            val state = c.optJSONObject("status")?.optJSONObject("type")?.str("state") ?: "pre"
-            return RaceSession(label, at, state, minutes, label == "Race")
+            val status = c.optJSONObject("status")?.optJSONObject("type")
+            // Its own word counts; the weekend's only when it has none, so one late session doesn't mark the next.
+            // A session called off but still "pre" isn't on at its listed start either.
+            val delayed = status?.str("name")?.let { it.contains("delay", true) || OFF_STATUS.containsMatchIn(it) } ?: weekendDelayed
+            return RaceSession(label, at, status?.str("state") ?: "pre", minutes, label == "Race", delayed)
         }
 
         /**
@@ -1022,12 +1034,12 @@ internal class SportsFeeds {
          * its sessions with times; the weekend as a whole is used then.
          */
         private fun raceWeekend(
-            league: League, ev: JSONObject, espnId: String, weekendState: GameState,
+            league: League, ev: JSONObject, espnId: String, weekendState: GameState, weekendDelayed: Boolean,
             broadcasts: List<String>, subtitle: String?
         ): SportsEvent? {
             if (weekendState == GameState.OFF) return null
             val comps = ev.optJSONArray("competitions") ?: return null
-            val sessions = (0 until comps.length()).mapNotNull { comps.optJSONObject(it)?.let { c -> sessionOf(c, league.minutes) } }
+            val sessions = (0 until comps.length()).mapNotNull { comps.optJSONObject(it)?.let { c -> sessionOf(c, league.minutes, weekendDelayed) } }
                 .sortedBy { it.start }
             if (sessions.isEmpty()) return null
             val race = sessions.lastOrNull { it.race } ?: sessions.last()
@@ -1071,6 +1083,7 @@ internal class SportsFeeds {
                 startMs = at,
                 hasTime = true,
                 state = state,
+                delayed = state == GameState.PRE && session.delayed,
                 title = ev.str("name") ?: ev.str("shortName") ?: league.name,
                 subtitle = subtitle,
                 status = if (state == GameState.POST) "Final" else null,
@@ -1336,6 +1349,14 @@ internal class SportsFeeds {
                     if (p.size != 3) continue
                     SportsDates.localDate(p[0], p[1], p[2])
                 }
+                val said = e.str("status").orEmpty()
+                // "completed" isn't read as over: the feed has it on events still months away (Cheltenham 2027, seen in December 2026).
+                val state = when {
+                    said.contains("finish", true) -> GameState.POST
+                    OFF_STATUS.containsMatchIn(said) -> GameState.OFF
+                    else -> GameState.PRE
+                }
+                val cancelled = said.contains("cancel", true)
                 val home = e.str("home_team")
                 val awayTeam = e.str("away_team")
                 out += SportsEvent(
@@ -1343,10 +1364,12 @@ internal class SportsFeeds {
                     leagueId = league.id,
                     startMs = start,
                     hasTime = time != null,
-                    state = if (e.str("status")?.contains("finish", true) == true) GameState.POST else GameState.PRE,
+                    state = state,
+                    delayed = state == GameState.PRE && said.contains("delay", true),
                     title = if (home != null && awayTeam != null) "$home v $awayTeam" else name,
                     subtitle = listOfNotNull(e.str("city"), e.str("country")).joinToString(", ").ifBlank { null },
-                    status = null,
+                    status = if (state == GameState.OFF) (if (cancelled) "Cancelled" else "Postponed") else null,
+                    statusCode = if (state == GameState.OFF && !cancelled) "postponed" else null,
                     away = null, home = null,
                     broadcasts = listOfNotNull(e.str("broadcast")),
                     source = EventSource.FIXTURES,
@@ -1681,7 +1704,7 @@ internal object OtherFeeds {
         val hN = hs?.toIntOrNull()
         val vN = vs?.toIntOrNull()
         val type = JSONObject().put("state", state)
-            .put("name", if (off) "STATUS_POSTPONED" else "")
+            .put("name", if (off) "STATUS_POSTPONED" else if (state == "pre" && "delay" in low) "STATUS_DELAYED" else "")
             .put("description", if (off) "Postponed" else raw)
             .put("shortDetail", if (state == "pre") "" else raw.ifBlank { if (done) "Final" else "Live" })
         val status = JSONObject().put("type", type)
@@ -1759,7 +1782,8 @@ internal object OtherFeeds {
         val line = g.optJSONObject("linescore")
         val inning = line?.let { l -> listOf(l.optString("inningState").ifBlank { l.optString("inningHalf") }, l.optString("currentInningOrdinal")).filter { it.isNotBlank() }.joinToString(" ") }.orEmpty()
         val type = JSONObject().put("state", state)
-            .put("name", if (off) "STATUS_POSTPONED" else "")
+            // Only before the start: a game stopped under way keeps its batting marker (see offenseTeamId).
+            .put("name", if (off) "STATUS_POSTPONED" else if (state == "pre" && detailed.contains("delay", true)) "STATUS_DELAYED" else "")
             .put("description", if (off) detailed else "")
             .put("shortDetail", when (state) { "in" -> inning.ifBlank { "Live" }; "post" -> "Final"; else -> "" })
         val status = JSONObject().put("type", type)

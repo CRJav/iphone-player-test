@@ -13,6 +13,7 @@ internal object SportsEventCodec {
             val o = JSONObject()
                 .put("i", e.id).put("l", e.leagueId).put("t", e.startMs).put("st", e.state.name).put("n", e.title)
             if (!e.hasTime) o.put("nt", true)
+            if (e.delayed) o.put("dl", true)
             e.subtitle?.let { o.put("sub", it) }
             e.status?.let { o.put("s", it) }
             e.away?.let { o.put("a", side(it, e.leagueId)) }
@@ -82,6 +83,7 @@ internal object SportsEventCodec {
                     }
                 }.orEmpty(),
                 about = str(o, "ab"),
+                delayed = o.optBoolean("dl", false),
                 sessions = o.optJSONArray("ss")?.let { ss ->
                     (0 until ss.length()).mapNotNull { j ->
                         val s = ss.optJSONObject(j) ?: return@mapNotNull null

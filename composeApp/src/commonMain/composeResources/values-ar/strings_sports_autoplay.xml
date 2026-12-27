@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="livetv_sports_autoplay">التشغيل التلقائي للمباراة</string>
-    <string name="livetv_sports_autoplay_hint">ما يحدث عندما تنقر على مباراة مباشرة.</string>
+    <string name="livetv_sports_autoplay_hint">ما يحدث عندما تنقر على مباراة جارية.</string>
     <string name="livetv_sports_autoplay_off">معطّل</string>
     <string name="livetv_sports_autoplay_off_hint">افتح المباراة واختر «المشاهدة» أو قناة.</string>
     <string name="livetv_sports_autoplay_immediate">التشغيل فورًا</string>

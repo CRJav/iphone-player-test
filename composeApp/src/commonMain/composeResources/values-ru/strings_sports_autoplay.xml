@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="livetv_sports_autoplay">Автовоспроизведение матчей</string>
-    <string name="livetv_sports_autoplay_hint">Что происходит, когда вы касаетесь матча в прямом эфире.</string>
+    <string name="livetv_sports_autoplay_hint">Что происходит, когда вы касаетесь матча, который уже идёт.</string>
     <string name="livetv_sports_autoplay_off">Выкл</string>
     <string name="livetv_sports_autoplay_off_hint">Открыть матч и выбрать «Смотреть» или канал.</string>
     <string name="livetv_sports_autoplay_immediate">Воспроизводить сразу</string>

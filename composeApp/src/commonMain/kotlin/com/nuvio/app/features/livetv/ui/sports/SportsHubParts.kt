@@ -233,7 +233,7 @@ private fun FeaturedCard(
     val settings by SportsRepository.settings.collectAsStateWithLifecycle()
     Box(
         modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(NuvioTokens.Radius.xl)).background(MaterialTheme.nuvio.colors.surface)
-            .sportsCardBackground(sides, league, settings.cardDesign).gameCardClicks(ev, settings, onHold, onClick),
+            .sportsCardBackground(sides, league, settings.cardDesign).gameCardClicks(ev, settings, now, onHold, onClick),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = NuvioTokens.Space.s14, vertical = NuvioTokens.Space.s12),
