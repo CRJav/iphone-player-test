@@ -73,6 +73,22 @@ class SportsPageRefreshTest {
     }
 
     @Test
+    fun updatedMovesOnlyWhenTodayAndTheDaysOfUnfinishedGamesCame() {
+        val old = now - 10 * minute
+        val late = game("late", now - 20 * hour, GameState.LIVE)
+        fun at(yesterday: Long, today: Long, vararg events: SportsEvent) =
+            sportsScoresAt(events.toList(), mapOf(days[0] to yesterday, days[1] to today, days[2] to old), days, now)
+        // Yesterday's game still on: today alone isn't enough, nor is yesterday alone.
+        assertEquals(old, at(old, now, late))
+        assertEquals(old, at(now, old, late))
+        assertEquals(now, at(now, now, late))
+        // Over: only today counts.
+        assertEquals(now, at(old, now, game("late", now - 20 * hour, GameState.POST)))
+        // A day that never came.
+        assertEquals(0L, sportsScoresAt(listOf(late), mapOf(days[1] to now), days, now))
+    }
+
+    @Test
     fun leaguesWithAGameOnComeFirstThenFollowedOnes() {
         val ranks = listOf(sportsPageRank(true, true), sportsPageRank(true, false), sportsPageRank(false, true), sportsPageRank(false, false))
         assertEquals(ranks.sortedDescending(), ranks)
@@ -93,6 +109,15 @@ class SportsPageRefreshTest {
         // Its connections didn't survive the time away.
         assertEquals(SportsPageMeet.REPLACE, meet(SportsPageTrigger.PULL, SportsPageTrigger.RETURNED, connected = false))
         assertEquals(SportsPageMeet.REPLACE, meet(SportsPageTrigger.PULL, SportsPageTrigger.PULL, connected = false))
+    }
+
+    @Test
+    fun thePullsLimitsLeaveRoomForTheReadBeforeIt() {
+        // A pull behind a read that just began waits all of that one's time, then has its own in full.
+        assertTrue(sportsPageWaitMs(after = true) > SPORTS_PAGE_LIMIT_MS)
+        assertTrue(SPORTS_PAGE_PULL_END_MS > sportsPageWaitMs(after = true) + SPORTS_PAGE_LIMIT_MS)
+        // With nothing before it, it gives up as soon as before.
+        assertEquals(SPORTS_PAGE_LIMIT_MS, sportsPageWaitMs(after = false))
     }
 
     @Test

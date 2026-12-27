@@ -16,13 +16,23 @@ internal class SportsFeedCache(private val clock: () -> Long = LiveTvClock::nowM
      * for this key: a live-game request may use a shorter window than a later schedule request.
      * Loading stays outside map operations, so an unrelated response never waits for its I/O.
      */
-    suspend fun <T : Any> getOrLoad(key: String, maxAgeMs: Long, retainMs: Long = maxAgeMs, load: suspend () -> T): T {
+    suspend fun <T : Any> getOrLoad(key: String, maxAgeMs: Long, retainMs: Long = maxAgeMs, load: suspend () -> T): T =
+        getAged(key, maxAgeMs, retainMs, load).value
+
+    /** An answer and when it came. */
+    class Aged<T : Any>(val value: T, val at: Long)
+
+    /** [getOrLoad], for who has to know how old a kept answer is. */
+    suspend fun <T : Any> getAged(key: String, maxAgeMs: Long, retainMs: Long = maxAgeMs, load: suspend () -> T): Aged<T> {
         val now = clock()
         sweep(now)
         val k = kept[key]
         @Suppress("UNCHECKED_CAST")
-        if (k != null && now - k.at < maxAgeMs) return k.value as T
-        return load().also { kept[key] = Kept(clock(), maxOf(maxAgeMs, retainMs), it) }
+        if (k != null && now - k.at < maxAgeMs) return Aged(k.value as T, k.at)
+        val value = load()
+        val at = clock()
+        kept[key] = Kept(at, maxOf(maxAgeMs, retainMs), value)
+        return Aged(value, at)
     }
 
     private fun sweep(now: Long) {

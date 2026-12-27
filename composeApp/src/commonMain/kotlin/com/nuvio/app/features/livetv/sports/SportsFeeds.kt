@@ -44,18 +44,21 @@ internal class SportsFeeds {
 
     /** Raw scoreboard for [league] over the days [fromDay]..[toDay] ("yyyyMMdd", US Eastern days). */
     suspend fun scoreboardRaw(league: League, fromDay: String, toDay: String): String =
-        if (OtherFeeds.handles(league.espnPath)) OtherFeeds.scoreboard(league.espnPath!!, fromDay, toDay) { get(it) }
+        if (OtherFeeds.handles(league.espnPath)) OtherFeeds.scoreboard(league.espnPath!!, fromDay, toDay) { get(it) }.raw
         else get("$ESPN${league.espnPath}/scoreboard?dates=$fromDay-$toDay&limit=1000${league.espnQuery}")
 
     /** One day only (for leagues whose feed won't take a range of days). */
-    suspend fun scoreboardDayRaw(league: League, day: String): String =
+    suspend fun scoreboardDayRaw(league: League, day: String): String = scoreboardDay(league, day).raw
+
+    /** [scoreboardDayRaw] and how old it is: the feeds other than ESPN's answer from what they kept for a while. */
+    suspend fun scoreboardDay(league: League, day: String): DayRaw =
         if (OtherFeeds.handles(league.espnPath)) OtherFeeds.scoreboard(league.espnPath!!, day, day) { get(it) }
-        else sportsScoresText(get("$ESPN${league.espnPath}/scoreboard?dates=$day&limit=1000${league.espnQuery}"))
+        else DayRaw(sportsScoresText(get("$ESPN${league.espnPath}/scoreboard?dates=$day&limit=1000${league.espnQuery}")), LiveTvClock.nowMs())
 
     /** The feed's own pick of days (no date asked for): the last resort. */
-    suspend fun scoreboardDefaultRaw(league: League): String =
+    suspend fun scoreboardDefault(league: League): DayRaw =
         if (OtherFeeds.handles(league.espnPath)) OtherFeeds.scoreboardNow(league.espnPath!!) { get(it) }
-        else sportsScoresText(get("$ESPN${league.espnPath}/scoreboard?limit=1000${league.espnQuery}"))
+        else DayRaw(sportsScoresText(get("$ESPN${league.espnPath}/scoreboard?limit=1000${league.espnQuery}")), LiveTvClock.nowMs())
 
     suspend fun teamsRaw(league: League): String =
         if (OtherFeeds.handles(league.espnPath)) OtherFeeds.teams(league.espnPath!!) { get(it) }
@@ -170,7 +173,10 @@ internal class SportsFeeds {
      * (the day isn't in the file yet, or it's gone stale) — the caller's cue to ask ESPN itself.
      */
     fun espnSharedDay(sharedRaw: String?, day: String, maxAgeMs: Long, now: Long): String? =
-        espnSharedDays(sharedRaw, listOf(day), maxAgeMs, now)[day]
+        espnSharedDays(sharedRaw, listOf(day), maxAgeMs, now)[day]?.raw
+
+    /** One day's scoreboard as text, and when its feed was asked for it: a copy or a kept answer is older than now. */
+    class DayRaw(val raw: String, val at: Long)
 
     /**
      * Several days out of one shared-cache file, reading the file once. (A file holds about two
@@ -178,15 +184,16 @@ internal class SportsFeeds {
      * made a lot of throwaway memory on every update.) [maxAgeMs] is per day, by its position in
      * [days]; days missing or too old are left out.
      */
-    fun espnSharedDays(sharedRaw: String?, days: List<String>, maxAgeMs: Long, now: Long, maxAgeFor: (Int) -> Long = { maxAgeMs }): Map<String, String> {
+    fun espnSharedDays(sharedRaw: String?, days: List<String>, maxAgeMs: Long, now: Long, maxAgeFor: (Int) -> Long = { maxAgeMs }): Map<String, DayRaw> {
         if (sharedRaw == null || days.isEmpty()) return emptyMap()
         return runCatching {
             val all = JSONObject(sharedRaw).optJSONObject("days") ?: return emptyMap()
-            val out = HashMap<String, String>()
+            val out = HashMap<String, DayRaw>()
             days.forEachIndexed { i, day ->
                 val d = all.optJSONObject(day) ?: return@forEachIndexed
-                if (now - d.optLong("fetchedAt", 0L) > maxAgeFor(i)) return@forEachIndexed
-                d.optString("raw").ifBlank { null }?.let { out[day] = it }
+                val at = d.optLong("fetchedAt", 0L)
+                if (now - at > maxAgeFor(i)) return@forEachIndexed
+                d.optString("raw").ifBlank { null }?.let { out[day] = DayRaw(it, at) }
             }
             out
         }.getOrDefault(emptyMap())
@@ -1362,7 +1369,8 @@ internal class SportsFeeds {
  *  - "hockeytech/<code>": AHL, ECHL, PWHL, OHL, WHL, QMJHL, USHL, from HockeyTech (the stats
  *    system those leagues' own sites use; the keys are the public ones in those sites).
  *  - "milb/<sportId>": Minor League Baseball, from MLB's own stats service.
- * Whole seasons are kept for a few minutes, so a page of days asks once.
+ * Whole seasons are kept for a few minutes, so a page of days asks once. A request that fails is
+ * a failure of all that was asked for, never an empty list.
  */
 internal object OtherFeeds {
     private const val ESPN = "https://site.api.espn.com/apis/site/v2/sports/"
@@ -1393,6 +1401,11 @@ internal object OtherFeeds {
     private suspend fun <T : Any> keep(key: String, maxAgeMs: Long, retainMs: Long = maxAgeMs, load: suspend () -> T): T =
         kept.getOrLoad(key, maxAgeMs, retainMs, load)
 
+    /** Games, and when their scores were right: the age of the oldest answer they came from. */
+    private class Fed(val events: List<JSONObject>, val at: Long)
+
+    private fun noScores() = FeedError("no scores in the answer")
+
     // ------------------------------------------------------------------ days asked for
 
     /** "20261026" (a day) or "202610" (a month) -> the first and last day, "yyyyMMdd". */
@@ -1413,18 +1426,20 @@ internal object OtherFeeds {
     private fun eventsJson(list: List<JSONObject>): String = JSONObject().put("events", JSONArray(list)).toString()
 
     /** The scoreboard for days [from]..[to] ("yyyyMMdd" or "yyyyMM"), in ESPN's shape. */
-    suspend fun scoreboard(path: String, from: String, to: String, get: suspend (String) -> String): String {
+    suspend fun scoreboard(path: String, from: String, to: String, get: suspend (String) -> String): SportsFeeds.DayRaw {
         val span = span(from, to)
-        return when {
-            path == "cricket/panel" -> eventsJson(cricketPanel(span, get))
-            path.startsWith("cricket/") -> eventsJson(cricketSeason(path.removePrefix("cricket/"), span, get).filter { inSpan(isoMs(it.optString("date")), span) })
-            path.startsWith("hockeytech/") -> eventsJson(hockeyTech(path.removePrefix("hockeytech/"), span, get))
-            else -> eventsJson(milb(path.removePrefix("milb/"), span, get))
+        val fed = when {
+            path == "cricket/panel" -> cricketPanel(span, get)
+            path.startsWith("cricket/") -> cricketSeason(path.removePrefix("cricket/"), span, get)
+                .let { all -> Fed(all.events.filter { inSpan(isoMs(it.optString("date")), span) }, all.at) }
+            path.startsWith("hockeytech/") -> hockeyTech(path.removePrefix("hockeytech/"), span, get)
+            else -> milb(path.removePrefix("milb/"), span, get)
         }
+        return SportsFeeds.DayRaw(eventsJson(fed.events), fed.at)
     }
 
     /** Today and the days either side (the feed's own pick, for ESPN). */
-    suspend fun scoreboardNow(path: String, get: suspend (String) -> String): String {
+    suspend fun scoreboardNow(path: String, get: suspend (String) -> String): SportsFeeds.DayRaw {
         val now = LiveTvClock.nowMs()
         return scoreboard(path, dayKey(now - 86_400_000L), dayKey(now + 86_400_000L), get)
     }
@@ -1438,7 +1453,7 @@ internal object OtherFeeds {
             path.startsWith("cricket/") -> {
                 val now = LiveTvClock.nowMs()
                 val y = dayKey(now).take(4).toInt()
-                val evs = cricketSeason(path.removePrefix("cricket/"), "${y - 1}0101" to "${y}1231", get)
+                val evs = cricketSeason(path.removePrefix("cricket/"), "${y - 1}0101" to "${y}1231", get).events
                 evs.flatMap { ev -> competitorsOf(ev).mapNotNull { it.optJSONObject("team") } }.distinctBy { it.optString("id") }
             }
             path.startsWith("hockeytech/") -> hockeyTechTeams(path.removePrefix("hockeytech/"), get)
@@ -1454,9 +1469,9 @@ internal object OtherFeeds {
         val span = dayKey(now - 21 * 86_400_000L) to dayKey(now + 75 * 86_400_000L)
         val all: List<JSONObject> = when {
             path == "cricket/panel" -> panelDays(-3, 21, get)
-            path.startsWith("cricket/") -> cricketSeason(path.removePrefix("cricket/"), span, get).filter { inSpan(isoMs(it.optString("date")), span) }
-            path.startsWith("hockeytech/") -> hockeyTech(path.removePrefix("hockeytech/"), span, get)
-            else -> milb(path.removePrefix("milb/"), span, get, teamId)
+            path.startsWith("cricket/") -> cricketSeason(path.removePrefix("cricket/"), span, get).events.filter { inSpan(isoMs(it.optString("date")), span) }
+            path.startsWith("hockeytech/") -> hockeyTech(path.removePrefix("hockeytech/"), span, get).events
+            else -> milb(path.removePrefix("milb/"), span, get, teamId).events
         }
         return eventsJson(all.filter { ev -> competitorsOf(ev).any { it.optJSONObject("team")?.optString("id") == teamId } })
     }
@@ -1479,11 +1494,19 @@ internal object OtherFeeds {
         return ev
     }
 
+    /** One season of a franchise league. A year without one (often the next) is HTTP 404 at ESPN: no games, not a failure. */
+    private suspend fun cricketYear(id: String, year: Int, get: suspend (String) -> String): JSONObject = try {
+        JSONObject(get("${ESPN}cricket/$id/scoreboard?season=$year"))
+    } catch (e: Exception) {
+        if (e.message?.startsWith("HTTP 404") != true) throw e
+        JSONObject()
+    }
+
     /** A franchise league's seasons that touch [span] (ESPN labels them by the year they start or end). */
-    private suspend fun cricketSeason(id: String, span: Pair<String, String>, get: suspend (String) -> String): List<JSONObject> {
-        val default = runCatching { keep("cricket:$id", 30 * 60_000L) { JSONObject(get("${ESPN}cricket/$id/scoreboard")) } }.getOrNull()
+    private suspend fun cricketSeason(id: String, span: Pair<String, String>, get: suspend (String) -> String): Fed {
+        val default = kept.getAged("cricket:$id", 30 * 60_000L) { JSONObject(get("${ESPN}cricket/$id/scoreboard")) }
         val years = mutableSetOf(span.first.take(4).toInt(), span.second.take(4).toInt())
-        default?.optJSONArray("leagues")?.optJSONObject(0)?.let { l ->
+        default.value.optJSONArray("leagues")?.optJSONObject(0)?.let { l ->
             l.optJSONObject("season")?.optInt("year", 0)?.takeIf { it > 2000 }?.let { years += it }
             l.optJSONArray("links")?.let { links ->
                 for (i in 0 until links.length()) {
@@ -1492,44 +1515,64 @@ internal object OtherFeeds {
             }
         }
         val out = LinkedHashMap<String, JSONObject>()
-        fun add(root: JSONObject?) {
-            val evs = root?.optJSONArray("events") ?: return
+        // The games that only the longer kept answer has.
+        val fromDefault = HashSet<String>()
+        fun add(root: JSONObject, season: Boolean) {
+            val evs = root.optJSONArray("events") ?: return
             for (i in 0 until evs.length()) {
                 val e = evs.optJSONObject(i) ?: continue
                 val eid = e.optString("id")
-                if (eid.isNotBlank()) out[eid] = withFullNames(e)
+                if (eid.isBlank()) continue
+                out[eid] = withFullNames(e)
+                if (season) fromDefault -= eid else fromDefault += eid
             }
         }
-        add(default)
+        add(default.value, season = false)
+        var at = Long.MAX_VALUE
         for (y in years.sorted()) {
-            add(runCatching { keep("cricket:$id:$y", 4 * 60_000L) { JSONObject(get("${ESPN}cricket/$id/scoreboard?season=$y")) } }.getOrNull())
+            val season = kept.getAged("cricket:$id:$y", 4 * 60_000L) { cricketYear(id, y, get) }
+            add(season.value, season = true)
+            at = minOf(at, season.at)
         }
-        return out.values.toList()
+        if (fromDefault.any { inSpan(isoMs(out[it]?.optString("date")), span) }) at = minOf(at, default.at)
+        return Fed(out.values.toList(), at)
     }
 
-    /** International matches from [fromDay] to [toDay] days from today (each day one request, kept a few minutes). */
+    /**
+     * International matches from [fromDay] to [toDay] days from today (each day one request, kept a
+     * few minutes), for lists of teams and a team's games: a day that fails is left out, unless they all do.
+     */
     private suspend fun panelDays(fromDay: Int, toDay: Int, get: suspend (String) -> String): List<JSONObject> {
         val now = LiveTvClock.nowMs()
         val out = LinkedHashMap<String, JSONObject>()
+        var came = false
+        var why: Throwable? = null
         for (d in fromDay..toDay) {
             val key = dayKey(now + d * 86_400_000L)
-            cricketPanel(key to key, get).forEach { out[it.optString("id")] = it }
+            sportsRead { cricketPanel(key to key, get) }
+                .onSuccess { fed -> came = true; fed.events.forEach { out[it.optString("id")] = it } }
+                .onFailure { if (why == null) why = it }
         }
+        if (!came) throw why ?: noScores()
         return out.values.toList()
     }
 
     /** International matches on the days of [span] (a week at most: the panel is one day a request). */
-    private suspend fun cricketPanel(span: Pair<String, String>, get: suspend (String) -> String): List<JSONObject> {
-        val first = SportsDates.dayKeyStart(span.first) ?: return emptyList()
-        val last = SportsDates.dayKeyStart(span.second) ?: return emptyList()
-        if (last - first > 7 * 86_400_000L) return emptyList()
+    private suspend fun cricketPanel(span: Pair<String, String>, get: suspend (String) -> String): Fed {
+        val none = Fed(emptyList(), LiveTvClock.nowMs())
+        val first = SportsDates.dayKeyStart(span.first) ?: return none
+        val last = SportsDates.dayKeyStart(span.second) ?: return none
+        if (last - first > 7 * 86_400_000L) return none
         val out = LinkedHashMap<String, JSONObject>()
+        var at = Long.MAX_VALUE
         var t = first + 12 * 3_600_000L
         while (t <= last + 12 * 3_600_000L) {
             val day = dayKey(t)
             t += 86_400_000L
-            val root = runCatching { keep("panel:$day", 3 * 60_000L) { JSONObject(get(CRICKET_PANEL + day)) } }.getOrNull() ?: continue
-            val blocks = root.optJSONArray("scores") ?: continue
+            // Without a match on it, the answer still has its (empty) list.
+            val panel = kept.getAged("panel:$day", 3 * 60_000L) { JSONObject(get(CRICKET_PANEL + day)).also { it.optJSONArray("scores") ?: throw noScores() } }
+            at = minOf(at, panel.at)
+            val blocks = panel.value.optJSONArray("scores") ?: continue
             for (b in 0 until blocks.length()) {
                 val evs = blocks.optJSONObject(b)?.optJSONArray("events") ?: continue
                 for (i in 0 until evs.length()) {
@@ -1541,7 +1584,7 @@ internal object OtherFeeds {
                 }
             }
         }
-        return out.values.toList()
+        return Fed(out.values.toList(), minOf(at, LiveTvClock.nowMs()))
     }
 
     // ------------------------------------------------------------------ HockeyTech
@@ -1550,6 +1593,10 @@ internal object OtherFeeds {
         val key = HOCKEYTECH_KEYS[code] ?: return null
         return JSONObject(get("$HOCKEYTECH&view=$view&client_code=$code&key=$key$extra")).optJSONObject("SiteKit")
     }
+
+    /** A HockeyTech list; it's there and empty when there's nothing in it, so without it the request failed. */
+    private suspend fun htList(code: String, view: String, extra: String, name: String, get: suspend (String) -> String): JSONArray =
+        ht(code, view, extra, get)?.optJSONArray(name) ?: throw noScores()
 
     private fun JSONObject.any(vararg names: String): String? {
         for (n in names) optString(n, "").trim().takeIf { it.isNotEmpty() && it != "null" }?.let { return it }
@@ -1564,10 +1611,9 @@ internal object OtherFeeds {
     private val htLogos = SyncMap<String, String>()
 
     /** The score bar: the games of the last and next week, live scores for today's (kept a minute). */
-    private suspend fun htBar(code: String, get: suspend (String) -> String): JSONArray {
-        val bar = runCatching {
-            keep("htbar:$code", 60_000L) { ht(code, "scorebar", "&numberofdaysback=7&numberofdaysahead=7", get)?.optJSONArray("Scorebar") ?: JSONArray() }
-        }.getOrNull() ?: JSONArray()
+    private suspend fun htBar(code: String, get: suspend (String) -> String): SportsFeedCache.Aged<JSONArray> {
+        val aged = kept.getAged("htbar:$code", 60_000L) { htList(code, "scorebar", "&numberofdaysback=7&numberofdaysahead=7", "Scorebar", get) }
+        val bar = aged.value
         for (i in 0 until bar.length()) {
             val g = bar.optJSONObject(i) ?: continue
             for (side in listOf("Home", "Visitor")) {
@@ -1576,27 +1622,33 @@ internal object OtherFeeds {
                 htLogos["$code:$tid"] = logo.replace("http://", "https://")
             }
         }
-        return bar
+        return aged
     }
 
     private fun htLogo(code: String, tid: String) = htLogos["$code:$tid"] ?: "https://assets.leaguestat.com/$code/logos/$tid.png"
 
-    private suspend fun hockeyTech(code: String, span: Pair<String, String>, get: suspend (String) -> String): List<JSONObject> {
+    private suspend fun hockeyTech(code: String, span: Pair<String, String>, get: suspend (String) -> String): Fed {
         // The score bar first (it says where each team's logo is), then the season (kept half an
         // hour), with the score bar's games on top for their live scores.
-        val bar = htBar(code, get)
-        val season = runCatching { keep("ht:$code", 30 * 60_000L) { ht(code, "schedule", "", get)?.optJSONArray("Schedule") ?: JSONArray() } }.getOrNull() ?: JSONArray()
+        val live = htBar(code, get)
+        val bar = live.value
+        val whole = kept.getAged("ht:$code", 30 * 60_000L) { htList(code, "schedule", "", "Schedule", get) }
+        val season = whole.value
         val games = LinkedHashMap<String, JSONObject>()
         for (i in 0 until season.length()) {
             val g = season.optJSONObject(i) ?: continue
             val ev = htEvent(code, g) ?: continue
             if (inSpan(isoMs(ev.optString("date")), span)) games[ev.optString("id")] = ev
         }
+        // The games that only the longer kept season has.
+        val fromSeason = HashSet(games.keys)
         for (i in 0 until bar.length()) {
             val ev = htEvent(code, bar.optJSONObject(i) ?: continue) ?: continue
-            if (inSpan(isoMs(ev.optString("date")), span)) games[ev.optString("id")] = ev
+            if (!inSpan(isoMs(ev.optString("date")), span)) continue
+            games[ev.optString("id")] = ev
+            fromSeason -= ev.optString("id")
         }
-        return games.values.toList()
+        return Fed(games.values.toList(), if (fromSeason.isEmpty()) live.at else minOf(live.at, whole.at))
     }
 
     /** One HockeyTech game (the season list and the score bar name things differently). */
@@ -1647,8 +1699,9 @@ internal object OtherFeeds {
     }
 
     private suspend fun hockeyTechTeams(code: String, get: suspend (String) -> String): List<JSONObject> {
-        htBar(code, get)
-        val list = runCatching { keep("htteams:$code", 12 * 3_600_000L) { ht(code, "teamsbyseason", "", get)?.optJSONArray("Teamsbyseason") ?: JSONArray() } }.getOrNull() ?: return emptyList()
+        // Only for the logos: the usual addresses do without it.
+        sportsRead { htBar(code, get) }
+        val list = keep("htteams:$code", 12 * 3_600_000L) { htList(code, "teamsbyseason", "", "Teamsbyseason", get) }
         return (0 until list.length()).mapNotNull { i ->
             val t = list.optJSONObject(i) ?: return@mapNotNull null
             val tid = t.any("id", "team_id") ?: return@mapNotNull null
@@ -1663,20 +1716,23 @@ internal object OtherFeeds {
 
     // ------------------------------------------------------------------ Minor League Baseball (MLB Stats API)
 
-    private suspend fun milb(sportId: String, span: Pair<String, String>, get: suspend (String) -> String, teamId: String? = null): List<JSONObject> {
+    private suspend fun milb(sportId: String, span: Pair<String, String>, get: suspend (String) -> String, teamId: String? = null): Fed {
         fun d(k: String) = "${k.take(4)}-${k.substring(4, 6)}-${k.substring(6, 8)}"
         val today = dayKey(LiveTvClock.nowMs())
         val live = today >= span.first && today <= span.second
         val url = "${MLB}schedule?sportId=$sportId&startDate=${d(span.first)}&endDate=${d(span.second)}&hydrate=team,venue,linescore,broadcasts(all)" +
             (teamId?.let { "&teamId=$it" } ?: "")
-        val root = runCatching { keep("milb:$url", if (live) 60_000L else 30 * 60_000L, retainMs = 30 * 60_000L) { JSONObject(get(url)) } }.getOrNull() ?: return emptyList()
+        // Without a game on them, the answer still has its (empty) list of dates.
+        val aged = kept.getAged("milb:$url", if (live) 60_000L else 30 * 60_000L, retainMs = 30 * 60_000L) {
+            JSONObject(get(url)).also { it.optJSONArray("dates") ?: throw noScores() }
+        }
         val out = ArrayList<JSONObject>()
-        val dates = root.optJSONArray("dates") ?: return out
+        val dates = aged.value.optJSONArray("dates") ?: return Fed(out, aged.at)
         for (i in 0 until dates.length()) {
             val games = dates.optJSONObject(i)?.optJSONArray("games") ?: continue
             for (j in 0 until games.length()) milbEvent(games.optJSONObject(j) ?: continue)?.let { out += it }
         }
-        return out
+        return Fed(out, aged.at)
     }
 
     private fun milbTeamJson(t: JSONObject?): JSONObject? {
@@ -1740,7 +1796,7 @@ internal object OtherFeeds {
     }
 
     private suspend fun milbTeams(sportId: String, get: suspend (String) -> String): List<JSONObject> {
-        val root = runCatching { keep("milbteams:$sportId", 12 * 3_600_000L) { JSONObject(get("${MLB}teams?sportId=$sportId")) } }.getOrNull() ?: return emptyList()
+        val root = keep("milbteams:$sportId", 12 * 3_600_000L) { JSONObject(get("${MLB}teams?sportId=$sportId")).also { it.optJSONArray("teams") ?: throw noScores() } }
         val a = root.optJSONArray("teams") ?: return emptyList()
         return (0 until a.length()).mapNotNull { milbTeamJson(a.optJSONObject(it)) }
     }

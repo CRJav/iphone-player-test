@@ -87,10 +87,94 @@ class SportsCardRefreshTest {
         assertEquals(GameState.LIVE, unsure.last().state)
     }
 
+    private fun live(status: String, startMs: Long = now - 60 * minute) = game("a", startMs, GameState.LIVE, status)
+    private fun readAt(at: Long) = days.associateWith { at }
+
+    @Test
+    fun anOlderCopyNeverReplacesTheScoresHeld() {
+        // Held 14-7, read a minute ago; the copy of 20 minutes ago still has 7-7.
+        val held = listOf(live("14-7"))
+        val copy = days.associateWith { SportsDayRead(if (it == days[1]) listOf(live("7-7")) else emptyList(), now - 20 * minute) }
+        val took = sportsTake(held, readAt(now - minute), copy, days, now, whole = true)
+        assertEquals(setOf(days[1]), took.older)
+        assertEquals("14-7", took.events.single().status)
+        assertEquals(now - minute, took.dayAt[days[1]])
+        // A newer one does, and its own age counts from then on.
+        val newer = sportsTake(held, readAt(now - 30 * minute), copy, days, now, whole = true)
+        assertTrue(newer.older.isEmpty())
+        assertEquals("7-7", newer.events.single().status)
+        assertEquals(now - 20 * minute, newer.dayAt[days[1]])
+    }
+
+    @Test
+    fun aCopyOfUnknownAgeCountsAsOlderWhenThereAreGamesToLose() {
+        val held = listOf(live("14-7"))
+        val unknown = mapOf(days[1] to 0L)
+        assertEquals(setOf(days[1]), sportsHeldNewer(held, emptyMap(), unknown, days, now))
+        assertTrue(sportsHeldNewer(emptyList(), readAt(now), unknown, days, now).isEmpty())
+        // Only games of other days: nothing of today to lose.
+        assertTrue(sportsHeldNewer(listOf(game("y", now - 24 * 60 * minute, GameState.POST)), readAt(now), unknown, days, now).isEmpty())
+    }
+
+    @Test
+    fun aClockThatWasSetBackDoesNotStopTheReads() {
+        val took = sportsTake(listOf(live("7-7")), readAt(now + 60 * minute), mapOf(days[1] to SportsDayRead(listOf(live("14-7")), now - 5)), days, now, whole = false)
+        assertEquals("14-7", took.events.single().status)
+    }
+
+    @Test
+    fun aLateGameOfYesterdayKeepsItsScoreNextToANewerToday() {
+        // After midnight Eastern: the game on now is one of yesterday's, and only that day was read again.
+        val late = game("late", now - 24 * 60 * minute, GameState.LIVE, "28-24")
+        val heldAt = mapOf(days[0] to now - minute, days[1] to now - 40 * minute, days[2] to now - 40 * minute)
+        val copy = mapOf(
+            days[0] to SportsDayRead(listOf(game("late", now - 24 * 60 * minute, GameState.LIVE, "21-24")), now - 10 * minute),
+            days[1] to SportsDayRead(listOf(game("n", now, GameState.PRE)), now - 10 * minute),
+            days[2] to SportsDayRead(emptyList(), now - 10 * minute),
+        )
+        val took = sportsTake(listOf(late), heldAt, copy, days, now, whole = true)
+        assertEquals(setOf(days[0]), took.older)
+        assertEquals(listOf("late", "n"), took.events.map { it.id })
+        assertEquals("28-24", took.events.first().status)
+    }
+
+    @Test
+    fun anEventOfSeveralDaysIsTakenFromItsNewestDay() {
+        val start = now - 72 * 60 * minute
+        val read = mapOf(
+            days[0] to SportsDayRead(listOf(live("round 2", start)), now - 80 * minute),
+            days[1] to SportsDayRead(listOf(live("round 3", start)), now - 5 * minute),
+        )
+        assertEquals("round 3", sportsTake(emptyList(), emptyMap(), read, days, now, whole = true).events.single().status)
+    }
+
+    @Test
+    fun aDayThatKeepsFailingIsAskedForByItself() {
+        val minuteAgo = readAt(now - minute)
+        assertEquals(listOf(days[0]), sportsLateDays(days, setOf(days[0]), minuteAgo - days[0], now))
+        // The day that did come is asked for too once it's as old as a full read may get.
+        assertEquals(listOf(days[0], days[2]), sportsLateDays(days, setOf(days[0]), mapOf(days[1] to now - minute, days[2] to now - 46 * minute), now))
+        assertEquals(emptyList(), sportsLateDays(days, emptySet(), minuteAgo, now))
+    }
+
     @Test
     fun aWebPageIsNoDayWithoutGames() {
         assertEquals("{\"events\":[]}", sportsScoresText("{\"events\":[]}"))
         assertFailsWith<FeedError> { sportsScoresText("\n<!DOCTYPE html><html></html>") }
         assertFailsWith<FeedError> { sportsScoresText(" ") }
+    }
+
+    @Test
+    fun aWatchedLeagueTakesACopyOnlyWhileEspnTurnsThePhoneAway() {
+        assertFalse(sportsMayTakeCopy(watched = true, refused = false))
+        assertTrue(sportsMayTakeCopy(watched = true, refused = true))
+        assertTrue(sportsMayTakeCopy(watched = false, refused = false))
+    }
+
+    @Test
+    fun anOlderCopyIsntDownloadedAgainEveryMinute() {
+        assertEquals(minute, sportsRetryAfterMs("timed out", olderCopy = false))
+        assertEquals(5 * minute, sportsRetryAfterMs("timed out", olderCopy = true))
+        assertEquals(15 * minute, sportsRetryAfterMs("HTTP 404", olderCopy = true))
     }
 }

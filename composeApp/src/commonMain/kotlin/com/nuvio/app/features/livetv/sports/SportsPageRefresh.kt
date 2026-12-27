@@ -16,8 +16,17 @@ internal enum class SportsPageTrigger(val log: String) { PULL("pull"), OPENED("o
 /** One request of a page read may take this long (the usual limit is 30 seconds). */
 internal const val SPORTS_PAGE_REQUEST_MS = 15_000L
 
-/** A whole page read, from the moment it was asked for: three requests after each other at their limit. */
+/** A whole page read, from the moment it begins: three requests after each other at their limit. */
 internal const val SPORTS_PAGE_LIMIT_MS = 45_000L
+
+/** On top of a limit, for the end of a read itself (or a phone that sleeps in between). */
+private const val PAGE_SLACK_MS = 10_000L
+
+/** How long a page read may wait for its turn; one that comes [after] a running read gives that one its whole time. */
+internal fun sportsPageWaitMs(after: Boolean): Long = if (after) SPORTS_PAGE_LIMIT_MS + PAGE_SLACK_MS else SPORTS_PAGE_LIMIT_MS
+
+/** The pull's circle ends after this whatever happens: the longest wait and then a whole read. */
+internal val SPORTS_PAGE_PULL_END_MS = sportsPageWaitMs(after = true) + SPORTS_PAGE_LIMIT_MS + PAGE_SLACK_MS
 
 private const val PULL_AGE_MS = 15_000L
 private const val LIVE_AGE_MS = 30_000L
@@ -66,6 +75,14 @@ internal fun sportsPageNeed(
 /** The days read first, out of [days] (yesterday, today, tomorrow): today, then the day of a game that isn't over. */
 internal fun sportsPageFirstDays(events: List<SportsEvent>, days: List<String>, now: Long): List<String> =
     (listOf(days[1]) + events.filter { sportsGameUnfinished(it, now) }.map { SportsDates.dayKey(it.startMs) }.filter { it in days }).distinct()
+
+/**
+ * As of when a league's scores are right, by when each day's were ([dayAt]): the oldest of today and
+ * the days of games that aren't over. After midnight US Eastern a game still on is one of
+ * yesterday's, so today alone says nothing about it. 0: not known.
+ */
+internal fun sportsScoresAt(events: List<SportsEvent>, dayAt: Map<String, Long>, days: List<String>, now: Long): Long =
+    sportsPageFirstDays(events, days, now).minOf { dayAt[it] ?: 0L }
 
 /** Higher is read sooner: leagues with a game on, then the followed ones. */
 internal fun sportsPageRank(gameOn: Boolean, followed: Boolean): Int = (if (gameOn) 2 else 0) + (if (followed) 1 else 0)
