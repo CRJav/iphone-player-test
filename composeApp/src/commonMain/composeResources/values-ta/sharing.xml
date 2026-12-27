@@ -489,7 +489,7 @@
     <string name="sharing_f_live_sports_scoredelayseconds">மதிப்பெண் தாமதம் (வினாடிகள்)</string>
     <string name="sharing_f_live_sports_scoreoninfobar">தகவல் பட்டியில் மதிப்பெண்</string>
     <string name="sharing_f_live_sports_in_sidebar">மெனுவில் விளையாட்டுகள்</string>
-    <string name="sharing_f_live_sports_followquietmoves">ஆட்டத்தைப் பின்தொடர்: 5 அமைதியான நிமிடங்களுக்குப் பின் மாறு</string>
+    <string name="sharing_f_live_sports_followquietminutes">ஆட்டத்தைப் பின்தொடர்: அமைதியான நேரம் (நிமிடங்கள்)</string>
     <string name="sharing_f_live_sports_followorder">ஆட்டத்தைப் பின்தொடர்: லீக்குகளின் வரிசை</string>
     <string name="sharing_f_live_sports_videowindow">வீடியோ சாளரம்</string>
     <string name="sharing_f_native_nuvio_player_settings_subtitle_ass_style">ASS வசன பாணி</string>

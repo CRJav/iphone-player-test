@@ -93,7 +93,7 @@
     <string name="sports_cards_set_time_hint">Bir kartın ne kadar kalacağı</string>
     <string name="sports_cards_set_mine">Aksiyonu takip et: yalnızca takımlarım ve liglerim</string>
     <string name="sports_cards_set_mine_hint">Yalnızca takip ettiğin takım ve liglerin maçlarına geçer</string>
-    <string name="sports_cards_set_quiet">5 sakin dakikadan sonra geç</string>
+    <string name="sports_cards_set_quiet">Sakin bir süreden sonra geç</string>
     <string name="sports_cards_set_quiet_hint">Başka bir maçta skor veya başlangıç olmayınca sıradaki canlı maça geçer</string>
     <string name="sports_cards_set_order">Liglerin sırası</string>
     <string name="sports_cards_set_order_hint">Takip ettiğiniz takımlar her zaman önce gelir. Bir lig içinde çekişmeli maçlar, farklı giden maçlardan önce gelir.</string>

@@ -47,6 +47,8 @@ internal class AwayFollow(
     private var moving = false
     /** A skip button was pressed and its game is being looked for: nothing else may go anywhere meanwhile. */
     private var skipping = false
+    /** The [move] or [rescue] on its way began with a press of the viewer. */
+    private var pressed = false
     /** Why the last [move] stayed; null: something came in the way. */
     private var refusedFor: CardsNotice? = null
     /** News whose provider was full: it waits, and isn't tried again before [refusedUntil]. */
@@ -81,7 +83,10 @@ internal class AwayFollow(
     private var holdLookedAt = 0L
     /** News was dropped behind this block: it wanted to go, as long as the block lasts. */
     private var droppedFor: AwayBlock? = null
-    /** The viewer was told of a hold, or will be on the return ([heldForReturn]). */
+    /**
+     * The viewer was told of a hold, or will be on the return ([heldForReturn]). Not yet with the phone locked: another hold after
+     * that may still have its notification.
+     */
     private var heldTold = false
     private var heldForReturn: FollowHold? = null
     /** As [listen] last saw it. */
@@ -389,12 +394,16 @@ internal class AwayFollow(
         }
         heldByTry = byTry
         if (heldTold || now - heldSince < AWAY_HELD_MS) return
-        heldTold = true
+        // Noted for the return already, and the phone is still locked.
+        if (world.locked && heldForReturn == what) return
+        heldTold = !world.locked
         val said = follow.told(what)
         val gameId = follow.gameId
         val notifies = gameId != null && !world.locked && world.notificationsAllowed()
         world.log("Away: held for ${AWAY_HELD_MS / 60_000} min (${said.name.lowercase().replace('_', ' ')}), ${if (notifies) "told by a notification" else "told on the return"}")
-        if (notifies && gameId != null) scope.launchSafely { notices.held(said, gameId) } else heldForReturn = what
+        // A notification takes the place of what was noted while the phone was locked.
+        heldForReturn = if (notifies) null else what
+        if (notifies && gameId != null) scope.launchSafely { notices.held(said, gameId) }
     }
 
     private fun forgetHold() {
@@ -477,6 +486,7 @@ internal class AwayFollow(
         try {
             val gameId = follow.gameId ?: return
             world.log("Away: nothing has played for ${(world.nowMs() - soundAt) / 1_000} s, looking for another channel")
+            pressed = false
             refusedFor = null
             dead.clear()
             openedInVain = false
@@ -622,6 +632,7 @@ internal class AwayFollow(
 
     private suspend fun move(gameId: String, asked: Boolean): Move {
         moving = true
+        pressed = asked
         refusedFor = null
         dead.clear()
         openedInVain = false
@@ -697,9 +708,19 @@ internal class AwayFollow(
         limits.switched(world.nowMs(), asked)
         soundAt = world.nowMs()
         soundIsBack()
+        val from = follow.gameId
         // Back in the app meanwhile, the viewer may have chosen another channel already.
         if (isAway || standsOn(channel.key)) arrive(channel.key, gameId)
+        if (isAway && !pressed && gameId != from) tellGame(gameId)
         return Move.MOVED
+    }
+
+    /** By itself, so nothing waits for it and nothing depends on it. */
+    private fun tellGame(gameId: String) {
+        if (!world.settings.gameNotificationsAway || !world.notificationsAllowed()) return
+        val league = eventOf(gameId)?.leagueId?.let { SportsCatalog.league(it)?.name }.orEmpty()
+        val names = nameOf(gameId)
+        if (names.isNotEmpty()) scope.launchSafely { notices.wentTo(names, league, gameId) }
     }
 
     /** Whether the player itself is on that channel, playing or not. */

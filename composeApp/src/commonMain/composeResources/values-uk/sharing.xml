@@ -489,7 +489,7 @@
     <string name="sharing_f_live_sports_scoredelayseconds">Затримка рахунку (секунд)</string>
     <string name="sharing_f_live_sports_scoreoninfobar">Рахунок на інформаційній панелі</string>
     <string name="sharing_f_live_sports_in_sidebar">Спорт у меню</string>
-    <string name="sharing_f_live_sports_followquietmoves">Стежити за грою: переходити після 5 спокійних хвилин</string>
+    <string name="sharing_f_live_sports_followquietminutes">Стежити за грою: спокійний час (хвилини)</string>
     <string name="sharing_f_live_sports_followorder">Стежити за грою: порядок ліг</string>
     <string name="sharing_f_live_sports_videowindow">Відеовікно</string>
     <string name="sharing_f_native_nuvio_player_settings_subtitle_ass_style">Стиль субтитрів ASS</string>

@@ -93,7 +93,7 @@
     <string name="sports_cards_set_time_hint">How long a card stays</string>
     <string name="sports_cards_set_mine">Follow the action: only my teams and leagues</string>
     <string name="sports_cards_set_mine_hint">Goes only to games of teams and leagues you follow</string>
-    <string name="sports_cards_set_quiet">Move on after 5 quiet minutes</string>
+    <string name="sports_cards_set_quiet">Move on after a quiet time</string>
     <string name="sports_cards_set_quiet_hint">When no other game scores or starts, goes to the next live game</string>
     <string name="sports_cards_set_order">Order of leagues</string>
     <string name="sports_cards_set_order_hint">Teams you follow always come first. Within a league, close games come before blowouts.</string>

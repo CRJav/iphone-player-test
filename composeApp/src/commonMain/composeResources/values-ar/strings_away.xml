@@ -1,9 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="sports_away_set_switch">تبديل المباريات في النافذة الصغيرة</string>
-    <string name="sports_away_set_switch_hint">يستمر «تابع الإثارة» وأنت في تطبيق آخر: ينتقل إلى مباراة أخرى تبدأ أو يُسجَّل فيها، أو بعد 5 دقائق هادئة، كل دقيقتين على الأكثر و20 مرة في الساعة</string>
+    <string name="sports_away_set_switch_hint">يستمر «تابع الإثارة» وأنت في تطبيق آخر: ينتقل إلى مباراة أخرى تبدأ أو يُسجَّل فيها، أو بعد الوقت الهادئ الذي اخترته</string>
     <string name="sports_away_set_goals">إشعارات الأهداف وأنا في تطبيقات أخرى</string>
     <string name="sports_away_set_goals_hint">أثناء تشغيل النافذة الصغيرة: نتائج فرقك والمباريات التي لا ينتقل إليها «تابع الإثارة»</string>
+    <string name="sports_away_set_game">ذكر المباراة التي ينتقل إليها</string>
+    <string name="sports_away_set_game_hint">عندما تنتقل النافذة الصغيرة إلى مباراة أخرى من تلقاء نفسها، يذكر إشعار اسمي الفريقين دون أي نتيجة</string>
     <string name="sports_away_allow">اسمح بالإشعارات في إعدادات iPhone</string>
     <string name="sports_away_log">سجل «تابع الإثارة»</string>
     <string name="sports_away_log_hint">ما حدث عند كل تبديل، داخل التطبيق وأنت في تطبيق آخر</string>

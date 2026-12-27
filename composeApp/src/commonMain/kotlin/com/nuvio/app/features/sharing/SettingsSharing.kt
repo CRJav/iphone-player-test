@@ -101,7 +101,8 @@ internal data class SharingRules(
         fun decode(text: String?): SharingRules = runCatching {
             if (text.isNullOrBlank()) return SharingRules()
             require(text.length <= 512 * 1024)
-            val root = Json.parseToJsonElement(text).jsonObject
+            // The quiet time's name while it was a switch: what was chosen for it still holds.
+            val root = Json.parseToJsonElement(text.replace("live/sports#followQuietMoves", "live/sports#followQuietMinutes")).jsonObject
             require(root["version"]?.jsonPrimitive?.intOrNull == 1)
             fun keys(name: String): Set<String> = (root[name] as? JsonArray).orEmpty().mapNotNull {
                 (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.content?.takeIf { k -> k.length <= 512 }

@@ -96,7 +96,7 @@ class FollowMovesTest {
 
     @Test
     fun theNextGameIsAnnouncedForTheLastFifteenSeconds() {
-        val q = FollowQuiet()
+        val q = FollowQuiet(5 * 60_000L)
         q.count(0L)
         var now = q.countFor(284, 0L)
         assertFalse(q.mayAnnounce)
@@ -115,7 +115,7 @@ class FollowMovesTest {
 
     @Test
     fun onlyFreeTimeCountsAndAGapCountsForAFewSeconds() {
-        val q = FollowQuiet()
+        val q = FollowQuiet(5 * 60_000L)
         q.count(0L)
         var now = q.countFor(100, 0L)
         for (i in 1..500) q.hold(now + i * 1_000L)
@@ -131,7 +131,7 @@ class FollowMovesTest {
 
     @Test
     fun whateverGetsInTheWayTakesTheAnnouncementBackToItsBeginning() {
-        val q = FollowQuiet()
+        val q = FollowQuiet(5 * 60_000L)
         q.count(0L)
         var now = q.countFor(285, 0L)
         q.announce("b", now)
@@ -157,11 +157,11 @@ class FollowMovesTest {
 
     @Test
     fun behindOpenControlsTheTimeCountsAndInTheWindowItEndsWithoutAnAnnouncement() {
-        val held = FollowQuiet()
+        val held = FollowQuiet(5 * 60_000L)
         for (i in 0..400) held.countHeld(now + i * 1_000L)
         assertTrue(held.mayAnnounce)
         assertFalse(held.isDone)
-        val away = FollowQuiet()
+        val away = FollowQuiet(5 * 60_000L)
         for (i in 0..299) away.countAway(now + i * 1_000L)
         assertFalse(away.isDone)
         away.countAway(now + 300_000L)
@@ -170,8 +170,32 @@ class FollowMovesTest {
     }
 
     @Test
+    fun anotherTimeCountsAtOnceAndNeverSkipsTheAnnouncement() {
+        val q = FollowQuiet(5 * 60_000L)
+        q.count(0L)
+        var now = q.countFor(200, 0L)
+        // Over already by the new time: still the whole announcement, and no countdown below it.
+        q.setTime(60_000L)
+        assertEquals(15_000L, q.leftMs)
+        assertTrue(q.mayAnnounce)
+        q.announce("b", now)
+        now = q.countFor(5, now)
+        q.setTime(60_000L)
+        assertEquals("b", q.nextGameId)
+        assertEquals(10_000L, q.leftMs)
+        // Longer again: what is announced is taken back, and the time that went by counts.
+        q.setTime(3 * 60_000L)
+        assertNull(q.nextGameId)
+        assertFalse(q.mayAnnounce)
+        assertEquals(130_000L, q.leftMs)
+        now = q.countFor(120, now)
+        assertTrue(q.mayAnnounce)
+        assertFalse(q.isOver)
+    }
+
+    @Test
     fun aRestartBeginsTheWholeTimeAgain() {
-        val q = FollowQuiet()
+        val q = FollowQuiet(5 * 60_000L)
         q.count(0L)
         var now = q.countFor(290, 0L)
         q.announce("b", now)

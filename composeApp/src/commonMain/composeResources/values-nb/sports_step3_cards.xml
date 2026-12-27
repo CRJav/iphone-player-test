@@ -93,7 +93,7 @@
     <string name="sports_cards_set_time_hint">Hvor lenge et kort vises</string>
     <string name="sports_cards_set_mine">Følg spenningen: bare mine lag og ligaer</string>
     <string name="sports_cards_set_mine_hint">Går bare til kamper med lag og ligaer du følger</string>
-    <string name="sports_cards_set_quiet">Gå videre etter 5 rolige minutter</string>
+    <string name="sports_cards_set_quiet">Gå videre etter en rolig stund</string>
     <string name="sports_cards_set_quiet_hint">Når ingen annen kamp har scoring eller starter, går den til neste direktekamp</string>
     <string name="sports_cards_set_order">Rekkefølge på ligaer</string>
     <string name="sports_cards_set_order_hint">Lag du følger, kommer alltid først. Innenfor en liga kommer jevne kamper før ensidige.</string>

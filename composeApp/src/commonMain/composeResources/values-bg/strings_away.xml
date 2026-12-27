@@ -1,9 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="sports_away_set_switch">Смяна на мача в малкия прозорец</string>
-    <string name="sports_away_set_switch_hint">Следвай действието продължава, докато сте в друго приложение: минава към друг мач, който започва или в който се отбелязва, или след 5 спокойни минути, най-много на 2 минути и 20 пъти в час</string>
+    <string name="sports_away_set_switch_hint">Следвай действието продължава, докато сте в друго приложение: минава към друг мач, който започва или в който се отбелязва, или след избраното спокойно време</string>
     <string name="sports_away_set_goals">Известия за голове, докато съм в други приложения</string>
     <string name="sports_away_set_goals_hint">Докато малкият прозорец работи: резултати на вашите отбори и на мачовете, към които Следвай действието не минава</string>
+    <string name="sports_away_set_game">Казва към кой мач преминава</string>
+    <string name="sports_away_set_game_hint">Когато малкият прозорец сам премине към друг мач, известие посочва отборите, никога резултата</string>
     <string name="sports_away_allow">Разрешете известията в настройките на iPhone</string>
     <string name="sports_away_log">Дневник на „Следвай действието“</string>
     <string name="sports_away_log_hint">Какво се е случило при всяка смяна, в приложението и докато сте били в друго</string>

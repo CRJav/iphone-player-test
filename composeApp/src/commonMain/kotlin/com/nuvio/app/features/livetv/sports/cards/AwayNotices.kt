@@ -45,6 +45,8 @@ internal interface AwayNotifier {
     /** Follow the action has been held on [gameId] for a while ([AWAY_HELD_MS]). */
     suspend fun held(why: FollowHold, gameId: String)
     suspend fun open(names: String, gameId: String)
+    /** The window went to [gameId] without a press of the viewer. */
+    suspend fun wentTo(names: String, league: String, gameId: String)
 }
 
 /**
@@ -76,6 +78,8 @@ internal object AwayNotices : AwayNotifier {
     /** One per game: its next score takes the place of the last. */
     private const val SCORE_ID = "away-score:"
     private const val NOTE_ID = "away-note"
+    /** One for all games: the newest takes the place of the last. */
+    private const val GAME_ID = "away-game"
 
     /** "Goal: Newcastle - Man City". [inWindow]: Switch changes the small window, else it opens the app. */
     override suspend fun score(word: AwayWord, names: String, gameId: String, league: String, atMs: Long, inWindow: Boolean) {
@@ -113,6 +117,10 @@ internal object AwayNotices : AwayNotifier {
     /** Switch was pressed too late for the window: this one opens the app on the game. */
     override suspend fun open(names: String, gameId: String) =
         post(SCORE_ID + gameId, getString(Res.string.sports_away_open, names).trim(), "", gameId, LiveTvClock.nowMs(), null, inWindow = false)
+
+    /** The teams and the league only: neither why it went there nor anything of a score, whatever Hide scores is. */
+    override suspend fun wentTo(names: String, league: String, gameId: String) =
+        post(GAME_ID, names, league, gameId, LiveTvClock.nowMs(), null, inWindow = false)
 
     private suspend fun note(text: StringResource, gameId: String) =
         post(NOTE_ID, getString(Res.string.sports_cards_follow), getString(text), gameId, LiveTvClock.nowMs(), null, inWindow = false)

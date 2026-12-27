@@ -489,7 +489,7 @@
     <string name="sharing_f_live_sports_scoredelayseconds">Resultatsforsinkelse (sekunder)</string>
     <string name="sharing_f_live_sports_scoreoninfobar">Resultat på infolinjen</string>
     <string name="sharing_f_live_sports_in_sidebar">Sport i menyen</string>
-    <string name="sharing_f_live_sports_followquietmoves">Følg spenningen: gå videre etter 5 rolige minutter</string>
+    <string name="sharing_f_live_sports_followquietminutes">Følg spenningen: rolig tid (minutter)</string>
     <string name="sharing_f_live_sports_followorder">Følg spenningen: rekkefølge på ligaer</string>
     <string name="sharing_f_live_sports_videowindow">Videovindu</string>
     <string name="sharing_f_native_nuvio_player_settings_subtitle_ass_style">ASS-undertekststil</string>

@@ -93,7 +93,7 @@
     <string name="sports_cards_set_time_hint">Koliko dugo kartica ostaje</string>
     <string name="sports_cards_set_mine">Prati akciju: samo moje momčadi i lige</string>
     <string name="sports_cards_set_mine_hint">Ide samo na utakmice momčadi i liga koje pratite</string>
-    <string name="sports_cards_set_quiet">Prijeđi dalje nakon 5 mirnih minuta</string>
+    <string name="sports_cards_set_quiet">Prijeđi dalje nakon mirnog vremena</string>
     <string name="sports_cards_set_quiet_hint">Kad se u drugoj utakmici ne zabija i nijedna ne počinje, ide na sljedeću utakmicu uživo</string>
     <string name="sports_cards_set_order">Redoslijed liga</string>
     <string name="sports_cards_set_order_hint">Momčadi koje pratite uvijek su prve. Unutar lige neizvjesne utakmice dolaze prije jednostranih.</string>

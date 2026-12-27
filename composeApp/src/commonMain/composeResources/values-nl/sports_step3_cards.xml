@@ -93,7 +93,7 @@
     <string name="sports_cards_set_time_hint">Hoe lang een kaart blijft staan</string>
     <string name="sports_cards_set_mine">Volg de actie: alleen mijn teams en competities</string>
     <string name="sports_cards_set_mine_hint">Gaat alleen naar wedstrijden van teams en competities die je volgt</string>
-    <string name="sports_cards_set_quiet">Verder na 5 rustige minuten</string>
+    <string name="sports_cards_set_quiet">Verder na een rustige tijd</string>
     <string name="sports_cards_set_quiet_hint">Als er in geen andere wedstrijd wordt gescoord en er geen begint, gaat het naar de volgende livewedstrijd</string>
     <string name="sports_cards_set_order">Volgorde van competities</string>
     <string name="sports_cards_set_order_hint">Teams die je volgt komen altijd eerst. Binnen een competitie gaan spannende wedstrijden voor eenzijdige.</string>

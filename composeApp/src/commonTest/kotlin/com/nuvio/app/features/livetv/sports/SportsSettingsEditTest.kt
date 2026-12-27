@@ -64,18 +64,33 @@ class SportsSettingsEditTest {
         assertEquals(15, defaults.cardSeconds)
         assertEquals(false, defaults.bigPlaysWhileFollowing)
         assertEquals(false, defaults.followOnlyMyLeagues)
-        assertEquals(true, defaults.followQuietMoves)
+        assertEquals(3, defaults.followQuietMinutes)
         assertEquals(emptyList<String>(), defaults.followOrder)
         assertEquals(true, defaults.switchInWindow)
         assertEquals(false, defaults.goalNotificationsAway)
-        assertEquals(true, SportsSettings.fromJson("""{"scoreCards":true}""").followQuietMoves)
+        assertEquals(false, defaults.gameNotificationsAway)
         val chosen = SportsSettings(
             scoreCards = true, cardChoices = mapOf("football/nfl" to "ALL|BIG", "soccer" to "SCORES|NONE"),
-            cardSeconds = 7, bigPlaysWhileFollowing = true, followOnlyMyLeagues = true, followQuietMoves = false,
+            cardSeconds = 7, bigPlaysWhileFollowing = true, followOnlyMyLeagues = true, followQuietMinutes = 1,
             followOrder = listOf("nba", "nfl"),
-            switchInWindow = false, goalNotificationsAway = true,
+            switchInWindow = false, goalNotificationsAway = true, gameNotificationsAway = true,
         )
         assertEquals(chosen, SportsSettings.fromJson(chosen.toJson()))
+    }
+
+    @Test
+    fun theQuietTimeTakesOverTheOldSwitch() {
+        fun minutes(raw: String) = SportsSettings.fromJson(raw).followQuietMinutes
+        assertEquals(3, minutes("""{"scoreCards":true}"""))
+        assertEquals(3, minutes("""{"followQuietMoves":true}"""))
+        assertEquals(0, minutes("""{"followQuietMoves":false}"""))
+        // The new key wins, also when its value is none of the choices.
+        for (choice in listOf(0, 1, 2, 3, 5)) assertEquals(choice, minutes("""{"followQuietMoves":false,"followQuietMinutes":$choice}"""))
+        for (other in listOf("4", "-1", "60", "null", "[]", "\"soon\"")) assertEquals(3, minutes("""{"followQuietMoves":false,"followQuietMinutes":$other}"""))
+        // Any edit leaves only the new key.
+        val edited = json(editSportsSettingsJson("""{"followQuietMoves":false}""") { it.copy(hideScores = true) })
+        assertEquals(JsonPrimitive(0), edited["followQuietMinutes"])
+        assertFalse("followQuietMoves" in edited)
     }
 
     @Test

@@ -489,7 +489,7 @@
     <string name="sharing_f_live_sports_scoredelayseconds">Opóźnienie wyników (sekundy)</string>
     <string name="sharing_f_live_sports_scoreoninfobar">Wynik na pasku informacji</string>
     <string name="sharing_f_live_sports_in_sidebar">Sports w menu</string>
-    <string name="sharing_f_live_sports_followquietmoves">Śledź akcję: przejdź dalej po 5 spokojnych minutach</string>
+    <string name="sharing_f_live_sports_followquietminutes">Śledź akcję: spokojny czas (minuty)</string>
     <string name="sharing_f_live_sports_followorder">Śledź akcję: kolejność lig</string>
     <string name="sharing_f_live_sports_videowindow">Okno wideo</string>
     <string name="sharing_f_native_nuvio_player_settings_subtitle_ass_style">Styl napisów ASS</string>

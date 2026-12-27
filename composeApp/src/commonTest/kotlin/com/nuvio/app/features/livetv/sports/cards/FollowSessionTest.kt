@@ -38,7 +38,8 @@ class FollowSessionTest {
     private class World(startMs: Long) : FollowWorld {
         var now = startMs
         override var events: List<SportsEvent> = emptyList()
-        override var settings = SportsSettings(scoreDelaySeconds = 0, switchInWindow = true, goalNotificationsAway = true)
+        /** A quiet time of 5 minutes, unless a test says otherwise. */
+        override var settings = SportsSettings(scoreDelaySeconds = 0, followQuietMinutes = 5, switchInWindow = true, goalNotificationsAway = true)
         override var player = PlayerSeamState()
         override var picked: Pair<String, String>? = null
         override var windowKind = WindowKind.NONE
@@ -151,6 +152,7 @@ class FollowSessionTest {
         val scores = ArrayList<String>()
         val stayed = ArrayList<CardsNotice>()
         val held = ArrayList<FollowHold>()
+        val games = ArrayList<String>()
         var others = 0
 
         override suspend fun score(word: AwayWord, names: String, gameId: String, league: String, atMs: Long, inWindow: Boolean) {
@@ -175,6 +177,10 @@ class FollowSessionTest {
 
         override suspend fun open(names: String, gameId: String) {
             others++
+        }
+
+        override suspend fun wentTo(names: String, league: String, gameId: String) {
+            games += gameId
         }
     }
 
@@ -286,6 +292,30 @@ class FollowSessionTest {
     }
 
     @Test
+    fun itMovesAfterTheChosenQuietTime() = session("a", "b") {
+        world.settings = world.settings.copy(followQuietMinutes = SportsSettings.DEFAULT_FOLLOW_QUIET_MINUTES)
+        seconds(177)
+        assertEquals(emptyList(), world.inFront)
+        seconds(5)
+        assertEquals(listOf("b"), world.inFront)
+    }
+
+    @Test
+    fun aShorterQuietTimeChosenMeanwhileIsAnnouncedFirst() = session("a", "b") {
+        seconds(100)
+        world.settings = world.settings.copy(followQuietMinutes = 1)
+        seconds(1)
+        assertEquals(world.now + 15_000L, follow.shown()?.switchAtMs)
+        seconds(13)
+        assertEquals(emptyList(), world.inFront)
+        seconds(4)
+        assertEquals(listOf("b"), world.inFront)
+        world.settings = world.settings.copy(followQuietMinutes = 0)
+        seconds(400)
+        assertEquals(listOf("b"), world.inFront)
+    }
+
+    @Test
     fun controlsOpenedDuringTheProvidersAnswerDoNotRestartTheFiveMinutes() = session("a", "b") {
         streams.onAsk = {
             streams.onAsk = {}
@@ -337,6 +367,16 @@ class FollowSessionTest {
         assertEquals(listOf("b"), world.inWindow)
         seconds(310)
         assertEquals(listOf("b", "c"), world.inWindow)
+    }
+
+    @Test
+    fun theWindowMovesAfterTheChosenQuietTime() = session("a", "b") {
+        world.settings = world.settings.copy(followQuietMinutes = SportsSettings.DEFAULT_FOLLOW_QUIET_MINUTES)
+        leave()
+        seconds(177)
+        assertEquals(emptyList(), world.inWindow)
+        seconds(5)
+        assertEquals(listOf("b"), world.inWindow)
     }
 
     @Test
@@ -454,11 +494,48 @@ class FollowSessionTest {
         seconds(1)
         assertEquals(listOf("d"), world.inWindow)
         assertEquals("e", follow.keptNews?.gameId)
-        // Two minutes lie between two switches by itself.
-        seconds(110)
+        // A minute on every game, also after a move by itself.
+        seconds(50)
         assertEquals(listOf("d"), world.inWindow)
         seconds(12)
         assertEquals(listOf("d", "e"), world.inWindow)
+    }
+
+    @Test
+    fun newsAMinuteAfterAMoveByItselfGoesAtOnce() = session("a", "b", "d") {
+        leave()
+        seconds(62)
+        news("b")
+        seconds(60)
+        news("d")
+        assertEquals(listOf("b", "d"), world.inWindow)
+    }
+
+    @Test
+    fun afterASkipTheSameTimesCount() = session("a", "b", "c") {
+        world.settings = world.settings.copy(followQuietMinutes = 1)
+        leave()
+        seconds(30)
+        skip(forward = true)
+        assertEquals(listOf("b"), world.inWindow)
+        seconds(58)
+        assertEquals(listOf("b"), world.inWindow)
+        seconds(4)
+        assertEquals(listOf("b", "c"), world.inWindow)
+        skip(forward = false)
+        seconds(60)
+        news("c")
+        assertEquals(listOf("b", "c", "b", "c"), world.inWindow)
+    }
+
+    @Test
+    fun aMoveEveryMinuteNeverRunsIntoTheHourlyLimit() = session("a", "b", "c") {
+        world.settings = world.settings.copy(followQuietMinutes = 1)
+        leave()
+        seconds(6_600)
+        assertTrue(world.inWindow.size > 100)
+        assertEquals(0, logged("hourly limit"))
+        assertEquals(emptyList(), told.held)
     }
 
     @Test
@@ -501,6 +578,57 @@ class FollowSessionTest {
         unread.clear()
         seconds(70)
         assertEquals(listOf("b"), world.inWindow)
+    }
+
+    // ---- Which game it went to ----
+
+    @Test
+    fun aMoveByItselfNamesTheGameWhenSwitchedOn() = session("a", "b", "c", "d") {
+        world.settings = world.settings.copy(gameNotificationsAway = true)
+        leave()
+        seconds(62)
+        news("b")
+        assertEquals(listOf("b"), told.games)
+        // The quiet time, the end of the game, a stream that died.
+        seconds(305)
+        assertEquals(listOf("b", "c"), told.games)
+        set("c", GameState.POST)
+        seconds(62)
+        assertEquals(listOf("b", "c", "d"), told.games)
+        world.plays = false
+        seconds(22)
+        assertEquals(4, told.games.size)
+        assertEquals(world.inWindow, told.games)
+    }
+
+    @Test
+    fun aPressOrARefusedSwitchNamesNoGame() = session("a", "b", "c") {
+        world.settings = world.settings.copy(gameNotificationsAway = true)
+        leave()
+        skip(forward = true)
+        away.onSwitchPressed("c", world.now, inFront = false)
+        assertEquals(listOf("b", "c"), world.inWindow)
+        // Also when the game asked for is dead and another one takes its place.
+        world.deadChannels += "one:b"
+        away.onSwitchPressed("b", world.now, inFront = false)
+        assertEquals(listOf("b", "c", "a"), world.inWindow)
+        world.windowResult = WindowSwitchResult.REFUSED
+        seconds(62)
+        news("c")
+        assertEquals(emptyList(), told.games)
+    }
+
+    @Test
+    fun switchedOffOrNotAllowedNoGameIsNamed() = session("a", "b", "c") {
+        leave()
+        seconds(62)
+        news("b")
+        world.settings = world.settings.copy(gameNotificationsAway = true)
+        world.allowed = false
+        seconds(62)
+        news("c")
+        assertEquals(listOf("b", "c"), world.inWindow)
+        assertEquals(emptyList(), told.games)
     }
 
     // ---- What holds it for long ----
@@ -577,6 +705,23 @@ class FollowSessionTest {
     }
 
     @Test
+    fun aLockedPhoneDoesNotUseUpTheNotification() = session("a", "b") {
+        streams.counts["two"] = Pair(1, 1)
+        picker.byGame["b"] = listOf(testChannel("two", "b"))
+        leave()
+        world.locked = true
+        seconds(490)
+        assertEquals(emptyList(), told.held)
+        assertEquals(1, logged("told on the return"))
+        // Unlocked, its provider is full, twice in a row.
+        world.locked = false
+        seconds(330)
+        assertEquals(listOf(FollowHold.STREAMS_IN_USE), told.held)
+        comeBack()
+        assertEquals(false, follow.shown()?.why == FollowHold.PHONE_LOCKED)
+    }
+
+    @Test
     fun aCountdownIsNoHoldButTheSameRefusalAfterItIs() = session("a", "b") {
         streams.counts["two"] = Pair(1, 1)
         picker.byGame["b"] = listOf(testChannel("two", "b"))
@@ -597,21 +742,6 @@ class FollowSessionTest {
         seconds(245)
         assertEquals(listOf(FollowHold.WAITING), told.held)
         assertEquals(0, logged("close finish"))
-    }
-
-    @Test
-    fun newsBehindTheHourlyLimitIsToldAfterThreeMinutes() = session("a", "b") {
-        leave()
-        seconds(62)
-        repeat(AWAY_SWITCHES_AN_HOUR) {
-            news(if (it % 2 == 0) "b" else "a")
-            seconds(125)
-        }
-        assertEquals(AWAY_SWITCHES_AN_HOUR, world.inWindow.size)
-        news("b")
-        seconds(185)
-        assertEquals(listOf(FollowHold.HOUR_LIMIT), told.held)
-        assertEquals(AWAY_SWITCHES_AN_HOUR, world.inWindow.size)
     }
 
     @Test

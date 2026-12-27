@@ -10,13 +10,10 @@ import com.nuvio.app.features.player.WindowKind
  */
 
 /**
- * Between two switches by itself while away. Nobody may be looking, and each one can meet another device on the provider.
- * The first one after leaving, and the next one after a switch the viewer pressed, only wait for [FOLLOW_DWELL_MS] on the game.
+ * The most switches by itself within [AWAY_HOUR_MS]: only a guard against a loop. With [FOLLOW_DWELL_MS] on every game (all but
+ * one whose stream died) there are 60 at most, so no choice of quiet time runs into it.
  */
-internal const val AWAY_SWITCH_GAP_MS: Long = 2 * 60_000L // was 3
-
-/** The most switches by itself within [AWAY_HOUR_MS]. */
-internal const val AWAY_SWITCHES_AN_HOUR: Int = 20 // was 6
+internal const val AWAY_SWITCHES_AN_HOUR: Int = 70 // was 20, and 6 before
 internal const val AWAY_HOUR_MS: Long = 60 * 60_000L
 
 /** Away for longer than this, the window stays on its game. */
@@ -97,22 +94,20 @@ internal fun streamsUntoldLine(position: Int?, game: String): String {
 /** The limits of one run of the app. Use from one thread. */
 internal class AwayLimits {
     private val byItself = ArrayList<Long>()
-    private var lastByItselfAt: Long? = null
-    private var lastAskedAt: Long? = null
+    private var lastSwitchAt: Long? = null
     private var failed = false
     private var tooMany = false
 
     /** False: from now on Switch on a notification opens the app instead of changing the window. */
     val windowUsable: Boolean get() = !failed && !tooMany
 
-    /** [asked]: the viewer pressed Switch. It doesn't count for the hour, but the next one by itself waits for it too. */
+    /**
+     * The next one by itself waits for [FOLLOW_DWELL_MS] after it. [asked]: the viewer pressed Switch or a skip button, and it
+     * doesn't count for the hour.
+     */
     fun switched(nowMs: Long, asked: Boolean) {
-        if (asked) {
-            lastAskedAt = nowMs
-        } else {
-            lastByItselfAt = nowMs
-            byItself += nowMs
-        }
+        lastSwitchAt = nowMs
+        if (!asked) byItself += nowMs
     }
 
     /** Channels of two games didn't play, or nothing took the place of a dead one: notifications only until the viewer is back ([back]). */
@@ -140,12 +135,10 @@ internal class AwayLimits {
         plays: Boolean = true, inCall: Boolean = false
     ): AwayBlock? {
         // The phone's clock was set back: what lies ahead of it counts from now, or it would block for as long as that was.
-        lastByItselfAt = lastByItselfAt?.let { minOf(it, nowMs) }
-        lastAskedAt = lastAskedAt?.let { minOf(it, nowMs) }
+        lastSwitchAt = lastSwitchAt?.let { minOf(it, nowMs) }
         for (i in byItself.indices) byItself[i] = minOf(byItself[i], nowMs)
         byItself.removeAll { nowMs - it >= AWAY_HOUR_MS }
-        val tooSoon = lastByItselfAt?.let { nowMs - it < AWAY_SWITCH_GAP_MS } == true ||
-            listOfNotNull(lastAskedAt, arrivedAtMs?.takeIf { it <= nowMs }).any { nowMs - it < FOLLOW_DWELL_MS }
+        val tooSoon = listOfNotNull(lastSwitchAt, arrivedAtMs?.takeIf { it <= nowMs }).any { nowMs - it < FOLLOW_DWELL_MS }
         return when {
             failed -> AwayBlock.FAILED_BEFORE
             tooMany -> AwayBlock.TOO_MANY_STREAMS

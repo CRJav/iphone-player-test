@@ -136,7 +136,7 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** What is open over the Sports settings list. */
-private enum class SportsSettingsDialog { ScoreDelay, ChannelsFrom, ChannelChecks, ForgetFixes, Autoplay, AutoplayChecks, LeagueList, Region, CardDesign, IosAvailability, CardSeconds, FollowOrder }
+private enum class SportsSettingsDialog { ScoreDelay, ChannelsFrom, ChannelChecks, ForgetFixes, Autoplay, AutoplayChecks, LeagueList, Region, CardDesign, IosAvailability, CardSeconds, FollowQuiet, FollowOrder }
 
 /**
  * Every Sports setting, on one page: opened from the Sports page's settings icon and from
@@ -193,6 +193,7 @@ fun SportsSettingsScreen(
                 sports,
                 onOpenChoices = { showCardChoices = true },
                 onOpenTime = { dialog = SportsSettingsDialog.CardSeconds },
+                onOpenQuiet = { dialog = SportsSettingsDialog.FollowQuiet },
                 onOpenOrder = { dialog = SportsSettingsDialog.FollowOrder },
                 onOpenLog = { showWindowLog = true },
             )
@@ -524,6 +525,7 @@ private fun SportsSettingsDialogs(dialog: SportsSettingsDialog, sports: SportsSe
         ) { v -> update { it.copy(cardDesign = v) } }
         SportsSettingsDialog.IosAvailability -> IosAvailabilitySheet(onDismiss)
         SportsSettingsDialog.CardSeconds -> CardSecondsDialog(sports, onDismiss)
+        SportsSettingsDialog.FollowQuiet -> FollowQuietDialog(sports, onDismiss)
         SportsSettingsDialog.FollowOrder -> FollowOrderSheet(sports, onDismiss)
     }
 }
@@ -611,8 +613,9 @@ private fun SportsChannelChecksDialog(selected: SportsChannelCheckMode, onDismis
     }
 }
 
+/** "Off", "30 seconds", "2 minutes": for the score delay, and for Follow the action's quiet time. */
 @Composable
-private fun scoreDelayLabel(seconds: Int): String = when {
+internal fun scoreDelayLabel(seconds: Int): String = when {
     seconds <= 0 -> stringResource(Res.string.livetv_sports_score_delay_off)
     seconds < 60 -> stringResource(Res.string.livetv_sports_score_delay_seconds, seconds)
     seconds == 60 -> stringResource(Res.string.livetv_sports_score_delay_one_minute)

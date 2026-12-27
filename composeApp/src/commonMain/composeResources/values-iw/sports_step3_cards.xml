@@ -93,7 +93,7 @@
     <string name="sports_cards_set_time_hint">כמה זמן כרטיס נשאר</string>
     <string name="sports_cards_set_mine">עקבו אחרי האקשן: רק הקבוצות והליגות שלי</string>
     <string name="sports_cards_set_mine_hint">עובר רק למשחקים של קבוצות וליגות שבמעקב</string>
-    <string name="sports_cards_set_quiet">מעבר אחרי 5 דקות שקטות</string>
+    <string name="sports_cards_set_quiet">מעבר אחרי זמן שקט</string>
     <string name="sports_cards_set_quiet_hint">כשאין תוצאה או התחלה במשחק אחר, עובר למשחק החי הבא</string>
     <string name="sports_cards_set_order">סדר הליגות</string>
     <string name="sports_cards_set_order_hint">קבוצות שאתם עוקבים אחריהן תמיד ראשונות. בתוך ליגה, משחקים צמודים קודמים למשחקים חד־צדדיים.</string>

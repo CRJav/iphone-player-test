@@ -489,7 +489,7 @@
     <string name="sharing_f_live_sports_scoredelayseconds">Eredmény késleltetése (másodperc)</string>
     <string name="sharing_f_live_sports_scoreoninfobar">Eredmény az infósávon</string>
     <string name="sharing_f_live_sports_in_sidebar">Sport a menüben</string>
-    <string name="sharing_f_live_sports_followquietmoves">Kövesd az akciót: továbblépés 5 csendes perc után</string>
+    <string name="sharing_f_live_sports_followquietminutes">Kövesd az akciót: csendes idő (perc)</string>
     <string name="sharing_f_live_sports_followorder">Kövesd az akciót: ligák sorrendje</string>
     <string name="sharing_f_live_sports_videowindow">Videóablak</string>
     <string name="sharing_f_native_nuvio_player_settings_subtitle_ass_style">ASS feliratstílus</string>

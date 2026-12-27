@@ -93,7 +93,7 @@
     <string name="sports_cards_set_time_hint">Quanto resta una scheda</string>
     <string name="sports_cards_set_mine">Segui l’azione: solo le mie squadre e leghe</string>
     <string name="sports_cards_set_mine_hint">Va solo alle partite di squadre e leghe che segui</string>
-    <string name="sports_cards_set_quiet">Cambia dopo 5 minuti tranquilli</string>
+    <string name="sports_cards_set_quiet">Cambia dopo un periodo tranquillo</string>
     <string name="sports_cards_set_quiet_hint">Quando nessun’altra partita segna o inizia, va alla prossima partita in diretta</string>
     <string name="sports_cards_set_order">Ordine delle leghe</string>
     <string name="sports_cards_set_order_hint">Le squadre che segui vengono sempre prima. In una lega, le partite equilibrate vengono prima di quelle a senso unico.</string>

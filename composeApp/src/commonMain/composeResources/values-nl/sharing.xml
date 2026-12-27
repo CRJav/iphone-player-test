@@ -489,7 +489,7 @@
     <string name="sharing_f_live_sports_scoredelayseconds">Scorevertraging (seconden)</string>
     <string name="sharing_f_live_sports_scoreoninfobar">Score op de infobalk</string>
     <string name="sharing_f_live_sports_in_sidebar">Sport in het menu</string>
-    <string name="sharing_f_live_sports_followquietmoves">Volg de actie: verder na 5 rustige minuten</string>
+    <string name="sharing_f_live_sports_followquietminutes">Volg de actie: rustige tijd (minuten)</string>
     <string name="sharing_f_live_sports_followorder">Volg de actie: volgorde van competities</string>
     <string name="sharing_f_live_sports_videowindow">Videovenster</string>
     <string name="sharing_f_native_nuvio_player_settings_subtitle_ass_style">ASS-ondertitelstijl</string>

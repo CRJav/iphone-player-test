@@ -1,9 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="sports_away_set_switch">Cambiar de partido en la ventana pequeña</string>
-    <string name="sports_away_set_switch_hint">Seguir la acción continúa mientras usas otra app: va a otro partido que empieza o marca, o tras 5 minutos tranquilos, como mucho cada 2 minutos y 20 veces por hora</string>
+    <string name="sports_away_set_switch_hint">Seguir la acción continúa mientras usas otra app: va a otro partido que empieza o marca, o tras el tiempo tranquilo elegido</string>
     <string name="sports_away_set_goals">Avisos de gol mientras uso otras apps</string>
     <string name="sports_away_set_goals_hint">Mientras se ve la ventana pequeña: tantos de tus equipos y de los partidos a los que no va Seguir la acción</string>
+    <string name="sports_away_set_game">Decir a qué partido va</string>
+    <string name="sports_away_set_game_hint">Cuando la ventana pequeña va sola a otro partido, un aviso nombra a los equipos, nunca el marcador</string>
     <string name="sports_away_allow">Permite las notificaciones en los ajustes del iPhone</string>
     <string name="sports_away_log">Registro de Seguir la acción</string>
     <string name="sports_away_log_hint">Qué pasó en cada cambio, en la app y mientras usabas otra</string>

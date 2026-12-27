@@ -93,7 +93,7 @@
     <string name="sports_cards_set_time_hint">Berapa lama kartu tampil</string>
     <string name="sports_cards_set_mine">Ikuti aksinya: hanya tim dan liga saya</string>
     <string name="sports_cards_set_mine_hint">Hanya ke pertandingan tim dan liga yang Anda ikuti</string>
-    <string name="sports_cards_set_quiet">Pindah setelah 5 menit tenang</string>
+    <string name="sports_cards_set_quiet">Pindah setelah waktu tenang</string>
     <string name="sports_cards_set_quiet_hint">Saat tidak ada pertandingan lain yang mencetak skor atau dimulai, ke pertandingan langsung berikutnya</string>
     <string name="sports_cards_set_order">Urutan liga</string>
     <string name="sports_cards_set_order_hint">Tim yang Anda ikuti selalu lebih dulu. Dalam satu liga, pertandingan ketat didahulukan daripada yang berat sebelah.</string>

@@ -93,7 +93,7 @@
     <string name="sports_cards_set_time_hint">Meddig látszik egy kártya</string>
     <string name="sports_cards_set_mine">Kövesd az akciót: csak az én csapataim és ligáim</string>
     <string name="sports_cards_set_mine_hint">Csak a követett csapatok és ligák meccseire vált</string>
-    <string name="sports_cards_set_quiet">Továbblépés 5 csendes perc után</string>
+    <string name="sports_cards_set_quiet">Továbblépés csendes idő után</string>
     <string name="sports_cards_set_quiet_hint">Ha más meccsen nincs pont vagy kezdés, a következő élő meccsre vált</string>
     <string name="sports_cards_set_order">Ligák sorrendje</string>
     <string name="sports_cards_set_order_hint">A követett csapatok mindig elöl vannak. Egy ligán belül a szoros meccsek megelőzik az egyoldalúakat.</string>

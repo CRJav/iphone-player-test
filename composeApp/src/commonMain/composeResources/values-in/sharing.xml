@@ -489,7 +489,7 @@
     <string name="sharing_f_live_sports_scoredelayseconds">Penundaan skor (detik)</string>
     <string name="sharing_f_live_sports_scoreoninfobar">Skor di bilah info</string>
     <string name="sharing_f_live_sports_in_sidebar">Olahraga di menu</string>
-    <string name="sharing_f_live_sports_followquietmoves">Ikuti aksinya: pindah setelah 5 menit tenang</string>
+    <string name="sharing_f_live_sports_followquietminutes">Ikuti aksinya: waktu tenang (menit)</string>
     <string name="sharing_f_live_sports_followorder">Ikuti aksinya: urutan liga</string>
     <string name="sharing_f_live_sports_videowindow">Jendela video</string>
     <string name="sharing_f_native_nuvio_player_settings_subtitle_ass_style">Gaya subtitel ASS</string>

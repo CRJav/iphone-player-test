@@ -493,7 +493,7 @@
     <string name="sharing_f_live_sports_cardseconds">Score card time (seconds)</string>
     <string name="sharing_f_live_sports_bigplayswhilefollowing">Big plays while following the action</string>
     <string name="sharing_f_live_sports_followonlymyleagues">Follow the action: only my leagues</string>
-    <string name="sharing_f_live_sports_followquietmoves">Follow the action: move on after 5 quiet minutes</string>
+    <string name="sharing_f_live_sports_followquietminutes">Follow the action: quiet time (minutes)</string>
     <string name="sharing_f_live_sports_followorder">Follow the action: order of leagues</string>
     <string name="sharing_f_live_sports_videowindow">Video window</string>
     <string name="sharing_f_native_nuvio_player_settings_subtitle_ass_style">ASS subtitle style</string>

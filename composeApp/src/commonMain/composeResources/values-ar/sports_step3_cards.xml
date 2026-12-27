@@ -93,7 +93,7 @@
     <string name="sports_cards_set_time_hint">كم تبقى البطاقة</string>
     <string name="sports_cards_set_mine">تابع الإثارة: فرقي ودورياتي فقط</string>
     <string name="sports_cards_set_mine_hint">ينتقل فقط إلى مباريات الفرق والدوريات التي تتابعها</string>
-    <string name="sports_cards_set_quiet">الانتقال بعد 5 دقائق هادئة</string>
+    <string name="sports_cards_set_quiet">الانتقال بعد وقت هادئ</string>
     <string name="sports_cards_set_quiet_hint">عندما لا تسجل أي مباراة أخرى ولا تبدأ، ينتقل إلى المباراة المباشرة التالية</string>
     <string name="sports_cards_set_order">ترتيب الدوريات</string>
     <string name="sports_cards_set_order_hint">الفرق التي تتابعها تأتي أولًا دائمًا. وداخل الدوري الواحد تأتي المباريات المتقاربة قبل المحسومة.</string>

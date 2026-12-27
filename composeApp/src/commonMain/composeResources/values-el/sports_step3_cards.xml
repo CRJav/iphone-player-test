@@ -93,7 +93,7 @@
     <string name="sports_cards_set_time_hint">Πόσο μένει μια κάρτα</string>
     <string name="sports_cards_set_mine">Ακολούθησε τη δράση: μόνο οι ομάδες και οι λίγκες μου</string>
     <string name="sports_cards_set_mine_hint">Πηγαίνει μόνο σε αγώνες ομάδων και λιγκών που ακολουθείτε</string>
-    <string name="sports_cards_set_quiet">Συνέχεια μετά από 5 ήσυχα λεπτά</string>
+    <string name="sports_cards_set_quiet">Συνέχεια μετά από ήσυχο διάστημα</string>
     <string name="sports_cards_set_quiet_hint">Όταν κανένας άλλος αγώνας δεν έχει σκορ ή έναρξη, πηγαίνει στον επόμενο ζωντανό αγώνα</string>
     <string name="sports_cards_set_order">Σειρά λιγκών</string>
     <string name="sports_cards_set_order_hint">Οι ομάδες που ακολουθείτε έρχονται πάντα πρώτες. Μέσα σε μια λίγκα, οι αμφίρροποι αγώνες προηγούνται των μονόπλευρων.</string>

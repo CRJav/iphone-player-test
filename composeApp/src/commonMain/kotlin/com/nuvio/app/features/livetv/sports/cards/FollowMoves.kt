@@ -1,5 +1,6 @@
 package com.nuvio.app.features.livetv.sports.cards
 
+import com.nuvio.app.features.livetv.sports.SportsSettings
 import com.nuvio.app.features.player.PlayerBusy
 
 /* When Follow the action may change the channel by itself, and whose change a reported channel is. */
@@ -69,22 +70,20 @@ internal fun followHoldOf(busy: PlayerBusy): FollowHold = when (busy) {
     PlayerBusy.APP_IN_BACKGROUND, PlayerBusy.PICTURE_IN_PICTURE, PlayerBusy.ENDED, PlayerBusy.LOADING -> FollowHold.WAITING
 }
 
-/** This long on one game without another game's start or score, and Follow the action goes to the next one. */
-internal const val FOLLOW_QUIET_MS: Long = 5 * 60_000L
-
-/** The last part of [FOLLOW_QUIET_MS], in which the line says where it goes. */
+/** The last part of the quiet time, in which the line says where it goes. */
 internal const val FOLLOW_QUIET_ANNOUNCE_MS: Long = 15_000L
 
 /** One tick (every second) counts for this much at most: more time went by only when the app didn't run. */
 internal const val FOLLOW_QUIET_STEP_MS: Long = 3_000L
 
 /**
- * The quiet time on the game being followed. Only the time between ticks that [count] adds up; [hold] at a tick where
- * something is in the way. The move is announced for the last [announceMs]. A [hold] or a gap in that part takes the
- * announcement back to its beginning, so a jump always comes after all of it. Use from one thread.
+ * The quiet time on the game being followed: [quietMs] without another game's start or score, and Follow the action goes to
+ * the next one ([SportsSettings.followQuietMinutes], see [setTime]). Only the time between ticks that [count] adds up;
+ * [hold] at a tick where something is in the way. The move is announced for the last [announceMs]. A [hold] or a gap in that
+ * part takes the announcement back to its beginning, so a jump always comes after all of it. Use from one thread.
  */
 internal class FollowQuiet(
-    private val quietMs: Long = FOLLOW_QUIET_MS,
+    private var quietMs: Long,
     private val announceMs: Long = FOLLOW_QUIET_ANNOUNCE_MS,
     private val stepMs: Long = FOLLOW_QUIET_STEP_MS
 ) {
@@ -113,6 +112,16 @@ internal class FollowQuiet(
 
     /** When the time is over if nothing gets in the way; null before the first tick. */
     val overAtMs: Long? get() = lastTickMs?.let { it + leftMs }
+
+    /**
+     * The viewer chose another time: what went by counts for it too. An announcement begins again, so also when the new time
+     * is over already a jump comes after all of it.
+     */
+    fun setTime(quietMs: Long) {
+        if (quietMs == this.quietMs) return
+        this.quietMs = quietMs
+        takeBack()
+    }
 
     fun restart() {
         elapsedMs = 0L

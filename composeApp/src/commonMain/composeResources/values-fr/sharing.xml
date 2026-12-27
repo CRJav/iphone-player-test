@@ -489,7 +489,7 @@
     <string name="sharing_f_live_sports_scoredelayseconds">Délai des scores (secondes)</string>
     <string name="sharing_f_live_sports_scoreoninfobar">Score dans la barre d’infos</string>
     <string name="sharing_f_live_sports_in_sidebar">Sports dans le menu</string>
-    <string name="sharing_f_live_sports_followquietmoves">Suivre l’action : changer après 5 minutes calmes</string>
+    <string name="sharing_f_live_sports_followquietminutes">Suivre l’action : moment calme (minutes)</string>
     <string name="sharing_f_live_sports_followorder">Suivre l’action : ordre des ligues</string>
     <string name="sharing_f_live_sports_videowindow">Fenêtre vidéo</string>
     <string name="sharing_f_native_nuvio_player_settings_subtitle_ass_style">Style de sous-titres ASS</string>

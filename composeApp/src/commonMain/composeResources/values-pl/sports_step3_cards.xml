@@ -93,7 +93,7 @@
     <string name="sports_cards_set_time_hint">Jak długo widać kartę</string>
     <string name="sports_cards_set_mine">Śledź akcję: tylko moje drużyny i ligi</string>
     <string name="sports_cards_set_mine_hint">Tylko mecze drużyn i lig, które obserwujesz</string>
-    <string name="sports_cards_set_quiet">Przejdź dalej po 5 spokojnych minutach</string>
+    <string name="sports_cards_set_quiet">Przejdź dalej po spokojnym czasie</string>
     <string name="sports_cards_set_quiet_hint">Gdy w innym meczu nie ma punktów ani początku, przechodzi do następnego meczu na żywo</string>
     <string name="sports_cards_set_order">Kolejność lig</string>
     <string name="sports_cards_set_order_hint">Obserwowane drużyny są zawsze pierwsze. W obrębie ligi wyrównane mecze są przed jednostronnymi.</string>

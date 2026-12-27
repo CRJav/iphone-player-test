@@ -1,9 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="sports_away_set_switch">Prepínať zápasy v malom okne</string>
-    <string name="sports_away_set_switch_hint">Sledovať akciu pokračuje, aj keď ste v inej aplikácii: prejde na iný zápas, ktorý sa začína alebo v ktorom sa skóruje, alebo po 5 pokojných minútach, najviac každé 2 minúty a 20-krát za hodinu</string>
+    <string name="sports_away_set_switch_hint">Sledovať akciu pokračuje, aj keď ste v inej aplikácii: prejde na iný zápas, ktorý sa začína alebo v ktorom sa skóruje, alebo po zvolenom pokojnom čase</string>
     <string name="sports_away_set_goals">Upozornenia na góly, keď som v iných aplikáciách</string>
     <string name="sports_away_set_goals_hint">Kým hrá malé okno: skóre vašich tímov a zápasov, na ktoré Sledovať akciu neprejde</string>
+    <string name="sports_away_set_game">Povedať, na ktorý zápas prejde</string>
+    <string name="sports_away_set_game_hint">Keď malé okno samo prejde na iný zápas, upozornenie uvedie tímy, nikdy nie skóre</string>
     <string name="sports_away_allow">Povoľte upozornenia v nastaveniach iPhonu</string>
     <string name="sports_away_log">Záznam Sledovať akciu</string>
     <string name="sports_away_log_hint">Čo sa dialo pri každom prepnutí, v aplikácii aj keď ste boli v inej</string>

@@ -93,7 +93,7 @@
     <string name="sports_cards_set_time_hint">Колко дълго остава картата</string>
     <string name="sports_cards_set_mine">Следвай действието: само моите отбори и лиги</string>
     <string name="sports_cards_set_mine_hint">Отива само на мачове на отбори и лиги, които следвате</string>
-    <string name="sports_cards_set_quiet">Преминаване след 5 спокойни минути</string>
+    <string name="sports_cards_set_quiet">Преминаване след спокойно време</string>
     <string name="sports_cards_set_quiet_hint">Когато друг мач не започва и в него не се отбелязва, отива на следващия мач на живо</string>
     <string name="sports_cards_set_order">Ред на лигите</string>
     <string name="sports_cards_set_order_hint">Отборите, които следвате, винаги са първи. В една лига оспорваните мачове са преди решените.</string>

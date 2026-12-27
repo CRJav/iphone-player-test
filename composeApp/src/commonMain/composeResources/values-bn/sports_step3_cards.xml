@@ -93,7 +93,7 @@
     <string name="sports_cards_set_time_hint">কার্ড কতক্ষণ থাকে</string>
     <string name="sports_cards_set_mine">অ্যাকশন অনুসরণ: শুধু আমার দল ও লিগ</string>
     <string name="sports_cards_set_mine_hint">শুধু আপনার অনুসরণ করা দল ও লিগের ম্যাচে যায়</string>
-    <string name="sports_cards_set_quiet">৫ মিনিট শান্ত থাকলে এগিয়ে যান</string>
+    <string name="sports_cards_set_quiet">কিছুক্ষণ শান্ত থাকলে এগিয়ে যান</string>
     <string name="sports_cards_set_quiet_hint">অন্য কোনো ম্যাচে স্কোর বা শুরু না হলে পরের লাইভ ম্যাচে যায়</string>
     <string name="sports_cards_set_order">লিগের ক্রম</string>
     <string name="sports_cards_set_order_hint">আপনার অনুসরণ করা দল সবসময় আগে আসে। একই লিগে হাড্ডাহাড্ডি ম্যাচ একপেশে ম্যাচের আগে আসে।</string>

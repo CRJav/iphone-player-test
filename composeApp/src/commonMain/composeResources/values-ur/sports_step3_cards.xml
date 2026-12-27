@@ -93,7 +93,7 @@
     <string name="sports_cards_set_time_hint">کارڈ کتنی دیر رہتا ہے</string>
     <string name="sports_cards_set_mine">ایکشن کے ساتھ رہیں: صرف میری ٹیمیں اور لیگز</string>
     <string name="sports_cards_set_mine_hint">صرف ان ٹیموں اور لیگز کے میچوں پر جاتا ہے جنہیں آپ فالو کرتے ہیں</string>
-    <string name="sports_cards_set_quiet">5 پرسکون منٹ بعد آگے بڑھیں</string>
+    <string name="sports_cards_set_quiet">پرسکون وقت کے بعد آگے بڑھیں</string>
     <string name="sports_cards_set_quiet_hint">جب کسی اور میچ میں اسکور یا آغاز نہ ہو تو اگلے لائیو میچ پر جاتا ہے</string>
     <string name="sports_cards_set_order">لیگز کی ترتیب</string>
     <string name="sports_cards_set_order_hint">جن ٹیموں کو آپ فالو کرتے ہیں وہ ہمیشہ پہلے آتی ہیں۔ ایک لیگ میں سخت مقابلے یک طرفہ میچوں سے پہلے آتے ہیں۔</string>

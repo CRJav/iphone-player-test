@@ -93,7 +93,7 @@
     <string name="sports_cards_set_time_hint">அட்டை எவ்வளவு நேரம் இருக்கும்</string>
     <string name="sports_cards_set_mine">ஆட்டத்தைப் பின்தொடர்: என் அணிகள், லீக்குகள் மட்டும்</string>
     <string name="sports_cards_set_mine_hint">நீங்கள் பின்தொடரும் அணிகள், லீக்குகளின் ஆட்டங்களுக்கு மட்டுமே செல்லும்</string>
-    <string name="sports_cards_set_quiet">5 அமைதியான நிமிடங்களுக்குப் பின் மாறு</string>
+    <string name="sports_cards_set_quiet">அமைதியான நேரத்துக்குப் பின் மாறு</string>
     <string name="sports_cards_set_quiet_hint">வேறு ஆட்டத்தில் ஸ்கோரோ தொடக்கமோ இல்லாதபோது, அடுத்த நேரலை ஆட்டத்துக்குச் செல்லும்</string>
     <string name="sports_cards_set_order">லீக்குகளின் வரிசை</string>
     <string name="sports_cards_set_order_hint">நீங்கள் பின்தொடரும் அணிகள் எப்போதும் முதலில் வரும். ஒரே லீக்கில், நெருக்கமான ஆட்டங்கள் ஒருதலைப்பட்சமானவற்றுக்கு முன் வரும்.</string>

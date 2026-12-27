@@ -121,6 +121,7 @@ internal fun ScoreCardsSection(
     sports: SportsSettings,
     onOpenChoices: () -> Unit,
     onOpenTime: () -> Unit,
+    onOpenQuiet: () -> Unit,
     onOpenOrder: () -> Unit,
     onOpenLog: () -> Unit,
 ) {
@@ -153,12 +154,12 @@ internal fun ScoreCardsSection(
                 onCheckedChange = { on -> SportsRepository.updateSettings { it.copy(followOnlyMyLeagues = on) } },
             )
             SettingsGroupDivider(isTablet = false)
-            SettingsSwitchRow(
+            SettingsNavigationRow(
                 title = stringResource(Res.string.sports_cards_set_quiet),
                 description = stringResource(Res.string.sports_cards_set_quiet_hint),
-                checked = sports.followQuietMoves,
                 isTablet = false,
-                onCheckedChange = { on -> SportsRepository.updateSettings { it.copy(followQuietMoves = on) } },
+                trailingContent = { ValueLabel(scoreDelayLabel(sports.followQuietMinutes * 60)) },
+                onClick = onOpenQuiet,
             )
             SettingsGroupDivider(isTablet = false)
             SettingsNavigationRow(
@@ -202,6 +203,16 @@ internal fun CardSecondsDialog(sports: SportsSettings, onDismiss: () -> Unit) {
         selected = sports.cardSeconds,
         onDismiss = onDismiss,
     ) { v -> SportsRepository.updateSettings { it.copy(cardSeconds = v) } }
+}
+
+@Composable
+internal fun FollowQuietDialog(sports: SportsSettings, onDismiss: () -> Unit) {
+    ChoiceDialog(
+        title = stringResource(Res.string.sports_cards_set_quiet),
+        options = SportsSettings.FOLLOW_QUIET_MINUTES.map { it to scoreDelayLabel(it * 60) },
+        selected = sports.followQuietMinutes,
+        onDismiss = onDismiss,
+    ) { v -> SportsRepository.updateSettings { it.copy(followQuietMinutes = v) } }
 }
 
 /** Which of a league's two choices is open. */

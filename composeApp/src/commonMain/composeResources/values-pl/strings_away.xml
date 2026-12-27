@@ -1,9 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="sports_away_set_switch">Zmieniaj mecze w małym oknie</string>
-    <string name="sports_away_set_switch_hint">Śledź akcję działa dalej, gdy używasz innej aplikacji: przechodzi do innego meczu, który się zaczyna lub w którym padają punkty, albo po 5 spokojnych minutach, najwyżej co 2 minuty i 20 razy na godzinę</string>
+    <string name="sports_away_set_switch_hint">Śledź akcję działa dalej, gdy używasz innej aplikacji: przechodzi do innego meczu, który się zaczyna lub w którym padają punkty, albo po wybranym spokojnym czasie</string>
     <string name="sports_away_set_goals">Powiadomienia o golach, gdy używam innych aplikacji</string>
     <string name="sports_away_set_goals_hint">Gdy małe okno odtwarza: wyniki twoich drużyn i meczów, do których Śledź akcję nie przechodzi</string>
+    <string name="sports_away_set_game">Mów, do którego meczu przechodzi</string>
+    <string name="sports_away_set_game_hint">Gdy małe okno samo przechodzi do innego meczu, powiadomienie podaje drużyny, nigdy wynik</string>
     <string name="sports_away_allow">Zezwól na powiadomienia w ustawieniach iPhone’a</string>
     <string name="sports_away_log">Dziennik Śledź akcję</string>
     <string name="sports_away_log_hint">Co działo się przy każdej zmianie, w aplikacji i podczas używania innej</string>

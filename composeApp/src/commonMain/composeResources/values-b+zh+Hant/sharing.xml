@@ -406,7 +406,7 @@
     <string name="sharing_f_live_sports_scoredelayseconds">比分延遲（秒）</string>
     <string name="sharing_f_live_sports_scoreoninfobar">資訊欄上的比分</string>
     <string name="sharing_f_live_sports_in_sidebar">在選單中顯示體育</string>
-    <string name="sharing_f_live_sports_followquietmoves">追隨精彩：平靜5分鐘後切換</string>
+    <string name="sharing_f_live_sports_followquietminutes">追隨精彩：平靜時間（分鐘）</string>
     <string name="sharing_f_live_sports_followorder">追隨精彩：聯盟順序</string>
     <string name="sharing_f_live_sports_videowindow">影片視窗</string>
     <string name="sharing_f_native_nuvio_player_settings_still_watching_episode_threshold">詢問間隔（集數）</string>

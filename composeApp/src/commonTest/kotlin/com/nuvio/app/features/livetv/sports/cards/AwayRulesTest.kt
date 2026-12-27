@@ -22,12 +22,12 @@ class AwayRulesTest {
         block(nowMs, now, locked, arrivedAt)
 
     @Test
-    fun twoMinutesLieBetweenTwoSwitchesByItselfAndOneOnAnyOtherGame() {
+    fun oneMinuteLiesBetweenAnyTwoSwitches() {
         val limits = AwayLimits()
         assertNull(limits.at(now))
         limits.switched(now, asked = false)
-        assertEquals(AwayBlock.TOO_SOON, limits.at(now + 2 * minute - 1, arrivedAt = now))
-        assertNull(limits.at(now + 2 * minute, arrivedAt = now))
+        assertEquals(AwayBlock.TOO_SOON, limits.at(now + minute - 1, arrivedAt = now))
+        assertNull(limits.at(now + minute, arrivedAt = now))
         // After a switch the viewer asked for, and on the game Follow the action began on or came to with the app in front.
         limits.switched(now + 4 * minute, asked = true)
         assertEquals(AwayBlock.TOO_SOON, limits.at(now + 5 * minute - 1))
@@ -37,15 +37,22 @@ class AwayRulesTest {
     }
 
     @Test
-    fun atMostTwentySwitchesInAnyHour() {
+    fun onlyALoopRunsIntoTheHourlyLimit() {
         val limits = AwayLimits()
-        repeat(20) { limits.switched(now + it * 2 * minute, asked = false) }
+        repeat(AWAY_SWITCHES_AN_HOUR) { limits.switched(now + it * minute / 2, asked = false) }
         assertEquals(AwayBlock.HOURLY_LIMIT, limits.at(now + 41 * minute))
+        assertEquals(FollowHold.HOUR_LIMIT, AwayBlock.HOURLY_LIMIT.hold)
         // The first one is an hour ago.
         assertNull(limits.at(now + 60 * minute))
         val asked = AwayLimits()
-        repeat(25) { asked.switched(now + it * minute, asked = true) }
+        repeat(100) { asked.switched(now + it * minute / 4, asked = true) }
         assertNull(asked.at(now + 40 * minute))
+        // A switch a minute, the most there can be.
+        val every = AwayLimits()
+        for (i in 0 until 120) {
+            assertNull(every.at(now + i * minute))
+            every.switched(now + i * minute, asked = false)
+        }
     }
 
     @Test
@@ -77,7 +84,7 @@ class AwayRulesTest {
         val limits = AwayLimits()
         limits.switched(now + 300 * minute, asked = false)
         assertEquals(AwayBlock.TOO_SOON, limits.at(now, arrivedAt = now + 300 * minute))
-        assertNull(limits.at(now + 3 * minute, arrivedAt = now + 300 * minute))
+        assertNull(limits.at(now + minute, arrivedAt = now + 300 * minute))
     }
 
     @Test

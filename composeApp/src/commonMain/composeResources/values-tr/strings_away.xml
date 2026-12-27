@@ -1,9 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="sports_away_set_switch">Küçük pencerede maç değiştir</string>
-    <string name="sports_away_set_switch_hint">Aksiyonu takip et, başka bir uygulamadayken de sürer: başlayan veya sayı olan başka bir maça ya da 5 sakin dakikadan sonra sıradakine geçer, en fazla 2 dakikada bir ve saatte 20 kez</string>
+    <string name="sports_away_set_switch_hint">Aksiyonu takip et, başka bir uygulamadayken de sürer: başlayan veya sayı olan başka bir maça ya da seçilen sakin süreden sonra sıradakine geçer</string>
     <string name="sports_away_set_goals">Başka uygulamalardayken gol bildirimleri</string>
     <string name="sports_away_set_goals_hint">Küçük pencere oynarken: takımlarının ve Aksiyonu takip et’in geçmediği maçların sayıları</string>
+    <string name="sports_away_set_game">Hangi maça geçtiğini söyle</string>
+    <string name="sports_away_set_game_hint">Küçük pencere kendiliğinden başka bir maça geçtiğinde bir bildirim takımları söyler, skoru asla</string>
     <string name="sports_away_allow">iPhone ayarlarında bildirimlere izin ver</string>
     <string name="sports_away_log">Aksiyonu takip et günlüğü</string>
     <string name="sports_away_log_hint">Uygulamada ve başka bir uygulamadayken her geçişte neler oldu</string>

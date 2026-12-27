@@ -93,7 +93,7 @@
     <string name="sports_cards_set_time_hint">Ako dlho karta ostane</string>
     <string name="sports_cards_set_mine">Sledovať akciu: len moje tímy a ligy</string>
     <string name="sports_cards_set_mine_hint">Prechádza len na zápasy tímov a líg, ktoré sledujete</string>
-    <string name="sports_cards_set_quiet">Prejsť ďalej po 5 pokojných minútach</string>
+    <string name="sports_cards_set_quiet">Prejsť ďalej po pokojnom čase</string>
     <string name="sports_cards_set_quiet_hint">Keď sa v inom zápase neskóruje ani žiadny nezačne, prejde na ďalší živý zápas</string>
     <string name="sports_cards_set_order">Poradie líg</string>
     <string name="sports_cards_set_order_hint">Tímy, ktoré sledujete, sú vždy prvé. V rámci ligy majú vyrovnané zápasy prednosť pred jednoznačnými.</string>

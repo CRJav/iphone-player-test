@@ -43,6 +43,8 @@ import nuvio.composeapp.generated.resources.sports_away_copy
 import nuvio.composeapp.generated.resources.sports_away_log
 import nuvio.composeapp.generated.resources.sports_away_log_empty
 import nuvio.composeapp.generated.resources.sports_away_log_hint
+import nuvio.composeapp.generated.resources.sports_away_set_game
+import nuvio.composeapp.generated.resources.sports_away_set_game_hint
 import nuvio.composeapp.generated.resources.sports_away_set_goals
 import nuvio.composeapp.generated.resources.sports_away_set_goals_hint
 import nuvio.composeapp.generated.resources.sports_away_set_switch
@@ -52,7 +54,7 @@ import org.jetbrains.compose.resources.stringResource
 /** What goes on after the app was left with the small window open: rows inside the Nuvio Home extras group. */
 @Composable
 internal fun AwaySettingsRows(sports: SportsSettings, onOpenLog: () -> Unit) {
-    // Turned down: the switch stays off, and only the iPhone's settings can change that.
+    // Turned down: a switch for notifications stays off, and only the iPhone's settings can change that.
     var refused by remember { mutableStateOf(false) }
     SettingsGroupDivider(isTablet = false)
     SettingsSwitchRow(
@@ -75,6 +77,23 @@ internal fun AwaySettingsRows(sports: SportsSettings, onOpenLog: () -> Unit) {
                 GameAlerts.askForNotifications { allowed ->
                     refused = !allowed
                     if (allowed) SportsRepository.updateSettings { it.copy(goalNotificationsAway = true) }
+                }
+            }
+        },
+    )
+    SettingsGroupDivider(isTablet = false)
+    SettingsSwitchRow(
+        title = stringResource(Res.string.sports_away_set_game),
+        description = stringResource(Res.string.sports_away_set_game_hint),
+        checked = sports.gameNotificationsAway,
+        isTablet = false,
+        onCheckedChange = { on ->
+            if (!on) {
+                SportsRepository.updateSettings { it.copy(gameNotificationsAway = false) }
+            } else {
+                GameAlerts.askForNotifications { allowed ->
+                    refused = !allowed
+                    if (allowed) SportsRepository.updateSettings { it.copy(gameNotificationsAway = true) }
                 }
             }
         },

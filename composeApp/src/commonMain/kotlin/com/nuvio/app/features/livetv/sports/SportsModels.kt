@@ -450,17 +450,25 @@ data class SportsSettings(
     val bigPlaysWhileFollowing: Boolean = false,
     /** Follow the action goes only to leagues you follow. */
     val followOnlyMyLeagues: Boolean = false,
-    /** Follow the action goes to the next live game after 5 minutes without another game's start or score. */
-    val followQuietMoves: Boolean = true,
+    /**
+     * Follow the action goes to the next live game after so many minutes without another game's start or score, one of
+     * [FOLLOW_QUIET_MINUTES]; 0: never.
+     */
+    val followQuietMinutes: Int = DEFAULT_FOLLOW_QUIET_MINUTES,
     /** Your own order of the leagues for Follow the action: league-order keys (cards/FollowOrder.kt), first first; empty: the default order. */
     val followOrder: List<String> = emptyList(),
     /** Follow the action goes on in the small window after the app was left, and Switch on a notification changes it. */
     val switchInWindow: Boolean = true,
     /** Goal notifications while the small window plays over another app: off until iOS allows them. */
     val goalNotificationsAway: Boolean = false,
+    /** A notification names the game when Follow the action changes the small window by itself: off until iOS allows them. */
+    val gameNotificationsAway: Boolean = false,
 ) {
     /** What tapping a live game does: open its page until a mode is picked. */
     val gameAutoplay: SportsAutoplayMode get() = gameAutoplayChoice ?: SportsAutoplayMode.OFF
+
+    /** Follow the action moves after a quiet time at all. */
+    val followQuietMoves: Boolean get() = followQuietMinutes > 0
 
     fun toJson(): String = JSONObject()
         .put("showInSidebar", showInSidebar)
@@ -504,10 +512,11 @@ data class SportsSettings(
         .put("cardSeconds", cardSeconds)
         .put("bigPlaysWhileFollowing", bigPlaysWhileFollowing)
         .put("followOnlyMyLeagues", followOnlyMyLeagues)
-        .put("followQuietMoves", followQuietMoves)
+        .put("followQuietMinutes", followQuietMinutes)
         .put("followOrder", JSONArray(followOrder))
         .put("switchInWindow", switchInWindow)
         .put("goalNotificationsAway", goalNotificationsAway)
+        .put("gameNotificationsAway", gameNotificationsAway)
         .toString()
 
     companion object {
@@ -516,6 +525,20 @@ data class SportsSettings(
         const val DEFAULT_CARD_CHOICE = "BIG|NONE"
         val CARD_SECONDS = listOf(5, 7, 10, 15, 20, 30)
         const val DEFAULT_CARD_SECONDS = 15
+        val FOLLOW_QUIET_MINUTES = listOf(0, 1, 2, 3, 5)
+        const val DEFAULT_FOLLOW_QUIET_MINUTES = 3 // was 5, without a choice
+        /** What the quiet time was saved as while it was a switch: read when there are no minutes, never written. */
+        const val OLD_FOLLOW_QUIET_KEY = "followQuietMoves"
+
+        /** The minutes that switch stands for. */
+        fun followQuietMinutesOf(switchedOn: Boolean): Int = if (switchedOn) DEFAULT_FOLLOW_QUIET_MINUTES else 0
+
+        private fun followQuietMinutes(o: JSONObject): Int =
+            if (o.has("followQuietMinutes")) {
+                o.optInt("followQuietMinutes", DEFAULT_FOLLOW_QUIET_MINUTES).takeIf { it in FOLLOW_QUIET_MINUTES } ?: DEFAULT_FOLLOW_QUIET_MINUTES
+            } else {
+                followQuietMinutesOf(o.optBoolean(OLD_FOLLOW_QUIET_KEY, true))
+            }
 
         /** "followed|other" with two known levels; anything else (a newer app's, a broken backup's) is left out. */
         private fun knownCardChoice(text: String): Boolean =
@@ -567,10 +590,11 @@ data class SportsSettings(
                     cardSeconds = o.optInt("cardSeconds", d.cardSeconds).takeIf { it in CARD_SECONDS } ?: d.cardSeconds,
                     bigPlaysWhileFollowing = o.optBoolean("bigPlaysWhileFollowing", d.bigPlaysWhileFollowing),
                     followOnlyMyLeagues = o.optBoolean("followOnlyMyLeagues", d.followOnlyMyLeagues),
-                    followQuietMoves = o.optBoolean("followQuietMoves", d.followQuietMoves),
+                    followQuietMinutes = followQuietMinutes(o),
                     followOrder = o.optJSONArray("followOrder").strings(),
                     switchInWindow = o.optBoolean("switchInWindow", d.switchInWindow),
                     goalNotificationsAway = o.optBoolean("goalNotificationsAway", d.goalNotificationsAway),
+                    gameNotificationsAway = o.optBoolean("gameNotificationsAway", d.gameNotificationsAway),
                 )
             }.getOrDefault(SportsSettings())
         }
@@ -581,7 +605,7 @@ data class SportsSettings(
 internal fun editSportsSettingsJson(raw: String?, transform: (SportsSettings) -> SportsSettings): String {
     val saved = raw?.let { runCatching { liveTvJson.parseToJsonElement(it) as? JsonObject }.getOrNull() }
     val updated = liveTvJson.parseToJsonElement(transform(SportsSettings.fromJson(raw)).toJson()) as JsonObject
-    return JsonObject(saved.orEmpty() + updated).toString()
+    return JsonObject(saved.orEmpty() - SportsSettings.OLD_FOLLOW_QUIET_KEY + updated).toString()
 }
 
 /** A team you follow, with enough saved to show it before the feeds have loaded. */

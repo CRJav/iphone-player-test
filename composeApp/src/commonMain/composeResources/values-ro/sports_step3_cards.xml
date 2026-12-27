@@ -93,7 +93,7 @@
     <string name="sports_cards_set_time_hint">Cât rămâne un card</string>
     <string name="sports_cards_set_mine">Urmărește acțiunea: doar echipele și ligile mele</string>
     <string name="sports_cards_set_mine_hint">Trece doar la meciuri ale echipelor și ligilor urmărite</string>
-    <string name="sports_cards_set_quiet">Treci mai departe după 5 minute liniștite</string>
+    <string name="sports_cards_set_quiet">Treci mai departe după un timp liniștit</string>
     <string name="sports_cards_set_quiet_hint">Când niciun alt meci nu are scor nou sau nu începe, trece la următorul meci live</string>
     <string name="sports_cards_set_order">Ordinea ligilor</string>
     <string name="sports_cards_set_order_hint">Echipele pe care le urmărești sunt mereu primele. Într-o ligă, meciurile strânse vin înaintea celor dezechilibrate.</string>

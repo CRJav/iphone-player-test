@@ -1,9 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="sports_away_set_switch">Mijenjaj utakmice u malom prozoru</string>
-    <string name="sports_away_set_switch_hint">Prati akciju nastavlja raditi dok ste u drugoj aplikaciji: prelazi na drugu utakmicu koja počinje ili u kojoj se zabija, ili nakon 5 mirnih minuta, najviše svake 2 minute i 20 puta na sat</string>
+    <string name="sports_away_set_switch_hint">Prati akciju nastavlja raditi dok ste u drugoj aplikaciji: prelazi na drugu utakmicu koja počinje ili u kojoj se zabija, ili nakon odabranog mirnog vremena</string>
     <string name="sports_away_set_goals">Obavijesti o golovima dok sam u drugim aplikacijama</string>
     <string name="sports_away_set_goals_hint">Dok mali prozor radi: rezultati vaših momčadi i utakmica na koje Prati akciju ne prelazi</string>
+    <string name="sports_away_set_game">Reci na koju utakmicu ide</string>
+    <string name="sports_away_set_game_hint">Kad mali prozor sam prijeđe na drugu utakmicu, obavijest navodi momčadi, nikad rezultat</string>
     <string name="sports_away_allow">Dopustite obavijesti u postavkama iPhonea</string>
     <string name="sports_away_log">Zapisnik za Prati akciju</string>
     <string name="sports_away_log_hint">Što se događalo pri svakoj promjeni, u aplikaciji i dok ste bili u drugoj</string>

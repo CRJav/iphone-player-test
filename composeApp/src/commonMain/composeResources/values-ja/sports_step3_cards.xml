@@ -93,7 +93,7 @@
     <string name="sports_cards_set_time_hint">カードを表示する長さ</string>
     <string name="sports_cards_set_mine">アクションを追う: 自分のチームとリーグのみ</string>
     <string name="sports_cards_set_mine_hint">フォロー中のチームとリーグの試合だけに移動します</string>
-    <string name="sports_cards_set_quiet">静かな5分の後に移動</string>
+    <string name="sports_cards_set_quiet">静かな時間の後に移動</string>
     <string name="sports_cards_set_quiet_hint">ほかの試合で得点も開始もないとき、次のライブ試合に移動します</string>
     <string name="sports_cards_set_order">リーグの順番</string>
     <string name="sports_cards_set_order_hint">フォロー中のチームが常に最優先です。同じリーグ内では、接戦が一方的な試合より先になります。</string>

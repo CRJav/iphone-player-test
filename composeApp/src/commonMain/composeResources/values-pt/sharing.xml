@@ -489,7 +489,7 @@
     <string name="sharing_f_live_sports_scoredelayseconds">Atraso do placar (segundos)</string>
     <string name="sharing_f_live_sports_scoreoninfobar">Placar na barra de informações</string>
     <string name="sharing_f_live_sports_in_sidebar">Esportes no menu</string>
-    <string name="sharing_f_live_sports_followquietmoves">Seguir a ação: avançar após 5 minutos calmos</string>
+    <string name="sharing_f_live_sports_followquietminutes">Seguir a ação: período calmo (minutos)</string>
     <string name="sharing_f_live_sports_followorder">Seguir a ação: ordem das ligas</string>
     <string name="sharing_f_live_sports_videowindow">Janela de vídeo</string>
     <string name="sharing_f_native_nuvio_player_settings_subtitle_ass_style">Estilo de legenda ASS</string>

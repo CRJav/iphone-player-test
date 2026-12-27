@@ -93,7 +93,7 @@
     <string name="sports_cards_set_time_hint">Quanto tempo fica um cartão</string>
     <string name="sports_cards_set_mine">Seguir a ação: só as minhas equipas e ligas</string>
     <string name="sports_cards_set_mine_hint">Vai só para jogos de equipas e ligas que segue</string>
-    <string name="sports_cards_set_quiet">Avançar após 5 minutos calmos</string>
+    <string name="sports_cards_set_quiet">Avançar após um período calmo</string>
     <string name="sports_cards_set_quiet_hint">Quando nenhum outro jogo marca ou começa, vai para o próximo jogo em direto</string>
     <string name="sports_cards_set_order">Ordem das ligas</string>
     <string name="sports_cards_set_order_hint">As equipas que segue vêm sempre primeiro. Dentro de uma liga, os jogos equilibrados vêm antes dos desequilibrados.</string>

@@ -26,6 +26,21 @@ class SettingsSharingTest {
   assertEquals(JsonPrimitive(5),doc.getValue("audio").jsonObject["volume"]);assertEquals(JsonPrimitive(true),doc["future"]);assertEquals(JsonPrimitive("en"),doc.getValue("audio").jsonObject["language"])
  }
  @Test fun nestedResetOnlyRemovesTheSelectedLeaf() {val f=portable.copy(path=listOf("one"));val original=raw(buildJsonObject {put("one",1);put("two",2)}.toString());val out=SharingSnapshot.patch(original,listOf(f),emptyMap())!!;assertEquals(buildJsonObject {put("two",2)}.toString(),out.jsonObject.getValue("v").jsonPrimitive.content)}
+ @Test fun aQuietTimeSavedAsASwitchIsSharedAsMinutes() {
+  val f=SharingCatalog.fields.single {it.path==listOf("followQuietMinutes")}
+  fun minutes(v:JsonElement?)=(v as JsonObject).getValue("v")
+  val off=raw("""{"followQuietMoves":false,"other":1}""")
+  assertEquals(JsonPrimitive(0),minutes(SharingSnapshot.read(off,f)))
+  assertEquals(JsonPrimitive(3),minutes(SharingSnapshot.read(raw("""{"followQuietMoves":true}"""),f)))
+  assertEquals(JsonPrimitive(5),minutes(SharingSnapshot.read(raw("""{"followQuietMoves":false,"followQuietMinutes":5}"""),f)))
+  assertNull(SharingSnapshot.read(raw("""{"other":1}"""),f))
+  // Written as minutes only.
+  val out=SharingSnapshot.patch(off,listOf(f),mapOf(f.id to SharingSnapshot.read(off,f)!!))!!
+  assertEquals(buildJsonObject {put("other",1);put("followQuietMinutes",0)},Json.parseToJsonElement(out.jsonObject.getValue("v").jsonPrimitive.content))
+  // What was chosen for the switch holds for the minutes.
+  val old=SharingRules().withScope(f,2,SharingScope.THIS_PROFILE).encode().replace("followQuietMinutes","followQuietMoves")
+  assertEquals(SharingScope.THIS_PROFILE,SharingRules.decode(old).scope(f,2))
+ }
  @Test fun rawValueTypesAreValidated() {assertFalse(SharingSnapshot.valid(buildJsonObject {put("t","f");put("v","NaN")}));assertFalse(SharingSnapshot.valid(buildJsonObject {put("t","unknown");put("v",1)}))}
  @Test fun defaultOffLiveChoiceIsStrippedAndKeptLocally() {install();val f=SharingCatalog.fields.first {it.owner=="live" && it.performance && it.path.isEmpty() && it.deviceOnly==null};val incoming=JsonObject(mapOf(f.key to raw("remote")));val local=JsonObject(mapOf(f.key to raw("local")));assertFalse(f.key in SharingTransfer.live(incoming,strip=true));assertEquals(local[f.key],SharingTransfer.live(incoming,local)[f.key])}
  @Test fun explicitChoiceOverridesCoarseCategoryOff() {val f=SharingCatalog.fields.first {it.owner=="live" && it.path.isEmpty() && it.deviceOnly==null};install(SharingRules().withSync(f,1,true));val incoming=JsonObject(mapOf(f.key to raw("chosen")));assertEquals(incoming[f.key],SharingTransfer.live(incoming,legacy={false},strip=true)[f.key])}

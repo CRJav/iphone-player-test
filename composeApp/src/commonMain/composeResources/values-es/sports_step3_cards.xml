@@ -93,7 +93,7 @@
     <string name="sports_cards_set_time_hint">Cuánto dura una tarjeta</string>
     <string name="sports_cards_set_mine">Seguir la acción: solo mis equipos y ligas</string>
     <string name="sports_cards_set_mine_hint">Va solo a partidos de equipos y ligas que sigues</string>
-    <string name="sports_cards_set_quiet">Cambiar tras 5 minutos tranquilos</string>
+    <string name="sports_cards_set_quiet">Cambiar tras un tiempo tranquilo</string>
     <string name="sports_cards_set_quiet_hint">Cuando ningún otro partido marca o empieza, va al siguiente partido en directo</string>
     <string name="sports_cards_set_order">Orden de las ligas</string>
     <string name="sports_cards_set_order_hint">Los equipos que sigues van siempre primero. Dentro de una liga, los partidos igualados van antes que las palizas.</string>

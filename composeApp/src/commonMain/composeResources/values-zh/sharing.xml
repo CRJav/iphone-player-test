@@ -489,7 +489,7 @@
     <string name="sharing_f_live_sports_scoredelayseconds">比分延迟（秒）</string>
     <string name="sharing_f_live_sports_scoreoninfobar">信息栏上的比分</string>
     <string name="sharing_f_live_sports_in_sidebar">在菜单中显示体育</string>
-    <string name="sharing_f_live_sports_followquietmoves">追随精彩：平静5分钟后切换</string>
+    <string name="sharing_f_live_sports_followquietminutes">追随精彩：平静时间（分钟）</string>
     <string name="sharing_f_live_sports_followorder">追随精彩：联赛顺序</string>
     <string name="sharing_f_live_sports_videowindow">视频窗口</string>
     <string name="sharing_f_native_nuvio_player_settings_subtitle_ass_style">ASS 字幕样式</string>

@@ -489,7 +489,7 @@
     <string name="sharing_f_live_sports_scoredelayseconds">Độ trễ tỷ số (giây)</string>
     <string name="sharing_f_live_sports_scoreoninfobar">Tỷ số trên thanh thông tin</string>
     <string name="sharing_f_live_sports_in_sidebar">Thể thao trong menu</string>
-    <string name="sharing_f_live_sports_followquietmoves">Theo dõi diễn biến: chuyển tiếp sau 5 phút yên ắng</string>
+    <string name="sharing_f_live_sports_followquietminutes">Theo dõi diễn biến: khoảng yên ắng (phút)</string>
     <string name="sharing_f_live_sports_followorder">Theo dõi diễn biến: thứ tự giải đấu</string>
     <string name="sharing_f_live_sports_videowindow">Cửa sổ video</string>
     <string name="sharing_f_native_nuvio_player_settings_subtitle_ass_style">Kiểu phụ đề ASS</string>

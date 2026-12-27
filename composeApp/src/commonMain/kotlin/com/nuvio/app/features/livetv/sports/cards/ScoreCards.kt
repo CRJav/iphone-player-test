@@ -223,7 +223,7 @@ internal object ScoreCards {
             awayWatched = emptySet()
         }
         // iOS answers a moment later and the answer is kept: it has to be there once the app is left.
-        if (settings.goalNotificationsAway) GameAlerts.notificationsAllowed()
+        if (settings.goalNotificationsAway || settings.gameNotificationsAway) GameAlerts.notificationsAllowed()
         refreshWork()
     }
 

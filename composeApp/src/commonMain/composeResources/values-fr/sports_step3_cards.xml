@@ -93,7 +93,7 @@
     <string name="sports_cards_set_time_hint">Combien de temps une carte reste</string>
     <string name="sports_cards_set_mine">Suivre l’action : seulement mes équipes et ligues</string>
     <string name="sports_cards_set_mine_hint">Va seulement aux matchs des équipes et ligues que vous suivez</string>
-    <string name="sports_cards_set_quiet">Changer après 5 minutes calmes</string>
+    <string name="sports_cards_set_quiet">Changer après un moment calme</string>
     <string name="sports_cards_set_quiet_hint">Quand aucun autre match ne marque ou ne commence, va au match en direct suivant</string>
     <string name="sports_cards_set_order">Ordre des ligues</string>
     <string name="sports_cards_set_order_hint">Les équipes que vous suivez passent toujours en premier. Dans une ligue, les matchs serrés passent avant les matchs à sens unique.</string>

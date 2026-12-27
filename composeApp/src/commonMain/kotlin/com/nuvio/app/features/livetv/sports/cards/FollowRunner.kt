@@ -5,6 +5,7 @@ import com.nuvio.app.features.livetv.model.LiveChannel
 import com.nuvio.app.features.livetv.sports.GameState
 import com.nuvio.app.features.livetv.sports.SportsCatalog
 import com.nuvio.app.features.livetv.sports.SportsEvent
+import com.nuvio.app.features.livetv.sports.SportsSettings
 import com.nuvio.app.features.player.PlayerFailure
 import com.nuvio.app.features.player.PlayerKind
 import com.nuvio.app.features.player.PlayerSeamState
@@ -38,7 +39,8 @@ internal class FollowRunner(
     private class Session(val leagues: Set<String>, var gameId: String, val channel: FollowChannel, var playerSession: Int) {
         val state = FollowState()
         val streak = FailureStreak<String>()
-        val quiet = FollowQuiet()
+        /** The time chosen in the settings comes with every tick, see [useQuietTime]. */
+        val quiet = FollowQuiet(SportsSettings.DEFAULT_FOLLOW_QUIET_MINUTES * 60_000L)
         /** Providers that said "too many connections", until when they are left alone. */
         val limitedUntil = HashMap<StreamProvider, Long>()
         var previousGameId: String? = null
@@ -234,7 +236,7 @@ internal class FollowRunner(
 
     /** Some time before the other games are needed, and soon after it came to a game, for a press on Next game. */
     private fun searchOthers(s: Session, now: Long) {
-        val soon = s.quiet.leftMs <= SEARCH_LEAD_MS || s.endedAt != null
+        val soon = (world.settings.followQuietMoves && s.quiet.leftMs <= SEARCH_LEAD_MS) || s.endedAt != null
         if (s.searchJob?.isActive == true || now < s.searchAt || !(soon || s.searchAt == 0L)) return
         if (s.arrivedAt?.let { now - it < SEARCH_AFTER_MS } == true && s.endedAt == null) return
         s.searchAt = now + RETRY_MS
@@ -469,6 +471,7 @@ internal class FollowRunner(
     fun tick(player: PlayerSeamState, now: Long) {
         onPlayer(player, now)
         val s = session ?: return
+        useQuietTime(s)
         noteEnd(s, now)
         if (s.staying || !world.settings.followQuietMoves) s.quiet.restart()
         if (s.staying) return
@@ -498,6 +501,12 @@ internal class FollowRunner(
         if (ended && s.state.pending == null) queueFallback(s, now)
         val waiting = s.state.tick(now)
         if (waiting != null) move(s, waiting, now) else tickQuiet(s, now)
+    }
+
+    /** A change of the setting counts at once, for the countdown too. Switched off, the time stands at its beginning. */
+    private fun useQuietTime(s: Session) {
+        val minutes = world.settings.followQuietMinutes
+        if (minutes > 0) s.quiet.setTime(minutes * 60_000L)
     }
 
     /**
@@ -576,7 +585,7 @@ internal class FollowRunner(
             s.movingTo = null
             // Not either when a score came meanwhile, which moves next.
             if (quietHold(s, world.nowMs()) == null) refusals.firstOrNull()?.invoke()
-            // Something came in the way, or the link could not be had: the next game is announced again soon, not in five minutes.
+            // Something came in the way, or the link could not be had: the next game is announced again soon, not after a whole quiet time.
             if (last == Outcome.LATER || last == Outcome.FAILED) s.quiet.hold(world.nowMs()) else s.quiet.restart()
             changed()
         }
@@ -1014,6 +1023,7 @@ internal class FollowRunner(
     fun tickAway(now: Long, paused: Boolean): AwayDue {
         val s = session ?: return AwayDue.NOTHING
         if (s.staying) return AwayDue.NOTHING
+        useQuietTime(s)
         noteEnd(s, now)
         dropStale(s, now)
         searchOthers(s, now)

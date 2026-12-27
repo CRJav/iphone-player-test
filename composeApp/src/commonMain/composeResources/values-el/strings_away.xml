@@ -1,9 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="sports_away_set_switch">Αλλαγή αγώνα στο μικρό παράθυρο</string>
-    <string name="sports_away_set_switch_hint">Το «Ακολούθησε τη δράση» συνεχίζει όσο είστε σε άλλη εφαρμογή: πηγαίνει σε άλλον αγώνα που αρχίζει ή σκοράρει, ή μετά από 5 ήσυχα λεπτά, το πολύ κάθε 2 λεπτά και 20 φορές την ώρα</string>
+    <string name="sports_away_set_switch_hint">Το «Ακολούθησε τη δράση» συνεχίζει όσο είστε σε άλλη εφαρμογή: πηγαίνει σε άλλον αγώνα που αρχίζει ή σκοράρει, ή μετά από το ήσυχο διάστημα που επιλέξατε</string>
     <string name="sports_away_set_goals">Ειδοποιήσεις γκολ όσο είμαι σε άλλες εφαρμογές</string>
     <string name="sports_away_set_goals_hint">Όσο παίζει το μικρό παράθυρο: σκορ των ομάδων σας και των αγώνων όπου δεν πηγαίνει το «Ακολούθησε τη δράση»</string>
+    <string name="sports_away_set_game">Να λέει σε ποιον αγώνα πηγαίνει</string>
+    <string name="sports_away_set_game_hint">Όταν το μικρό παράθυρο πηγαίνει μόνο του σε άλλον αγώνα, μια ειδοποίηση αναφέρει τις ομάδες, ποτέ το σκορ</string>
     <string name="sports_away_allow">Επιτρέψτε τις ειδοποιήσεις στις ρυθμίσεις του iPhone</string>
     <string name="sports_away_log">Αρχείο «Ακολούθησε τη δράση»</string>
     <string name="sports_away_log_hint">Τι συνέβη σε κάθε αλλαγή, μέσα στην εφαρμογή και όσο ήσασταν σε άλλη</string>
