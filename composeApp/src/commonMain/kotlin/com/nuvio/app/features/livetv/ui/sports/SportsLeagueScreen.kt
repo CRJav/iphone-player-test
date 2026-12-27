@@ -142,7 +142,7 @@ fun SportsLeagueScreen(
                 verticalArrangement = Arrangement.spacedBy(NuvioTokens.Space.s8),
             ) {
                 if (games.isEmpty()) item { Text(stringResource(Res.string.livetv_sports_no_games_ahead), style = MaterialTheme.typography.bodyMedium, color = tokens.colors.textMuted, modifier = Modifier.padding(vertical = NuvioTokens.Space.s16)) }
-                items(games, key = { it.id }) { ev -> GameCard(ev, follows, now, use24h, settings.hideScores, channels = null) { SportsAutoplay.selectGame(ev, actions) } }
+                items(games, key = { it.id }) { ev -> GameCard(ev, follows, now, use24h, settings.hideScores, channels = null, onHold = { actions.onOpenGame(ev) }) { SportsAutoplay.selectGame(ev, actions) } }
             }
         } else {
             when {

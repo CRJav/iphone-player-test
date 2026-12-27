@@ -87,12 +87,14 @@ internal fun sportsChannelQuality(name: String, cached: String?, providerHint: S
     return SportsChannelQuality(label.height, label.frameRate, label.label, source)
 }
 
+/** [inGivenOrder]: [matches] are in the matcher's own best-first order (a US game's), which then stays, one row per channel. */
 internal fun sportsGameChannelRows(
     matches: List<ChannelMatch>,
     channelQuality: Map<String, String>,
     bestFirst: Boolean,
     ranking: BackupOrder.Ranking? = null,
     checks: Map<String, SportsProbeResult>? = null,
+    inGivenOrder: Boolean = false,
 ): List<SportsChannelRowInfo> {
     fun row(match: ChannelMatch, copies: Int, hasCatchup: Boolean) = SportsChannelRowInfo(
         match, copies, hasCatchup, sportsChannelQuality(match.channel.name, channelQuality[match.channel.key], match.quality)
@@ -101,7 +103,7 @@ internal fun sportsGameChannelRows(
         row(group.first(), group.size, group.any { it.catchup })
     }
     val rows = matches.distinctBy { it.channel.key }.map { row(it, 1, it.catchup) }
-    val sorted = if (bestFirst) rows.sortedWith(
+    val sorted = if (bestFirst && !inGivenOrder) rows.sortedWith(
         compareByDescending<SportsChannelRowInfo> { it.quality?.height ?: 0 }.thenByDescending { it.quality?.frameRate ?: 0f }
     ) else rows
     if (ranking == null && checks == null) return sorted
@@ -130,8 +132,8 @@ internal fun orderSportsMatches(
 }
 
 /** Your Channel Order, then your region's channels first, and a team's own channel (a Maybe) after all others whatever those say. */
-internal fun orderGameChannels(matches: List<ChannelMatch>, ranking: BackupOrder.Ranking?, region: String): List<ChannelMatch> =
-    ChannelRegions.regionFirst(orderSportsMatches(matches, ranking), region).sortedBy { it.teamChannelOnly }
+internal fun orderGameChannels(matches: List<ChannelMatch>, ranking: BackupOrder.Ranking?, region: String, usGroups: Set<String>? = null): List<ChannelMatch> =
+    ChannelRegions.regionFirst(orderSportsMatches(matches, ranking), region, usGroups).sortedBy { it.teamChannelOnly }
 
 /** The short badge for the picture size: 4K, FHD, HD or SD; null when the size is unknown. */
 internal val SportsChannelQuality.tier: String?
@@ -154,18 +156,18 @@ internal val SportsChannelQuality.measured: Boolean get() = source == SportsQual
 internal val SportsChannelQuality.rank: Int get() = height * 1000 + frameRate.roundToInt()
 
 /**
- * The row to tag BEST: of the ones not found broken, the biggest picture, then the smoothest.
+ * The row to tag BEST: of the ones not found broken, the biggest picture, then the smoothest. For a
+ * [usGame] it's the first of them in the list, so the tag and what Watch plays agree; none when that one's quality is unknown.
  * Null when there's only one, nothing says its quality, or the top ones are all the same (a BEST
  * that doesn't pick anything out would only add noise).
  */
-internal fun bestChannelKey(rows: List<SportsChannelRowInfo>, checks: Map<String, SportsProbeResult>): String? {
+internal fun bestChannelKey(rows: List<SportsChannelRowInfo>, checks: Map<String, SportsProbeResult>, usGame: Boolean = false): String? {
     if (rows.size < 2) return null
-    val ranked = rows.mapNotNull { r ->
-        if (checks[r.match.channel.key]?.status == SportsProbeStatus.UNAVAILABLE) return@mapNotNull null
-        r.quality?.rank?.takeIf { it > 0 }?.let { r.match.channel.key to it }
-    }
+    val usable = rows.filter { checks[it.match.channel.key]?.status != SportsProbeStatus.UNAVAILABLE }
+    val ranked = usable.mapNotNull { r -> r.quality?.rank?.takeIf { it > 0 }?.let { r.match.channel.key to it } }
     val top = ranked.maxOfOrNull { it.second } ?: return null
     if (ranked.size == rows.size && ranked.all { it.second == top }) return null
+    if (usGame) return usable.first().match.channel.key.takeIf { it == ranked.first().first }
     return ranked.first { it.second == top }.first
 }
 

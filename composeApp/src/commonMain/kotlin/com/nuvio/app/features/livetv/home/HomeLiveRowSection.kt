@@ -37,6 +37,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -104,14 +105,24 @@ import nuvio.composeapp.generated.resources.home_rows_hold_play
 import nuvio.composeapp.generated.resources.home_rows_hold_watch_on
 import nuvio.composeapp.generated.resources.home_rows_more_streams
 import nuvio.composeapp.generated.resources.home_rows_next
+import nuvio.composeapp.generated.resources.iptv_rec_watch
 import org.jetbrains.compose.resources.stringResource
 
-/** What Home's live rows can open; set by the app's navigation (MainAppContent). */
-internal object HomeLiveRowActions {
+/**
+ * What Home's live rows and the Fights page can open. On iPhone every tab, every pushed page and the player runs its own
+ * copy of MainAppContent; each has its own actions, so a row always opens from the page it is on. Without one, nothing opens.
+ * Read it in the page itself: an iPhone sheet's content is a page of its own that doesn't have it.
+ */
+internal val LocalHomeLiveRowActions = staticCompositionLocalOf { HomeLiveRowActions() }
+
+/** Set by the app's navigation (MainAppContent), handed down in [LocalHomeLiveRowActions]. */
+internal class HomeLiveRowActions {
     /** Plays a channel full screen (the channel, what's on now). */
     var playChannel: ((LiveChannel, String?) -> Unit)? = null
     var openGuide: (() -> Unit)? = null
     var openGame: ((SportsEvent) -> Unit)? = null
+    /** A tap on a game, as on the Sports pages (SportsAutoplay.selectGame); true: a live one plays also with Game Autoplay off. */
+    var tapGame: ((SportsEvent, evenWhenOff: Boolean) -> Unit)? = null
     /** Opens Multiview's Sports mode with this channel in the first pane (null when Multiview isn't offered). */
     var openMultiview: ((String?) -> Unit)? = null
     var openVodSeeAll: ((VodKind, String?, String) -> Unit)? = null
@@ -150,6 +161,7 @@ internal fun HomeLiveRowSection(rowKey: String, sectionPadding: Dp, modifier: Mo
 
 @Composable
 private fun ChannelsRow(row: HomeLiveRow, title: String, sectionPadding: Dp, modifier: Modifier, onEdit: () -> Unit) {
+    val rowActions = LocalHomeLiveRowActions.current
     val entries by HomeLiveRowsData.channelEntries.collectAsStateWithLifecycle()
     val now by HomeLiveRowsData.now.collectAsStateWithLifecycle()
     val user by LiveTvPreferences.userState.collectAsStateWithLifecycle()
@@ -158,8 +170,8 @@ private fun ChannelsRow(row: HomeLiveRow, title: String, sectionPadding: Dp, mod
     val owner by LiveTvPreferences.activeProfileGenerationFlow.collectAsStateWithLifecycle()
     var held by remember(owner) { mutableStateOf<HomeChannelEntry?>(null) }
     fun tap(e: HomeChannelEntry) {
-        if (row.opensGuide) HomeLiveRowActions.openGuide?.invoke()
-        else HomeLiveRowActions.playChannel?.invoke(e.channel, e.now?.title)
+        if (row.opensGuide) rowActions.openGuide?.invoke()
+        else rowActions.playChannel?.invoke(e.channel, e.now?.title)
     }
     NuvioShelfSection(
         title = title,
@@ -167,7 +179,7 @@ private fun ChannelsRow(row: HomeLiveRow, title: String, sectionPadding: Dp, mod
         modifier = modifier,
         headerHorizontalPadding = sectionPadding,
         rowContentPadding = PaddingValues(horizontal = sectionPadding),
-        onViewAllClick = HomeLiveRowActions.openGuide,
+        onViewAllClick = rowActions.openGuide,
         key = { it.channel.key },
     ) { e ->
         ChannelCard(e, row, now, onClick = { tap(e) }, onLongClick = { held = e })
@@ -242,6 +254,7 @@ private fun ChannelCard(e: HomeChannelEntry, row: HomeLiveRow, now: Long, onClic
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ChannelHoldSheet(entry: HomeChannelEntry, favorite: Boolean, onDismiss: () -> Unit, onEdit: () -> Unit) {
+    val rowActions = LocalHomeLiveRowActions.current
     val settings by LiveTvPreferences.settings.collectAsStateWithLifecycle()
     val user by LiveTvPreferences.userState.collectAsStateWithLifecycle()
     val unlocked by ParentalControls.unlocked.collectAsStateWithLifecycle()
@@ -277,7 +290,7 @@ private fun ChannelHoldSheet(entry: HomeChannelEntry, favorite: Boolean, onDismi
                     LiveTvPreferences.activeProfileGeneration == owner },
                 onFullscreen = { close {
                     if (LiveTvPreferences.activeProfileGeneration == owner)
-                        HomeLiveRowActions.playChannel?.invoke(entry.channel, entry.now?.title)
+                        rowActions.playChannel?.invoke(entry.channel, entry.now?.title)
                 } },
                 onClose = { preview = false },
                 muted = muted,
@@ -289,9 +302,9 @@ private fun ChannelHoldSheet(entry: HomeChannelEntry, favorite: Boolean, onDismi
             NuvioBottomSheetActionRow("Preview channel", icon = Icons.Filled.LiveTv, onClick = { preview = true })
         }
         NuvioBottomSheetActionRow(stringResource(Res.string.home_rows_hold_play), icon = Icons.Filled.PlayArrow,
-            onClick = { close { HomeLiveRowActions.playChannel?.invoke(entry.channel, entry.now?.title) } })
+            onClick = { close { rowActions.playChannel?.invoke(entry.channel, entry.now?.title) } })
         NuvioBottomSheetActionRow(stringResource(Res.string.home_rows_hold_guide), icon = Icons.Filled.LiveTv,
-            onClick = { close { HomeLiveRowActions.openGuide?.invoke() } })
+            onClick = { close { rowActions.openGuide?.invoke() } })
         NuvioBottomSheetActionRow(
             stringResource(if (favorite) Res.string.home_rows_hold_fav_remove else Res.string.home_rows_hold_fav_add),
             icon = if (favorite) Icons.Filled.Star else Icons.Filled.StarBorder,
@@ -307,6 +320,7 @@ private fun ChannelHoldSheet(entry: HomeChannelEntry, favorite: Boolean, onDismi
 
 @Composable
 private fun SportsRow(row: HomeLiveRow, title: String, sectionPadding: Dp, modifier: Modifier, onEdit: () -> Unit) {
+    val rowActions = LocalHomeLiveRowActions.current
     // Games with your channels, worked out while the row is on screen (the Sports page's own rules).
     val controller = remember {
         SportsWatchController(
@@ -327,8 +341,8 @@ private fun SportsRow(row: HomeLiveRow, title: String, sectionPadding: Dp, modif
     if (cards.isEmpty()) return
     var held by remember { mutableStateOf<SportsWatchGame?>(null) }
     fun play(game: SportsWatchGame, match: ChannelMatch? = game.channels.firstOrNull { !it.teamChannelOnly }) {
-        if (match == null) HomeLiveRowActions.openGame?.invoke(game.event)
-        else HomeLiveRowActions.playChannel?.invoke(match.channel, null)
+        if (match == null) rowActions.openGame?.invoke(game.event)
+        else rowActions.playChannel?.invoke(match.channel, null)
     }
     NuvioShelfSection(
         title = title,
@@ -344,7 +358,12 @@ private fun SportsRow(row: HomeLiveRow, title: String, sectionPadding: Dp, modif
             now = now,
             use24h = use24h,
             hideScores = sportsSettings.hideScores,
-            onClick = { if (row.playsGame && game.channels.isNotEmpty()) play(game) else HomeLiveRowActions.openGame?.invoke(game.event) },
+            // Only a team's own channel, or none yet: the tap opens the page.
+            tapPlays = game.event.state == GameState.LIVE && row.tapPlays(sportsSettings.gameAutoplay) && game.channels.any { !it.teamChannelOnly },
+            onClick = {
+                if (row.opensGamePage) rowActions.openGame?.invoke(game.event)
+                else rowActions.tapGame?.invoke(game.event, row.playsGame)
+            },
             onLongClick = { held = game },
         )
     }
@@ -355,7 +374,7 @@ private fun SportsRow(row: HomeLiveRow, title: String, sectionPadding: Dp, modif
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun GameCard(game: SportsWatchGame, portrait: Boolean, now: Long, use24h: Boolean, hideScores: Boolean, onClick: () -> Unit, onLongClick: () -> Unit) {
+private fun GameCard(game: SportsWatchGame, portrait: Boolean, now: Long, use24h: Boolean, hideScores: Boolean, tapPlays: Boolean, onClick: () -> Unit, onLongClick: () -> Unit) {
     val tokens = MaterialTheme.nuvio
     val event = game.event
     val league = SportsCatalog.league(event.leagueId)
@@ -367,7 +386,7 @@ private fun GameCard(game: SportsWatchGame, portrait: Boolean, now: Long, use24h
             .clip(tokens.shapes.compactCard)
             .background(tokens.colors.surfaceElevated)
             .border(tokens.borders.thin, tokens.colors.borderDefault, tokens.shapes.compactCard)
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick),
+            .combinedClickable(onClick = onClick, onClickLabel = if (tapPlays) stringResource(Res.string.iptv_rec_watch) else null, onLongClick = onLongClick),
     ) {
         Row(
             Modifier.fillMaxWidth().padding(horizontal = NuvioTokens.Space.s8, vertical = NuvioTokens.Space.s4),
@@ -425,6 +444,7 @@ private fun GameCard(game: SportsWatchGame, portrait: Boolean, now: Long, use24h
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun GameHoldSheet(game: SportsWatchGame, onDismiss: () -> Unit, onPlay: (ChannelMatch) -> Unit, onEdit: () -> Unit) {
+    val rowActions = LocalHomeLiveRowActions.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
     fun close(then: () -> Unit) { scope.launch { dismissNuvioBottomSheet(sheetState) { onDismiss(); then() } } }
@@ -457,8 +477,8 @@ private fun GameHoldSheet(game: SportsWatchGame, onDismiss: () -> Unit, onPlay: 
                     onClick = { showStreams = true })
             }
             NuvioBottomSheetActionRow(stringResource(Res.string.home_rows_hold_game_page), icon = Icons.Filled.Info,
-                onClick = { close { HomeLiveRowActions.openGame?.invoke(event) } })
-            val multiview = HomeLiveRowActions.openMultiview
+                onClick = { close { rowActions.openGame?.invoke(event) } })
+            val multiview = rowActions.openMultiview
             if (multiview != null && channels.isNotEmpty()) {
                 NuvioBottomSheetActionRow(stringResource(Res.string.home_rows_hold_multiview), icon = Icons.Filled.GridView,
                     onClick = { close { multiview(channels.first().channel.key) } })
@@ -499,6 +519,7 @@ private fun VodHoldSheet(item: VodItem, continueRow: Boolean, onDismiss: () -> U
 
 @Composable
 private fun VodRow(row: HomeLiveRow, title: String, sectionPadding: Dp, modifier: Modifier, onEdit: () -> Unit) {
+    val rowActions = LocalHomeLiveRowActions.current
     val all by HomeLiveRowsData.vodItems.collectAsStateWithLifecycle()
     val items = all[row.id].orEmpty()
     if (items.isEmpty()) return
@@ -506,7 +527,7 @@ private fun VodRow(row: HomeLiveRow, title: String, sectionPadding: Dp, modifier
     var selected by remember { mutableStateOf<VodItem?>(null) }
     var held by remember { mutableStateOf<VodItem?>(null) }
     // Continue Watching On Demand has no page of its own to see all.
-    val seeAll = HomeLiveRowActions.openVodSeeAll?.takeIf { row.source != HomeLiveRow.VOD_CONTINUE }?.let { go ->
+    val seeAll = rowActions.openVodSeeAll?.takeIf { row.source != HomeLiveRow.VOD_CONTINUE }?.let { go ->
         {
             when (row.source) {
                 HomeLiveRow.VOD_RECENT_MOVIES -> go(VodKind.MOVIE, null, title)

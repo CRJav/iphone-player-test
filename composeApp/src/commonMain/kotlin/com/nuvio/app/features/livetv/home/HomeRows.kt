@@ -10,6 +10,7 @@ import com.nuvio.app.features.livetv.ondemand.VodKind
 import com.nuvio.app.features.livetv.sports.JSONArray
 import com.nuvio.app.features.livetv.sports.JSONObject
 import com.nuvio.app.features.livetv.sports.Sport
+import com.nuvio.app.features.livetv.sports.SportsAutoplayMode
 import com.nuvio.app.features.livetv.sports.SportsCatalog
 import com.nuvio.app.features.livetv.ui.LiveTvViewState
 import kotlinx.coroutines.CoroutineScope
@@ -71,8 +72,13 @@ data class HomeLiveRow(
     val hidePlaceholders: Boolean = false,
     /** Channels: a tap opens the guide (instead of full screen). */
     val opensGuide: Boolean = false,
-    /** Sports: a tap plays the game's best channel (instead of opening the game page). */
+    /** Sports: you chose that a tap plays a live game, also with Game Autoplay off. See [tapPlays]. */
     val playsGame: Boolean = false,
+    /**
+     * Sports: you chose that a tap opens the game page. Only this app saves it: a saved
+     * "playsGame": false alone was written for every row, so it says nothing about a choice.
+     */
+    val opensGamePage: Boolean = false,
     /** Sports: fill the row with games starting soon (always after the live ones). */
     val startingSoon: Boolean = true,
     /** [SHAPE_AUTO], [SHAPE_PORTRAIT] or [SHAPE_LANDSCAPE]. On the phone, auto is landscape. */
@@ -84,6 +90,9 @@ data class HomeLiveRow(
 ) {
     val key: String get() = KEY_PREFIX + id
     val portrait: Boolean get() = shape == SHAPE_PORTRAIT
+
+    /** Sports: whether a tap on a live game plays it: your choice for this row, else as Game Autoplay ([mode]) says. */
+    fun tapPlays(mode: SportsAutoplayMode): Boolean = playsGame || (!opensGamePage && mode != SportsAutoplayMode.OFF)
 
     /** Downloaded or Recordings: what you've saved, shown whatever's switched off. */
     val isSavedRow: Boolean get() = kind == KIND_DOWNLOADS || kind == KIND_RECORDINGS
@@ -144,6 +153,7 @@ data class HomeLiveRow(
                         hidePlaceholders = o.optBoolean("hidePlaceholders", false),
                         opensGuide = o.optBoolean("opensGuide", false),
                         playsGame = o.optBoolean("playsGame", false),
+                        opensGamePage = o.optBoolean("opensGamePage", false) && !o.optBoolean("playsGame", false),
                         startingSoon = o.optBoolean("startingSoon", true),
                         shape = o.optString("shape", SHAPE_AUTO),
                         after = o.optString("after"),
@@ -166,6 +176,7 @@ data class HomeLiveRow(
                     put("hidePlaceholders", r.hidePlaceholders)
                     put("opensGuide", r.opensGuide)
                     put("playsGame", r.playsGame)
+                    if (r.opensGamePage) put("opensGamePage", true)
                     put("startingSoon", r.startingSoon)
                     put("shape", r.shape)
                     put("after", r.after)

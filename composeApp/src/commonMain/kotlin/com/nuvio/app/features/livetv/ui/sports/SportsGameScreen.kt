@@ -620,12 +620,12 @@ private fun GameBody(ev: SportsEvent, gameActions: SportsActions, active: Boolea
     }
     val channelRows = remember(matches, channelQuality, settings.bestChannelFirst, channelRanking, checkEnabled, rankingChecks) {
         sportsGameChannelRows(matches, channelQuality, settings.bestChannelFirst, channelRanking,
-            checks = rankingChecks.takeIf { checkEnabled })
+            checks = rankingChecks.takeIf { checkEnabled }, inGivenOrder = SportsMatcher.usProduced(ev.leagueId))
     }
     val suggestedRows = remember(channelRows, failedMatches, channelQuality) {
         if (failedMatches.isEmpty()) channelRows else channelRows + sportsFailedChannelRows(failedMatches, channelQuality)
     }
-    val bestKey = remember(suggestedRows, probeResults) { bestChannelKey(suggestedRows, probeResults) }
+    val bestKey = remember(suggestedRows, probeResults) { bestChannelKey(suggestedRows, probeResults, SportsMatcher.usProduced(ev.leagueId)) }
     val strip = remember(known, follows, ev.id, ev.leagueId, ev.startMs, now / 60_000L) { stripGames(ev, known, follows, now) }
     // What each channel's guide has on now (for its guide line), checked again every minute.
     val guideKeys = remember(suggestedRows) {
@@ -956,7 +956,10 @@ private fun GameBody(ev: SportsEvent, gameActions: SportsActions, active: Boolea
                         row = row, guide = guide, ev = ev,
                         probe = probeResults[m.channel.key],
                         best = m.channel.key == bestKey,
-                        onPlay = { c -> actions.onPlay(c.channel, ev.title.takeUnless { ev.state == GameState.POST }) },
+                        onPlay = { c ->
+                            SportsLive.choose(c.channel.key, ev.id)
+                            actions.onPlay(c.channel, ev.title.takeUnless { ev.state == GameState.POST })
+                        },
                         onLongPress = { c ->
                             if (c.channel.sourceId != SportsAddonSource.SOURCE_ID || mayPreview(c.channel)) {
                                 haptics.performHapticFeedback(HapticFeedbackType.LongPress); channelMenu = c
@@ -1034,7 +1037,11 @@ private fun GameBody(ev: SportsEvent, gameActions: SportsActions, active: Boolea
             onPreview = if (mayPreview(m.channel)) ({ previewKey = m.channel.key }) else null,
         )
     }
-    teamSheet?.let { t -> TeamSheet(t, actions, onDismiss = { teamSheet = null }) }
+    // A game tapped there is another one than this page's: SportsAutoplay has already told the player which.
+    val otherGameActions = gameActions.copy(onPlay = { channel, title ->
+        if (onVisibleGame()) handOffPlayback { gameActions.onPlay(channel, title) } else gameActions.onPlay(channel, title)
+    })
+    teamSheet?.let { t -> TeamSheet(t, otherGameActions, onDismiss = { teamSheet = null }) }
 }
 
 @Composable
@@ -1511,7 +1518,9 @@ private fun ChannelMenuSheet(ev: SportsEvent, m: ChannelMatch, actions: SportsAc
             }
         }
         NuvioBottomSheetActionRow(title = if (ev.state == GameState.POST) stringResource(Res.string.livetv_sports_watch_live_channel) else stringResource(Res.string.action_play), icon = Icons.Filled.PlayArrow, onClick = {
-            onDismiss(); actions.onPlay(m.channel, ev.title.takeUnless { ev.state == GameState.POST })
+            onDismiss()
+            SportsLive.choose(m.channel.key, ev.id)
+            actions.onPlay(m.channel, ev.title.takeUnless { ev.state == GameState.POST })
         })
         if (onPreview != null) {
             NuvioBottomSheetActionRow(title = stringResource(Res.string.sports_channel_preview_action), icon = Icons.Filled.LiveTv, onClick = {
@@ -1608,7 +1617,7 @@ internal fun TeamSheet(team: TeamInfo, actions: SportsActions, onDismiss: () -> 
             ) {
                 if (list.isEmpty()) item { Text(stringResource(Res.string.iptv_sports_no_games_known), style = MaterialTheme.typography.bodyMedium, color = tokens.colors.textMuted) }
                 items(list, key = { it.id }) { ev ->
-                    GameCard(ev, follows, now, use24h, settings.hideScores, channels = null) { onDismiss(); SportsAutoplay.selectGame(ev, actions) }
+                    GameCard(ev, follows, now, use24h, settings.hideScores, channels = null, onHold = { onDismiss(); actions.onOpenGame(ev) }) { onDismiss(); SportsAutoplay.selectGame(ev, actions) }
                 }
             }
         }

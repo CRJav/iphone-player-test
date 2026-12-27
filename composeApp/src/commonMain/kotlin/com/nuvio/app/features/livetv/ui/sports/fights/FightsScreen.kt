@@ -59,7 +59,7 @@ import com.nuvio.app.core.ui.nuvio
 import com.nuvio.app.core.ui.nuvioSafeBottomPadding
 import com.nuvio.app.features.livetv.data.LiveTvPreferences
 import com.nuvio.app.features.livetv.data.LiveTvRepository
-import com.nuvio.app.features.livetv.home.HomeLiveRowActions
+import com.nuvio.app.features.livetv.home.LocalHomeLiveRowActions
 import com.nuvio.app.features.livetv.model.LiveTvClock
 import com.nuvio.app.features.livetv.sports.ChannelMatch
 import com.nuvio.app.features.livetv.sports.ChannelNameTags
@@ -448,6 +448,7 @@ private fun FightEventDetails(e: FightEvent, state: GameState, now: Long, hidden
 /** Where to watch it while it is to come or on, its reminder, and its page in Sports when it has one. */
 @Composable
 private fun FightWatch(e: FightEvent, state: GameState, now: Long) {
+    val rowActions = LocalHomeLiveRowActions.current
     val tokens = MaterialTheme.nuvio
     val event = remember(e, state) { sportsEventOf(e, now) }
     val known by SportsRepository.known.collectAsStateWithLifecycle()
@@ -509,7 +510,7 @@ private fun FightWatch(e: FightEvent, state: GameState, now: Long) {
                 val reminded = follows.reminders.any { it.eventId == event.id }
                 Chip(stringResource(if (reminded) Res.string.livetv_sports_reminded else Res.string.livetv_sports_remind), selected = reminded, onClick = { SportsRepository.toggleReminder(event) })
             }
-            if (listed != null) Chip(stringResource(Res.string.livetv_calendar_open), selected = false, onClick = { HomeLiveRowActions.openGame?.invoke(listed) })
+            if (listed != null) Chip(stringResource(Res.string.livetv_calendar_open), selected = false, onClick = { rowActions.openGame?.invoke(listed) })
         }
     }
 }
@@ -518,11 +519,12 @@ private const val MOST_CHANNELS = 4
 
 @Composable
 private fun FightChannelRow(match: ChannelMatch, title: String) {
+    val rowActions = LocalHomeLiveRowActions.current
     val tokens = MaterialTheme.nuvio
     val name = remember(match.channel.name) { ChannelNameTags.split(match.channel.name).second }
     Row(
         modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(NuvioTokens.Radius.lg)).background(tokens.colors.surfaceElevated)
-            .clickable(onClickLabel = stringResource(Res.string.action_play)) { HomeLiveRowActions.playChannel?.invoke(match.channel, title) }
+            .clickable(onClickLabel = stringResource(Res.string.action_play)) { rowActions.playChannel?.invoke(match.channel, title) }
             .padding(NuvioTokens.Space.s10),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(NuvioTokens.Space.s12),

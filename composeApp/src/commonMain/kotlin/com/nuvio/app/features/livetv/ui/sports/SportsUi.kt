@@ -1,7 +1,9 @@
 package com.nuvio.app.features.livetv.ui.sports
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -86,6 +88,8 @@ import nuvio.composeapp.generated.resources.livetv_sports_on_now
 import nuvio.composeapp.generated.resources.livetv_sports_race
 import nuvio.composeapp.generated.resources.livetv_sports_race_live
 import nuvio.composeapp.generated.resources.livetv_sports_race_next
+import nuvio.composeapp.generated.resources.iptv_rec_watch
+import nuvio.composeapp.generated.resources.livetv_sports_open_name
 import nuvio.composeapp.generated.resources.livetv_sports_recording_set
 import nuvio.composeapp.generated.resources.livetv_sports_remind
 import nuvio.composeapp.generated.resources.livetv_sports_reminded
@@ -119,7 +123,9 @@ import com.nuvio.app.features.livetv.sports.Side
 import com.nuvio.app.features.livetv.sports.Sport
 import com.nuvio.app.features.livetv.sports.SportsCatalog
 import com.nuvio.app.features.livetv.sports.SportsDates
+import com.nuvio.app.features.livetv.sports.SportsAutoplayMode
 import com.nuvio.app.features.livetv.sports.SportsEvent
+import com.nuvio.app.features.livetv.sports.SportsSettings
 import com.nuvio.app.features.livetv.sports.SportsFeeds
 import com.nuvio.app.features.livetv.sports.SportsFollows
 import com.nuvio.app.features.livetv.sports.SportsRecordings
@@ -612,10 +618,23 @@ private fun StatusLine(ev: SportsEvent, now: Long, use24h: Boolean, hideScores: 
     }
 }
 
+/** A game card's tap and hold, with what they do said by VoiceOver: a tap watches a live game (unless Game Autoplay is off), a hold opens its page. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+internal fun Modifier.gameCardClicks(ev: SportsEvent, settings: SportsSettings, onHold: (() -> Unit)?, onClick: () -> Unit): Modifier {
+    val plays = onHold != null && ev.state == GameState.LIVE && settings.gameAutoplay != SportsAutoplayMode.OFF
+    return combinedClickable(
+        onClick = onClick,
+        onClickLabel = if (plays) stringResource(Res.string.iptv_rec_watch) else null,
+        onLongClick = onHold,
+        onLongClickLabel = if (onHold != null) stringResource(Res.string.livetv_sports_open_name, ev.title) else null,
+    )
+}
+
 /**
  * A game (two teams) or an event (a race, a fight card) as a card in the teams' colours: the state
  * and time at the top, the teams with the score box on the right, how many of your channels show
- * it, and a reminder bell before it starts (or Highlights once it's over). Tap opens the game.
+ * it, and a reminder bell before it starts (or Highlights once it's over).
  * [showLeague]: off inside a league's own group.
  */
 @Composable
@@ -630,6 +649,8 @@ internal fun GameCard(
     modifier: Modifier = Modifier,
     showLeague: Boolean = true,
     onHighlights: (() -> Unit)? = null,
+    /** Held: the game's page, when a tap plays it. */
+    onHold: (() -> Unit)? = null,
     onClick: () -> Unit,
 ) {
     val tokens = MaterialTheme.nuvio
@@ -648,7 +669,7 @@ internal fun GameCard(
             .clip(tokens.shapes.card)
             .background(tokens.colors.surface)
             .sportsCardBackground(sides, league, settings.cardDesign)
-            .clickable(onClick = onClick)
+            .gameCardClicks(ev, settings, onHold, onClick)
             .padding(start = NuvioTokens.Space.s12, end = NuvioTokens.Space.s10, top = NuvioTokens.Space.s10, bottom = NuvioTokens.Space.s10),
         verticalArrangement = Arrangement.spacedBy(NuvioTokens.Space.s6),
     ) {
@@ -714,6 +735,8 @@ internal fun RowCard(
     /** How many of your channels show it (null: not looked yet). */
     channels: Int? = null,
     onHighlights: (() -> Unit)? = null,
+    /** Held: the game's page, when a tap plays it. */
+    onHold: (() -> Unit)? = null,
     onClick: () -> Unit,
 ) {
     val tokens = MaterialTheme.nuvio
@@ -732,7 +755,7 @@ internal fun RowCard(
             .clip(tokens.shapes.card)
             .background(tokens.colors.surface)
             .sportsCardBackground(sides, league, settings.cardDesign)
-            .clickable(onClick = onClick)
+            .gameCardClicks(ev, settings, onHold, onClick)
             .padding(NuvioTokens.Space.s10),
         verticalArrangement = Arrangement.spacedBy(NuvioTokens.Space.s6),
     ) {

@@ -179,7 +179,7 @@ internal fun SportsPullToRefresh(onRefresh: suspend () -> Unit, content: @Compos
 
 /**
  * The big swipe card: a game at a time (live first), in the teams' colours, with the score or the
- * start time and the channel it's on. Tap opens the game. [label]: a small heading on the card
+ * start time and the channel it's on. [onHold]: a card was held. [label]: a small heading on the card
  * ("YOUR TEAMS" on My Sports).
  */
 @Composable
@@ -191,6 +191,7 @@ internal fun FeaturedGames(
     use24h: Boolean,
     hideScores: Boolean,
     onOpen: (SportsEvent) -> Unit,
+    onHold: (SportsEvent) -> Unit,
     modifier: Modifier = Modifier,
     label: String? = null,
 ) {
@@ -199,7 +200,7 @@ internal fun FeaturedGames(
     Box(modifier = modifier.fillMaxWidth().height(188.dp)) {
         HorizontalPager(state = pager, pageSpacing = NuvioTokens.Space.s8, key = { games.getOrNull(it)?.id ?: it }) { page ->
             val ev = games.getOrNull(page) ?: return@HorizontalPager
-            FeaturedCard(ev, matches[ev.id], follows, now, use24h, hideScores, label, onClick = { onOpen(ev) })
+            FeaturedCard(ev, matches[ev.id], follows, now, use24h, hideScores, label, onHold = { onHold(ev) }, onClick = { onOpen(ev) })
         }
         if (games.size > 1) {
             Row(
@@ -223,6 +224,7 @@ private fun FeaturedCard(
     use24h: Boolean,
     hideScores: Boolean,
     label: String?,
+    onHold: () -> Unit,
     onClick: () -> Unit,
 ) {
     val league = SportsCatalog.league(ev.leagueId)
@@ -231,7 +233,7 @@ private fun FeaturedCard(
     val settings by SportsRepository.settings.collectAsStateWithLifecycle()
     Box(
         modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(NuvioTokens.Radius.xl)).background(MaterialTheme.nuvio.colors.surface)
-            .sportsCardBackground(sides, league, settings.cardDesign).clickable(onClick = onClick),
+            .sportsCardBackground(sides, league, settings.cardDesign).gameCardClicks(ev, settings, onHold, onClick),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = NuvioTokens.Space.s14, vertical = NuvioTokens.Space.s12),
@@ -317,13 +319,20 @@ private fun FeaturedTeam(side: Side, ev: SportsEvent, hideScores: Boolean, follo
 /** A live game and the channel of yours to watch it on (the one airing it now, else the surest). */
 internal class LiveOnChannel(val event: SportsEvent, val match: ChannelMatch, val channels: Int)
 
-/** Live games on your channels, best channel first, in the page's order. */
-internal fun liveOnChannels(live: List<SportsEvent>, matches: Map<String, List<ChannelMatch>>, now: Long): List<LiveOnChannel> =
+/** Live games on your channels, best channel first, in the page's order. [chosen]: the channel last chosen by hand for a game. */
+internal fun liveOnChannels(
+    live: List<SportsEvent>, matches: Map<String, List<ChannelMatch>>, now: Long, chosen: (String) -> String? = { null },
+): List<LiveOnChannel> =
     live.mapNotNull { ev ->
         val found = matches[ev.id].orEmpty()
         if (found.isEmpty()) return@mapNotNull null
         val airing = found.firstOrNull { m -> m.program?.let { now >= it.startMs && now < it.stopMs } == true }
-        val pick = airing ?: found.firstOrNull { it.sure } ?: return@mapNotNull null
+        val sure = found.firstOrNull { it.sure }
+        val byHand = chosen(ev.id)
+        val pick = found.firstOrNull { it.channel.key == byHand } ?: found.firstOrNull { it.score >= 150 }
+            // A US game's list has its best channel first; the one with a guide can be a slower one from abroad.
+            ?: (if (SportsMatcher.usProduced(ev.leagueId)) sure ?: airing else airing ?: sure)
+            ?: return@mapNotNull null
         LiveOnChannel(ev, pick, SportsMatcher.groupCopies(found).size)
     }
 

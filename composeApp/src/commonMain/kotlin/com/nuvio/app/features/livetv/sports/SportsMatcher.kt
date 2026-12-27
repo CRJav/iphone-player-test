@@ -10,6 +10,7 @@ import com.nuvio.app.features.livetv.player.LiveTvCatchup
 import com.nuvio.app.features.livetv.sports.SportsCatalog.hasWord
 import com.nuvio.app.features.livetv.sports.SportsCatalog.norm
 import kotlin.concurrent.Volatile
+import kotlin.math.roundToInt
 
 /**
  * Finds which of your channels show each game, in four ways (best first):
@@ -104,6 +105,7 @@ internal class SportsMatcher(private val db: GuideSearch = GuideSearch.Store) {
     fun match(input: Input): Result {
         val byKey = input.byKey ?: input.channels.associateBy { it.key }
         val rank = preferenceRank(input.settings)
+        val usRank = usGameRank(input.settings)
         // Resolve each channel at most once across the games and broadcasts in this pass.
         val qualities = HashMap<String, SportsChannelQuality>()
         fun quality(ch: LiveChannel) = qualities.getOrPut(ch.key) {
@@ -396,6 +398,9 @@ internal class SportsMatcher(private val db: GuideSearch = GuideSearch.Store) {
         // ---- 3. The network ESPN lists, with a sports show on at the time.
         val networkEvents = teamEvents.filter { it.broadcasts.isNotEmpty() && (it.id in explicit || it.startMs > input.now - 5 * HOUR) && it.startMs <= input.networksUntil }
         val byPreference = compareByDescending<Triple<LiveChannel, Int, EpgProgram?>> { rank(it.first) }
+        // For a US game, as in [orderedMatches]: a smooth copy must not fall to the limit below.
+        val usNetworkOrder = compareByDescending<Triple<LiveChannel, Int, EpgProgram?>> { usRank(it.first) }.thenBy { fromAbroad(it.first) }
+            .thenByDescending { smoothness(quality(it.first)) }.thenByDescending { quality(it.first).height }
         val networkOrder = if (input.settings.bestChannelFirst) {
             byPreference.thenByDescending { quality(it.first).height }.thenByDescending { quality(it.first).frameRate }
         } else {
@@ -480,7 +485,7 @@ internal class SportsMatcher(private val db: GuideSearch = GuideSearch.Store) {
                             Triple(ch, score, p)
                         }
                         .filter { it.second > 0 }
-                        .sortedWith(networkOrder)
+                        .sortedWith(if (input.settings.bestChannelFirst && usProduced(ev.leagueId)) usNetworkOrder else networkOrder)
                     // Keep alternate providers and qualities, giving the viewer's preferences a
                     // chance to keep a channel before applying the per-network limit.
                     val limit = if (national) 8 else 12
@@ -529,7 +534,8 @@ internal class SportsMatcher(private val db: GuideSearch = GuideSearch.Store) {
             // Every channel the guide has for it (FHD/HD/SD copies are folded into one row on the
             // game page, other regions under "+ N from other regions"), so nothing the guide shows
             // is left out. 40 is only a guard against a runaway list; it costs no extra searching.
-            val ranked = orderedMatches(list, input.settings.bestChannelFirst, rank) { quality(it.channel) }
+            val usGame = usProduced(ev.leagueId)
+            val ranked = orderedMatches(list, input.settings.bestChannelFirst, usGame, if (usGame) usRank else rank) { quality(it.channel) }
             if (input.channelRanking != null && ranked.size > 40) {
                 val kept = orderSportsMatches(ranked, input.channelRanking) { quality(it.channel).height }
                     .take(40).mapTo(HashSet()) { it.channel.key }
@@ -1408,13 +1414,44 @@ internal class SportsMatcher(private val db: GuideSearch = GuideSearch.Store) {
             }
         }
 
-        fun sortMatches(list: List<ChannelMatch>, bestFirst: Boolean, rank: (LiveChannel) -> Int = { 0 }): List<ChannelMatch> {
+        /** Leagues made for US television, 60 pictures a second at home; a British channel shows them at 25 or 50. */
+        private val US_PRODUCED = setOf(
+            "football/nfl", "football/college-football", "basketball/nba", "basketball/mens-college-basketball",
+            "basketball/womens-college-basketball", "hockey/nhl", "baseball/mlb", "soccer/usa.1"
+        )
+
+        fun usProduced(leagueId: String?): Boolean = leagueId in US_PRODUCED
+
+        /** The same by a game's id ("espn:football/nfl:401"). */
+        fun usGameId(eventId: String): Boolean = US_PRODUCED.any { ":$it:" in eventId }
+
+        /** Marked as a British, Irish or Australian channel. */
+        private fun fromAbroad(ch: LiveChannel): Boolean = channelRegionCode(ch).let { it == "UK" || it == "IE" || it == "AU" }
+
+        /** Pictures a second for sorting. An unknown rate counts as 60, so it never loses to a known 25 or 50. */
+        internal fun smoothness(q: SportsChannelQuality): Int = if (q.frameRate <= 0f || q.frameRate >= 55f) 60 else q.frameRate.roundToInt()
+
+        /**
+         * [preferenceRank] for a game of a [usProduced] league. With the US as your region a channel that names no region
+         * ("NFL 05: Bears @ Lions") counts as a US one, so the "US:" in a name doesn't outrank a smoother picture.
+         */
+        fun usGameRank(settings: SportsSettings): (LiveChannel) -> Int {
+            val rank = preferenceRank(settings)
+            if (SportsCatalog.regionOf(settings) != "US") return rank
+            return { ch ->
+                val own = rank(ch)
+                if (own == 0 && channelRegionCode(ch).let { it == null || it == "US" }) 1 else own
+            }
+        }
+
+        /** [usGame]: the game is of a [usProduced] league, and [rank] is [usGameRank]'s. */
+        fun sortMatches(list: List<ChannelMatch>, bestFirst: Boolean, usGame: Boolean, rank: (LiveChannel) -> Int = { 0 }): List<ChannelMatch> {
             val qualities = if (bestFirst) list.associate { it.channel.key to sportsChannelQuality(it.channel.name, it.quality) } else emptyMap()
-            return orderedMatches(list, bestFirst, rank) { qualities[it.channel.key] ?: UNKNOWN_QUALITY }
+            return orderedMatches(list, bestFirst, usGame, rank) { qualities[it.channel.key] ?: UNKNOWN_QUALITY }
         }
 
         private fun orderedMatches(
-            list: List<ChannelMatch>, bestFirst: Boolean, rank: (LiveChannel) -> Int, quality: (ChannelMatch) -> SportsChannelQuality,
+            list: List<ChannelMatch>, bestFirst: Boolean, usGame: Boolean, rank: (LiveChannel) -> Int, quality: (ChannelMatch) -> SportsChannelQuality,
         ): List<ChannelMatch> {
             fun band(score: Int) = when {
                 score >= 150 -> 3
@@ -1422,13 +1459,29 @@ internal class SportsMatcher(private val db: GuideSearch = GuideSearch.Store) {
                 score >= 55 -> 1
                 else -> 0
             }
+            // A US game, at the same certainty: your channel for the competition or network, then channels not from
+            // abroad, then the smoother picture before the bigger one.
+            val abroad: Set<String> = if (usGame) list.filter { fromAbroad(it.channel) }.mapTo(HashSet()) { it.channel.key } else emptySet()
+            fun yours(m: ChannelMatch) = usGame && m.how is MatchReason.YourChannel
+            // Your channel for the competition or network never falls behind for where it's from.
+            fun place(m: ChannelMatch) = rank(m.channel).let { if (it == 0 && yours(m)) 1 else it }
+            // A US game: your groups, then what is sure (or your own channel), then what is only likely; region comes after that.
+            fun usStep(m: ChannelMatch) = when {
+                !usGame || rank(m.channel) == 2 -> 0
+                m.sure || yours(m) -> 1
+                else -> 2
+            }
             // Your own picks first; then your groups and region; then how sure and how good.
             return if (bestFirst) list.sortedWith(
                 compareByDescending<ChannelMatch> { if (band(it.score) == 3) 1 else 0 }
                     // A team's own channel that nothing confirms goes last, whatever its region or quality.
                     .thenBy { it.teamChannelOnly }
-                    .thenByDescending { rank(it.channel) }
+                    .thenBy { usStep(it) }
+                    .thenByDescending { place(it) }
                     .thenByDescending { band(it.score) }
+                    .thenByDescending { yours(it) }
+                    .thenBy { it.channel.key in abroad }
+                    .thenByDescending { if (usGame) smoothness(quality(it)) else 0 }
                     .thenByDescending { quality(it).height }
                     .thenByDescending { quality(it).frameRate }
                     .thenByDescending { it.score }
@@ -1437,8 +1490,10 @@ internal class SportsMatcher(private val db: GuideSearch = GuideSearch.Store) {
                 compareByDescending<ChannelMatch> { if (band(it.score) == 3) 1 else 0 }
                     // A team's own channel that nothing confirms goes last, whatever its region or quality.
                     .thenBy { it.teamChannelOnly }
-                    .thenByDescending { rank(it.channel) }
+                    .thenBy { usStep(it) }
+                    .thenByDescending { place(it) }
                     .thenByDescending { it.score }
+                    .thenBy { it.channel.key in abroad }
                     .thenBy { it.channel.number }
             )
         }

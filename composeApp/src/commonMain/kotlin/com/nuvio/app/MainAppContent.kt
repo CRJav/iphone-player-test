@@ -89,6 +89,7 @@ import com.nuvio.app.core.ui.DisintegrationRequestController
 import com.nuvio.app.core.ui.NativeTabBridge
 import com.nuvio.app.features.livetv.data.LiveTvPreferences
 import com.nuvio.app.features.livetv.sports.SportsEvent
+import com.nuvio.app.features.livetv.sports.SportsAutoplay
 import com.nuvio.app.features.livetv.sports.SportsRepository
 import com.nuvio.app.core.ui.NuvioCardDepthSurface
 import com.nuvio.app.core.ui.NuvioContinueWatchingActionSheet
@@ -176,6 +177,8 @@ import com.nuvio.app.features.livetv.player.LiveTvPlayback
 import com.nuvio.app.features.livetv.player.PendingLiveTvLaunch
 import com.nuvio.app.features.livetv.multiview.MultiviewScreen
 import com.nuvio.app.features.livetv.multiview.MultiviewSession
+import com.nuvio.app.features.livetv.home.HomeLiveRowActions
+import com.nuvio.app.features.livetv.home.LocalHomeLiveRowActions
 import com.nuvio.app.features.livetv.multiview.LocalOpenMultiview
 import com.nuvio.app.features.livetv.multiview.LocalOpenNuvioTitle
 import com.nuvio.app.features.livetv.multiview.MultiviewQueue
@@ -1168,6 +1171,7 @@ internal fun MainAppContent(
         }
 
         fun openLiveChannel(channel: LiveChannel, nowTitle: String?) {
+            SportsAutoplay.stopLooking()
             pendingLiveTvLaunch.start(
                 prepare = { LiveTvPlayback.prepare(channel, activePlaybackProfileId, nowTitle) },
                 onPrepared = { result ->
@@ -1258,6 +1262,7 @@ internal fun MainAppContent(
         }
 
         fun openLiveCatchup(channel: LiveChannel, program: EpgProgram) {
+            SportsAutoplay.stopLooking()
             pendingLiveTvLaunch.start(
                 prepare = { LiveTvPlayback.prepareCatchup(channel, program, activePlaybackProfileId) },
                 onPrepared = { result ->
@@ -1277,6 +1282,7 @@ internal fun MainAppContent(
 
         fun openSportsMultiview(channelKey: String? = null) {
             if (!isMultiviewSupported) return
+            SportsAutoplay.stopLooking()
             val watching = SportsWatchController(activePlaybackProfileId)
             val seed = try { watching.seedChannel(channelKey) } finally { watching.close() }
             sportsMultiviewSession = MultiviewSession(activePlaybackProfileId).also { session ->
@@ -1354,25 +1360,26 @@ internal fun MainAppContent(
         // Score cards and Follow the action in the player.
         LaunchedEffect(Unit) { ScoreCardsOnPlayer.start() }
 
-        // Live TV hook: what Home's Live TV, Sports and On Demand rows open.
-        androidx.compose.runtime.SideEffect {
-            com.nuvio.app.features.livetv.home.HomeLiveRowActions.apply {
-                playChannel = { channel, nowTitle -> openLiveChannel(channel, nowTitle) }
-                openGuide = { navController.navigate(LiveTvGuideRoute(liveTvGuideTitle)) }
-                openGame = ::openSportsGame
-                openMultiview = if (isMultiviewSupported) { key -> openSportsMultiview(key) } else null
-                openVodSeeAll = { kind, categoryUid, title ->
-                    navController.navigate(LiveTvOnDemandSeeAllRoute(kind = kind.key, categoryUid = categoryUid, title = title))
-                }
-                // Downloaded and Recordings rows (Back comes back to Home).
-                openDownload = { item -> openDownloadedItem(item) }
-                openDownloadShow = { showId, title -> navController.navigate(DownloadShowRoute(showId, title)) }
-                openDownloads = { navController.navigate(DownloadsRoute(downloadsTitle)) }
-                playRecording = { rec -> openRecording(rec) }
-                openRecordings = { showKey ->
-                    showKey?.let { com.nuvio.app.features.livetv.ui.RecordingsLaunch.openShow(it) }
-                    navController.navigate(LiveTvRecordingsRoute(liveTvRecordingsTitle))
-                }
+        // Live TV hook: what Home's Live TV, Sports and On Demand rows and the Fights page open, from this copy's own pages.
+        // Set while composing, not after it: the rows already ask at their first drawing which of these there are.
+        val homeLiveRowActions = remember { HomeLiveRowActions() }
+        homeLiveRowActions.apply {
+            playChannel = { channel, nowTitle -> openLiveChannel(channel, nowTitle) }
+            openGuide = { navController.navigate(LiveTvGuideRoute(liveTvGuideTitle)) }
+            openGame = ::openSportsGame
+            tapGame = { ev, evenWhenOff -> SportsAutoplay.selectGame(ev, sportsActions, evenWhenOff) }
+            openMultiview = if (isMultiviewSupported) { key -> openSportsMultiview(key) } else null
+            openVodSeeAll = { kind, categoryUid, title ->
+                navController.navigate(LiveTvOnDemandSeeAllRoute(kind = kind.key, categoryUid = categoryUid, title = title))
+            }
+            // Downloaded and Recordings rows (Back comes back to Home).
+            openDownload = { item -> openDownloadedItem(item) }
+            openDownloadShow = { showId, title -> navController.navigate(DownloadShowRoute(showId, title)) }
+            openDownloads = { navController.navigate(DownloadsRoute(downloadsTitle)) }
+            playRecording = { rec -> openRecording(rec) }
+            openRecordings = { showKey ->
+                showKey?.let { com.nuvio.app.features.livetv.ui.RecordingsLaunch.openShow(it) }
+                navController.navigate(LiveTvRecordingsRoute(liveTvRecordingsTitle))
             }
         }
 
@@ -1979,6 +1986,7 @@ internal fun MainAppContent(
             SharedTransitionLayout {
                 CompositionLocalProvider(
                     LocalOpenMultiview provides ::openMultiviewWith,
+                    LocalHomeLiveRowActions provides homeLiveRowActions,
                     LocalOpenNuvioTitle provides ::openNuvioTitleFromPlayer,
                     LocalOpenSportsSettings provides openSportsSettings,
                     LocalPosterClickAnchor provides if (posterNavigationEnabled) posterNavigation::prepare else null,

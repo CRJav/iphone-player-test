@@ -411,6 +411,7 @@ private fun LazyListScope.gameDays(
             SportGameCard(
                 ev, follows, settings, now, use24h, channels = sportChannelCount(ev, matches, now), showLeague = showLeague,
                 modifier = Modifier.padding(start = PageSide, end = PageSide, bottom = NuvioTokens.Space.s12),
+                onHold = { actions.onOpenGame(ev) },
             ) { SportsAutoplay.selectGame(ev, actions) }
         }
     }

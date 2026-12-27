@@ -40,6 +40,16 @@ class SportsSettingsEditTest {
     }
 
     @Test
+    fun aLiveGamePlaysAtATapUntilAnotherModeIsPicked() {
+        assertEquals(SportsAutoplayMode.IMMEDIATE, SportsSettings.fromJson("{}").gameAutoplay)
+        // An edit of something else saves no choice.
+        assertFalse("gameAutoplay" in json(editSportsSettingsJson("{}") { it.copy(hideScores = true) }))
+        for (mode in SportsAutoplayMode.entries) {
+            assertEquals(mode, SportsSettings.fromJson(editSportsSettingsJson("{}") { it.copy(gameAutoplayChoice = mode) }).gameAutoplay)
+        }
+    }
+
+    @Test
     fun invalidOrMissingSavedSettingsStillAllowAnEdit() {
         for (raw in listOf(null, "", "broken", "[]", "null")) {
             val edited = SportsSettings.fromJson(editSportsSettingsJson(raw) { it.copy(preferredGroups = setOf("sport")) })

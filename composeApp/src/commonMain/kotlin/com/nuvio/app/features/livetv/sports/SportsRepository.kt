@@ -449,18 +449,19 @@ internal object SportsRepository {
      */
     val matches: StateFlow<Map<String, List<ChannelMatch>>> = combine(
         visibleChannelMatches,
-        settings.map { it.channelRegion }.distinctUntilChanged(),
+        settings.map { it.channelRegion to it.preferredGroups }.distinctUntilChanged(),
         _addonLive,
         channelRanking,
-    ) { channels, region, addon, ranking ->
-        val m = if (ranking == null && region.isBlank()) channels else channels.mapValues { (_, list) ->
-            orderGameChannels(list, ranking, region)
+    ) { channels, (region, groups), addon, ranking ->
+        fun usGroups(id: String) = groups.takeIf { SportsMatcher.usGameId(id) }
+        val m = if (ranking == null && region.isBlank()) channels else channels.mapValues { (id, list) ->
+            orderGameChannels(list, ranking, region, usGroups(id))
         }
         // Keep addons after your playlist channels until you customize Channel Order.
         if (addon.isEmpty()) m else HashMap(m).apply {
             for ((id, extra) in addon) if (extra.isNotEmpty()) {
                 put(id, if (ranking == null) m[id].orEmpty() + extra else
-                    orderGameChannels(channels[id].orEmpty() + extra, ranking, region))
+                    orderGameChannels(channels[id].orEmpty() + extra, ranking, region, usGroups(id)))
             }
         }
     }.stateIn(scope, SharingStarted.Eagerly, emptyMap())
@@ -1335,7 +1336,7 @@ internal object SportsRepository {
                             LeagueData(
                                 next, at, null, fullAt = if (partly) old?.fullAt ?: 0L else at,
                                 asOf = if (got.today) sportsScoresAt(next, took.dayAt, days, at) else if (days[1] in got.days) 0L else old?.asOf ?: 0L,
-                                fullRetryAt = if (partly) at + sportsLateRetryMs(got.why.orEmpty(), failures) else 0L, order = order,
+                                fullRetryAt = if (partly) at + sportsLateRetryMs(got.why.orEmpty(), failures, sportsGameOnIn(next, got.missing, at)) else 0L, order = order,
                                 dayAt = took.dayAt, todayAt = if (days[1] in got.days) at else old?.todayAt ?: 0L,
                                 missing = if (partly) got.missing.toSet() else emptySet(), lateFailures = failures,
                             )
@@ -1445,7 +1446,7 @@ internal object SportsRepository {
                 asOf = scoresAt(old, took, days, today = days[1] in got, at),
                 fullRetryAt = when {
                     missing.isEmpty() -> 0L
-                    lateFailed.isNotEmpty() -> at + sportsLateRetryMs(lateFailed.values.first(), failures)
+                    lateFailed.isNotEmpty() -> at + sportsLateRetryMs(lateFailed.values.first(), failures, sportsGameOnIn(took.events, missing, at))
                     else -> old?.fullRetryAt ?: 0L
                 },
                 order = order, dayAt = took.dayAt, todayAt = if (days[1] in got) at else old?.todayAt ?: 0L, missing = missing, lateFailures = failures,
@@ -1678,7 +1679,7 @@ internal object SportsRepository {
             LeagueData(
                 next, old?.fetchedAt ?: at, old?.error, old?.retryAfter ?: 0L,
                 fullAt = if (reason == null) at else old?.fullAt ?: 0L, asOf = scoresAt(old, took, days, today = had != null, at),
-                fullRetryAt = if (reason == null) 0L else at + sportsLateRetryMs(reason, failures), order = order,
+                fullRetryAt = if (reason == null) 0L else at + sportsLateRetryMs(reason, failures, sportsGameOnIn(next, wanted.filter { it !in got }, at)), order = order,
                 dayAt = took.dayAt, todayAt = old?.todayAt ?: 0L, missing = wanted.filterTo(HashSet()) { it !in got }, lateFailures = failures,
             )
         }
@@ -2692,7 +2693,7 @@ internal object SportsRepository {
                 if (quick.matches.isNotEmpty()) {
                     synchronized(publishLock) {
                         // Quick (name-only) matches must not bring a stale channel back after an explicit search.
-                        addMatches(quick.matches - recentSearches.keys, s)
+                        addMatches(quick.matches - recentSearches.keys, s, quickEvents.associate { it.id to it.leagueId })
                     }
                     rebuildLiveScores()
                 }
@@ -2745,8 +2746,9 @@ internal object SportsRepository {
     }
 
     /** [found] added to the channels already shown for each game (a channel already there keeps the higher score). */
-    private fun addMatches(found: Map<String, List<ChannelMatch>>, s: SportsSettings) {
+    private fun addMatches(found: Map<String, List<ChannelMatch>>, s: SportsSettings, leagueOf: Map<String, String>) {
         val rank = SportsMatcher.preferenceRank(s)
+        val usRank = SportsMatcher.usGameRank(s)
         _matches.update { prev ->
             val next = prev.toMutableMap()
             for ((id, list) in found) {
@@ -2755,7 +2757,8 @@ internal object SportsRepository {
                     val old = byChannel[m.channel.key]
                     if (old == null || m.score > old.score) byChannel[m.channel.key] = m
                 }
-                next[id] = SportsMatcher.sortMatches(byChannel.values.toList(), s.bestChannelFirst, rank).take(40)
+                val usGame = SportsMatcher.usProduced(leagueOf[id])
+                next[id] = SportsMatcher.sortMatches(byChannel.values.toList(), s.bestChannelFirst, usGame, if (usGame) usRank else rank).take(40)
             }
             next
         }
@@ -3410,7 +3413,8 @@ internal object SportsRepository {
     fun bestChannel(eventId: String): ChannelMatch? =
         visibleChannelMatches.value[eventId]?.let { own ->
             val ranking = BackupOrder.ranking(prefs.settings.value)
-            orderGameChannels(own, ranking, settings.value.channelRegion)
+            val s = settings.value
+            orderGameChannels(own, ranking, s.channelRegion, s.preferredGroups.takeIf { SportsMatcher.usGameId(eventId) })
         }?.firstOrNull()
 
     /** Opened cards and explicit reminders still resolve when their listing source is hidden. */
@@ -3507,6 +3511,10 @@ object SportsLive {
     val cardByChannel = MutableStateFlow<Map<String, SportsEvent>>(emptyMap())
     /** Channel key to the game picked to watch on it from its game page. */
     val picked = MutableStateFlow<Pair<String, String>?>(null)
+    /** Like [picked], with its profile, but only a channel the viewer chose by hand on the game page: the one worth remembering for the game. */
+    private var chosen: Pair<Int, Pair<String, String>>? = null
+    internal fun choose(channelKey: String, eventId: String) { chosen = LiveTvPreferences.activeProfile.value to (channelKey to eventId) }
+    internal fun isChosen(profile: Int, picked: Pair<String, String>): Boolean = chosen == profile to picked
     /** Every alert, in turn (several games can score or finish in one update; none is lost). */
     private val _alerts = MutableSharedFlow<SportsAlert>(extraBufferCapacity = 16, onBufferOverflow = BufferOverflow.DROP_OLDEST)
     val alerts: SharedFlow<SportsAlert> = _alerts

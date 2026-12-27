@@ -1,7 +1,6 @@
 package com.nuvio.app.features.livetv.ui.sports
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -157,6 +156,8 @@ internal fun SportGameCard(
     /** On when the page has more than one league's games. */
     showLeague: Boolean,
     modifier: Modifier = Modifier,
+    /** Held: the game's page, when a tap plays it. */
+    onHold: (() -> Unit)? = null,
     onClick: () -> Unit,
 ) {
     val tokens = MaterialTheme.nuvio
@@ -164,7 +165,7 @@ internal fun SportGameCard(
     val sport = league?.sport ?: Sport.OTHER
     val sides = ev.ordered(sport)
     if (sides.size != 2) {
-        GameCard(ev, follows, now, use24h, settings.hideScores, channels = channels, modifier = modifier, showLeague = showLeague, onClick = onClick)
+        GameCard(ev, follows, now, use24h, settings.hideScores, channels = channels, modifier = modifier, showLeague = showLeague, onHold = onHold, onClick = onClick)
         return
     }
     val showScore = ev.hasScore && !settings.hideScores
@@ -177,7 +178,7 @@ internal fun SportGameCard(
             .clip(RoundedCornerShape(20.dp))
             .background(tokens.colors.surface)
             .sportsCardBackground(sides, league, settings.cardDesign)
-            .clickable(onClick = onClick)
+            .gameCardClicks(ev, settings, onHold, onClick)
             .padding(horizontal = NuvioTokens.Space.s14, vertical = NuvioTokens.Space.s12),
         verticalArrangement = Arrangement.spacedBy(NuvioTokens.Space.s6),
     ) {

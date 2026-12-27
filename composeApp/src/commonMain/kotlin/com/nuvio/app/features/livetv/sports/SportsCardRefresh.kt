@@ -56,6 +56,10 @@ internal fun sportsCardDays(events: List<SportsEvent>, days: List<String>, now: 
 internal fun sportsLateDays(days: List<String>, missing: Set<String>, dayAt: Map<String, Long>, now: Long): List<String> =
     days.filter { it in missing || now - (dayAt[it] ?: 0L) > SPORTS_CARD_FULL_EVERY_MS }
 
+/** Whether one of [events] is on now and belongs to one of [days]. */
+internal fun sportsGameOnIn(events: List<SportsEvent>, days: Collection<String>, now: Long): Boolean =
+    events.any { sportsCardGameOn(it, now) && SportsDates.dayKey(it.startMs) in days }
+
 /** [raw], unless it is a web page or nothing (the login page of a hotel's Wi-Fi, say): that is a failure, not a day without games. */
 internal fun sportsScoresText(raw: String): String =
     if (raw.isBlank() || raw.trimStart().startsWith("<")) throw FeedError("no scores in the answer") else raw
@@ -72,9 +76,9 @@ internal fun sportsMayTakeCopy(watched: Boolean, refused: Boolean): Boolean = !w
 internal fun sportsRetryAfterMs(error: String, olderCopy: Boolean): Long =
     maxOf(sportsScoreRetryDelayMs(error), if (olderCopy) 5 * 60_000L else 0L)
 
-/** How long a day that didn't come waits for its next try after [failures] in a row, the last one because of [error]. A pull doesn't wait. */
-internal fun sportsLateRetryMs(error: String, failures: Int): Long =
-    maxOf(sportsScoreRetryDelayMs(error), when { failures <= 1 -> 60_000L; failures == 2 -> 5 * 60_000L; else -> 15 * 60_000L })
+/** How long a day that didn't come waits for its next try after [failures] in a row, the last one because of [error]. A pull doesn't wait, and with a game on that day ([gameOn]) the wait doesn't grow. */
+internal fun sportsLateRetryMs(error: String, failures: Int, gameOn: Boolean = false): Long =
+    maxOf(sportsScoreRetryDelayMs(error), when { gameOn || failures <= 1 -> 60_000L; failures == 2 -> 5 * 60_000L; else -> 15 * 60_000L })
 
 /** What a full read of a league comes to, by the days that came. */
 internal enum class SportsRoundGot {

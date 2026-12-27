@@ -53,7 +53,7 @@ internal open class CardChannelPicker {
         return sure.any { mayPlay(it.channel, rules) }
     }
 
-    /** Best first: the channel this game last played on, then the page's own order (your corrections, region, best channel). */
+    /** Best first: the channel the viewer last chose for this game, then the page's own order (your corrections, region, best channel). */
     open suspend fun channels(gameId: String, skip: Set<String> = emptySet()): List<LiveChannel> {
         val rules = currentSportsWatchRules()
         val sure = SportsRepository.matches.value[gameId].orEmpty()

@@ -464,8 +464,8 @@ data class SportsSettings(
     /** A notification names the game when Follow the action changes the small window by itself: off until iOS allows them. */
     val gameNotificationsAway: Boolean = false,
 ) {
-    /** What tapping a live game does: open its page until a mode is picked. */
-    val gameAutoplay: SportsAutoplayMode get() = gameAutoplayChoice ?: SportsAutoplayMode.OFF
+    /** What tapping a live game does: play it until a mode is picked. */
+    val gameAutoplay: SportsAutoplayMode get() = gameAutoplayChoice ?: SportsAutoplayMode.IMMEDIATE
 
     /** Follow the action moves after a quiet time at all. */
     val followQuietMoves: Boolean get() = followQuietMinutes > 0

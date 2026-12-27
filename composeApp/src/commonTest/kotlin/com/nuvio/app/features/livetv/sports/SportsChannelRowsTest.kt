@@ -4,6 +4,8 @@ import com.nuvio.app.features.livetv.model.LiveChannel
 import com.nuvio.app.features.livetv.model.LiveTvSettings
 import com.nuvio.app.features.livetv.model.BackupOrder
 import com.nuvio.app.features.livetv.model.PreferredGroup
+import com.nuvio.app.features.livetv.sports.probe.SportsProbeResult
+import com.nuvio.app.features.livetv.sports.probe.SportsProbeStatus
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -203,6 +205,19 @@ class SportsChannelRowsTest {
         assertEquals(listOf("a", "b"), rows.map { it.match.channel.key })
         assertEquals(listOf(2, 1), rows.map { it.copies })
         assertEquals(listOf(true, false), rows.map { it.hasCatchup })
+    }
+
+    @Test
+    fun aUsGamesBestTagIsTheFirstUsableRowOrNone() {
+        fun best(vararg matches: ChannelMatch, checks: Map<String, SportsProbeResult> = emptyMap()) =
+            bestChannelKey(sportsGameChannelRows(matches.toList(), emptyMap(), bestFirst = true, inGivenOrder = true), checks, usGame = true)
+        val unknown = match("nfl", "NFL 05: Bears @ Lions")
+        val home = match("us", "Final 720p60")
+        val sky = match("sky", "UK: Sky 1080p25")
+        assertNull(best(unknown, sky))
+        assertEquals("us", best(home, sky, unknown))
+        assertEquals("sky", best(home, sky, unknown, checks = mapOf("us" to SportsProbeResult(SportsProbeStatus.UNAVAILABLE))))
+        assertNull(best(home, unknown, sky, checks = mapOf("us" to SportsProbeResult(SportsProbeStatus.UNAVAILABLE))))
     }
 
     @Test

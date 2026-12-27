@@ -20,7 +20,7 @@ import nuvio.composeapp.generated.resources.livetv_sports_autoplay_finding
 import nuvio.composeapp.generated.resources.livetv_sports_autoplay_pick_source
 import org.jetbrains.compose.resources.getString
 
-/** What tapping a live game does (Settings › Live TV › Sports › Game Autoplay), as on the TV. */
+/** What tapping a live game does (Settings › Live TV › Sports › Game Autoplay). Until one is picked: [IMMEDIATE]. */
 enum class SportsAutoplayMode { OFF, IMMEDIATE, CHECK }
 
 internal object SportsAutoplay {
@@ -35,9 +35,16 @@ internal object SportsAutoplay {
     private val scope by lazy { CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate) }
     private var job: Job? = null
 
-    /** A game card was tapped: its page, or with Game Autoplay on and the game live, play it. */
-    fun selectGame(ev: SportsEvent, actions: SportsActions) {
-        val mode = SportsRepository.settings.value.gameAutoplay
+    /** Another channel is being opened: a game still waiting for a channel doesn't start over it any more. */
+    fun stopLooking() {
+        job?.cancel()
+        job = null
+    }
+
+    /** A game card was tapped: play it when it's live, unless Game Autoplay is off; else its page. Holding the card always opens the page.
+     * [evenWhenOff]: it plays also with Game Autoplay off (a Home row set to play). */
+    fun selectGame(ev: SportsEvent, actions: SportsActions, evenWhenOff: Boolean = false) {
+        val mode = SportsRepository.settings.value.gameAutoplay.let { if (evenWhenOff && it == SportsAutoplayMode.OFF) SportsAutoplayMode.IMMEDIATE else it }
         if (mode == SportsAutoplayMode.OFF || ev.state != GameState.LIVE) {
             actions.onOpenGame(ev)
             return
@@ -50,7 +57,7 @@ internal object SportsAutoplay {
         if (SportsRepository.settings.value.gameAutoplay != SportsAutoplayMode.CHECK) {
             job?.cancel()
             job = scope.launch {
-                // The channel this game last played on first, else the top of the list.
+                // The channel you last chose for this game first, else the top of the list.
                 val profile = LiveTvPreferences.activeProfile.value
                 val channels = SportsGameChannels.first(profile, ev.id, pageMatches.sortedBy { it.teamChannelOnly }.map { it.channel })
                 val pick = channels.firstOrNull() ?: return@launch
@@ -74,7 +81,12 @@ internal object SportsAutoplay {
                 .filter { it.sourceId != SportsVideos.SOURCE_ID }
                 .distinctBy { it.key }
                 .filter { SportsChannelChecks.mayPreview(ev.id, profile, it) }
-                // The channel this game last played on goes first (checked first too, with Check streams first).
+                // As on the game page: one that failed in the last hour only when there's nothing else.
+                .let { all ->
+                    val failed = sportsFeedFailures.recentKeys(profile, sportsFeedFailures.changes.value)
+                    all.filterNot { it.key in failed }.ifEmpty { all }
+                }
+                // The channel you last chose for this game goes first (checked first too, with Check streams first).
                 .let { SportsGameChannels.first(profile, ev.id, it) }
             val picked = when {
                 candidates.isEmpty() -> null

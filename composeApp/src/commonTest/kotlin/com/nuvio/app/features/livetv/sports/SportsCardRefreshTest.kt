@@ -158,6 +158,16 @@ class SportsCardRefreshTest {
     }
 
     @Test
+    fun aMissingDayWithAGameOnIsTriedEveryMinute() {
+        val yesterdays = now - 24 * 60 * minute
+        assertTrue(sportsGameOnIn(listOf(game("late", yesterdays, GameState.LIVE, "28-24")), setOf(days[0]), now))
+        assertFalse(sportsGameOnIn(listOf(game("late", yesterdays, GameState.LIVE, "28-24")), setOf(days[2]), now))
+        assertFalse(sportsGameOnIn(listOf(game("over", yesterdays, GameState.POST, "28-24")), setOf(days[0]), now))
+        assertEquals(minute, sportsLateRetryMs("timeout", 5, gameOn = true))
+        assertEquals(15 * minute, sportsLateRetryMs("timeout", 5))
+    }
+
+    @Test
     fun aWebPageIsNoDayWithoutGames() {
         assertEquals("{\"events\":[]}", sportsScoresText("{\"events\":[]}"))
         assertFailsWith<FeedError> { sportsScoresText("\n<!DOCTYPE html><html></html>") }

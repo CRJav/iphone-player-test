@@ -81,10 +81,25 @@ internal object ChannelRegions {
     /**
      * [list] with the chosen region's channels moved up (your own picks stay on top; the order
      * is otherwise kept). Used for every game, so reminders, Watch now and the home rows pick a
-     * channel from your region too.
+     * channel from your region too. [usGroups]: set for a US game ([SportsMatcher.usProduced]), to your
+     * preferred groups. Those and what is sure then stay above the region, and a channel that names no
+     * region counts as a US one.
      */
-    fun regionFirst(list: List<ChannelMatch>, choice: String): List<ChannelMatch> {
+    fun regionFirst(list: List<ChannelMatch>, choice: String, usGroups: Set<String>? = null): List<ChannelMatch> {
         if (choice.isBlank() || list.size < 2) return list
+        if (usGroups != null) {
+            val groups = usGroups.mapTo(HashSet()) { it.lowercase().trim() }
+            val unmarked = choice == "US" || choice == ENGLISH
+            return list.sortedWith(
+                compareByDescending<ChannelMatch> { if (it.score >= 150) 1 else 0 }
+                    .thenByDescending { it.channel.group.lowercase().trim() in groups }
+                    .thenByDescending { it.sure || it.how is MatchReason.YourChannel }
+                    .thenByDescending { m ->
+                        val code = SportsMatcher.channelRegionCode(m.channel)
+                        includes(code, choice) || (unmarked && code == null)
+                    }
+            )
+        }
         return list.sortedWith(
             compareByDescending<ChannelMatch> { if (it.score >= 150) 1 else 0 }
                 .thenByDescending { if (includes(it.channel, choice)) 1 else 0 }

@@ -346,13 +346,15 @@ internal fun HomeRowEditSheet(row: HomeLiveRow, onDismiss: () -> Unit) {
                     PlaylistNamesSwitch(settings.homeRowPlaylistNames, owner::canEdit)
                 }
                 HomeLiveRow.KIND_SPORTS -> {
+                    val autoplay = SportsRepository.settings.collectAsStateWithLifecycle().value.gameAutoplay
                     val from = sourceName ?: names[row.id]?.takeIf { draft.source == row.source && row.title.isBlank() } ?: produceSportsName(draft.source)
                     ChoiceRow(stringResource(Res.string.home_rows_option_sports), from, more = true) { picker = Picker.EDIT_SPORTS }
                     OptionChips(
                         stringResource(Res.string.home_rows_option_tap),
                         listOf("page" to stringResource(Res.string.home_rows_tap_page), "play" to stringResource(Res.string.home_rows_tap_play)),
-                        if (draft.playsGame) "play" else "page",
-                    ) { draft = draft.copy(playsGame = it == "play") }
+                        // A row you never set shows what Game Autoplay makes it do; only a tap here is a choice.
+                        if (draft.tapPlays(autoplay)) "play" else "page",
+                    ) { draft = draft.copy(playsGame = it == "play", opensGamePage = it == "page") }
                     ShapeChips(draft) { draft = it }
                     SwitchRow(stringResource(Res.string.home_rows_option_soon), stringResource(Res.string.home_rows_option_soon_hint), draft.startingSoon) {
                         draft = draft.copy(startingSoon = it)

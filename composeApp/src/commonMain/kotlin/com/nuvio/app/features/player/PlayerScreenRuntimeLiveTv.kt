@@ -62,14 +62,14 @@ internal fun PlayerScreenRuntime.RememberPlayingChannelQuality() {
             }
         }
     }
-    // A game's channel that has played properly for a few seconds: the next time this game is
-    // played (card, Watch, player), this channel is tried first.
+    // A game's channel the viewer chose by hand and that has played properly for a few seconds: the next
+    // time this game is played (card, Watch, player), this channel is tried first. One the app chose isn't kept.
     LaunchedEffect(controller, url, key, generation) {
         if (LiveTvPlayback.isCatchup(url) || LiveTvPlayback.isRecording(url) || LiveTvPlayback.isSportsClip(url)) return@LaunchedEffect
         fun showingVideo() = playbackSnapshotKey == key && errorMessage == null && playbackSnapshot.isPlaying &&
             !playbackSnapshot.isLoading && playbackSnapshot.videoHeight > 0
         combine(snapshotFlow { showingVideo() }, SportsLive.picked) { playing, picked -> playing to picked }.collectLatest { (playing, picked) ->
-            if (!playing || picked == null || picked.first != channelKey) return@collectLatest
+            if (!playing || picked == null || picked.first != channelKey || !SportsLive.isChosen(LiveTvPreferences.activeProfile.value, picked)) return@collectLatest
             delay(5_000)
             if (key == activePlaybackKey && generation == livePlaybackGeneration && controller === playerController &&
                 playerControllerSourceUrl == url && showingVideo() && SportsLive.picked.value == picked) {

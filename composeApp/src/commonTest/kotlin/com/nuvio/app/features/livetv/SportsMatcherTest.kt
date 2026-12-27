@@ -13,6 +13,8 @@ import com.nuvio.app.features.livetv.sports.SportsEvent
 import com.nuvio.app.features.livetv.sports.SportsMatcher
 import com.nuvio.app.features.livetv.sports.SportsSettings
 import com.nuvio.app.features.livetv.sports.TeamInfo
+import com.nuvio.app.features.livetv.sports.orderGameChannels
+import com.nuvio.app.features.livetv.ui.sports.liveOnChannels
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -208,5 +210,92 @@ class SportsMatcherTest {
         val result = match(event, channels = channels).getValue(event.id)
         assertEquals(8, result.size)
         assertEquals(listOf("fast", "slow"), result.take(2).map { it.channel.key })
+    }
+
+    private val sky = channel("sky", "UK: Sky Sports Action FHD")
+    private val unmeasured = channel("nfl05", "NFL 05: Bears @ Lions")
+
+    /** Every channel is as sure as the next: its guide or its name has both teams. */
+    private fun usOrder(event: SportsEvent, channels: List<LiveChannel>, quality: Map<String, String>, settings: SportsSettings = SportsSettings(region = "US")): List<String> {
+        val both = GuideSearch.InMemory(mapOf("sky" to listOf(EpgProgram(kickoff, kickoff + 3 * hour, "NFL: Chicago Bears at Detroit Lions"))))
+        return SportsMatcher(both).match(SportsMatcher.Input(listOf(event), channels, quality, 0L, settings, now))
+            .matches[event.id].orEmpty().map { it.channel.key }
+    }
+
+    @Test
+    fun aUsGamePrefersTheSmoothHomeChannelToASharperBritishOne() {
+        val event = game("us", bears, lions)
+        val measured = mapOf("sky" to "1920×1080 · 25 fps", "nfl03" to "1280×720 · 59.94 fps")
+        assertEquals(listOf("nfl03", "nfl05", "sky"), usOrder(event, listOf(sky, unmeasured, nflEvent), measured))
+        // The only one there is still plays, and the viewer's own channel for the league stays first.
+        assertEquals(listOf("sky"), usOrder(event, listOf(sky), measured))
+        assertEquals("sky", usOrder(event, listOf(sky, nflEvent), measured,
+            SportsSettings(region = "US", leagueChannels = mapOf("football/nfl" to "sky"))).first())
+    }
+
+    @Test
+    fun aUsMarkAloneDoesNotOutrankASmootherChannel() {
+        val event = game("mark", bears, lions)
+        val marked = channel("us", "US: NFL Bears @ Lions")
+        val canada = channel("ca", "CA: NFL Bears @ Lions")
+        val measured = mapOf("us" to "1920×1080 · 29.97 fps", "nfl03" to "1280×720 · 59.94 fps", "ca" to "1920×1080 · 59.94 fps")
+        assertEquals(listOf("nfl03", "us", "ca"), usOrder(event, listOf(marked, canada, nflEvent), measured))
+        // A group the viewer prefers still comes first.
+        val mine = channel("mine", "US: NFL Bears @ Lions", group = "Mine")
+        assertEquals(listOf("mine", "nfl03"), usOrder(event, listOf(nflEvent, mine), measured + ("mine" to "1920×1080 · 29.97 fps"),
+            SportsSettings(region = "US", preferredGroups = setOf("Mine"))))
+    }
+
+    @Test
+    fun aSureBritishChannelComesBeforeALikelyUnmarkedOneInAUsGame() {
+        val sure = ChannelMatch(sky, 100, MatchReason.ChannelName, null, "1920×1080 · 25 fps", false)
+        val likely = ChannelMatch(channel("likely", "Sports 1", group = "Mine"), 62, MatchReason.ChannelName, null, "1280×720 · 59.94 fps", false)
+        fun order(settings: SportsSettings, bestFirst: Boolean = true) = SportsMatcher.sortMatches(
+            listOf(likely, sure), bestFirst, usGame = true, rank = SportsMatcher.usGameRank(settings)).map { it.channel.key }
+        assertEquals(listOf("sky", "likely"), order(SportsSettings(region = "US")))
+        assertEquals(listOf("sky", "likely"), order(SportsSettings(region = "US"), bestFirst = false))
+        // Unless the viewer prefers its group.
+        assertEquals(listOf("likely", "sky"), order(SportsSettings(region = "US", preferredGroups = setOf("Mine"))))
+    }
+
+    private fun found(channel: LiveChannel, score: Int, program: EpgProgram? = null) = ChannelMatch(channel, score, MatchReason.ChannelName, program, null, false)
+
+    @Test
+    fun aLiveUsGamesCardTakesTheFirstSureChannelNotTheOneWithAGuide() {
+        val event = game("card", bears, lions)
+        val onNow = EpgProgram(kickoff, kickoff + 3 * hour, "NFL: Chicago Bears at Detroit Lions")
+        val list = listOf(found(unmeasured, 95), found(sky, 100, onNow))
+        fun pick(list: List<ChannelMatch>, ev: SportsEvent = event, byHand: String? = null) =
+            liveOnChannels(listOf(ev), mapOf(ev.id to list), kickoff + 1) { byHand }.single().match.channel.key
+        assertEquals("nfl05", pick(list))
+        assertEquals("sky", pick(list, event.copy(leagueId = "soccer/eng.1")))
+        assertEquals("sky", pick(list, byHand = "sky"))
+        assertEquals("fox", pick(listOf(found(fox, 200)) + list, event.copy(leagueId = "soccer/eng.1")))
+    }
+
+    @Test
+    fun channelsFromKeepsAUsGamesOrder() {
+        val smooth = found(unmeasured, 95)
+        val marked = found(channel("us", "US: NFL Bears @ Lions"), 95)
+        val british = found(sky, 100)
+        val likely = found(channel("maybe", "US: Sports 1"), 62)
+        val mine = found(channel("mine", "Sports 2", group = "Mine"), 95)
+        fun order(choice: String, vararg list: ChannelMatch) = orderGameChannels(list.toList(), null, choice, setOf("mine")).map { it.channel.key }
+        assertEquals(listOf("nfl05", "us", "sky", "maybe"), order("US", smooth, marked, british, likely))
+        assertEquals(listOf("mine", "sky", "nfl05", "maybe"), order("UK", mine, smooth, british, likely))
+    }
+
+    @Test
+    fun forAUsGameFrameRateCountsBeforeHeightAndAnUnknownOneLosesToNoSlowOne() {
+        fun of(key: String) = ChannelMatch(channel(key, key), 95, MatchReason.ChannelName, null, null, false)
+        fun order(usGame: Boolean, vararg quality: Pair<String, String>) = SportsMatcher.sortMatches(
+            quality.map { (key, label) -> of(key).copy(quality = label) }, bestFirst = true, usGame = usGame).map { it.channel.key }
+        val slow = "a" to "1920×1080 · 25 fps"
+        val half = "b" to "1920×1080 · 50 fps"
+        val smooth = "c" to "1280×720 · 59.94 fps"
+        val unknown = "d" to "1280×720"
+        assertEquals(listOf("c", "b", "a"), order(true, slow, half, smooth))
+        assertEquals("d", order(true, slow, half, unknown).first())
+        assertEquals(listOf("b", "a", "c"), order(false, slow, half, smooth))
     }
 }

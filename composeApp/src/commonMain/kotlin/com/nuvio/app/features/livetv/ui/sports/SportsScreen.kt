@@ -20,7 +20,9 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.runtime.rememberCoroutineScope
+import com.nuvio.app.features.livetv.data.LiveTvPreferences
 import com.nuvio.app.features.livetv.sports.SportsAutoplay
+import com.nuvio.app.features.livetv.sports.SportsGameChannels
 import com.nuvio.app.features.livetv.sports.SportsCatalog
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
@@ -557,7 +559,7 @@ private fun MySportsTab(
             item(key = "hero") {
                 FeaturedGames(
                     page.heroes, matches, follows, now, use24h, settings.hideScores,
-                    onOpen = actions.onOpenGame, label = stringResource(Res.string.livetv_sports_your_teams),
+                    onOpen = { SportsAutoplay.selectGame(it, actions) }, onHold = actions.onOpenGame, label = stringResource(Res.string.livetv_sports_your_teams),
                     modifier = Modifier.padding(horizontal = NuvioTokens.Space.s16),
                 )
             }
@@ -579,7 +581,7 @@ private fun MySportsTab(
                         RowCard(
                             ev, follows, now, use24h, settings.hideScores,
                             channels = channelCount(ev, matches),
-                            onHighlights = { onHighlights(ev) },
+                            onHighlights = { onHighlights(ev) }, onHold = { actions.onOpenGame(ev) },
                         ) { SportsAutoplay.selectGame(ev, actions) }
                     }
                 }
@@ -834,8 +836,11 @@ private fun AllEventsTab(
                 .sortedByDescending { isMine(it, follows) }.take(5)
         }
     }
-    val liveItems = remember(sections, matches, now / 60_000L, pick, day) {
-        if (pick != null || day != 0) emptyList() else liveOnChannels(sections.live, matches, now)
+    val profile by LiveTvPreferences.activeProfile.collectAsStateWithLifecycle()
+    // Read from the phone once; then the channels chosen by hand are at hand below.
+    val chosenRead by produceState(false, profile) { SportsGameChannels.last(profile, ""); value = true }
+    val liveItems = remember(sections, matches, now / 60_000L, pick, day, profile, chosenRead) {
+        if (pick != null || day != 0) emptyList() else liveOnChannels(sections.live, matches, now) { SportsGameChannels.lastLoaded(profile, it) }
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
@@ -914,7 +919,7 @@ private fun AllEventsTab(
                 items(all, key = { "p/" + it.id }) { ev ->
                     GameCard(
                         ev, follows, now, use24h, settings.hideScores, channels = channelCount(ev, matches),
-                        showLeague = false, onHighlights = { onHighlights(ev) },
+                        showLeague = false, onHighlights = { onHighlights(ev) }, onHold = { actions.onOpenGame(ev) },
                     ) { SportsAutoplay.selectGame(ev, actions) }
                 }
                 if (ready == null || loading && all.isEmpty() && page.nextDay == null && !page.noneAhead) {
@@ -923,7 +928,7 @@ private fun AllEventsTab(
             } else {
                 // ---- the big card and live on your channels
                 if (heroes.isNotEmpty()) {
-                    item(key = "hero") { FeaturedGames(heroes, matches, follows, now, use24h, settings.hideScores, onOpen = actions.onOpenGame) }
+                    item(key = "hero") { FeaturedGames(heroes, matches, follows, now, use24h, settings.hideScores, onOpen = { SportsAutoplay.selectGame(it, actions) }, onHold = actions.onOpenGame) }
                 }
                 if (liveItems.isNotEmpty()) {
                     item(key = "live-row") { LiveOnChannelsRow(liveItems, now, use24h, settings.hideScores, actions) }
@@ -969,7 +974,7 @@ private fun AllEventsTab(
                                     androidx.compose.runtime.key(ev.id) {
                                         GameCard(
                                             ev, follows, now, use24h, settings.hideScores, channels = channelCount(ev, matches),
-                                            showLeague = false, onHighlights = { onHighlights(ev) },
+                                            showLeague = false, onHighlights = { onHighlights(ev) }, onHold = { actions.onOpenGame(ev) },
                                         ) { SportsAutoplay.selectGame(ev, actions) }
                                     }
                                 }
