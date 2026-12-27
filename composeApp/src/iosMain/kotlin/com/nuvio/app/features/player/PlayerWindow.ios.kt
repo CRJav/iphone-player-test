@@ -1,6 +1,7 @@
 package com.nuvio.app.features.player
 
 import com.nuvio.app.features.livetv.sports.cards.ScoreCards
+import com.nuvio.app.features.livetv.sports.clips.BigPlaysWindow
 import platform.UIKit.UIApplication
 import platform.UIKit.UIApplicationState
 import platform.UIKit.UIBackgroundTaskInvalid
@@ -22,8 +23,11 @@ fun setIosAppBackground(background: Boolean) = PlayerWindow.onBackground(backgro
 
 fun setIosPhoneLocked(locked: Boolean) = PlayerWindow.onLocked(locked)
 
-/** The window's skip buttons on a live channel: the next game, or the one before, while Follow the action runs. False: nothing happens. */
-fun skipInIosWindow(forward: Boolean): Boolean = ScoreCards.skipInWindow(forward)
+/**
+ * The window's skip buttons: another clip of Big plays; on a live channel the next game, or the one before, while Follow
+ * the action runs. False: nothing happens.
+ */
+fun skipInIosWindow(forward: Boolean): Boolean = BigPlaysWindow.skip(forward) || ScoreCards.skipInWindow(forward)
 
 private class IosPlayerWindow(private val lowPowerSource: IosLowPowerSource) : PlayerWindowPlatform {
     override val lowPower: Boolean get() = lowPowerSource.isLowPower()

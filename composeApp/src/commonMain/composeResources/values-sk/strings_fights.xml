@@ -1,8 +1,6 @@
 <resources>
     <string name="fights_title">Zápasy</string>
     <string name="fights_boxing">Box</string>
-    <string name="fights_past">Minulé podujatia</string>
-    <string name="fights_none">Nenašli sa žiadne podujatia.</string>
     <string name="fights_failed">Nepodarilo sa načítať všetky podujatia.</string>
     <string name="fights_little_known">O týchto podujatiach je verejne známe málo: posledné, nasledujúce a to, čo je v TV programe.</string>
     <string name="fights_show_result">Zobraziť výsledok</string>
@@ -17,4 +15,24 @@
     <string name="fights_by_submission">Vzdanie</string>
     <string name="fights_no_bouts">Zápasy zatiaľ nie sú známe.</string>
     <string name="fights_from_guide">Z vášho TV programu</string>
+    <string name="fights_upcoming">Nadchádzajúce</string>
+    <string name="fights_tab_replays">Záznamy</string>
+    <string name="fights_no_result">Zatiaľ bez výsledku</string>
+    <string name="fights_none_past">Za posledné dva mesiace žiadne ukončené podujatia.</string>
+    <string name="fights_none_ahead">Zatiaľ nič neoznámili.</string>
+    <string name="fights_channels_later">Vaše kanály sa vyhľadávajú približne dva dni pred začiatkom.</string>
+    <string name="fights_no_channel">Zatiaľ sa nenašiel žiadny kanál.</string>
+    <string name="fights_shown_by">Vysiela: %1$s</string>
+    <plurals name="fights_in_days">
+        <item quantity="one">O %1$d deň</item>
+        <item quantity="few">O %1$d dni</item>
+        <item quantity="many">O %1$d dňa</item>
+        <item quantity="other">O %1$d dní</item>
+    </plurals>
+    <plurals name="fights_in_weeks">
+        <item quantity="one">O %1$d týždeň</item>
+        <item quantity="few">O %1$d týždne</item>
+        <item quantity="many">O %1$d týždňa</item>
+        <item quantity="other">O %1$d týždňov</item>
+    </plurals>
 </resources>

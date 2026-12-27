@@ -62,6 +62,9 @@ internal object ReplayMatching {
     /** Replays are put in the lists within days. */
     private const val ADDED_WITHIN_MS = 14 * DAY_MS
     private const val MAX_SEARCHES = 9
+    private const val MAX_FIGHT_SEARCHES = 11
+    /** Without a day: the first evening of its name after the start is taken for it this long. */
+    private const val NAMELESS_WITHIN_MS = 4 * DAY_MS
 
     /**
      * What each title is, in the titles' order: true sure, false maybe, null not it. A title that is a day off is sure
@@ -356,9 +359,13 @@ internal object ReplayMatching {
     fun searches(query: FightReplayQuery): List<String> {
         val out = LinkedHashSet<String>()
         query.number?.let { n -> numberAnchors(query).forEach { out += "$it $n" } }
-        query.mainEvent?.let { (a, b) ->
-            val names = SportsCatalog.norm(a).trim() to SportsCatalog.norm(b).trim()
-            if (names.first.isNotBlank() && names.second.isNotBlank()) out += "${names.first} ${names.second}"
+        val night = nightNumber(SportsCatalog.norm(query.eventName))
+        if (night != null) out += "fight night $night"
+        // The search looks for each word anywhere in the name: one order of the names finds both, with any "vs" between.
+        mainNames(query)?.let { (a, b) ->
+            out += "$a $b"
+            // The store drops a tag in front ("UFC - "): then the number stands alone.
+            query.number?.let { n -> out += "$n $a" }
         }
         val keys = eventKeys(query)
         if (keys.isNotEmpty()) {
@@ -367,17 +374,72 @@ internal object ReplayMatching {
             if (query.promotion != "boxing") out += "${query.promotion} $words"
             out += words
         }
-        return out.take(MAX_SEARCHES)
+        if (query.promotion != "boxing") {
+            // A name that has only the day: written with the year first, the day first and the month first.
+            val at = CivilTime.atUtc(dayOf(query.startMs, query.hasTime) * DAY_MS)
+            fun two(n: Int) = n.toString().padStart(2, '0')
+            out += "${query.promotion} ${at.year}${two(at.month)}${two(at.day)}"
+            out += "${query.promotion} ${two(at.day)}${two(at.month)}${at.year}"
+            out += "${query.promotion} ${two(at.month)}${two(at.day)}${at.year}"
+            // The newest of the promotion, with the day in any other form or none.
+            out += query.promotion
+        }
+        return out.take(MAX_FIGHT_SEARCHES)
+    }
+
+    private fun mainNames(query: FightReplayQuery): Pair<String, String>? = query.mainEvent
+        ?.let { (a, b) -> SportsCatalog.norm(a).trim() to SportsCatalog.norm(b).trim() }
+        ?.takeIf { it.first.isNotEmpty() && it.second.isNotEmpty() }
+
+    /** "UFC335", "RAW1753": the number is a word of its own. */
+    private val GLUED = Regex("""(?i)\b(ufc|pfl|raw|smackdown|nxt|wrestlemania|fight ?night)(\d)""")
+
+    /** "UFC Fight Night 250" has its own count: it isn't UFC 250. The next number would make it a day. */
+    private val FIGHT_NIGHT = Regex(" (?:fight ?night|ufn) (\\d{1,3}) (?!\\d{1,2} )")
+    private fun nightNumber(name: String): Int? = FIGHT_NIGHT.find(name)?.groupValues?.get(1)?.toIntOrNull()
+
+    /** Around an evening, never the evening itself. */
+    private val AROUND_WORDS = listOf(
+        "weighin", "weighins", "presser", "press conf", "media day", "open workout", "open workouts", "fight week", "face offs", "faceoffs",
+        "staredown", "stare down", "staredowns", "all access", "free fight", "free fights", "pre fight", "prefight", "post fight", "postfight",
+        "after show", "aftershow", "contender series", "ultimate fighter", "road to ufc", "count down",
+    )
+    /** One fight out of the evening. */
+    private val ONE_BOUT = Regex(" (?:full fight|main event only|co main|co main event|main event|single fight|bout) ")
+    private val VERSUS = Regex(" (?:vs?|versus) ")
+
+    /** Which of their meetings a name tells of: 2 of "Example vs Sample 2" and "Example vs Sample II". */
+    private fun meeting(name: String, names: Pair<String, String>): Int? = listOf(names.first, names.second).firstNotNullOfOrNull { n ->
+        Regex(" ${Regex.escape(n)} ([1-5]|ii|iii|iv) ").find(name)?.groupValues?.get(1)
+            ?.let { when (it) { "ii" -> 2; "iii" -> 3; "iv" -> 4; else -> it.toInt() } }
     }
 
     /** The fights ahead of the main card, in a file of their own. */
     private val PRELIMS = Regex(" (?:prelims?|preliminary|preliminaries) ")
 
-    fun grade(query: FightReplayQuery, title: ReplayTitle): ReplayGrade? {
+    fun grade(query: FightReplayQuery, written: ReplayTitle): ReplayGrade? {
+        val title = written.copy(name = written.name.replace(GLUED, "$1 $2"))
         val grade = gradeEvening(query, title) ?: return null
         val name = SportsCatalog.norm(title.name)
-        val piece = PART.containsMatchIn(name) || (PRELIMS.containsMatchIn(name) && !has(name, "main card") && !has(name, "full"))
-        return if (piece) ReplayGrade.UNSURE else grade
+        val event = SportsCatalog.norm(query.eventName)
+        if (AROUND_WORDS.any { has(name, it) && !has(event, it) }) return null
+        val whole = has(name, "main card") || has(name, "full card") || has(name, "full event") || has(name, "full show")
+        val piece = PART.containsMatchIn(name) || (PRELIMS.containsMatchIn(name) && !whole) ||
+            // "Saturday Night's Main Event" is a whole evening.
+            (ONE_BOUT.containsMatchIn(name) && !whole && !ONE_BOUT.containsMatchIn(event))
+        return if (piece || speaksOfAnother(query, title.name)) ReplayGrade.UNSURE else grade
+    }
+
+    /** Two others are named in it, or another meeting of the same two. */
+    private fun speaksOfAnother(query: FightReplayQuery, title: String): Boolean {
+        val names = mainNames(query)
+        // A show's whole evening isn't called after two of its wrestlers.
+        if (names == null) return query.promotion == "wwe" && VERSUS.containsMatchIn(SportsCatalog.norm(title)) && !VERSUS.containsMatchIn(SportsCatalog.norm(query.eventName))
+        // Without the days: "Example vs Sample 4 Dec" isn't their fourth meeting.
+        val name = SportsCatalog.norm(ReplayDates.of(title, CivilTime.atUtc(query.startMs).year).rest)
+        if (VERSUS.containsMatchIn(name) && !(has(name, names.first) && has(name, names.second))) return true
+        val said = meeting(name, names) ?: return false
+        return said != (meeting(SportsCatalog.norm(query.eventName), names) ?: 1)
     }
 
     private fun gradeEvening(query: FightReplayQuery, title: ReplayTitle): ReplayGrade? {
@@ -394,20 +456,33 @@ internal object ReplayMatching {
         // Read without the days, or "UFC 26 12 2026" would be number 26.
         val undated = SportsCatalog.norm(dates.rest)
         val numbers = anchors.flatMap { anchor ->
-            Regex(" ${Regex.escape(anchor)} (?:ppv |episode |ep )?(\\d{1,4}) ").findAll(undated).map { it.groupValues[1].toInt() }.toList()
+            Regex(" ${Regex.escape(anchor)} (?:ppv |episode |ep )?(\\d{1,4})(?= )").findAll(undated).map { it.groupValues[1].toInt() }.toList()
                 // "RAW 12 21 26" is a day: the weekly shows are far past a hundred.
                 .filter { anchor !in WEEKLY || it >= 100 }
         }.filter { it !in 1990..2099 || it == query.number }
         val numberFits = query.number != null && query.number in numbers
         if (query.number != null && numbers.isNotEmpty() && !numberFits) return null
-        // The PFL counts from 1 again every season: there the number needs a when too.
-        if (numberFits && query.promotion != "pfl") return ReplayGrade.EXACT
+        val event = SportsCatalog.norm(query.eventName)
+        val wantedCount = nightNumber(event)
+        val writtenCount = nightNumber(undated)
+        if (writtenCount != null && (query.number != null || (wantedCount != null && wantedCount != writtenCount))) return null
 
         val fit = dayFit(dates, day)
-        if (fit == DayFit.OTHER) return null
+        // Two evenings' numbers in one name.
+        val alsoAnother = numberFits && numbers.any { it != query.number }
+        // The PFL counts from 1 again every season: there the number needs a when too.
+        if ((numberFits && query.promotion != "pfl") || (writtenCount != null && writtenCount == wantedCount)) {
+            // The day can be the one it was uploaded on. Another year, or in the list before the evening: not surely this one.
+            val against = alsoAnother || isTooEarly(title.addedMs, query.startMs) || (fit == DayFit.OTHER && dates.days.none { it.day in day..day + 7 })
+            return if (against) ReplayGrade.UNSURE else ReplayGrade.EXACT
+        }
+        val fighters = mainNames(query)?.let { (a, b) -> has(name, a) && has(name, b) } == true
+        // The same here: a day of that week with both names.
+        if (fit == DayFit.OTHER) return if (fighters && dates.days.any { it.day in day..day + 7 }) ReplayGrade.UNSURE else null
         if (fit == DayFit.NONE && isTooEarly(title.addedMs, query.startMs)) return null
 
-        val fighters = query.mainEvent?.let { (a, b) -> has(name, SportsCatalog.norm(a).trim()) && has(name, SportsCatalog.norm(b).trim()) } == true
+        // Both names under the number of an evening that has none here.
+        if (alsoAnother || (fighters && !numberFits && numbers.isNotEmpty())) return ReplayGrade.UNSURE
         if (fighters || numberFits) return when {
             fit == DayFit.EXACT || fit == DayFit.EITHER -> ReplayGrade.EXACT
             fit == DayFit.NEAR -> ReplayGrade.NEAR
@@ -421,9 +496,11 @@ internal object ReplayMatching {
         val weekly = keys.any { it in WEEKLY }
         if (keys.isEmpty() || !keys.all { has(name, it) }) {
             // "UFC Fight Night" and the day: the promotion has one evening a day, but the file may be a part of it.
-            return if (promotion && query.promotion != "boxing" && (fit == DayFit.EXACT || fit == DayFit.EITHER) && WEEKLY.none { has(name, it) }) ReplayGrade.UNSURE else null
+            if (!promotion || query.promotion == "boxing" || WEEKLY.any { has(name, it) }) return null
+            val nameless = fit == DayFit.NONE && has(event, "fight night") && has(name, "fight night") &&
+                addedSoonAfter(title.addedMs, query.startMs, NAMELESS_WITHIN_MS)
+            return if (fit == DayFit.EXACT || fit == DayFit.EITHER || nameless) ReplayGrade.UNSURE else null
         }
-        val event = SportsCatalog.norm(query.eventName)
         if (!weekly) keys.forEach { key ->
             // "WrestleMania 41" isn't 42.
             val edition = Regex(" ${Regex.escape(key)} (\\d{1,2}) ")

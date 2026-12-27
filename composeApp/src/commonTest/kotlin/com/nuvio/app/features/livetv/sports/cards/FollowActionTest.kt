@@ -115,6 +115,26 @@ class FollowActionTest {
     }
 
     @Test
+    fun aBasketForFollowAloneWaitsOnlyWhenNothingElseDoes() {
+        fun basket(id: String, atMs: Long) = event(id).copy(atMs = atMs, followOnly = true)
+        val f = following("a")
+        f.keep(basket("b", 5_000L))
+        f.keep(basket("c", 6_000L))
+        assertEquals("c", f.pending?.gameId)
+        // A touchdown takes its place, also one that is older.
+        f.keep(event("d").copy(atMs = 4_000L))
+        assertEquals("d", f.pending?.gameId)
+        f.keep(basket("b", 7_000L))
+        assertNull(f.onEvent(basket("b", 8_000L), 8_000L))
+        f.queueIfEmpty(basket("b", 8_000L))
+        assertEquals("d", f.pending?.gameId)
+        // Not either when the time is over and only the provider holds the touchdown back.
+        assertNull(f.onEvent(basket("b", 70_000L), 70_000L))
+        assertEquals("d", f.tick(70_000L)?.gameId)
+        assertEquals("b", f.onEvent(basket("b", 140_000L), 140_000L)?.gameId)
+    }
+
+    @Test
     fun aMoveByChoiceStartsTheTimeAgainAndKeepsAnotherGamesEvent() {
         val f = following("a")
         f.onEvent(event("c"), 10_000L)

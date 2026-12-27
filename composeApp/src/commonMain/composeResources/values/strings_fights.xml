@@ -1,8 +1,6 @@
 <resources>
     <string name="fights_title">Fights</string>
     <string name="fights_boxing">Boxing</string>
-    <string name="fights_past">Past events</string>
-    <string name="fights_none">No events found.</string>
     <string name="fights_failed">Couldn't load all events.</string>
     <string name="fights_little_known">Little is public about these events: the last one, the next one, and what your TV guide has.</string>
     <string name="fights_show_result">Show result</string>
@@ -17,4 +15,20 @@
     <string name="fights_by_submission">Submission</string>
     <string name="fights_no_bouts">The bouts aren't known yet.</string>
     <string name="fights_from_guide">From your TV guide</string>
+    <string name="fights_upcoming">Upcoming</string>
+    <string name="fights_tab_replays">Replays</string>
+    <string name="fights_no_result">No result yet</string>
+    <string name="fights_none_past">No finished events in the last two months.</string>
+    <string name="fights_none_ahead">Nothing announced yet.</string>
+    <string name="fights_channels_later">Your channels are looked up from about two days before the start.</string>
+    <string name="fights_no_channel">No channel found yet.</string>
+    <string name="fights_shown_by">Shown by: %1$s</string>
+    <plurals name="fights_in_days">
+        <item quantity="one">In %1$d day</item>
+        <item quantity="other">In %1$d days</item>
+    </plurals>
+    <plurals name="fights_in_weeks">
+        <item quantity="one">In %1$d week</item>
+        <item quantity="other">In %1$d weeks</item>
+    </plurals>
 </resources>

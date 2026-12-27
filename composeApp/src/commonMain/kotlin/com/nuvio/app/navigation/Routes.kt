@@ -262,7 +262,7 @@ data class LiveTvSportsSportRoute(val sportId: String, override val title: Strin
         get() = true
 }
 
-/** Big plays: clips full screen, over whatever tab it was opened from. */
+/** Big plays: clips one after the other, over whatever tab it was opened from. */
 @Serializable
 data class BigPlaysRoute(override val title: String = "") : AppRoute {
     override val hidesNavigationBar: Boolean

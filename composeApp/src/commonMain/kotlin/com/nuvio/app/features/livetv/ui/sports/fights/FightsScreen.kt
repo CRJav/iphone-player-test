@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -56,65 +57,100 @@ import com.nuvio.app.core.ui.NuvioScreenHeader
 import com.nuvio.app.core.ui.NuvioTokens
 import com.nuvio.app.core.ui.nuvio
 import com.nuvio.app.core.ui.nuvioSafeBottomPadding
+import com.nuvio.app.features.livetv.data.LiveTvPreferences
+import com.nuvio.app.features.livetv.data.LiveTvRepository
+import com.nuvio.app.features.livetv.home.HomeLiveRowActions
 import com.nuvio.app.features.livetv.model.LiveTvClock
+import com.nuvio.app.features.livetv.sports.ChannelMatch
+import com.nuvio.app.features.livetv.sports.ChannelNameTags
 import com.nuvio.app.features.livetv.sports.GameState
 import com.nuvio.app.features.livetv.sports.SportsCatalog
+import com.nuvio.app.features.livetv.sports.SportsDates
+import com.nuvio.app.features.livetv.sports.SportsMatcher
 import com.nuvio.app.features.livetv.sports.SportsRepository
 import com.nuvio.app.features.livetv.sports.clockText
+import com.nuvio.app.features.livetv.sports.fights.DaysAway
 import com.nuvio.app.features.livetv.sports.fights.FightBout
 import com.nuvio.app.features.livetv.sports.fights.FightEvent
 import com.nuvio.app.features.livetv.sports.fights.FightFeed
+import com.nuvio.app.features.livetv.sports.fights.FightKeeper
 import com.nuvio.app.features.livetv.sports.fights.FightMethod
 import com.nuvio.app.features.livetv.sports.fights.FightPromotion
+import com.nuvio.app.features.livetv.sports.fights.FightTab
 import com.nuvio.app.features.livetv.sports.fights.Fighter
+import com.nuvio.app.features.livetv.sports.fights.daysAway
 import com.nuvio.app.features.livetv.sports.fights.fightFromGuide
 import com.nuvio.app.features.livetv.sports.fights.fightLists
+import com.nuvio.app.features.livetv.sports.fights.firstTab
 import com.nuvio.app.features.livetv.sports.fights.joinFights
+import com.nuvio.app.features.livetv.sports.fights.reminderIsOutdated
 import com.nuvio.app.features.livetv.sports.fights.replayQuery
+import com.nuvio.app.features.livetv.sports.fights.sportsEventOf
+import com.nuvio.app.features.livetv.sports.fights.wasYesterday
 import com.nuvio.app.features.livetv.ui.liveTvSideInsets
 import com.nuvio.app.features.livetv.ui.sports.LeagueMark
 import com.nuvio.app.features.livetv.ui.sports.SportsBadge
 import com.nuvio.app.features.livetv.ui.sports.SportsLiveRed
-import com.nuvio.app.features.livetv.ui.sports.dayWord
 import com.nuvio.app.features.livetv.ui.sports.replays.FightReplaySection
 import com.nuvio.app.features.livetv.ui.sports.use24h
 import com.nuvio.app.features.player.PlayerLaunch
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import nuvio.composeapp.generated.resources.Res
+import nuvio.composeapp.generated.resources.action_play
 import nuvio.composeapp.generated.resources.compose_auth_link_try_again
 import nuvio.composeapp.generated.resources.fights_boxing
 import nuvio.composeapp.generated.resources.fights_by_decision
 import nuvio.composeapp.generated.resources.fights_by_knockout
 import nuvio.composeapp.generated.resources.fights_by_submission
+import nuvio.composeapp.generated.resources.fights_channels_later
 import nuvio.composeapp.generated.resources.fights_failed
 import nuvio.composeapp.generated.resources.fights_from_guide
+import nuvio.composeapp.generated.resources.fights_in_days
+import nuvio.composeapp.generated.resources.fights_in_weeks
 import nuvio.composeapp.generated.resources.fights_little_known
 import nuvio.composeapp.generated.resources.fights_main_event
 import nuvio.composeapp.generated.resources.fights_no_bouts
+import nuvio.composeapp.generated.resources.fights_no_channel
+import nuvio.composeapp.generated.resources.fights_no_result
 import nuvio.composeapp.generated.resources.fights_no_winner
-import nuvio.composeapp.generated.resources.fights_none
+import nuvio.composeapp.generated.resources.fights_none_ahead
+import nuvio.composeapp.generated.resources.fights_none_past
 import nuvio.composeapp.generated.resources.fights_opponent_unknown
 import nuvio.composeapp.generated.resources.fights_other_bouts
-import nuvio.composeapp.generated.resources.fights_past
 import nuvio.composeapp.generated.resources.fights_round
 import nuvio.composeapp.generated.resources.fights_show_result
+import nuvio.composeapp.generated.resources.fights_shown_by
+import nuvio.composeapp.generated.resources.fights_tab_replays
 import nuvio.composeapp.generated.resources.fights_title
+import nuvio.composeapp.generated.resources.fights_upcoming
 import nuvio.composeapp.generated.resources.fights_winner
 import nuvio.composeapp.generated.resources.iptv_sports_live
+import nuvio.composeapp.generated.resources.iptv_sports_maybe_label
 import nuvio.composeapp.generated.resources.iptv_sports_postponed
+import nuvio.composeapp.generated.resources.livetv_calendar_open
 import nuvio.composeapp.generated.resources.livetv_sports_coming_up
 import nuvio.composeapp.generated.resources.livetv_sports_ended
+import nuvio.composeapp.generated.resources.livetv_sports_finding_channels
 import nuvio.composeapp.generated.resources.livetv_sports_on_now
+import nuvio.composeapp.generated.resources.livetv_sports_remind
+import nuvio.composeapp.generated.resources.livetv_sports_reminded
 import nuvio.composeapp.generated.resources.livetv_sports_time_to_be_confirmed
+import nuvio.composeapp.generated.resources.livetv_sports_today
+import nuvio.composeapp.generated.resources.livetv_sports_tomorrow
+import nuvio.composeapp.generated.resources.livetv_sports_watch_on
+import nuvio.composeapp.generated.resources.livetv_sports_yesterday
 import nuvio.composeapp.generated.resources.movie_status_cancelled
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** The most events in a list: schedule files can hold a whole year of weekly shows. */
 private const val MOST_AHEAD = 40
-private const val MOST_PAST = 25
+private const val MOST_PAST = 60 // was 25: two months of the weekly shows
 
 /**
- * UFC, PFL, boxing and WWE: what's on, what's coming and what was, unfolding in place. The feeds
+ * UFC, PFL, boxing and WWE: what's on, and under it either what was, with its replays, or what's
+ * coming, each unfolding in place. The feeds
  * are only asked while this page is in front (see [FightFeed]), and after a failure only again when
  * asked to. [promotion]: the chip it opens on ("ufc", "pfl", "boxing", "wwe").
  */
@@ -136,6 +172,8 @@ internal fun FightsScreen(
     // Event ids, one per line: kept while a replay plays.
     var unfolded by rememberSaveable { mutableStateOf("") }
     var revealed by rememberSaveable { mutableStateOf("") }
+    // The tab the viewer picked, "" for none: it stays, also for another promotion.
+    var pickedTab by rememberSaveable { mutableStateOf("") }
     var failed by remember { mutableStateOf(emptySet<FightPromotion>()) }
     var attempt by remember { mutableStateOf(0) }
 
@@ -157,11 +195,35 @@ internal fun FightsScreen(
     }
 
     val read = kept[picked]
-    val events = remember(read, known, picked) {
-        val guide = if (!picked.usesGuide) emptyList() else known.filter { it.leagueId == picked.leagueId }.map { fightFromGuide(it, picked) }
-        joinFights(read?.events.orEmpty(), guide)
+    val scheduled by SportsRepository.scheduledEvents.collectAsStateWithLifecycle()
+    val guide = remember(known, scheduled, picked) {
+        if (!picked.usesGuide) emptyList()
+        else (known + scheduled).filter { it.leagueId == picked.leagueId }.distinctBy { it.id }.map { fightFromGuide(it, picked) }
     }
+    val profile by LiveTvPreferences.activeProfile.collectAsStateWithLifecycle()
+    val seen by produceState(emptyList<FightEvent>(), guide, picked, profile) {
+        value = if (picked.usesGuide) FightKeeper.seen(profile, picked, guide) else emptyList()
+    }
+    // What is listed now goes before what was seen earlier. The state can still hold another promotion's.
+    val events = remember(read, guide, seen, picked) { joinFights(read?.events.orEmpty(), guide + seen.filter { it.promotion == picked }) }
     val lists = remember(events, now) { fightLists(events, now) }
+    val tab = FightTab.entries.firstOrNull { it.name == pickedTab } ?: firstTab(lists, now)
+    // What the phone kept shows at once, before the feed has answered.
+    val answered = read != null && read.nextAt > read.readAt
+    // Sports follows its own events' reminders itself; those only this page knows would ring at the old time.
+    LaunchedEffect(events, answered) {
+        if (!answered) return@LaunchedEffect
+        val at = LiveTvClock.nowMs()
+        SportsRepository.follows.value.reminders.forEach { r ->
+            val e = events.firstOrNull { (it.sportsId ?: it.id) == r.eventId } ?: return@forEach
+            if (!reminderIsOutdated(e, r.startMs, at) || SportsRepository.eventById(r.eventId) != null) return@forEach
+            SportsRepository.dropReminder(r.eventId)
+            if (e.state == GameState.OFF) return@forEach
+            val event = sportsEventOf(e, at)
+            val switches = r.autoSwitch
+            if (switches != null) SportsRepository.setAutoSwitch(event, switches) else SportsRepository.toggleReminder(event)
+        }
+    }
 
     Column(modifier = modifier.fillMaxSize().background(tokens.colors.background).statusBarsPadding().liveTvSideInsets()) {
         NuvioScreenHeader(
@@ -200,13 +262,9 @@ internal fun FightsScreen(
                         Chip(stringResource(Res.string.compose_auth_link_try_again), selected = false, onClick = { failed = failed - picked; attempt++ })
                     }
                 }
-            } else if (read == null) {
+            } else if (read == null || (!answered && (if (tab == FightTab.REPLAYS) lists.past else lists.ahead).isEmpty())) {
                 item(key = "loading") {
                     Box(Modifier.fillMaxWidth().padding(NuvioTokens.Space.s24), contentAlignment = Alignment.Center) { NuvioLoadingIndicator() }
-                }
-            } else if (lists.isEmpty) {
-                item(key = "none") {
-                    Text(stringResource(Res.string.fights_none), style = MaterialTheme.typography.bodyMedium, color = tokens.colors.textMuted, modifier = Modifier.padding(vertical = NuvioTokens.Space.s16))
                 }
             }
             val card: @Composable (FightEvent) -> Unit = { e ->
@@ -222,8 +280,23 @@ internal fun FightsScreen(
                 )
             }
             fightSection("on", lists.on, { stringResource(Res.string.livetv_sports_on_now) }, card)
-            fightSection("ahead", lists.ahead.take(MOST_AHEAD), { stringResource(Res.string.livetv_sports_coming_up) }, card)
-            fightSection("past", lists.past.take(MOST_PAST), { stringResource(Res.string.fights_past) }, card)
+            item(key = "tabs") {
+                Row(modifier = Modifier.fillMaxWidth().padding(vertical = NuvioTokens.Space.s6), horizontalArrangement = Arrangement.spacedBy(NuvioTokens.Space.s8)) {
+                    Chip(stringResource(Res.string.fights_tab_replays), selected = tab == FightTab.REPLAYS, onClick = { pickedTab = FightTab.REPLAYS.name })
+                    Chip(stringResource(Res.string.livetv_sports_coming_up), selected = tab == FightTab.AHEAD, onClick = { pickedTab = FightTab.AHEAD.name })
+                }
+            }
+            val shown = if (tab == FightTab.REPLAYS) lists.past.take(MOST_PAST) else lists.ahead.take(MOST_AHEAD)
+            items(shown, key = { it.id }) { card(it) }
+            // Not while it is still loading, or right under "Couldn't load".
+            if (shown.isEmpty() && answered && picked !in failed) {
+                item(key = "none") {
+                    Text(
+                        stringResource(if (tab == FightTab.REPLAYS) Res.string.fights_none_past else Res.string.fights_none_ahead),
+                        style = MaterialTheme.typography.bodyMedium, color = tokens.colors.textMuted, modifier = Modifier.padding(vertical = NuvioTokens.Space.s16),
+                    )
+                }
+            }
             if (picked.usesGuide && read != null) {
                 item(key = "little") {
                     Text(stringResource(Res.string.fights_little_known), style = MaterialTheme.typography.bodySmall, color = tokens.colors.textMuted, modifier = Modifier.padding(vertical = NuvioTokens.Space.s8))
@@ -279,23 +352,20 @@ private fun FightEventCard(
             }
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(NuvioTokens.Space.s3)) {
                 Text(e.title, style = MaterialTheme.typography.titleSmall, color = tokens.colors.textPrimary, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                val day = dayWord(e.startMs, now)
                 Text(
-                    when {
-                        e.hasTime -> day + " " + clockText(e.startMs, use24h)
-                        state == GameState.PRE -> day + " · " + stringResource(Res.string.livetv_sports_time_to_be_confirmed)
-                        else -> day
-                    },
+                    fightDate(e, state, now, use24h),
                     style = MaterialTheme.typography.bodySmall, color = tokens.colors.textSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 )
                 e.place?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = tokens.colors.textMuted, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                if (e.saysNoResult(now, hidden)) Text(stringResource(Res.string.fights_no_result), style = MaterialTheme.typography.bodySmall, color = tokens.colors.textMuted)
             }
             Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(NuvioTokens.Space.s4)) {
                 when (state) {
                     GameState.LIVE -> SportsBadge(stringResource(Res.string.iptv_sports_live), SportsLiveRed)
                     GameState.POST -> SportsBadge(stringResource(Res.string.livetv_sports_ended), tokens.colors.surfaceElevated, tokens.colors.textSecondary)
                     GameState.OFF -> SportsBadge(offWord(e.postponed), tokens.colors.surfaceElevated, tokens.colors.textMuted)
-                    GameState.PRE -> Unit
+                    // A day without a time: on that day it can have begun.
+                    GameState.PRE -> if (now < e.startMs) SportsBadge(stringResource(Res.string.fights_upcoming), tokens.colors.accent.copy(alpha = 0.22f), tokens.colors.accent)
                 }
                 Icon(if (open) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore, contentDescription = null, tint = tokens.colors.textMuted)
             }
@@ -305,9 +375,32 @@ private fun FightEventCard(
                 modifier = Modifier.fillMaxWidth().padding(start = NuvioTokens.Space.s12, end = NuvioTokens.Space.s12, bottom = NuvioTokens.Space.s12),
                 verticalArrangement = Arrangement.spacedBy(NuvioTokens.Space.s12),
             ) {
-                FightEventDetails(e, state, hidden, onReveal, onPlay)
+                FightEventDetails(e, state, now, hidden, onReveal, onPlay)
             }
         }
+    }
+}
+
+/** "In 3 weeks · Sun 2 Nov 19:30": how far off the day is stands in front of the date, so that it isn't taken for today's. */
+@Composable
+private fun fightDate(e: FightEvent, state: GameState, now: Long, use24h: Boolean): String {
+    val away = daysAway(e.startMs, now)
+    val word = when (away) {
+        null -> null
+        DaysAway.Today -> stringResource(Res.string.livetv_sports_today)
+        DaysAway.Tomorrow -> stringResource(Res.string.livetv_sports_tomorrow)
+        is DaysAway.Days -> pluralStringResource(Res.plurals.fights_in_days, away.count, away.count)
+        is DaysAway.Weeks -> pluralStringResource(Res.plurals.fights_in_weeks, away.count, away.count)
+    }
+    val day = when {
+        word != null -> word + " · " + SportsDates.dayLabel(e.startMs)
+        wasYesterday(e.startMs, now) -> stringResource(Res.string.livetv_sports_yesterday)
+        else -> SportsDates.dayLabel(e.startMs)
+    }
+    return when {
+        e.hasTime -> day + " " + clockText(e.startMs, use24h)
+        state == GameState.PRE -> day + " · " + stringResource(Res.string.livetv_sports_time_to_be_confirmed)
+        else -> day
     }
 }
 
@@ -316,10 +409,11 @@ private fun offWord(postponed: Boolean): String =
     stringResource(if (postponed) Res.string.iptv_sports_postponed else Res.string.movie_status_cancelled)
 
 @Composable
-private fun FightEventDetails(e: FightEvent, state: GameState, hidden: Boolean, onReveal: () -> Unit, onPlay: (PlayerLaunch) -> Unit) {
+private fun FightEventDetails(e: FightEvent, state: GameState, now: Long, hidden: Boolean, onReveal: () -> Unit, onPlay: (PlayerLaunch) -> Unit) {
     val tokens = MaterialTheme.nuvio
     val over = state == GameState.POST
-    if (over) {
+    if (state != GameState.OFF) FightWatch(e, state, now)
+    if (e.mayHaveReplay(now)) {
         val query = remember(e) { replayQuery(e) }
         FightReplaySection(query, onPlay, Modifier.fillMaxWidth())
     }
@@ -343,6 +437,93 @@ private fun FightEventDetails(e: FightEvent, state: GameState, hidden: Boolean, 
         Text(stringResource(Res.string.fights_no_bouts), style = MaterialTheme.typography.bodyMedium, color = tokens.colors.textMuted)
     }
     if (e.fromGuide) Text(stringResource(Res.string.fights_from_guide), style = MaterialTheme.typography.bodySmall, color = tokens.colors.textMuted)
+}
+
+/** Where to watch it while it is to come or on, its reminder, and its page in Sports when it has one. */
+@Composable
+private fun FightWatch(e: FightEvent, state: GameState, now: Long) {
+    val tokens = MaterialTheme.nuvio
+    val event = remember(e, state) { sportsEventOf(e, now) }
+    val known by SportsRepository.known.collectAsStateWithLifecycle()
+    // Its own page has the rest: every channel, and catch-up afterwards.
+    val listed = remember(known, event.id) { known.firstOrNull { it.id == event.id } }
+    val open = state != GameState.POST
+    if (open) {
+        val matches by SportsRepository.matches.collectAsStateWithLifecycle()
+        val channels = matches[event.id].orEmpty()
+        // The TV guide is known about two days ahead.
+        val near = now >= e.startMs - SportsMatcher.AHEAD_MS
+        var looking by remember(event.id) { mutableStateOf(false) }
+        val inFront = LocalScreenActive.current
+        LaunchedEffect(event.id, near, channels.isEmpty(), inFront) {
+            if (!near || !inFront || channels.isNotEmpty()) return@LaunchedEffect
+            looking = true
+            try {
+                LiveTvRepository.ensureLoaded()
+                // Every minute, as an event's own page does. A channel that is found ends this effect.
+                for (round in 1..10) {
+                    val searched = try {
+                        SportsRepository.findChannelsForGame(event)
+                        true
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (_: Exception) {
+                        // The channels are still loading, or have just changed.
+                        false
+                    }
+                    looking = !searched
+                    delay(if (searched) 60_000L else 5_000L)
+                }
+            } finally {
+                looking = false
+            }
+        }
+        FightHeading(stringResource(Res.string.livetv_sports_watch_on))
+        channels.take(MOST_CHANNELS).forEach { FightChannelRow(it, e.title) }
+        if (channels.isEmpty()) {
+            Text(
+                stringResource(if (!near) Res.string.fights_channels_later else if (looking) Res.string.livetv_sports_finding_channels else Res.string.fights_no_channel),
+                style = MaterialTheme.typography.bodyMedium, color = tokens.colors.textMuted,
+            )
+        }
+        if (e.broadcasts.isNotEmpty()) {
+            Text(stringResource(Res.string.fights_shown_by, e.broadcasts.joinToString(", ")), style = MaterialTheme.typography.bodySmall, color = tokens.colors.textSecondary)
+        }
+    }
+    val canRemind = open && e.hasTime && now < e.startMs
+    if (canRemind || listed != null) {
+        Row(horizontalArrangement = Arrangement.spacedBy(NuvioTokens.Space.s8)) {
+            if (canRemind) {
+                val follows by SportsRepository.follows.collectAsStateWithLifecycle()
+                val reminded = follows.reminders.any { it.eventId == event.id }
+                Chip(stringResource(if (reminded) Res.string.livetv_sports_reminded else Res.string.livetv_sports_remind), selected = reminded, onClick = { SportsRepository.toggleReminder(event) })
+            }
+            if (listed != null) Chip(stringResource(Res.string.livetv_calendar_open), selected = false, onClick = { HomeLiveRowActions.openGame?.invoke(listed) })
+        }
+    }
+}
+
+private const val MOST_CHANNELS = 4
+
+@Composable
+private fun FightChannelRow(match: ChannelMatch, title: String) {
+    val tokens = MaterialTheme.nuvio
+    val name = remember(match.channel.name) { ChannelNameTags.split(match.channel.name).second }
+    Row(
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(NuvioTokens.Radius.lg)).background(tokens.colors.surfaceElevated)
+            .clickable(onClickLabel = stringResource(Res.string.action_play)) { HomeLiveRowActions.playChannel?.invoke(match.channel, title) }
+            .padding(NuvioTokens.Space.s10),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(NuvioTokens.Space.s12),
+    ) {
+        Icon(Icons.Filled.PlayArrow, contentDescription = null, tint = tokens.colors.textPrimary)
+        Column(modifier = Modifier.weight(1f)) {
+            Text(name, style = MaterialTheme.typography.bodyMedium, color = tokens.colors.textPrimary, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            val detail = listOfNotNull(match.channel.sourceName.takeIf { it.isNotBlank() }, match.quality).joinToString(" · ")
+            if (detail.isNotEmpty()) Text(detail, style = MaterialTheme.typography.labelSmall, color = tokens.colors.textMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        if (!match.sure) SportsBadge(stringResource(Res.string.iptv_sports_maybe_label), tokens.colors.surface, tokens.colors.textSecondary)
+    }
 }
 
 @Composable

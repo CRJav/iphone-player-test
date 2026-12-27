@@ -65,7 +65,9 @@ class FollowOrderTest {
         val before = game(nba, 88, 90, period = 4, clock = 600)
         val after = game(nba, 90, 90, period = 4, clock = 590)
         assertNull(cardEventBetween(before, after, 1L))
-        assertEquals(CardKind.SCORE, assertNotNull(followOnlyEventBetween(before, after, 1L)).kind)
+        val basket = assertNotNull(followOnlyEventBetween(before, after, 1L))
+        assertEquals(CardKind.SCORE, basket.kind)
+        assertTrue(basket.followOnly)
         // From there on it is an event like any other, and never both.
         val late = game(nba, 92, 90, period = 4, clock = 300)
         assertNotNull(cardEventBetween(after, late, 1L))

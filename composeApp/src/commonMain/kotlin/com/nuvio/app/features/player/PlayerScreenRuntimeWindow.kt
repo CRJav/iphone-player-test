@@ -88,7 +88,8 @@ private fun PlayerScreenRuntime.windowRefusal(channel: LiveChannel): String? {
         surfaceEngine == null || surfaceComposedAs == null || surfaceHold != null -> "the player is not ready"
         !isContinuousLivePlayback -> "no live channel is playing"
         seamInParty -> "in a Watch Party"
-        viewerPaused || !shouldPlay -> "paused"
+        // Not [PlayerScreenRuntime.shouldPlay]: a live stream that ended clears it too, and then another channel is the cure.
+        viewerPaused -> "paused"
         PlayerWindow.platform?.inCall == true -> "a call"
         ProviderStreams.providerOf(channel) in recording || providerPlaying(activeSourceUrl)?.let { it in recording } == true ->
             "a recording is running there"
@@ -230,6 +231,10 @@ private fun PlayerScreenRuntime.takeWindowChannel(channel: LiveChannel, request:
     }
     LiveTvPlayback.handedOver(channel, request)
     takeLiveRequest(channel, request, nowTitle)
+    // The end of the old stream cleared it, and Compose would pause the new one by it. Never after the viewer's own pause: that
+    // is refused before this.
+    shouldPlay = true
+    pauseWhenStarted = false
     // Going back to the first channel later must not look like the surface that is already there.
     livePlaybackGeneration++
     windowSurface = surfaceComposedAs?.let { WindowSurface(it, SurfaceKey(activePlaybackKey, livePlaybackGeneration)) }

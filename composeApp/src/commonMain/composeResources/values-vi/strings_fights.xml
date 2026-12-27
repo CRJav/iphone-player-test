@@ -1,8 +1,6 @@
 <resources>
     <string name="fights_title">Các trận đấu võ</string>
     <string name="fights_boxing">Quyền Anh</string>
-    <string name="fights_past">Sự kiện đã qua</string>
-    <string name="fights_none">Không tìm thấy sự kiện nào.</string>
     <string name="fights_failed">Không tải được tất cả sự kiện.</string>
     <string name="fights_little_known">Có ít thông tin công khai về các sự kiện này: sự kiện gần nhất, sự kiện kế tiếp và những gì có trong lịch phát sóng của bạn.</string>
     <string name="fights_show_result">Hiện kết quả</string>
@@ -17,4 +15,18 @@
     <string name="fights_by_submission">Khóa siết</string>
     <string name="fights_no_bouts">Chưa có thông tin về các trận đấu.</string>
     <string name="fights_from_guide">Từ lịch phát sóng của bạn</string>
+    <string name="fights_upcoming">Sắp diễn ra</string>
+    <string name="fights_tab_replays">Phát lại</string>
+    <string name="fights_no_result">Chưa có kết quả</string>
+    <string name="fights_none_past">Không có sự kiện nào kết thúc trong hai tháng qua.</string>
+    <string name="fights_none_ahead">Chưa có thông báo nào.</string>
+    <string name="fights_channels_later">Các kênh của bạn được tìm từ khoảng hai ngày trước khi bắt đầu.</string>
+    <string name="fights_no_channel">Chưa tìm thấy kênh nào.</string>
+    <string name="fights_shown_by">Phát trên: %1$s</string>
+    <plurals name="fights_in_days">
+        <item quantity="other">Sau %1$d ngày</item>
+    </plurals>
+    <plurals name="fights_in_weeks">
+        <item quantity="other">Sau %1$d tuần</item>
+    </plurals>
 </resources>

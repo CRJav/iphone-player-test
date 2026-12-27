@@ -23,7 +23,8 @@ internal class FightsRead(val events: List<FightEvent>, val readAt: Long, val ne
 /**
  * The fights page's own requests: UFC and PFL from ESPN's scoreboard, boxing and WWE from
  * TheSportsDB's free address (its last and its next event). Nothing is asked by itself: the page
- * calls [read] while it is open.
+ * calls [read] while it is open, for the promotion that shows, one request after the other. What is
+ * over is read once and stays on the phone (see [FightKeeper]).
  */
 internal object FightFeed {
     private const val ESPN = "https://site.api.espn.com/apis/site/v2/sports/"
@@ -35,48 +36,109 @@ internal object FightFeed {
     val kept: StateFlow<Map<FightPromotion, FightsRead>> = _kept.asStateFlow()
     private val lock = Mutex()
 
+    /** Event id -> when its missing result was last asked for. */
+    private val resultAskedAt = HashMap<String, Long>()
+
     /** Reads [promotion] unless what's kept is recent. False: it didn't work, or only in part. */
     suspend fun read(promotion: FightPromotion): Boolean = lock.withLock {
         val now = LiveTvClock.nowMs()
         // A clock that was set back doesn't keep it for ever.
         _kept.value[promotion]?.let { if (now in it.readAt until it.nextAt) return true }
         withContext(Dispatchers.Default) {
-            var worked = true
+            val file = FightKeeper.feedFile(promotion)
+            val saved = FightKeeper.load(file)
+            // What the phone has shows at once; it counts as due.
+            if (promotion !in _kept.value) saved.events.filter { it.startMs <= now }.takeIf { it.isNotEmpty() }?.let { events ->
+                _kept.update { it + (promotion to FightsRead(events, now, now)) }
+            }
             val events = ArrayList<FightEvent>()
             var answers = 0
-            for (url in addresses(promotion, now)) {
-                try {
-                    val raw = SportsPlatform.get(url)
-                    events += if (promotion.usesGuide) parseSportsDb(raw, promotion) else parseEspn(raw, promotion, now)
-                    answers++
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (_: Throwable) {
-                    worked = false
-                }
+            suspend fun ask(read: suspend () -> List<FightEvent>): Boolean = try {
+                events += read()
+                answers++
+                true
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Throwable) {
+                false
             }
+
+            val current: Boolean
+            var past = true
+            if (promotion.usesGuide) {
+                val league = if (promotion == FightPromotion.WWE) 4444 else 4445
+                past = ask { parseSportsDb(SportsPlatform.get("${SPORTSDB}eventspastleague.php?id=$league"), promotion) }
+                current = ask { parseSportsDb(SportsPlatform.get("${SPORTSDB}eventsnextleague.php?id=$league"), promotion) }
+            } else {
+                current = ask { espn(promotion, now - RECENT_MS, now + (if (promotion == FightPromotion.PFL) 120 else 90) * DAY_MS, now) }
+                historyFrom(saved.readUntil, now)?.let { from -> past = ask { espn(promotion, from, now - RECENT_MS, now) } }
+            }
+            val worked = current && past
             if (answers > 0) {
+                // A later opening asks for a result that was still missing: not again and again while the page is open.
+                missingResults(keptFights(events, saved.events, now), events, now)
+                    .filter { now - (resultAskedAt[it.id] ?: 0L) !in 0L until RESULT_AGAIN_MS }.take(MOST_RESULTS)
+                    .forEach { e ->
+                        resultAskedAt[e.id] = now
+                        val id = e.id.substringAfter(':')
+                        ask {
+                            if (promotion.usesGuide) parseSportsDb(SportsPlatform.get("${SPORTSDB}lookupevent.php?id=$id"), promotion)
+                            else parseEspn(SportsPlatform.get("$ESPN${promotion.leagueId}/scoreboard?dates=${dayKeyOf(e)}"), promotion, now)
+                        }
+                    }
+                // The last answer about an event is the newest.
+                val fresh = events.asReversed().distinctBy { it.id }
+                val kept = keptFights(fresh, saved.events, now)
+                FightKeeper.save(file, KeptFights(if (worked) now else saved.readUntil, kept))
                 // What didn't come this time stays as it was.
                 val old = if (worked) emptyList() else _kept.value[promotion]?.events.orEmpty()
-                val all = (events + old).distinctBy { it.id }
+                val all = (fresh + old + kept.filter { it.startMs <= now }).distinctBy { it.id }
                 _kept.update { it + (promotion to FightsRead(all, now, if (worked) nextFightRead(all, now) else now)) }
             }
             worked
         }
     }
 
-    private fun addresses(promotion: FightPromotion, now: Long): List<String> {
-        fun espn(path: String, back: Int, ahead: Int) =
-            listOf("$ESPN$path/scoreboard?dates=${SportsDates.dayKey(now - back * DAY_MS)}-${SportsDates.dayKey(now + ahead * DAY_MS)}")
-        fun sportsDb(id: Int) = listOf("${SPORTSDB}eventspastleague.php?id=$id", "${SPORTSDB}eventsnextleague.php?id=$id")
-        return when (promotion) {
-            FightPromotion.UFC -> espn("mma/ufc", back = 50, ahead = 90)
-            // A few events a year.
-            FightPromotion.PFL -> espn("mma/pfl", back = 120, ahead = 120)
-            FightPromotion.BOXING -> sportsDb(4445)
-            FightPromotion.WWE -> sportsDb(4444)
-        }
+    /** The days every reading asks for again. */
+    private const val RECENT_MS = 3 * DAY_MS
+    private const val RESULT_AGAIN_MS = 60 * 60_000L
+    private const val MOST_RESULTS = 3
+
+    /** ESPN's day of [e]. A date without a time is midnight on the phone: in Europe that is still the day before over there. */
+    fun dayKeyOf(e: FightEvent): String =
+        if (e.hasTime) SportsDates.dayKey(e.startMs) else SportsDates.localIsoDate(e.startMs).replace("-", "")
+
+    /** From when on the past is missing, null when the phone has it all. [readUntil]: see [KeptFights]. */
+    fun historyFrom(readUntil: Long, now: Long): Long? =
+        if (readUntil in now - RECENT_MS..now) null
+        // A day more: events are put under their American day. A clock set back starts over.
+        else maxOf(now - FIGHTS_BACK_MS, if (readUntil > now) 0L else readUntil - RECENT_MS)
+
+    /** The finished events of [kept] whose source still owes the result, and that [answered] didn't tell of. */
+    fun missingResults(kept: List<FightEvent>, answered: List<FightEvent>, now: Long): List<FightEvent> {
+        val told = answered.mapTo(HashSet()) { it.id }
+        // TheSportsDB can call a show finished days before it writes how it went.
+        fun unwritten(e: FightEvent) = e.promotion.usesGuide && e.state == GameState.POST && e.result == null && now - e.startMs < 7 * DAY_MS
+        return kept.filter { (it.lacksResult(now) || unwritten(it)) && it.id !in told }
     }
+
+    /** The events between two times: one question, or month by month when ESPN doesn't take a span of days. */
+    private suspend fun espn(promotion: FightPromotion, from: Long, to: Long, now: Long): List<FightEvent> {
+        val address = "$ESPN${promotion.leagueId}/scoreboard?dates="
+        val raw = try {
+            SportsPlatform.get("$address${SportsDates.dayKey(from)}-${SportsDates.dayKey(to)}")
+        } catch (e: IllegalStateException) {
+            // Cancelling is one of these too.
+            if (e is CancellationException || e.message?.startsWith("HTTP 400") != true) throw e
+            null
+        }
+        if (raw != null) return parseEspn(raw, promotion, now)
+        return monthKeys(from, to).flatMap { parseEspn(SportsPlatform.get(address + it), promotion, now) }
+    }
+
+    /** "202612", "202701": every month from [from] to [to]. */
+    fun monthKeys(from: Long, to: Long): List<String> =
+        (generateSequence(from) { it + DAY_MS }.takeWhile { it < to } + to).map(SportsDates::monthKey).distinct().toList()
 
     // ------------------------------------------------------------------ ESPN
 
@@ -112,6 +174,10 @@ internal object FightFeed {
                     listOfNotNull(v.text("fullName"), v.optJSONObject("address")?.text("city")).joinToString(", ").ifBlank { null }
                 },
                 bouts = planned + off,
+                broadcasts = fights.flatMap { it.optJSONArray("broadcasts").objs() }
+                    .flatMap { b -> b.optJSONArray("names").let { n -> if (n == null) emptyList() else (0 until n.length()).map { n.optString(it).trim() } } }
+                    .filter { it.isNotEmpty() }.distinct(),
+                sportsId = "espn:${promotion.leagueId}:$id",
             )
         }
     }

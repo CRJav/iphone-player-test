@@ -1,8 +1,6 @@
 <resources>
     <string name="fights_title">קרבות</string>
     <string name="fights_boxing">אגרוף</string>
-    <string name="fights_past">אירועי עבר</string>
-    <string name="fights_none">לא נמצאו אירועים.</string>
     <string name="fights_failed">לא ניתן היה לטעון את כל האירועים.</string>
     <string name="fights_little_known">יש מעט מידע ציבורי על האירועים האלה: האחרון, הבא ומה שיש במדריך השידורים שלך.</string>
     <string name="fights_show_result">הצגת התוצאה</string>
@@ -17,4 +15,22 @@
     <string name="fights_by_submission">כניעה</string>
     <string name="fights_no_bouts">הקרבות עדיין לא ידועים.</string>
     <string name="fights_from_guide">ממדריך השידורים שלך</string>
+    <string name="fights_upcoming">בקרוב</string>
+    <string name="fights_tab_replays">שידורים חוזרים</string>
+    <string name="fights_no_result">אין עדיין תוצאה</string>
+    <string name="fights_none_past">אין אירועים שהסתיימו בחודשיים האחרונים.</string>
+    <string name="fights_none_ahead">עדיין לא הוכרז דבר.</string>
+    <string name="fights_channels_later">הערוצים שלך נבדקים החל מכיומיים לפני ההתחלה.</string>
+    <string name="fights_no_channel">עדיין לא נמצא ערוץ.</string>
+    <string name="fights_shown_by">משודר ב: %1$s</string>
+    <plurals name="fights_in_days">
+        <item quantity="one">בעוד יום</item>
+        <item quantity="two">בעוד יומיים</item>
+        <item quantity="other">בעוד %1$d ימים</item>
+    </plurals>
+    <plurals name="fights_in_weeks">
+        <item quantity="one">בעוד שבוע</item>
+        <item quantity="two">בעוד שבועיים</item>
+        <item quantity="other">בעוד %1$d שבועות</item>
+    </plurals>
 </resources>

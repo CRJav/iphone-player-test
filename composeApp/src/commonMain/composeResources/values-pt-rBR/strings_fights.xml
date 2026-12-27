@@ -1,8 +1,6 @@
 <resources>
     <string name="fights_title">Lutas</string>
     <string name="fights_boxing">Boxe</string>
-    <string name="fights_past">Eventos passados</string>
-    <string name="fights_none">Nenhum evento encontrado.</string>
     <string name="fights_failed">Não foi possível carregar todos os eventos.</string>
     <string name="fights_little_known">Há pouca informação pública sobre estes eventos: o último, o próximo e o que houver no seu guia de TV.</string>
     <string name="fights_show_result">Mostrar resultado</string>
@@ -17,4 +15,20 @@
     <string name="fights_by_submission">Finalização</string>
     <string name="fights_no_bouts">As lutas ainda não são conhecidas.</string>
     <string name="fights_from_guide">Do seu guia de TV</string>
+    <string name="fights_upcoming">Em breve</string>
+    <string name="fights_tab_replays">Reprises</string>
+    <string name="fights_no_result">Ainda sem resultado</string>
+    <string name="fights_none_past">Nenhum evento encerrado nos últimos dois meses.</string>
+    <string name="fights_none_ahead">Nada anunciado ainda.</string>
+    <string name="fights_channels_later">Seus canais são procurados a partir de cerca de dois dias antes do início.</string>
+    <string name="fights_no_channel">Nenhum canal encontrado ainda.</string>
+    <string name="fights_shown_by">Transmitido por: %1$s</string>
+    <plurals name="fights_in_days">
+        <item quantity="one">Em %1$d dia</item>
+        <item quantity="other">Em %1$d dias</item>
+    </plurals>
+    <plurals name="fights_in_weeks">
+        <item quantity="one">Em %1$d semana</item>
+        <item quantity="other">Em %1$d semanas</item>
+    </plurals>
 </resources>

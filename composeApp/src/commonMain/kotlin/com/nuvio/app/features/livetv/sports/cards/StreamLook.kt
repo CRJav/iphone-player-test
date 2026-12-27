@@ -18,17 +18,31 @@ internal class StreamLook<P : Any>(
 
     suspend fun decide(wanted: P): StreamDecision {
         val count = known[wanted] ?: read(wanted).also { known[wanted] = it }
+        return decideBy(wanted, count.first, count.second)
+    }
+
+    private fun decideBy(wanted: P, max: Int?, active: Int?): StreamDecision {
         val mine = (own[wanted] ?: 0) + if (playing == wanted) 1 else 0
         val playingName = when (playing) {
             null -> null
             wanted -> WANTED
             else -> OTHER
         }
-        return StreamGuard.decide(WANTED, playingName, mapOf(WANTED to ProviderStreams(count.first, count.second, mine)))
+        return StreamGuard.decide(WANTED, playingName, mapOf(WANTED to ProviderStreams(max, active, mine)))
     }
 
     /** Whether [provider] told its count when it was asked. */
     fun isCounted(provider: P): Boolean = known[provider]?.let { (max, active) -> max != null && max > 0 && active != null } == true
+
+    /** Of a [provider] that was asked and is full: whether one stream less would make room. That one may be this phone's own old stream. */
+    fun isFullByOne(provider: P): Boolean {
+        val (max, active) = known[provider] ?: return false
+        if (max == null || active == null || active < 1) return false
+        return decideBy(provider, max, active - 1).verdict != StreamVerdict.BLOCKED
+    }
+
+    /** How many streams [provider] allows, once it was asked; null: it doesn't say. */
+    fun allowed(provider: P): Int? = known[provider]?.first
 
     private suspend fun read(wanted: P): Pair<Int?, Int?> {
         if (!countable(wanted) || asksLeft <= 0) return Pair(null, null)

@@ -1,7 +1,7 @@
 <resources>
     <string name="replays_heading">Από τις λίστες ταινιών σας</string>
     <string name="replays_looking">Αναζήτηση στις λίστες ταινιών των παρόχων σας…</string>
-    <string name="replays_none">Δεν υπάρχει ακόμη πλήρης επανάληψη στις λίστες ταινιών των παρόχων σας. Συχνά προστίθενται μία ημέρα αργότερα.</string>
+    <string name="replays_none">Δεν υπάρχει ακόμη πλήρης επανάληψη στις λίστες ταινιών των παρόχων σας. Συχνά προστίθενται μερικές ώρες αργότερα.</string>
     <string name="replays_only_maybe">Δεν βρέθηκε κάτι βέβαιο. Ίσως είναι ένα από αυτά:</string>
     <string name="replays_play_anyway">Αναπαραγωγή ούτως ή άλλως</string>
     <string name="replays_full_event">Ολόκληρη η διοργάνωση</string>

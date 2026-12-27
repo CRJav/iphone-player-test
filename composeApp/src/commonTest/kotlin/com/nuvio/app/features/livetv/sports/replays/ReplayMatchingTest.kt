@@ -345,6 +345,74 @@ class ReplayMatchingTest {
         val s = ReplayMatching.searches(numbered)
         assertEquals("ufc 335", s.first())
         assertTrue("silva jones" in s)
+        assertTrue("335 silva" in s)
+        assertTrue(listOf("ufc 20261212", "ufc 12122026", "ufc").all { it in s })
         assertTrue("raw 1753" in ReplayMatching.searches(raw))
+        assertTrue("boxing" !in ReplayMatching.searches(boxing))
+        assertEquals("fight night 250", ReplayMatching.searches(countedNight).first())
+    }
+
+    private val countedNight = fightNight.copy(eventName = "UFC Fight Night 250: Moreau vs. Tanaka")
+
+    @Test
+    fun aNumberWrittenTogetherAndEitherOrderOfTheNames() {
+        assertEquals(ReplayGrade.EXACT, fight(numbered, "UFC335 Main Card"))
+        listOf("UFC.335.Jones.v.Silva.1080p", "UFC 335 Jones - Silva", "UFC 335 Silva versus Jones").forEach { assertEquals(ReplayGrade.EXACT, fight(numbered, it), it) }
+        assertEquals(ReplayGrade.EXACT, fight(raw, "RAW1753"))
+    }
+
+    @Test
+    fun fightNightsCountForThemselves() {
+        assertEquals(ReplayGrade.EXACT, fight(countedNight, "UFC Fight Night 250 1080p"))
+        assertNull(fight(countedNight, "UFC Fight Night 249 Moreau vs Tanaka"))
+        assertNull(fight(numbered, "UFC Fight Night 335 2026-12-12"))
+        assertEquals(ReplayGrade.EXACT, fight(fightNight, "UFC Fight Night 250 Moreau vs Tanaka 2026-12-05"))
+        assertEquals(ReplayGrade.UNSURE, fight(fightNight, "UFC Fight Night", addedMs = utc(2026, 12, 7)))
+        assertNull(fight(fightNight, "UFC Fight Night", addedMs = utc(2026, 12, 20)))
+    }
+
+    @Test
+    fun oneBoutIsNotTheEvening() {
+        listOf(
+            "UFC 335 Meyer vs Kim", "UFC 335 Prelims Meyer vs Kim", "UFC 335 Silva vs Jones Full Fight", "UFC 335 Co-Main Event", "UFC 335 Silva vs Costa",
+        ).forEach { assertEquals(ReplayGrade.UNSURE, fight(numbered, it), it) }
+        listOf("UFC 335 Weighins", "UFC 335 Media Day", "UFC 335 Free Fight Silva vs Jones", "UFC 335 Post-Fight Show").forEach { assertNull(fight(numbered, it), it) }
+        val special = FightReplayQuery("wwe", "WWE Saturday Night's Main Event", null, null, utc(2026, 12, 13, 1))
+        assertEquals(ReplayGrade.EXACT, fight(special, "WWE Saturday Night's Main Event 2026-12-12"))
+    }
+
+    @Test
+    fun whatSpeaksAgainstItMakesItMaybe() {
+        assertEquals(ReplayGrade.UNSURE, fight(numbered, "UFC 335 2019"))
+        assertEquals(ReplayGrade.UNSURE, fight(numbered, "UFC 335 Main Card", addedMs = utc(2026, 12, 1)))
+        // The day it was uploaded on.
+        assertEquals(ReplayGrade.EXACT, fight(numbered, "UFC 335 2026-12-15"))
+        assertEquals(ReplayGrade.UNSURE, fight(boxing, "Ortega vs Novak 2026-12-23"))
+        assertEquals(ReplayGrade.UNSURE, fight(fightNight, "UFC 334 Moreau vs Tanaka 2026-12-05"))
+    }
+
+    @Test
+    fun partsAndTwoNumbersAreNeverSure() {
+        listOf("UFC 335 Prelims Full HD", "UFC 335 Full Prelims", "UFC 334 UFC 335").forEach { assertEquals(ReplayGrade.UNSURE, fight(numbered, it), it) }
+        assertEquals(ReplayGrade.UNSURE, fight(raw, "WWE RAW 1753 Example vs Sample"))
+    }
+
+    @Test
+    fun anotherMeetingOfTheSameTwo() {
+        val second = boxing.copy(eventName = "Ortega vs Novak 2")
+        assertEquals(ReplayGrade.EXACT, fight(second, "Ortega vs Novak II", addedMs = utc(2026, 12, 21)))
+        assertEquals(ReplayGrade.UNSURE, fight(second, "Ortega vs Novak 1", addedMs = utc(2026, 12, 21)))
+        assertEquals(ReplayGrade.UNSURE, fight(boxing, "Ortega vs Novak 2", addedMs = utc(2026, 12, 21)))
+    }
+
+    @Test
+    fun lookedForAgainEveryQuarterOfAnHourForTwoDays() {
+        val minute = 60_000L
+        val until = 48 * 60 * minute
+        assertEquals(10 * minute, nextReplayLook(searchedAt = 0L, untilMs = until, now = 5 * minute, sure = false))
+        assertEquals(0L, nextReplayLook(searchedAt = 0L, untilMs = until, now = 20 * minute, sure = false))
+        assertEquals(0L, nextReplayLook(searchedAt = 9 * minute, untilMs = until, now = 5 * minute, sure = false))
+        assertNull(nextReplayLook(searchedAt = 0L, untilMs = until, now = 20 * minute, sure = true))
+        assertNull(nextReplayLook(searchedAt = 0L, untilMs = until, now = until, sure = false))
     }
 }

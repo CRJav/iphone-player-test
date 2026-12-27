@@ -1,8 +1,6 @@
 <resources>
     <string name="fights_title">Бои</string>
     <string name="fights_boxing">Бокс</string>
-    <string name="fights_past">Прошедшие события</string>
-    <string name="fights_none">События не найдены.</string>
     <string name="fights_failed">Не удалось загрузить все события.</string>
     <string name="fights_little_known">Об этих событиях мало открытых данных: последнее, следующее и то, что есть в вашей телепрограмме.</string>
     <string name="fights_show_result">Показать результат</string>
@@ -17,4 +15,24 @@
     <string name="fights_by_submission">Сдача</string>
     <string name="fights_no_bouts">Бои пока неизвестны.</string>
     <string name="fights_from_guide">Из вашей телепрограммы</string>
+    <string name="fights_upcoming">Предстоит</string>
+    <string name="fights_tab_replays">Повторы</string>
+    <string name="fights_no_result">Результата пока нет</string>
+    <string name="fights_none_past">За последние два месяца нет завершённых событий.</string>
+    <string name="fights_none_ahead">Пока ничего не объявлено.</string>
+    <string name="fights_channels_later">Ваши каналы подбираются примерно за два дня до начала.</string>
+    <string name="fights_no_channel">Канал пока не найден.</string>
+    <string name="fights_shown_by">Показывает: %1$s</string>
+    <plurals name="fights_in_days">
+        <item quantity="one">Через %1$d день</item>
+        <item quantity="few">Через %1$d дня</item>
+        <item quantity="many">Через %1$d дней</item>
+        <item quantity="other">Через %1$d дня</item>
+    </plurals>
+    <plurals name="fights_in_weeks">
+        <item quantity="one">Через %1$d неделю</item>
+        <item quantity="few">Через %1$d недели</item>
+        <item quantity="many">Через %1$d недель</item>
+        <item quantity="other">Через %1$d недели</item>
+    </plurals>
 </resources>

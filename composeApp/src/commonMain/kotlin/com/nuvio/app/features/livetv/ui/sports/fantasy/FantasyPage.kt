@@ -102,6 +102,7 @@ import nuvio.composeapp.generated.resources.fantasy_week
 import nuvio.composeapp.generated.resources.fantasy_week_after
 import nuvio.composeapp.generated.resources.fantasy_week_before
 import nuvio.composeapp.generated.resources.iptv_sports_live
+import nuvio.composeapp.generated.resources.layout_ratings_hide
 import nuvio.composeapp.generated.resources.livetv_sports_ended
 import org.jetbrains.compose.resources.stringResource
 
@@ -403,6 +404,40 @@ internal fun FantasyStartCard(onOpen: () -> Unit, modifier: Modifier = Modifier)
                 FantasyPanelStatus.LOADING, FantasyPanelStatus.READY -> Unit
             }
         }
+    }
+}
+
+/** In the place of [FantasyStartCard] until a team is connected: a tap opens the connect dialog ([onConnect]), "Hide" takes it away for good. */
+@Composable
+internal fun FantasyConnectCard(onConnect: () -> Unit, modifier: Modifier = Modifier) {
+    val tokens = MaterialTheme.nuvio
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(StartCardShape)
+            .background(tokens.colors.surface)
+            .border(1.dp, tokens.colors.textPrimary.copy(alpha = 0.09f), StartCardShape)
+            .clickable(role = Role.Button, onClick = onConnect)
+            .padding(start = NuvioTokens.Space.s16, end = NuvioTokens.Space.s6, top = NuvioTokens.Space.s14, bottom = NuvioTokens.Space.s14),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(NuvioTokens.Space.s8),
+    ) {
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(NuvioTokens.Space.s3)) {
+            Text(
+                stringResource(Res.string.fantasy_connect),
+                style = MaterialTheme.typography.titleMedium, color = tokens.colors.textPrimary, fontWeight = FontWeight.Bold,
+                maxLines = 2, overflow = TextOverflow.Ellipsis,
+            )
+            CardNote(stringResource(Res.string.fantasy_connect_hint))
+        }
+        Text(
+            stringResource(Res.string.layout_ratings_hide),
+            style = MaterialTheme.typography.labelMedium, color = tokens.colors.textMuted, maxLines = 1,
+            modifier = Modifier
+                .clip(RoundedCornerShape(NuvioTokens.Radius.lg))
+                .clickable(role = Role.Button) { FantasyLive.hideConnectOffer() }
+                .padding(horizontal = NuvioTokens.Space.s10, vertical = NuvioTokens.Space.s12),
+        )
     }
 }
 

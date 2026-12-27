@@ -15,6 +15,7 @@ import com.nuvio.app.features.player.WindowSwitchResult
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlin.concurrent.Volatile
 
 /**
@@ -22,6 +23,9 @@ import kotlin.concurrent.Volatile
  * goes there, or a notification tells of it. News that can't be gone to yet waits as it does in front, and in the same place
  * ([FollowRunner.keptNews]); [tick] goes there later, or to the next game after a quiet time or the end of the followed one.
  * The rules are in AwayRules.kt; the checks before a switch are those of [FollowRunner]'s own.
+ *
+ * When nothing plays any more, because the channels of a game failed or the window's own stream died, it goes on to a game
+ * whose provider says that a stream is free ([goOnFrom]), and gives up when that comes to nothing.
  *
  * Use from the engine's thread. A switch takes seconds, so everything is looked at again right before the window is touched.
  */
@@ -45,7 +49,24 @@ internal class AwayFollow(
     private var skipping = false
     /** Why the last [move] stayed; null: something came in the way. */
     private var refusedFor: CardsNotice? = null
+    /** News whose provider was full: it waits, and isn't tried again before [refusedUntil]. */
+    private var refusedNews: CardEvent? = null
+    private var refusedUntil = 0L
     private var tickJob: Job? = null
+    private var listenJob: Job? = null
+    /** When something played last, or began to be in the way of it; and when [listen] looked last. */
+    private var soundAt = 0L
+    private var listenedAt = 0L
+    /** Nothing plays, and that is in the log. */
+    private var silent = false
+    /** The provider of the stream that died was told. */
+    private var diedTold = false
+    /** Gives back the time that iOS was asked for when the silence began. */
+    private var giveTimeBack: (() -> Unit)? = null
+    /** The channels that didn't play in this [move], or died: a game shown on one of them too is no way out. */
+    private val dead = HashSet<String>()
+    /** A stream of this phone was closed for a channel that didn't play: a provider's answer of before may still count it. */
+    private var countsAreOld = false
     /** What the log said last of news that waits, and when it last told the state. */
     private var toldKept: Pair<CardEvent, String>? = null
     private var toldStateAt = 0L
@@ -60,7 +81,14 @@ internal class AwayFollow(
     @Volatile var gaveUp = false
         private set
 
-    private enum class Move { MOVED, STAYED, STOPPED }
+    /**
+     * ELSEWHERE: the game's channels failed, and the window went on to another game. DEAD: they failed, and nothing plays now
+     * ([tryGame] only). STOPPED: given up, or the app is open again.
+     */
+    private enum class Move { MOVED, ELSEWHERE, DEAD, STAYED, STOPPED }
+
+    /** Who wants a switch. RESCUE: nothing plays, so the phone holds no stream, and only one known to be free may be taken. */
+    private enum class By { ITSELF, VIEWER, RESCUE }
 
     /** [channel] null: none may be opened now, because of [why]. [counted]: whose stream was taken for ours in that. */
     private class Pick(val channel: LiveChannel?, val why: CardsNotice? = null, val counted: StreamProvider? = null)
@@ -75,13 +103,22 @@ internal class AwayFollow(
         startedAt = world.nowMs()
         lookedAtStateAt = 0L
         toldState = ""
+        soundAt = startedAt
+        listenedAt = startedAt
         // iOS answers a moment later and the answer is kept: [giveUp] needs it.
         if (world.settings.switchInWindow) world.notificationsAllowed()
     }
 
+    /** The viewer is back, or starts Follow the action. */
     fun back() {
         limits.back()
         gaveUp = false
+        forgetSilence()
+    }
+
+    /** No [tick] comes any more: the window was closed, or there is nothing left to do. A switch on its way sees to it itself. */
+    fun workStopped() {
+        if (!moving) forgetSilence()
     }
 
     // ---- A start or a score ----
@@ -122,10 +159,18 @@ internal class AwayFollow(
         } else {
             val block = inTheWay()
             // Nothing suspends from here to the switch.
+            val older = follow.keptNews
+            // A basket for Follow alone goes nowhere while other news waits.
+            if (event.followOnly && older?.followOnly == false) return false
             if (block == null) {
                 // This is the newer one.
-                follow.keptNews?.let(follow::dropKept)
-                if (move(event.gameId, asked = false) != Move.STAYED) return true
+                if (older != null) follow.dropKept(older)
+                when (move(event.gameId, asked = false)) {
+                    Move.STAYED -> if (refusedFor == CardsNotice.STAYED_STREAMS_IN_USE) keepRefused(event) else if (older != null) follow.keep(older)
+                    // The window shows another game: this one's score is still to be told.
+                    Move.ELSEWHERE -> Unit
+                    else -> return true
+                }
             } else if (block.passes) {
                 follow.keep(event)
                 log("waits (${block.why})")
@@ -145,17 +190,26 @@ internal class AwayFollow(
         return true
     }
 
+    /** Its provider has no stream free now: it waits, and is tried again a little later. */
+    private fun keepRefused(event: CardEvent) {
+        follow.keep(event)
+        if (follow.keptNews !== event) return
+        refusedNews = event
+        refusedUntil = world.nowMs() + REFUSED_AGAIN_MS
+        world.log("News in ${nameOf(event.game)}: waits (the provider's streams are in use), tried again in ${REFUSED_AGAIN_MS / 1_000} s")
+    }
+
     private val tellsGoals: Boolean get() = world.settings.goalNotificationsAway && world.notificationsAllowed()
 
     /** What keeps the window from switching by itself; null: nothing. */
     private suspend fun inTheWay(): Block? {
         // Asked first: nothing may suspend between the checks and the switch, or two scores of one read both pass.
-        val plays = world.windowPlays()
+        val plays = hears() && !follow.channelFailed
         val inCall = world.inCall()
         return when {
             moving || skipping -> Block("another switch is on its way", passes = true)
             world.player.viewerPaused -> Block("paused", passes = false)
-            !follow.mayLeave || !liveWindow -> Block("the player is not free", passes = false)
+            !follow.mayRecover || !liveWindow -> Block("the player is not free", passes = false)
             else -> blockNow(plays, inCall)?.let { Block(it.name.lowercase().replace('_', ' '), it.passes) }
         }
     }
@@ -168,14 +222,16 @@ internal class AwayFollow(
     /** Every second while the window plays. */
     fun tick() {
         val now = world.nowMs()
-        // What is known without asking the player every second.
-        val block = blockNow(plays = true, inCall = false)
+        if (listenJob?.isActive != true) listenJob = scope.launchSafely { listen() }
+        // What is known without waiting for the player's answer.
+        val block = blockNow(plays = !silent, inCall = false)
         logState(now, block)
         // The quiet time stands still then.
         if (!world.settings.switchInWindow) return
         val paused = world.player.viewerPaused
         val due = follow.tickAway(now, paused)
         if (due == FollowRunner.AwayDue.NOTHING || tickJob?.isActive == true) return
+        if (due == FollowRunner.AwayDue.NEWS && follow.keptNews === refusedNews && now < refusedUntil) return
         // News goes on: behind any other block, or a pause, it is dropped.
         if (block != null && (due != FollowRunner.AwayDue.NEWS || (block == AwayBlock.TOO_SOON && !paused))) return
         tickJob = scope.launchSafely { if (due == FollowRunner.AwayDue.NEWS) goToKept() else goOn(due) }
@@ -215,9 +271,9 @@ internal class AwayFollow(
             return
         }
         world.log("News in ${nameOf(event.game)}: going there now")
-        // Not tried twice: whatever comes of it, it is no news any more.
+        // Not tried twice, except when its provider was full: whatever else comes of it, it is no news any more.
         follow.dropKept(event)
-        move(event.gameId, asked = false)
+        if (move(event.gameId, asked = false) == Move.STAYED && refusedFor == CardsNotice.STAYED_STREAMS_IN_USE) keepRefused(event)
     }
 
     /** One try: up to three games, when the provider of the first has no stream free. */
@@ -243,6 +299,120 @@ internal class AwayFollow(
             if (move(gameId, asked = false) != Move.STAYED) return
         }
         follow.awayStayed(world.nowMs())
+    }
+
+    // ---- Nothing plays ----
+
+    /** Whether the window plays now. */
+    private suspend fun hears(): Boolean = world.windowPlays().also { if (it) soundAt = world.nowMs() }
+
+    private val isLate: Boolean get() = world.nowMs() - soundAt >= AWAY_NO_MORE_TRIES_MS
+
+    /** Follow the action would go to another game by itself now, if nothing plays any more. */
+    private val mayGoOn: Boolean get() = follow.mayRecover && !world.locked && !world.lowPower && !isOver
+
+    /**
+     * Every second: a line in the log when the window's stream dies, and one when it plays again. After [AWAY_SILENCE_MS]
+     * [rescue]. A pause, a call and a Watch Party are no silence, and neither is a switch on its way.
+     */
+    private suspend fun listen() {
+        val plays = world.windowPlays()
+        val excused = world.inCall() || world.player.viewerPaused || world.inParty
+        val now = world.nowMs()
+        val ranOn = now - listenedAt <= LISTEN_GAP_MS
+        listenedAt = now
+        if (!isAway || gaveUp || moving) return
+        // After a stretch in which the app didn't run the time counts afresh.
+        if (plays || excused || !ranOn) soundAt = now
+        if (plays) {
+            follow.playsAway(now)
+            soundIsBack()
+            return
+        }
+        if (excused || !follow.isOn) {
+            forgetSilence()
+            return
+        }
+        // While it stays on its game, or may not switch, the window is left as it is.
+        val rescues = world.settings.switchInWindow && !follow.isStaying
+        if (!silent) {
+            silent = true
+            world.log("Away: the stream of ${follow.gameId?.let(::nameOf).orEmpty()} doesn't play any more")
+            if (rescues) {
+                val giveBack = world.extraTime("Live TV without sound")
+                if (silent && isAway) giveTimeBack = giveBack else giveBack()
+            }
+            return
+        }
+        if (!rescues || skipping || now - soundAt < AWAY_SILENCE_MS) return
+        moving = true
+        scope.launchSafely { rescue() }
+    }
+
+    private fun soundIsBack() {
+        if (silent) world.log("Away: the window plays again")
+        forgetSilence()
+    }
+
+    private fun forgetSilence() {
+        silent = false
+        diedTold = false
+        giveTimeBack?.invoke()
+        giveTimeBack = null
+    }
+
+    /** The window's own stream died ([moving] is set already): its game on another channel, then the next games. */
+    private suspend fun rescue() {
+        try {
+            val gameId = follow.gameId ?: return
+            world.log("Away: nothing has played for ${(world.nowMs() - soundAt) / 1_000} s, looking for another channel")
+            refusedFor = null
+            dead.clear()
+            playingKey()?.let {
+                dead += it
+                failed.mark(gameId, it, world.nowMs())
+            }
+            goOnFrom(gameId, listOf(gameId) + follow.awayOrder(), opened = 0)
+        } finally {
+            moving = false
+            movingTo = null
+            if (!isAway) forgetSilence()
+        }
+    }
+
+    /**
+     * Nothing plays since [gameId]'s channels failed: the first of [games] whose provider says that a stream is free, until the
+     * channels of [GAMES_IN_A_ROW] games were opened in vain ([opened]: so many were already) or it is late. Else the window is
+     * given up, once.
+     */
+    private suspend fun goOnFrom(gameId: String, games: List<String>, opened: Int): Move {
+        var inVain = opened
+        for (next in games) {
+            if (!isAway || !mayGoOn || isLate || inVain >= GAMES_IN_A_ROW) break
+            if (!isLive(next)) continue
+            when (tryGame(next, By.RESCUE, oneOnly = next == gameId)) {
+                Move.MOVED -> return Move.ELSEWHERE
+                Move.STOPPED -> return Move.STOPPED
+                Move.DEAD -> inVain++
+                else -> Unit
+            }
+        }
+        // While the providers were asked the stream came back, or the silence got a reason: see [listen].
+        if (inVain == 0 && (hears() || world.inCall() || world.player.viewerPaused || world.inParty)) return Move.MOVED
+        if (!isAway) return Move.STOPPED
+        limits.failed()
+        val following = follow.isOn
+        follow.end(null)
+        world.log("${nameOf(gameId)} did not play, nor did anything else: no more switches until the return")
+        giveUp(WindowStopReason.DID_NOT_PLAY) { notices.stopped(following, gameId) }
+        return Move.STOPPED
+    }
+
+    /** The provider of the stream that died may count it a little longer. */
+    private fun tellDied(channelKey: String?) {
+        if (diedTold) return
+        diedTold = true
+        channelKey?.let(picker::channel)?.let(streams::providerOf)?.let(streams::left)
     }
 
     /** A Watch Party keeps its player as it is, whoever asks. */
@@ -340,26 +510,36 @@ internal class AwayFollow(
 
     private suspend fun move(gameId: String, asked: Boolean): Move {
         moving = true
-        movingTo = gameId
         refusedFor = null
+        dead.clear()
         try {
-            return tryMove(gameId, asked)
+            val result = tryGame(gameId, if (asked) By.VIEWER else By.ITSELF)
+            if (result != Move.DEAD) return result
+            // The game it came from is not in the order; it is the way out when no other can be opened.
+            val others = follow.awayOrder().filter { it != gameId }
+            return goOnFrom(gameId, others + listOfNotNull(follow.gameId?.takeIf { it != gameId }), opened = 1)
         } finally {
             moving = false
             movingTo = null
+            if (!isAway) forgetSilence()
         }
     }
 
-    private suspend fun tryMove(gameId: String, asked: Boolean): Move {
+    /** One game, on its first channel that may be opened or one other. [oneOnly]: another channel of it was the first. */
+    private suspend fun tryGame(gameId: String, by: By, oneOnly: Boolean = false): Move {
+        movingTo = gameId
+        val asked = by == By.VIEWER
         val name = nameOf(gameId)
         val channels = channelsOf(gameId)
         val here = playingKey()
-        if (here != null && channels.any { it.key == here }) {
+        if (silent) {
+            tellDied(here)
+        } else if (by != By.RESCUE && here != null && channels.any { it.key == here }) {
             world.log("$name is on the channel that plays")
             arrive(here, gameId)
             return Move.MOVED
         }
-        val holds = holding()
+        val holds = if (by == By.RESCUE) null else holding()
         val choice = pick(name, channels, holds, asked)
         val first = choice.channel
         if (first == null) {
@@ -367,7 +547,9 @@ internal class AwayFollow(
             refusedFor = choice.why
             return Move.STAYED
         }
-        when (open(gameId, first, asked, counted = choice.counted)) {
+        // The provider's answer took a while.
+        if (by == By.RESCUE && isLate) return Move.STAYED
+        when (open(gameId, first, by, counted = choice.counted)) {
             WindowSwitchResult.OK -> return moved(first, gameId, asked)
             WindowSwitchResult.TOO_MANY -> return tooMany(first, gameId)
             WindowSwitchResult.REFUSED -> return Move.STAYED
@@ -375,15 +557,15 @@ internal class AwayFollow(
         }
         // One other channel of the game, no more. The phone holds no stream now: someone else may have taken its place.
         val second = try {
-            if (isAway) pick(name, channelsOf(gameId), holds = null, asked = asked).channel else null
+            if (isAway && !oneOnly && !isLate) pick(name, channelsOf(gameId), holds = null, asked = asked).channel else null
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
             // The stream of the first one still has to be given back below.
             null
         }
-        if (second != null) {
-            when (open(gameId, second, asked, counted = null)) {
+        if (second != null && !isLate) {
+            when (open(gameId, second, by, counted = null)) {
                 WindowSwitchResult.OK -> return moved(second, gameId, asked)
                 WindowSwitchResult.TOO_MANY -> return tooMany(second, gameId)
                 WindowSwitchResult.REFUSED, WindowSwitchResult.FAILED -> Unit
@@ -394,16 +576,14 @@ internal class AwayFollow(
             listOfNotNull(second, first).firstOrNull { standsOn(it.key) }?.let { arrive(it.key, gameId) }
             return Move.STOPPED
         }
-        limits.failed()
-        val following = follow.isOn
-        follow.end(null)
-        world.log("$name did not play: notifications only from now on")
-        giveUp(WindowStopReason.DID_NOT_PLAY) { notices.stopped(following, gameId) }
-        return Move.STOPPED
+        world.log("$name did not play")
+        return Move.DEAD
     }
 
     private fun moved(channel: LiveChannel, gameId: String, asked: Boolean): Move {
         limits.switched(world.nowMs(), asked)
+        soundAt = world.nowMs()
+        soundIsBack()
         // Back in the app meanwhile, the viewer may have chosen another channel already.
         if (isAway || standsOn(channel.key)) arrive(channel.key, gameId)
         return Move.MOVED
@@ -420,9 +600,13 @@ internal class AwayFollow(
         try {
             tell()
         } finally {
-            if (isAway) {
-                gaveUp = true
-                world.stopInWindow(why, closeWindow = !world.notificationsAllowed())
+            try {
+                if (isAway) {
+                    gaveUp = true
+                    world.stopInWindow(why, closeWindow = !world.notificationsAllowed())
+                }
+            } finally {
+                forgetSilence()
             }
         }
     }
@@ -448,11 +632,11 @@ internal class AwayFollow(
     }
 
     private suspend fun channelsOf(gameId: String): List<LiveChannel> =
-        picker.channels(gameId, failed.failed(gameId, world.nowMs()))
+        picker.channels(gameId, failed.failed(gameId, world.nowMs())).filter { it.key !in dead }
 
     /** Whose stream the window holds; null when nothing plays: then every stream in use there is someone else's. */
     private suspend fun holding(): StreamProvider? =
-        awayHolds(world.windowPlays(), playingKey()?.let(picker::channel)?.let(streams::providerOf) ?: streams.playing())
+        awayHolds(hears(), playingKey()?.let(picker::channel)?.let(streams::providerOf) ?: streams.playing())
 
     /**
      * As before every automatic switch: at most two providers asked, never into or out of a recording's, and never one
@@ -471,7 +655,8 @@ internal class AwayFollow(
         val others = free.map(streams::providerOf).filter { it != first }
         // The provider that plays already before another: a switch inside it takes nobody's place.
         val second = others.firstOrNull { it == holds } ?: others.firstOrNull()
-        val look = streams.look(holds, PROVIDERS_ASKED)
+        val look = streams.look(holds, PROVIDERS_ASKED, again = countsAreOld)
+        countsAreOld = false
         var full = false
         val untold = ArrayList<LiveChannel>()
         for (provider in listOfNotNull(first, second)) {
@@ -486,34 +671,54 @@ internal class AwayFollow(
 
     /**
      * The viewer's own press: a provider with room, the one held already first; else one that doesn't tell its count; never
-     * one known to be full by other devices. "Full" by the stream this phone has just closed there says nothing of others.
+     * one known to be full by other devices. Full by exactly one stream, soon after this phone left the provider, may be by its
+     * own old one. Where only one is allowed that can as well be another device's: there [lookOnceMore].
      */
     private suspend fun pickAsked(free: List<LiveChannel>, holds: StreamProvider?): Pick {
         val providers = free.map(streams::providerOf).distinct().sortedByDescending { it == holds }
         // Each one once: one that wasn't asked would pass for one that doesn't tell.
         val look = streams.look(holds, providers.size)
-        var untold: LiveChannel? = null
+        var untold: Pick? = null
+        var maybeOurs: LiveChannel? = null
         for (provider in providers) {
             val decision = look.decide(provider)
             val channel = free.first { streams.providerOf(it) == provider }
             // Only a count that was read with our own stream in it is wrong once that stream is lost.
-            if (decision.verdict != StreamVerdict.BLOCKED) {
-                return Pick(channel, counted = holds.takeIf { provider == holds && look.isCounted(provider) })
+            val counted = holds.takeIf { provider == holds && look.isCounted(provider) }
+            if (decision.verdict != StreamVerdict.BLOCKED) return Pick(channel, counted = counted)
+            if (decision.reason == StreamBlock.COUNT_UNKNOWN) {
+                if (untold == null) untold = Pick(channel)
+            } else if (streams.lookAgainAt(provider) != null && look.isFullByOne(provider)) {
+                if (look.allowed(provider) == 1) {
+                    if (maybeOurs == null) maybeOurs = channel
+                } else if (untold == null) {
+                    untold = Pick(channel, counted = counted)
+                }
             }
-            if (untold == null && (decision.reason == StreamBlock.COUNT_UNKNOWN || streams.lookAgainAt(provider) != null)) untold = channel
         }
-        return untold?.let { Pick(it) } ?: Pick(null, CardsNotice.STAYED_STREAMS_IN_USE)
+        return untold ?: maybeOurs?.let { lookOnceMore(it, holds) } ?: Pick(null, CardsNotice.STAYED_STREAMS_IN_USE)
+    }
+
+    /** A moment later the provider has let go of this phone's old stream; when it is still full, it is another device's: null. */
+    private suspend fun lookOnceMore(channel: LiveChannel, holds: StreamProvider?): Pick? {
+        val provider = streams.providerOf(channel)
+        world.log("The provider is full, maybe by the stream just closed: asked again in ${OLD_STREAM_MS / 1_000} s")
+        delay(OLD_STREAM_MS)
+        val look = streams.look(holds, asks = 1, again = true)
+        if (look.decide(provider).verdict == StreamVerdict.BLOCKED) return null
+        return Pick(channel, counted = holds.takeIf { provider == holds && look.isCounted(provider) })
     }
 
     /** REFUSED also when something came in the way since the provider was asked. [counted]: whose stream was ours then. */
-    private suspend fun open(gameId: String, channel: LiveChannel, asked: Boolean, counted: StreamProvider?): WindowSwitchResult {
+    private suspend fun open(gameId: String, channel: LiveChannel, by: By, counted: StreamProvider?): WindowSwitchResult {
         val old = holding()
         if (!awayStillHeld(counted, old)) {
             world.log("The stream was lost: no switch")
             return WindowSwitchResult.REFUSED
         }
         if (!liveWindow || !isLive(gameId)) return WindowSwitchResult.REFUSED
-        if (!asked && (!follow.mayLeave || world.locked || world.lowPower)) return WindowSwitchResult.REFUSED
+        if (by == By.ITSELF && (!follow.mayLeave || world.locked || world.lowPower)) return WindowSwitchResult.REFUSED
+        if (by == By.RESCUE && !mayGoOn) return WindowSwitchResult.REFUSED
         val pickedBefore = world.picked
         val picked = channel.key to gameId
         world.log("Going from ${follow.gameId?.let(::nameOf).orEmpty()} to ${nameOf(gameId)} on ${channel.name}")
@@ -537,7 +742,11 @@ internal class AwayFollow(
         old?.let(streams::left)
         val provider = streams.providerOf(channel)
         if (result != WindowSwitchResult.OK) streams.left(provider)
-        if (result == WindowSwitchResult.FAILED) failed.mark(gameId, channel.key, world.nowMs())
+        if (result == WindowSwitchResult.FAILED) {
+            dead += channel.key
+            countsAreOld = true
+            failed.mark(gameId, channel.key, world.nowMs())
+        }
         if (result == WindowSwitchResult.TOO_MANY) follow.limit(provider, world.nowMs())
         return result
     }
@@ -558,6 +767,13 @@ internal class AwayFollow(
 
     companion object {
         private const val PROVIDERS_ASKED = 2
+        /** The channels of so many games failed one after the other: given up. */
+        private const val GAMES_IN_A_ROW = 2
+        private const val REFUSED_AGAIN_MS = 60_000L
+        /** How long a provider goes on counting a stream that was closed, mostly. */
+        private const val OLD_STREAM_MS = 3_000L
+        /** No look for longer than this: the app didn't run. */
+        private const val LISTEN_GAP_MS = 5_000L
         private const val STATE_EVERY_MS = 60_000L
         private const val STATE_AGAIN_MS = 10 * 60_000L
 

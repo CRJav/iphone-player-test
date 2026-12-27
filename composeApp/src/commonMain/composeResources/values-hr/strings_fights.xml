@@ -1,8 +1,6 @@
 <resources>
     <string name="fights_title">Borbe</string>
     <string name="fights_boxing">Boks</string>
-    <string name="fights_past">Prošli događaji</string>
-    <string name="fights_none">Nema pronađenih događaja.</string>
     <string name="fights_failed">Nije moguće učitati sve događaje.</string>
     <string name="fights_little_known">O ovim događajima malo je toga javno: posljednji, sljedeći i ono što ima vaš TV vodič.</string>
     <string name="fights_show_result">Prikaži rezultat</string>
@@ -17,4 +15,22 @@
     <string name="fights_by_submission">Predaja</string>
     <string name="fights_no_bouts">Borbe još nisu poznate.</string>
     <string name="fights_from_guide">Iz vašeg TV vodiča</string>
+    <string name="fights_upcoming">Nadolazeće</string>
+    <string name="fights_tab_replays">Reprize</string>
+    <string name="fights_no_result">Još nema rezultata</string>
+    <string name="fights_none_past">Nema završenih događaja u posljednja dva mjeseca.</string>
+    <string name="fights_none_ahead">Još ništa nije najavljeno.</string>
+    <string name="fights_channels_later">Vaši se kanali traže otprilike dva dana prije početka.</string>
+    <string name="fights_no_channel">Još nije pronađen nijedan kanal.</string>
+    <string name="fights_shown_by">Prikazuje: %1$s</string>
+    <plurals name="fights_in_days">
+        <item quantity="one">Za %1$d dan</item>
+        <item quantity="few">Za %1$d dana</item>
+        <item quantity="other">Za %1$d dana</item>
+    </plurals>
+    <plurals name="fights_in_weeks">
+        <item quantity="one">Za %1$d tjedan</item>
+        <item quantity="few">Za %1$d tjedna</item>
+        <item quantity="other">Za %1$d tjedana</item>
+    </plurals>
 </resources>

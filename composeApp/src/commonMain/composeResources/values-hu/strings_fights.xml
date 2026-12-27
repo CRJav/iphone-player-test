@@ -1,8 +1,6 @@
 <resources>
     <string name="fights_title">Küzdelmek</string>
     <string name="fights_boxing">Boksz</string>
-    <string name="fights_past">Korábbi események</string>
-    <string name="fights_none">Nem található esemény.</string>
     <string name="fights_failed">Nem sikerült minden eseményt betölteni.</string>
     <string name="fights_little_known">Ezekről az eseményekről kevés a nyilvános adat: a legutóbbi, a következő és ami a tévéműsorban szerepel.</string>
     <string name="fights_show_result">Eredmény mutatása</string>
@@ -17,4 +15,20 @@
     <string name="fights_by_submission">Feladás</string>
     <string name="fights_no_bouts">A mérkőzések még nem ismertek.</string>
     <string name="fights_from_guide">A tévéműsorból</string>
+    <string name="fights_upcoming">Közelgő</string>
+    <string name="fights_tab_replays">Visszajátszások</string>
+    <string name="fights_no_result">Még nincs eredmény</string>
+    <string name="fights_none_past">Az elmúlt két hónapban nem volt befejezett esemény.</string>
+    <string name="fights_none_ahead">Még semmit sem jelentettek be.</string>
+    <string name="fights_channels_later">A csatornáidat körülbelül két nappal a kezdés előtt kezdjük keresni.</string>
+    <string name="fights_no_channel">Még nem találtunk csatornát.</string>
+    <string name="fights_shown_by">Közvetíti: %1$s</string>
+    <plurals name="fights_in_days">
+        <item quantity="one">%1$d nap múlva</item>
+        <item quantity="other">%1$d nap múlva</item>
+    </plurals>
+    <plurals name="fights_in_weeks">
+        <item quantity="one">%1$d hét múlva</item>
+        <item quantity="other">%1$d hét múlva</item>
+    </plurals>
 </resources>

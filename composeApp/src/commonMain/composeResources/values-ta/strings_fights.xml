@@ -1,8 +1,6 @@
 <resources>
     <string name="fights_title">சண்டைகள்</string>
     <string name="fights_boxing">குத்துச்சண்டை</string>
-    <string name="fights_past">முந்தைய நிகழ்வுகள்</string>
-    <string name="fights_none">நிகழ்வுகள் எதுவும் இல்லை.</string>
     <string name="fights_failed">எல்லா நிகழ்வுகளையும் ஏற்ற முடியவில்லை.</string>
     <string name="fights_little_known">இந்த நிகழ்வுகள் பற்றிய பொதுத் தகவல் குறைவு: கடைசி நிகழ்வு, அடுத்த நிகழ்வு, உங்கள் டிவி வழிகாட்டியில் உள்ளவை.</string>
     <string name="fights_show_result">முடிவைக் காட்டு</string>
@@ -17,4 +15,20 @@
     <string name="fights_by_submission">சரணடைதல்</string>
     <string name="fights_no_bouts">போட்டிகள் இன்னும் அறிவிக்கப்படவில்லை.</string>
     <string name="fights_from_guide">உங்கள் டிவி வழிகாட்டியிலிருந்து</string>
+    <string name="fights_upcoming">வரவிருக்கிறது</string>
+    <string name="fights_tab_replays">மறுஒளிபரப்புகள்</string>
+    <string name="fights_no_result">இன்னும் முடிவு இல்லை</string>
+    <string name="fights_none_past">கடந்த இரண்டு மாதங்களில் முடிந்த நிகழ்வுகள் இல்லை.</string>
+    <string name="fights_none_ahead">இன்னும் எதுவும் அறிவிக்கப்படவில்லை.</string>
+    <string name="fights_channels_later">தொடங்குவதற்குச் சுமார் இரண்டு நாட்களுக்கு முன்பிருந்து உங்கள் சேனல்கள் தேடப்படும்.</string>
+    <string name="fights_no_channel">இன்னும் சேனல் கிடைக்கவில்லை.</string>
+    <string name="fights_shown_by">ஒளிபரப்புவது: %1$s</string>
+    <plurals name="fights_in_days">
+        <item quantity="one">%1$d நாளில்</item>
+        <item quantity="other">%1$d நாட்களில்</item>
+    </plurals>
+    <plurals name="fights_in_weeks">
+        <item quantity="one">%1$d வாரத்தில்</item>
+        <item quantity="other">%1$d வாரங்களில்</item>
+    </plurals>
 </resources>

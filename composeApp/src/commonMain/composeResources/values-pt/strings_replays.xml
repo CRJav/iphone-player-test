@@ -1,7 +1,7 @@
 <resources>
     <string name="replays_heading">Das suas listas de filmes</string>
     <string name="replays_looking">A procurar nas listas de filmes dos seus fornecedores…</string>
-    <string name="replays_none">Ainda não há repetição completa nas listas de filmes dos seus fornecedores. Costumam ser adicionadas um dia depois.</string>
+    <string name="replays_none">Ainda não há repetição completa nas listas de filmes dos seus fornecedores. Costumam ser adicionadas algumas horas depois.</string>
     <string name="replays_only_maybe">Nada certo encontrado. Pode ser uma destas:</string>
     <string name="replays_play_anyway">Reproduzir mesmo assim</string>
     <string name="replays_full_event">Evento completo</string>

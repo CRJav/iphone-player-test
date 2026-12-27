@@ -29,6 +29,8 @@ private const val playerPictureInPictureDidStopNotification = "NuvioPlayerPictur
 
 private const val lockPlayerToLandscapeNotification = "NuvioPlayerLockLandscape"
 private const val unlockPlayerOrientationNotification = "NuvioPlayerUnlockOrientation"
+private const val keepSystemBarsNotification = "NuvioPlayerKeepSystemBars"
+private const val releaseSystemBarsNotification = "NuvioPlayerReleaseSystemBars"
 private var playerLandscapeLockCount = 0
 private val manualPictureInPicture = MutableStateFlow(false)
 
@@ -78,6 +80,14 @@ actual fun FullscreenPlayerDialog(onDismiss: () -> Unit, content: @Composable ()
 
 @Composable
 actual fun HidePlayerSystemBars() = Unit
+
+@Composable
+internal actual fun KeepSystemBarsOverPlayer() {
+    DisposableEffect(Unit) {
+        NSNotificationCenter.defaultCenter.postNotificationName(keepSystemBarsNotification, null)
+        onDispose { NSNotificationCenter.defaultCenter.postNotificationName(releaseSystemBarsNotification, null) }
+    }
+}
 
 @Composable
 actual fun EnterImmersivePlayerMode(keepScreenAwake: Boolean) {

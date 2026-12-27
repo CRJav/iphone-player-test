@@ -1,8 +1,6 @@
 <resources>
     <string name="fights_title">Битки</string>
     <string name="fights_boxing">Бокс</string>
-    <string name="fights_past">Минали събития</string>
-    <string name="fights_none">Няма намерени събития.</string>
     <string name="fights_failed">Не всички събития можаха да се заредят.</string>
     <string name="fights_little_known">За тези събития има малко публични данни: последното, следващото и това, което е в телевизионната ви програма.</string>
     <string name="fights_show_result">Показване на резултата</string>
@@ -17,4 +15,20 @@
     <string name="fights_by_submission">Предаване</string>
     <string name="fights_no_bouts">Битките все още не са известни.</string>
     <string name="fights_from_guide">От телевизионната ви програма</string>
+    <string name="fights_upcoming">Предстои</string>
+    <string name="fights_tab_replays">Повторения</string>
+    <string name="fights_no_result">Все още няма резултат</string>
+    <string name="fights_none_past">Няма приключили събития през последните два месеца.</string>
+    <string name="fights_none_ahead">Все още няма обявени събития.</string>
+    <string name="fights_channels_later">Каналите ви се търсят от около два дни преди началото.</string>
+    <string name="fights_no_channel">Все още не е намерен канал.</string>
+    <string name="fights_shown_by">Излъчва се по: %1$s</string>
+    <plurals name="fights_in_days">
+        <item quantity="one">След %1$d ден</item>
+        <item quantity="other">След %1$d дни</item>
+    </plurals>
+    <plurals name="fights_in_weeks">
+        <item quantity="one">След %1$d седмица</item>
+        <item quantity="other">След %1$d седмици</item>
+    </plurals>
 </resources>

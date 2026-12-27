@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import com.nuvio.app.core.ui.DialogButton
 import com.nuvio.app.core.ui.DialogButtonStyle
 import com.nuvio.app.core.ui.DialogButtons
@@ -49,6 +50,7 @@ import com.nuvio.app.core.ui.nuvio
 import com.nuvio.app.features.livetv.data.LiveTvPreferences
 import com.nuvio.app.features.livetv.data.ProviderStreams
 import com.nuvio.app.features.livetv.data.StreamProvider
+import com.nuvio.app.features.livetv.model.LiveTvClock
 import com.nuvio.app.features.livetv.ondemand.OnDemandPlayback
 import com.nuvio.app.features.livetv.ondemand.OnDemandRepository
 import com.nuvio.app.features.livetv.ondemand.VodItem
@@ -65,6 +67,7 @@ import com.nuvio.app.features.livetv.sports.replays.ReplayFind
 import com.nuvio.app.features.livetv.sports.replays.ReplayPolicy
 import com.nuvio.app.features.livetv.sports.replays.ReplaySearch
 import com.nuvio.app.features.livetv.sports.replays.VodReplays
+import com.nuvio.app.features.livetv.sports.replays.nextReplayLook
 import com.nuvio.app.features.livetv.stalker.StalkerRouteMismatchException
 import com.nuvio.app.features.livetv.stalker.StalkerRoutingException
 import com.nuvio.app.features.livetv.ui.sports.SportsBadge
@@ -75,6 +78,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import nuvio.composeapp.generated.resources.Res
@@ -97,14 +101,17 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 
-/** Full replays of a finished fight evening. Searches while it is shown and stops when it leaves. */
+/**
+ * Full replays of a fight evening that has begun. Searches while it is shown and stops when it leaves; for two days
+ * after the start it looks again every quarter of an hour while there is none.
+ */
 @Composable
 internal fun FightReplaySection(query: FightReplayQuery, onPlay: (PlayerLaunch) -> Unit, modifier: Modifier = Modifier) {
     val search = remember(query) { ReplaySearch.of(query) }
     val league = remember(query.promotion) {
         SportsCatalog.league(if (query.promotion == "ufc" || query.promotion == "pfl") "mma/${query.promotion}" else "guide/${query.promotion}")
     }
-    ReplaySection(search, query.eventName, emptyList(), league, Res.string.replays_full_event, emptySet(), saysNone = true, onPlay, modifier)
+    ReplaySection(search, query.eventName, emptyList(), league, Res.string.replays_full_event, emptySet(), saysNone = true, againUntilMs = query.startMs + 48 * 3_600_000L, onPlay, modifier)
 }
 
 /** Full replays of a finished game. Searches while it is shown and stops when it leaves. */
@@ -119,7 +126,7 @@ internal fun GameReplaySection(event: SportsEvent, onPlay: (PlayerLaunch) -> Uni
     // With the day: Continue watching takes two films of one name for the same one.
     val neutralTitle = remember(event) { sides.joinToString(" – ") { it.team.name } + " · " + SportsDates.dayLabel(event.startMs) }
     // The page itself says so when there is nothing to watch again.
-    ReplaySection(search, neutralTitle, sides, query.league, Res.string.iptv_sports_replay_full_game, shownAbove, saysNone = false, onPlay, modifier)
+    ReplaySection(search, neutralTitle, sides, query.league, Res.string.iptv_sports_replay_full_game, shownAbove, saysNone = false, againUntilMs = null, onPlay, modifier)
 }
 
 /** An address without what differs between two links to one file. */
@@ -135,6 +142,8 @@ private fun ReplaySection(
     fullTag: StringResource,
     shownAbove: Set<String>,
     saysNone: Boolean,
+    /** Until when an open page looks again by itself; null: never. */
+    againUntilMs: Long?,
     onPlay: (PlayerLaunch) -> Unit,
     modifier: Modifier,
 ) {
@@ -151,11 +160,22 @@ private fun ReplaySection(
     val starter = rememberReplayStarter(onPlay)
     if (!policy.hasProviders) return
 
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
     // Null: still looking.
     var found by remember(search.query, policy) { mutableStateOf(VodReplays.kept(search, policy)) }
     var more by remember(search.query) { mutableStateOf(false) }
     LaunchedEffect(search.query, policy, active) {
-        if (active && found == null) found = VodReplays.find(search, policy)
+        if (!active) return@LaunchedEffect
+        if (found == null) found = VodReplays.find(search, policy)
+        if (againUntilMs == null) return@LaunchedEffect
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            while (true) {
+                val now = LiveTvClock.nowMs()
+                val wait = nextReplayLook(VodReplays.searchedAt(search, policy) ?: now, againUntilMs, now, found.orEmpty().any { it.sure }) ?: break
+                delay(wait)
+                found = VodReplays.find(search, policy)
+            }
+        }
     }
     val list = remember(found, shownAbove) {
         if (shownAbove.isEmpty()) found

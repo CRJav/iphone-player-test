@@ -90,7 +90,9 @@ import com.nuvio.app.features.livetv.sports.TeamInfo
 import com.nuvio.app.features.livetv.sports.fights.FightPromotion
 import com.nuvio.app.features.livetv.ui.liveTvSideInsets
 import com.nuvio.app.features.livetv.ui.localizedGuideTitle
+import com.nuvio.app.features.livetv.ui.sports.fantasy.FantasyConnectCard
 import com.nuvio.app.features.livetv.ui.sports.fantasy.FantasyStartCard
+import com.nuvio.app.features.livetv.ui.sports.fantasy.rememberFantasyConnectOffer
 import com.nuvio.app.features.livetv.ui.sports.fantasy.rememberFantasyConnection
 import com.nuvio.app.navigation.nativeNavigationBarVisible
 import kotlinx.coroutines.Dispatchers
@@ -250,6 +252,7 @@ fun SportsSportScreen(
 
     val barColor = remember(card) { lerp(Color(card?.colorA ?: 0xFF3F4A5F), Color.Black, 0.25f) }
     val fantasy = rememberFantasyConnection()
+    val connectFantasy = rememberFantasyConnectOffer()
     val fadeHeight = with(LocalDensity.current) { 330.dp.toPx() }
     Column(
         modifier = modifier
@@ -298,6 +301,10 @@ fun SportsSportScreen(
             if (card?.id == "nfl" && fantasy != null) {
                 item(key = "page-fantasy") {
                     FantasyStartCard(onOpen = actions.onOpenFantasy, modifier = Modifier.padding(horizontal = PageSide, vertical = NuvioTokens.Space.s6))
+                }
+            } else if (card?.id == "nfl" && connectFantasy != null) {
+                item(key = "page-fantasy-connect") {
+                    FantasyConnectCard(onConnect = connectFantasy, modifier = Modifier.padding(horizontal = PageSide, vertical = NuvioTokens.Space.s6))
                 }
             }
             if (leagues.size > 1) {

@@ -1,5 +1,6 @@
 package com.nuvio.app.features.livetv.sports.fantasy
 
+import com.nuvio.app.features.livetv.data.LiveTvDirs
 import com.nuvio.app.features.livetv.data.LiveTvFiles
 import com.nuvio.app.features.livetv.data.liveTvJson
 import kotlinx.serialization.json.JsonObject
@@ -17,10 +18,16 @@ internal class FantasySaved(val connection: FantasyConnection, val popupsOn: Boo
 internal object FantasyStore {
     const val DIR = "fantasy"
     private const val FILE = "connection.json"
+    private const val OFFER_FILE = "fantasy_offer_hidden.txt"
 
     fun read(): FantasySaved? = LiveTvFiles.readSmall(DIR, FILE)?.let(::fantasySavedOf)
 
     fun write(saved: FantasySaved) = LiveTvFiles.writeSmall(DIR, FILE, fantasySavedText(saved))
+
+    /** The "Connect Sleeper" card was hidden for good. Not in [DIR]: disconnecting a team doesn't bring it back. */
+    fun offerHidden(): Boolean = LiveTvFiles.readSmall(LiveTvDirs.STATE, OFFER_FILE) != null
+
+    fun hideOffer() = LiveTvFiles.writeSmall(LiveTvDirs.STATE, OFFER_FILE, "hidden")
 
     /** The connection first, then the players' list and whatever else is there. */
     fun deleteAll() {

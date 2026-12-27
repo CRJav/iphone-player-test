@@ -94,6 +94,10 @@ internal object FantasyLive {
     /** The connected team; null: none. */
     val connection: StateFlow<FantasyConnection?> = _connection.asStateFlow()
 
+    private val _offersConnect = MutableStateFlow(false)
+    /** The "Connect Sleeper" card may be shown while no team is connected. False until the phone's own files were read. */
+    val offersConnect: StateFlow<Boolean> = _offersConnect.asStateFlow()
+
     private val _popupsOn = MutableStateFlow(false)
     /** Whether a team is connected and its pop-ups are switched on. */
     val popupsOn: StateFlow<Boolean> = _popupsOn.asStateFlow()
@@ -157,6 +161,7 @@ internal object FantasyLive {
                     _connection.value = it.connection
                     _popupsOn.value = it.popupsOn
                 }
+                _offersConnect.value = !FantasyStore.offerHidden()
             }
             refreshWork()
         }
@@ -238,6 +243,17 @@ internal object FantasyLive {
             stateFailed = false
             publish()
             opened()
+        }
+    }
+
+    /** The "Connect Sleeper" card goes for good; the row in Sports settings stays. */
+    fun hideConnectOffer() {
+        start()
+        scope.launchSafely {
+            changes.withLock {
+                _offersConnect.value = false
+                FantasyStore.hideOffer()
+            }
         }
     }
 

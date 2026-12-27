@@ -1,8 +1,6 @@
 <resources>
     <string name="fights_title">النزالات</string>
     <string name="fights_boxing">الملاكمة</string>
-    <string name="fights_past">الأحداث السابقة</string>
-    <string name="fights_none">لم يتم العثور على أحداث.</string>
     <string name="fights_failed">تعذّر تحميل كل الأحداث.</string>
     <string name="fights_little_known">المعلومات العامة عن هذه الأحداث قليلة: الحدث الأخير والقادم وما يوجد في دليل التلفاز لديك.</string>
     <string name="fights_show_result">إظهار النتيجة</string>
@@ -17,4 +15,28 @@
     <string name="fights_by_submission">استسلام</string>
     <string name="fights_no_bouts">النزالات غير معروفة بعد.</string>
     <string name="fights_from_guide">من دليل التلفاز لديك</string>
+    <string name="fights_upcoming">قادم</string>
+    <string name="fights_tab_replays">الإعادات</string>
+    <string name="fights_no_result">لا توجد نتيجة بعد</string>
+    <string name="fights_none_past">لا توجد أحداث منتهية في الشهرين الماضيين.</string>
+    <string name="fights_none_ahead">لم يُعلن عن شيء بعد.</string>
+    <string name="fights_channels_later">يُبحث عن قنواتك قبل البداية بنحو يومين.</string>
+    <string name="fights_no_channel">لم يُعثر على قناة بعد.</string>
+    <string name="fights_shown_by">يُعرض على: %1$s</string>
+    <plurals name="fights_in_days">
+        <item quantity="zero">اليوم</item>
+        <item quantity="one">بعد يوم واحد</item>
+        <item quantity="two">بعد يومين</item>
+        <item quantity="few">بعد %1$d أيام</item>
+        <item quantity="many">بعد %1$d يومًا</item>
+        <item quantity="other">بعد %1$d يوم</item>
+    </plurals>
+    <plurals name="fights_in_weeks">
+        <item quantity="zero">هذا الأسبوع</item>
+        <item quantity="one">بعد أسبوع واحد</item>
+        <item quantity="two">بعد أسبوعين</item>
+        <item quantity="few">بعد %1$d أسابيع</item>
+        <item quantity="many">بعد %1$d أسبوعًا</item>
+        <item quantity="other">بعد %1$d أسبوع</item>
+    </plurals>
 </resources>

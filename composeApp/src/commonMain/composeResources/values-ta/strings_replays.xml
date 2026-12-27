@@ -1,7 +1,7 @@
 <resources>
     <string name="replays_heading">உங்கள் திரைப்படப் பட்டியல்களிலிருந்து</string>
     <string name="replays_looking">உங்கள் வழங்குநர்களின் திரைப்படப் பட்டியல்களில் தேடுகிறது…</string>
-    <string name="replays_none">உங்கள் வழங்குநர்களின் திரைப்படப் பட்டியல்களில் இன்னும் முழு மறுஒளிபரப்பு இல்லை. பெரும்பாலும் ஒரு நாள் கழித்துச் சேர்க்கப்படும்.</string>
+    <string name="replays_none">உங்கள் வழங்குநர்களின் திரைப்படப் பட்டியல்களில் இன்னும் முழு மறுஒளிபரப்பு இல்லை. பெரும்பாலும் சில மணிநேரம் கழித்துச் சேர்க்கப்படும்.</string>
     <string name="replays_only_maybe">உறுதியான எதுவும் கிடைக்கவில்லை. இவற்றில் ஒன்றாக இருக்கலாம்:</string>
     <string name="replays_play_anyway">எப்படியும் இயக்கு</string>
     <string name="replays_full_event">முழு நிகழ்வு</string>

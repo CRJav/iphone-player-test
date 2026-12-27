@@ -3,6 +3,7 @@ package com.nuvio.app.features.livetv.sports.fights
 import com.nuvio.app.features.livetv.sports.EventSource
 import com.nuvio.app.features.livetv.sports.GameState
 import com.nuvio.app.features.livetv.sports.SportsCatalog
+import com.nuvio.app.features.livetv.sports.SportsDates
 import com.nuvio.app.features.livetv.sports.SportsEvent
 import com.nuvio.app.features.livetv.sports.replays.FightReplayQuery
 import com.nuvio.app.features.livetv.sports.wrestlingHeadline
@@ -68,57 +69,107 @@ internal data class FightEvent(
     val description: String? = null,
     val result: String? = null,
     val fromGuide: Boolean = false,
+    /** Who shows it, as the source says ("Paramount+"). */
+    val broadcasts: List<String> = emptyList(),
+    /** The same event's id on the Sports pages: its channels and its reminder go by it. */
+    val sportsId: String? = null,
 ) {
     /** The source has no live state: on between its start and its usual end. */
     private val byClock: Boolean get() = promotion.usesGuide
 
+    /** The feed's last bouts carry the time their part of the evening begins: that part takes a while. */
+    private val usualEndMs: Long get() = if (byClock) endMs else endMs + 2 * HOUR_MS
+
     fun stateAt(now: Long): GameState = when {
-        state == GameState.OFF || state == GameState.POST -> state
-        !hasTime -> if (now >= startMs + DATE_ONLY_MS) GameState.POST else GameState.PRE
+        state == GameState.OFF -> state
+        // Said to be on or over long before its day: a slip of the source.
+        now < startMs - 24 * HOUR_MS -> GameState.PRE
+        state == GameState.POST -> state
+        !hasTime && (byClock || state != GameState.LIVE) -> if (now >= startMs + DATE_ONLY_MS) GameState.POST else GameState.PRE
         byClock -> if (now >= endMs) GameState.POST else if (now >= startMs) GameState.LIVE else GameState.PRE
         // Never closed by the feed.
-        now >= endMs + 24 * HOUR_MS -> GameState.POST
-        else -> state
+        state == GameState.LIVE -> if (now >= endMs + 24 * HOUR_MS) GameState.POST else GameState.LIVE
+        // The feed can lag behind: from its start on it isn't an event that is still to come.
+        else -> if (now >= usualEndMs) GameState.POST else if (now >= startMs) GameState.LIVE else GameState.PRE
     }
 
     /** On, or due to be on by its start time: the feed is asked more often. */
-    fun mayBeOn(now: Long): Boolean =
-        stateAt(now) == GameState.LIVE || (stateAt(now) == GameState.PRE && hasTime && now in startMs until endMs)
+    fun mayBeOn(now: Long): Boolean = stateAt(now) == GameState.LIVE && (state == GameState.LIVE || now < endMs)
+
+    /** Past its usual end, and the source hasn't said how it ended. The TV guide and schedule files never do. */
+    fun lacksResult(now: Long): Boolean =
+        stateAt(now) == GameState.POST && state != GameState.POST && result == null && !id.startsWith(GUIDE_ID)
+
+    /** "No result yet" may stand under it: not beside bouts that ended, and not while something is hidden. */
+    fun saysNoResult(now: Long, hidden: Boolean): Boolean = !hidden && lacksResult(now) && bouts.none { it.state == GameState.POST }
+
+    /** A replay can be there. A date without a time counts from the beginning of that day. */
+    fun mayHaveReplay(now: Long): Boolean = state != GameState.OFF && (now >= startMs || stateAt(now) == GameState.POST)
 
     val mainEvent: FightBout? get() = bouts.firstOrNull { it.state != GameState.OFF }
 
     /**
      * Something in it gives a result away. The event's own state can lag behind its bouts, and an
-     * event known by the clock only can be over early: then its description may tell how it ended.
+     * event known by the clock only can be over early: then its description may tell how it ended. The
+     * fighters' records can count an evening that began before anything else says how it went.
      */
     fun hasSpoilers(now: Long): Boolean =
         result != null || bouts.any { it.state == GameState.POST } ||
-            (description != null && stateAt(now) != GameState.OFF && now >= startMs)
+            ((now >= startMs || stateAt(now) == GameState.POST) && stateAt(now) != GameState.OFF &&
+                (description != null || bouts.any { it.first.record != null || it.second.record != null }))
 
     companion object {
         /** A date without a time is over this long after that day began, as on the Sports pages. */
         const val DATE_ONLY_MS = 30 * HOUR_MS
+        const val GUIDE_ID = "guide:"
     }
 }
 
-/** The page's three lists. */
-internal class FightLists(val on: List<FightEvent>, val ahead: List<FightEvent>, val past: List<FightEvent>) {
-    val isEmpty: Boolean get() = on.isEmpty() && ahead.isEmpty() && past.isEmpty()
-}
+/** The page's three lists. A postponed or cancelled event is only among the coming ones, until its day is over. */
+internal class FightLists(val on: List<FightEvent>, val ahead: List<FightEvent>, val past: List<FightEvent>)
 
 internal fun fightLists(events: List<FightEvent>, now: Long): FightLists {
     val soonest = compareBy<FightEvent>({ it.startMs }, { it.id })
     val latest = compareByDescending<FightEvent> { it.startMs }.thenBy { it.id }
-    fun isPast(e: FightEvent) = when (e.stateAt(now)) {
-        GameState.POST -> true
-        GameState.OFF -> now >= e.endMs
-        else -> false
-    }
     return FightLists(
         on = events.filter { it.stateAt(now) == GameState.LIVE }.sortedWith(soonest),
-        ahead = events.filter { !isPast(it) && it.stateAt(now) != GameState.LIVE }.sortedWith(soonest),
-        past = events.filter(::isPast).sortedWith(latest),
+        ahead = events.filter {
+            val state = it.stateAt(now)
+            // A date without a time lasts that whole day.
+            state == GameState.PRE || (state == GameState.OFF && now < if (it.hasTime) it.endMs else maxOf(it.endMs, it.startMs + 24 * HOUR_MS))
+        }.sortedWith(soonest),
+        past = events.filter { it.stateAt(now) == GameState.POST }.sortedWith(latest),
     )
+}
+
+internal enum class FightTab { REPLAYS, AHEAD }
+
+/** The tab the page opens on: the replays when an event ended in the last four weeks. */
+internal fun firstTab(lists: FightLists, now: Long): FightTab =
+    if (lists.past.any { it.startMs >= now - 28 * 24 * HOUR_MS }) FightTab.REPLAYS else FightTab.AHEAD
+
+/** How far off a coming event's day is, in days of the phone's calendar. */
+internal sealed interface DaysAway {
+    data object Today : DaysAway
+    data object Tomorrow : DaysAway
+    data class Days(val count: Int) : DaysAway
+    data class Weeks(val count: Int) : DaysAway
+}
+
+/** Whether [startMs] is on the phone's day before [now]'s, also in the night the clock changes. */
+internal fun wasYesterday(startMs: Long, now: Long): Boolean = SportsDates.dayOf(startMs) == SportsDates.dayStart(-1, now)
+
+/** Null for a day that is over. */
+internal fun daysAway(startMs: Long, now: Long): DaysAway? {
+    // Half a day more: the night the clock changes is an hour shorter or longer.
+    val days = (SportsDates.dayOf(startMs) - SportsDates.dayOf(now) + 12 * HOUR_MS).floorDiv(24 * HOUR_MS).toInt()
+    return when {
+        days < 0 -> null
+        days == 0 -> DaysAway.Today
+        days == 1 -> DaysAway.Tomorrow
+        days < 14 -> DaysAway.Days(days)
+        else -> DaysAway.Weeks(days / 7)
+    }
 }
 
 /** When a promotion read at [readAt] is asked again: after 15 minutes, 2 while an event is on, and as one begins. */
@@ -137,7 +188,7 @@ internal fun fightFromGuide(ev: SportsEvent, promotion: FightPromotion): FightEv
     val guide = ev.source == EventSource.GUIDE
     val results = ev.standings.joinToString("\n") { listOfNotNull(it.name, it.detail).joinToString(", ") }
     return FightEvent(
-        id = "guide:" + ev.id,
+        id = FightEvent.GUIDE_ID + ev.id,
         promotion = promotion,
         title = ev.title,
         startMs = ev.startMs,
@@ -150,8 +201,20 @@ internal fun fightFromGuide(ev: SportsEvent, promotion: FightPromotion): FightEv
         description = (ev.about ?: ev.subtitle.takeIf { guide })?.takeIf { it.isNotBlank() },
         result = results.ifBlank { null },
         fromGuide = guide,
+        broadcasts = ev.broadcasts,
+        sportsId = ev.id,
     )
 }
+
+/** [e] as the Sports pages know an event, for its channels and its reminder. */
+internal fun sportsEventOf(e: FightEvent, now: Long): SportsEvent = SportsEvent(
+    id = e.sportsId ?: e.id, leagueId = e.promotion.leagueId, startMs = e.startMs, hasTime = e.hasTime, state = e.stateAt(now),
+    title = e.title, subtitle = e.place, status = null, away = null, home = null, broadcasts = e.broadcasts, endMs = e.endMs,
+)
+
+/** A reminder set for [setFor] would ring at the wrong time: [e], still to come, has moved or is off. */
+internal fun reminderIsOutdated(e: FightEvent, setFor: Long, now: Long): Boolean =
+    e.state == GameState.OFF || (e.hasTime && e.startMs > now && e.startMs != setFor)
 
 internal fun usualLength(promotion: FightPromotion): Long = when (promotion) {
     FightPromotion.WWE -> 3 * HOUR_MS
@@ -160,15 +223,16 @@ internal fun usualLength(promotion: FightPromotion): Long = when (promotion) {
 
 /**
  * [feed] with the [guide] events it doesn't have. The same event counts once: the feed's, with the
- * guide's time when the feed only knows the day.
+ * guide's time when the feed only knows the day. Of two [guide] events with one id the first counts.
  */
 internal fun joinFights(feed: List<FightEvent>, guide: List<FightEvent>): List<FightEvent> {
     val out = feed.distinctBy { it.id }.toMutableList()
-    for (g in guide.sortedWith(compareBy<FightEvent>({ it.fromGuide }, { it.startMs }, { it.id }))) {
+    for (g in guide.distinctBy { it.id }.sortedWith(compareBy<FightEvent>({ it.fromGuide }, { it.startMs }, { it.id }))) {
         val at = out.indexOfFirst { sameFightEvent(it, g) }
         if (at < 0) { out += g; continue }
-        val had = out[at]
-        if (!had.hasTime && g.hasTime) out[at] = had.copy(startMs = g.startMs, endMs = g.endMs, hasTime = true)
+        var had = out[at]
+        if (!had.hasTime && g.hasTime) had = had.copy(startMs = g.startMs, endMs = g.endMs, hasTime = true)
+        out[at] = had.copy(sportsId = had.sportsId ?: g.sportsId, broadcasts = had.broadcasts.ifEmpty { g.broadcasts })
     }
     return out
 }

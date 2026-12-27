@@ -1,7 +1,7 @@
 <resources>
     <string name="replays_heading">A filmlistáidból</string>
     <string name="replays_looking">Keresés a szolgáltatóid filmlistáiban…</string>
-    <string name="replays_none">A szolgáltatóid filmlistáiban még nincs teljes visszajátszás. Gyakran egy nappal később kerülnek fel.</string>
+    <string name="replays_none">A szolgáltatóid filmlistáiban még nincs teljes visszajátszás. Gyakran néhány órával később kerülnek fel.</string>
     <string name="replays_only_maybe">Nincs biztos találat. Talán ezek egyike:</string>
     <string name="replays_play_anyway">Lejátszás mindenképp</string>
     <string name="replays_full_event">Teljes esemény</string>

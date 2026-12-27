@@ -83,6 +83,19 @@ internal fun rememberFantasyConnection(): FantasyConnection? {
     return FantasyLive.connection.collectAsStateWithLifecycle().value
 }
 
+/**
+ * What a tap on [FantasyConnectCard] does; null when the card has no place: a team is connected, or it was hidden. The
+ * dialog belongs to the page and not to the card, which leaves with its place in the list while it is still in use.
+ */
+@Composable
+internal fun rememberFantasyConnectOffer(): (() -> Unit)? {
+    val offers by FantasyLive.offersConnect.collectAsStateWithLifecycle()
+    val connection = rememberFantasyConnection()
+    var connecting by remember { mutableStateOf(false) }
+    if (connecting) FantasyConnectDialog(onDismiss = { connecting = false })
+    return if (connection == null && offers) ({ connecting = true }) else null
+}
+
 /** The group on the Sports settings screen: only "Connect Sleeper" until a team is connected. */
 @Composable
 internal fun FantasySettingsSection() {

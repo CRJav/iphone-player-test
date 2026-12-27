@@ -1,8 +1,6 @@
 <resources>
     <string name="fights_title">Gevechten</string>
     <string name="fights_boxing">Boksen</string>
-    <string name="fights_past">Voorbije evenementen</string>
-    <string name="fights_none">Geen evenementen gevonden.</string>
     <string name="fights_failed">Niet alle evenementen konden worden geladen.</string>
     <string name="fights_little_known">Over deze evenementen is weinig openbaar: het laatste, het volgende en wat je tv-gids heeft.</string>
     <string name="fights_show_result">Uitslag tonen</string>
@@ -17,4 +15,20 @@
     <string name="fights_by_submission">Opgave</string>
     <string name="fights_no_bouts">De gevechten zijn nog niet bekend.</string>
     <string name="fights_from_guide">Uit je tv-gids</string>
+    <string name="fights_upcoming">Komt nog</string>
+    <string name="fights_tab_replays">Herhalingen</string>
+    <string name="fights_no_result">Nog geen uitslag</string>
+    <string name="fights_none_past">Geen afgelopen evenementen in de laatste twee maanden.</string>
+    <string name="fights_none_ahead">Nog niets aangekondigd.</string>
+    <string name="fights_channels_later">Je zenders worden vanaf ongeveer twee dagen voor het begin gezocht.</string>
+    <string name="fights_no_channel">Nog geen zender gevonden.</string>
+    <string name="fights_shown_by">Te zien bij: %1$s</string>
+    <plurals name="fights_in_days">
+        <item quantity="one">Over %1$d dag</item>
+        <item quantity="other">Over %1$d dagen</item>
+    </plurals>
+    <plurals name="fights_in_weeks">
+        <item quantity="one">Over %1$d week</item>
+        <item quantity="other">Over %1$d weken</item>
+    </plurals>
 </resources>

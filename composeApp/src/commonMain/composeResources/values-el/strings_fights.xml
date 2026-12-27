@@ -1,8 +1,6 @@
 <resources>
     <string name="fights_title">Αγώνες μάχης</string>
     <string name="fights_boxing">Πυγμαχία</string>
-    <string name="fights_past">Προηγούμενες διοργανώσεις</string>
-    <string name="fights_none">Δεν βρέθηκαν διοργανώσεις.</string>
     <string name="fights_failed">Δεν ήταν δυνατή η φόρτωση όλων των διοργανώσεων.</string>
     <string name="fights_little_known">Λίγα είναι δημόσια για αυτές τις διοργανώσεις: η τελευταία, η επόμενη και ό,τι έχει ο οδηγός TV σας.</string>
     <string name="fights_show_result">Εμφάνιση αποτελέσματος</string>
@@ -17,4 +15,20 @@
     <string name="fights_by_submission">Υποταγή</string>
     <string name="fights_no_bouts">Οι αγώνες δεν είναι ακόμη γνωστοί.</string>
     <string name="fights_from_guide">Από τον οδηγό TV σας</string>
+    <string name="fights_upcoming">Προσεχώς</string>
+    <string name="fights_tab_replays">Επαναλήψεις</string>
+    <string name="fights_no_result">Δεν υπάρχει ακόμη αποτέλεσμα</string>
+    <string name="fights_none_past">Καμία ολοκληρωμένη διοργάνωση τους τελευταίους δύο μήνες.</string>
+    <string name="fights_none_ahead">Δεν έχει ανακοινωθεί κάτι ακόμη.</string>
+    <string name="fights_channels_later">Τα κανάλια σας αναζητούνται περίπου δύο ημέρες πριν από την έναρξη.</string>
+    <string name="fights_no_channel">Δεν βρέθηκε ακόμη κανάλι.</string>
+    <string name="fights_shown_by">Μεταδίδεται από: %1$s</string>
+    <plurals name="fights_in_days">
+        <item quantity="one">Σε %1$d ημέρα</item>
+        <item quantity="other">Σε %1$d ημέρες</item>
+    </plurals>
+    <plurals name="fights_in_weeks">
+        <item quantity="one">Σε %1$d εβδομάδα</item>
+        <item quantity="other">Σε %1$d εβδομάδες</item>
+    </plurals>
 </resources>

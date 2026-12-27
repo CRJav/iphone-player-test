@@ -71,7 +71,9 @@ import com.nuvio.app.features.livetv.sports.SportsMatcher
 import com.nuvio.app.features.livetv.sports.SportsRepository
 import com.nuvio.app.features.livetv.sports.SportsSettings
 import com.nuvio.app.features.livetv.sports.clockText
+import com.nuvio.app.features.livetv.ui.sports.fantasy.FantasyConnectCard
 import com.nuvio.app.features.livetv.ui.sports.fantasy.FantasyStartCard
+import com.nuvio.app.features.livetv.ui.sports.fantasy.rememberFantasyConnectOffer
 import com.nuvio.app.features.livetv.ui.sports.fantasy.rememberFantasyConnection
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -174,6 +176,7 @@ internal fun SportsStartPage(
     val wide = shown.cards.firstOrNull { it.face.fullWidth }
     val rest = shown.cards.filter { it !== wide }
     val fantasy = rememberFantasyConnection()
+    val connectFantasy = rememberFantasyConnectOffer()
     // No keys: with keys the grid would hold on to its first card when a live one comes in above it.
     LazyVerticalGrid(
         columns = GridCells.Fixed(2),
@@ -209,7 +212,11 @@ internal fun SportsStartPage(
                 }
             }
         }
-        if (fantasy != null) item(span = { GridItemSpan(maxLineSpan) }) { FantasyStartCard(onOpen = actions.onOpenFantasy) }
+        if (fantasy != null) {
+            item(span = { GridItemSpan(maxLineSpan) }) { FantasyStartCard(onOpen = actions.onOpenFantasy) }
+        } else if (connectFantasy != null) {
+            item(span = { GridItemSpan(maxLineSpan) }) { FantasyConnectCard(onConnect = connectFantasy) }
+        }
         if (wide != null) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 WideLiveCard(wide, matches, settings) { actions.onOpenSport(wide.face.card.id) }

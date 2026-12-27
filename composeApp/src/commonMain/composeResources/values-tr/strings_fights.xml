@@ -1,8 +1,6 @@
 <resources>
     <string name="fights_title">Dövüşler</string>
     <string name="fights_boxing">Boks</string>
-    <string name="fights_past">Geçmiş etkinlikler</string>
-    <string name="fights_none">Etkinlik bulunamadı.</string>
     <string name="fights_failed">Etkinliklerin tümü yüklenemedi.</string>
     <string name="fights_little_known">Bu etkinlikler hakkında herkese açık bilgi az: sonuncusu, sıradaki ve TV rehberinizdekiler.</string>
     <string name="fights_show_result">Sonucu göster</string>
@@ -17,4 +15,20 @@
     <string name="fights_by_submission">Pes ettirme</string>
     <string name="fights_no_bouts">Karşılaşmalar henüz belli değil.</string>
     <string name="fights_from_guide">TV rehberinizden</string>
+    <string name="fights_upcoming">Yaklaşan</string>
+    <string name="fights_tab_replays">Tekrarlar</string>
+    <string name="fights_no_result">Henüz sonuç yok</string>
+    <string name="fights_none_past">Son iki ayda biten etkinlik yok.</string>
+    <string name="fights_none_ahead">Henüz duyurulan bir şey yok.</string>
+    <string name="fights_channels_later">Kanallarınız başlangıçtan yaklaşık iki gün önce aranmaya başlar.</string>
+    <string name="fights_no_channel">Henüz kanal bulunamadı.</string>
+    <string name="fights_shown_by">Yayınlayan: %1$s</string>
+    <plurals name="fights_in_days">
+        <item quantity="one">%1$d gün sonra</item>
+        <item quantity="other">%1$d gün sonra</item>
+    </plurals>
+    <plurals name="fights_in_weeks">
+        <item quantity="one">%1$d hafta sonra</item>
+        <item quantity="other">%1$d hafta sonra</item>
+    </plurals>
 </resources>

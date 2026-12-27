@@ -428,15 +428,15 @@ final class MPVPlayerViewController: UIViewController {
     }
 
     override var prefersHomeIndicatorAutoHidden: Bool {
-        !SystemUI.shared.isPlayerMinimized
+        SystemUI.shared.hidesSystemBars
     }
 
     override var preferredScreenEdgesDeferringSystemGestures: UIRectEdge {
-        SystemUI.shared.isPlayerMinimized ? [] : [.bottom, .left, .right]
+        SystemUI.shared.hidesSystemBars ? [.bottom, .left, .right] : []
     }
 
     override var prefersStatusBarHidden: Bool {
-        !SystemUI.shared.isPlayerMinimized
+        SystemUI.shared.hidesSystemBars
     }
 
     override var preferredStatusBarUpdateAnimation: UIStatusBarAnimation {

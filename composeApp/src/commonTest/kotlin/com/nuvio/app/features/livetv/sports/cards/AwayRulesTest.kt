@@ -50,7 +50,7 @@ class AwayRulesTest {
 
     @Test
     fun newsWaitsOnlyForWhatEndsByItself() {
-        assertEquals(setOf(AwayBlock.TOO_SOON, AwayBlock.IN_CALL, AwayBlock.HOURLY_LIMIT), AwayBlock.entries.filter { it.passes }.toSet())
+        assertEquals(setOf(AwayBlock.TOO_SOON, AwayBlock.NOT_PLAYING, AwayBlock.IN_CALL, AwayBlock.HOURLY_LIMIT), AwayBlock.entries.filter { it.passes }.toSet())
     }
 
     @Test
@@ -122,7 +122,7 @@ class AwayRulesTest {
     }
 
     @Test
-    fun tooManyConnectionsEndsWithTheViewersReturnAndAFailureDoesNot() {
+    fun tooManyConnectionsAndAFailureEndWithTheViewersReturn() {
         val limits = AwayLimits()
         limits.tooMany()
         assertEquals(AwayBlock.TOO_MANY_STREAMS, limits.at(now))
@@ -130,9 +130,11 @@ class AwayRulesTest {
         limits.back()
         assertNull(limits.at(now))
         limits.failed()
-        limits.back()
         assertEquals(AwayBlock.FAILED_BEFORE, limits.at(now))
         assertTrue(limits.isOver(now, now))
+        limits.back()
+        assertNull(limits.at(now))
+        assertTrue(limits.windowUsable)
     }
 
     @Test

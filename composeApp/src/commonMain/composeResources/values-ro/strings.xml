@@ -2148,4 +2148,5 @@
     <string name="livetv_xtream_lineup_url">URL playlist M3U (opțional)</string>
     <string name="livetv_xtream_lineup_description">Folosește numele, grupurile și ordinea canalelor din M3U în timp ce redarea trece prin această autentificare Xtream. Intrările fără corespondență sunt omise. Lasă gol pentru lista Xtream. Adaugă linkul XMLTV separat la Ghiduri.</string>
     <string name="livetv_xtream_lineup_invalid_url">Introdu un URL valid de playlist HTTP sau HTTPS.</string>
+    <string name="layout_ratings_hide">Ascunde</string>
 </resources>

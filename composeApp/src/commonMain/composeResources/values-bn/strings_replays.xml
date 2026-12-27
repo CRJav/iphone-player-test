@@ -1,7 +1,7 @@
 <resources>
     <string name="replays_heading">আপনার চলচ্চিত্র তালিকা থেকে</string>
     <string name="replays_looking">আপনার প্রদানকারীদের চলচ্চিত্র তালিকায় খোঁজা হচ্ছে…</string>
-    <string name="replays_none">আপনার প্রদানকারীদের চলচ্চিত্র তালিকায় এখনও পূর্ণ রিপ্লে নেই। প্রায়ই এক দিন পরে যোগ করা হয়।</string>
+    <string name="replays_none">আপনার প্রদানকারীদের চলচ্চিত্র তালিকায় এখনও পূর্ণ রিপ্লে নেই। রিপ্লে প্রায়ই কয়েক ঘণ্টা পরে যোগ করা হয়।</string>
     <string name="replays_only_maybe">নিশ্চিত কিছু পাওয়া যায়নি। এগুলোর একটি হতে পারে:</string>
     <string name="replays_play_anyway">তবুও চালান</string>
     <string name="replays_full_event">সম্পূর্ণ ইভেন্ট</string>

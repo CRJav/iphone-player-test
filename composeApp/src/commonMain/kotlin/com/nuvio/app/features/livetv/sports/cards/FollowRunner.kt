@@ -3,11 +3,13 @@ package com.nuvio.app.features.livetv.sports.cards
 import com.nuvio.app.features.livetv.data.StreamProvider
 import com.nuvio.app.features.livetv.model.LiveChannel
 import com.nuvio.app.features.livetv.sports.GameState
+import com.nuvio.app.features.livetv.sports.SportsCatalog
 import com.nuvio.app.features.livetv.sports.SportsEvent
 import com.nuvio.app.features.player.PlayerFailure
 import com.nuvio.app.features.player.PlayerKind
 import com.nuvio.app.features.player.PlayerSeamState
 import com.nuvio.app.features.player.PlayerSwitchResult
+import com.nuvio.app.features.player.WindowKind
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -73,6 +75,8 @@ internal class FollowRunner(
         /** When it came to its game, or began on it. */
         var arrivedAt: Long? = null
         var nothingElseTold = false
+        /** Its game is over, and it waited once for the leagues of the other games to be read. */
+        var waitedForReads = false
         var stayTold: Pair<CardsNotice, Long>? = null
     }
 
@@ -164,10 +168,23 @@ internal class FollowRunner(
             .filter(::mayFollow)
     }
 
-    private fun liveGamesWithChannel(s: Session): List<CardGame> {
+    /**
+     * Whether a league's games are really known: only so many leagues are read, and in one that isn't a game stays "live" long
+     * after its end. With the app in front a league that has no scores to read counts too: those games come another way.
+     */
+    private fun isRead(game: CardGame): Boolean =
+        isReady(game.leagueId) || (world.windowKind != WindowKind.AWAY && SportsCatalog.league(game.leagueId)?.espnPath == null)
+
+    /** [isRead] only. In front all of [games] when none is, as just after the start: better one of those than none. */
+    private fun readOrAll(games: List<CardGame>): List<CardGame> =
+        games.filter(::isRead).ifEmpty { if (world.windowKind == WindowKind.AWAY) emptyList() else games }
+
+    private fun withChannel(games: List<CardGame>): List<CardGame> {
         val now = world.nowMs()
-        return liveGames(s.leagues).filter { picker.hasSure(it.id, failed.failed(it.id, now)) }
+        return games.filter { picker.hasSure(it.id, failed.failed(it.id, now)) }
     }
+
+    private fun liveGamesWithChannel(s: Session): List<CardGame> = withChannel(liveGames(s.leagues).filter(::isRead))
 
     private fun rank(): FollowRank {
         val follows = world.follows
@@ -175,7 +192,7 @@ internal class FollowRunner(
     }
 
     /** The live games besides its own, in the order to go to them, whether a channel is known or not. */
-    private fun others(s: Session): List<CardGame> = followNextOrder(liveGames(s.leagues), lastEventAt(), s.gameId, s.left, rank())
+    private fun others(s: Session): List<CardGame> = followNextOrder(readOrAll(liveGames(s.leagues)), lastEventAt(), s.gameId, s.left, rank())
 
     private fun othersWithChannel(s: Session): List<CardGame> =
         followNextOrder(liveGamesWithChannel(s), lastEventAt(), s.gameId, s.left, rank())
@@ -534,11 +551,13 @@ internal class FollowRunner(
         moveJob = scope.launchSafely {
             // Why a game was refused is said only when the player stays: the next one may work.
             val refusals = ArrayList<() -> Unit>()
+            var last = Outcome.NO_CHANNEL
             for (gameId in order) {
                 s.movingTo = gameId to now
                 changed()
                 val outcome = attempt(s, gameId, tell = { refusals.add(it) }) { quietHold(s, world.nowMs()) == null }
                 if (session !== s) return@launchSafely
+                last = outcome
                 if (outcome == Outcome.DONE) s.state.moveTo(gameId, world.nowMs())
                 if (outcome == Outcome.BLOCKED) {
                     // Nobody waits for this game: the next one may be on another provider, and a score may not be held back by it.
@@ -552,7 +571,8 @@ internal class FollowRunner(
             s.movingTo = null
             // Not either when a score came meanwhile, which moves next.
             if (quietHold(s, world.nowMs()) == null) refusals.firstOrNull()?.invoke()
-            s.quiet.restart()
+            // Something came in the way, or the link could not be had: the next game is announced again soon, not in five minutes.
+            if (last == Outcome.LATER || last == Outcome.FAILED) s.quiet.hold(world.nowMs()) else s.quiet.restart()
             changed()
         }
     }
@@ -583,6 +603,12 @@ internal class FollowRunner(
         if (s.searchJob?.isActive == true) return
         val next = followFallbackEvent(liveGamesWithChannel(s), s.gameId, lastEventAt(), now, rank())
         if (next == null) {
+            // As just after the return to the app: their leagues are read in a moment.
+            if (!s.waitedForReads && withChannel(liveGames(s.leagues)).any { it.id != s.gameId }) {
+                s.waitedForReads = true
+                s.blockedUntil = now + LOOK_AGAIN_MS
+                return
+            }
             if (!s.nothingElseTold) notice(CardsNotice.NO_OTHER_LIVE_GAME)
             s.nothingElseTold = true
             s.blockedUntil = now + RETRY_MS
@@ -624,7 +650,7 @@ internal class FollowRunner(
     private fun recover(s: Session) {
         s.movingTo = null
         moveJob = scope.launchSafely {
-            val others = followStartOrder(liveGamesWithChannel(s).filter { it.id != s.gameId }, lastEventAt(), rank()).map { it.id }
+            val others = followStartOrder(readOrAll(withChannel(liveGames(s.leagues))).filter { it.id != s.gameId }, lastEventAt(), rank()).map { it.id }
             val previous = s.previousGameId?.takeIf { it in others }
             val order = (listOfNotNull(s.gameId.takeIf { s.endedAt == null }, previous) + others).distinct().take(RECOVER_GAMES)
             var outcome = Outcome.NO_CHANNEL
@@ -799,6 +825,7 @@ internal class FollowRunner(
         s.refused = null
         s.noOther = false
         s.nothingElseTold = false
+        s.waitedForReads = false
         s.why = null
         s.loggedWhy = null
         s.lookAgainAt = 0L
@@ -853,7 +880,7 @@ internal class FollowRunner(
         searchForPress()
         if (session !== s) return@whileViewerMoves
         val live = liveGames(s.leagues)
-        val order = followNextOrder(live.filter { picker.hasSure(it.id) }, lastEventAt(), s.gameId, s.left, rank())
+        val order = followNextOrder(readOrAll(live.filter { picker.hasSure(it.id) }), lastEventAt(), s.gameId, s.left, rank())
         if (order.isEmpty()) {
             notice(if (live.any { it.id != s.gameId }) CardsNotice.NO_CHANNEL_FOR_GAME else CardsNotice.NO_OTHER_LIVE_GAME)
             changed()
@@ -923,11 +950,23 @@ internal class FollowRunner(
     val arrivedAtMs: Long? get() = session?.arrivedAt
 
     /** Its channel plays, and the viewer isn't changing it. */
-    val mayLeave: Boolean
+    val mayLeave: Boolean get() = mayRecover && !channelFailed
+
+    /** Its channel stopped with an error. */
+    val channelFailed: Boolean get() = session?.channelFailed == true
+
+    /** [mayLeave], also with a channel that failed. */
+    val mayRecover: Boolean
         get() {
             val s = session ?: return false
-            return !s.staying && !s.channelFailed && !s.viewerMoving && !s.channel.viewerIsChoosing(world.viewerChanges, world.nowMs())
+            return !s.staying && !s.viewerMoving && !s.channel.viewerIsChoosing(world.viewerChanges, world.nowMs())
         }
+
+    /** The window plays: an error of before, which [onPlayer] clears only in front, is over. */
+    fun playsAway(now: Long) {
+        val s = session ?: return
+        if (s.channelFailedAt?.let { now - it > FAILURE_SETTLE_MS } == true) s.channelFailedAt = null
+    }
 
     /** Why it would not go to a start or a score, for the log; null: it would, as in [onEvent]. */
     fun whyNotTo(event: CardEvent): String? {
@@ -988,7 +1027,7 @@ internal class FollowRunner(
         }
     }
 
-    /** The games to go to from the window, best first. */
+    /** The games to go to from the window, best first; only of leagues that are really read ([isRead]). */
     fun awayOrder(): List<String> = session?.let { s -> othersWithChannel(s).take(NEXT_TRIES).map { it.id } }.orEmpty()
 
     suspend fun searchForAway() {
@@ -1021,7 +1060,9 @@ internal class FollowRunner(
     }
 
     /** The game before this one, while it can still be watched. */
-    fun gameBefore(): String? = session?.previousGameId?.takeIf { isLive(it) && picker.hasSure(it, failed.failed(it, world.nowMs())) }
+    fun gameBefore(): String? = session?.previousGameId?.takeIf { id ->
+        isLive(id) && eventOf(id)?.toCardGame()?.let(::isRead) == true && picker.hasSure(id, failed.failed(id, world.nowMs()))
+    }
 
     /** Next game was pressed in the window: like [next] it ends a Stay. */
     fun stayNoLonger() {

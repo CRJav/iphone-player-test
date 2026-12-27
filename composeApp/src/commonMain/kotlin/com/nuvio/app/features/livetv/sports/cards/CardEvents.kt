@@ -54,7 +54,9 @@ internal data class CardEvent(
     /** Football big plays: the yards of the play. */
     val yards: Int? = null,
     /** Set for a fantasy pop-up only: then [game] says nothing, the real game is [FantasyPopup.gameId]. */
-    val fantasy: FantasyPopup? = null
+    val fantasy: FantasyPopup? = null,
+    /** A basket only Follow the action goes to, see [followOnlyEventBetween]: it never takes the place of other news. */
+    val followOnly: Boolean = false
 ) {
     val gameId: String get() = game.id
     val leagueId: String get() = game.leagueId
@@ -88,7 +90,7 @@ internal fun nbaCloseFinish(game: CardGame): Boolean {
 internal fun followOnlyEventBetween(previous: CardGame, current: CardGame, nowMs: Long): CardEvent? {
     if (previous.state != CardGameState.LIVE || current.state != CardGameState.LIVE || !nbaCloseFinish(current)) return null
     if (!scoreWentUp(previous, current) || cardEventBetween(previous, current, nowMs) != null) return null
-    return CardEvent(CardKind.SCORE, CardWord.SCORE, current, nowMs)
+    return CardEvent(CardKind.SCORE, CardWord.SCORE, current, nowMs, followOnly = true)
 }
 
 /** False also for a correction, where one side has fewer points than before. */

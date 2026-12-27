@@ -127,7 +127,7 @@ actual fun PlatformPlayerSurface(
     val windowLoads = remember(bridge) { IosWindowLoads() }
     val controller = remember(bridge) {
         object : PlayerEngineController, PlayerSystemControlSource, PlayerWindowEngine {
-            override suspend fun switchInWindow(url: String, headers: Map<String, String>): WindowLoad? {
+            override suspend fun switchInWindow(url: String, headers: Map<String, String>, logEvents: Boolean): WindowLoad? {
                 val route = currentIosPlaybackRoute()
                 windowLoads.loaded = IosWindowLoad(url, route)
                 windowLoads.count++
@@ -138,7 +138,9 @@ actual fun PlatformPlayerSurface(
                     videoUrl = url,
                     headersJson = encodePlaybackHeadersForBridge(headers),
                     listener = object : WindowSwitchListener {
-                        override fun onEvent(text: String) = AwayLog.add(text)
+                        override fun onEvent(text: String) {
+                            if (logEvents) AwayLog.add(text)
+                        }
 
                         override fun onFinished(error: String?) {
                             finished.complete(WindowLoad(error))
@@ -150,6 +152,24 @@ actual fun PlatformPlayerSurface(
                 } finally {
                     bridge.endWindowGap()
                 }
+            }
+
+            override fun stateNow(): WindowEngineState {
+                val loading = bridge.getIsLoading() // reads the state afresh
+                val ended = bridge.getIsEnded()
+                return WindowEngineState(
+                    snapshot = PlayerPlaybackSnapshot(
+                        isLoading = loading,
+                        isOpening = bridge.getIsOpening(),
+                        isPlaying = bridge.getIsPlaying(),
+                        isEnded = ended,
+                        durationMs = bridge.getDurationMs(),
+                        positionMs = bridge.getPositionMs(),
+                    ),
+                    // mpv pauses by itself at the end of a file (keep-open).
+                    paused = !ended && bridge.getProperty("pause") == "yes",
+                    failed = bridge.getErrorMessage().isNotBlank(),
+                )
             }
 
             override suspend fun stopInWindow(): Boolean {

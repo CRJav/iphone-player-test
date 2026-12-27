@@ -1,5 +1,6 @@
 package com.nuvio.app.features.livetv.sports.clips
 
+import com.nuvio.app.features.player.WindowKind
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -39,6 +40,57 @@ class ClipRunTest {
         assertEquals(0, second.previous().index)
         assertEquals(2, second.previous().load)
         assertEquals(ClipRun(3), ClipRun(3).previous())
+    }
+
+    @Test
+    fun aPickedClipIsLoadedAndForgivesOnlyAfterOnePlayed() {
+        val picked = ClipRun(9).failed().failed().goTo(6, shown = false)
+        assertEquals(6, picked.index)
+        assertEquals(3, picked.load)
+        assertEquals(ClipEnd.NOT_PLAYING, picked.failed().end)
+        assertNull(ClipRun(9).failed().failed().goTo(6, shown = true).failed().end)
+        assertEquals(ClipRun(9), ClipRun(9).goTo(9, shown = true))
+    }
+
+    @Test
+    fun inTheWindowTheListGoesOnByTheSameRules() {
+        assertEquals(ClipMove.STAY, clipMove(ClipSignal.NONE, press = null, held = false))
+        assertEquals(1, ClipRun(3).after(clipMove(ClipSignal.ENDED, press = null, held = false), shown = true).index)
+        val failed = clipMove(ClipSignal.FAILED, press = null, held = false)
+        assertEquals(1, ClipRun(9).after(failed, shown = false).index)
+        assertEquals(ClipEnd.NOT_PLAYING, ClipRun(9).after(failed, false).after(failed, false).after(failed, false).end)
+        assertEquals(ClipEnd.DONE, ClipRun(1).after(ClipMove.ENDED, shown = true).end)
+    }
+
+    @Test
+    fun whilePausedOrInACallOnlyAPressGoesOn() {
+        assertEquals(ClipMove.STAY, clipMove(ClipSignal.ENDED, press = null, held = true))
+        assertEquals(ClipMove.STAY, clipMove(ClipSignal.FAILED, press = null, held = true))
+        assertEquals(ClipMove.NEXT, clipMove(ClipSignal.NONE, press = true, held = true))
+    }
+
+    @Test
+    fun aPressGoesBeforeTheEndOfTheClipAndMovesByOne() {
+        val second = ClipRun(3).after(clipMove(ClipSignal.ENDED, press = true, held = false), shown = true)
+        assertEquals(1, second.index)
+        assertEquals(0, second.after(clipMove(ClipSignal.ENDED, press = false, held = false), shown = true).index)
+    }
+
+    @Test
+    fun thePagesOwnWindowStaysItsOwnUntilItCloses() {
+        val own = ownsWindow(WindowKind.AWAY, before = false, playerSays = true)
+        assertTrue(own)
+        // On the return, also when the player says a moment earlier that it is over.
+        assertTrue(ownsWindow(WindowKind.IN_APP, before = own, playerSays = false))
+        assertFalse(isOtherWindow(WindowKind.IN_APP, own = true))
+        assertFalse(ownsWindow(WindowKind.NONE, before = own, playerSays = true))
+    }
+
+    @Test
+    fun aWindowOfAnotherPlayerIsNotThePages() {
+        assertFalse(ownsWindow(WindowKind.IN_APP, before = false, playerSays = false))
+        assertTrue(isOtherWindow(WindowKind.IN_APP, own = false))
+        assertFalse(isOtherWindow(WindowKind.NONE, own = false))
     }
 
     @Test

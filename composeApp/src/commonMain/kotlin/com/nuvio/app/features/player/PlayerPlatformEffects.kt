@@ -29,6 +29,10 @@ expect fun FullscreenPlayerDialog(
 @Composable
 expect fun HidePlayerSystemBars()
 
+/** iPhone hides the status bar for every player it shows; not while this is composed (a player that fills only a part). */
+@Composable
+internal expect fun KeepSystemBarsOverPlayer()
+
 @Composable
 expect fun EnterImmersivePlayerMode(keepScreenAwake: Boolean)
 

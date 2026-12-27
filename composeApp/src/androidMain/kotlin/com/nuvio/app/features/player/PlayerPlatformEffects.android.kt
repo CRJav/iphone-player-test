@@ -86,6 +86,9 @@ actual fun HidePlayerSystemBars() {
 }
 
 @Composable
+internal actual fun KeepSystemBarsOverPlayer() = Unit
+
+@Composable
 actual fun EnterImmersivePlayerMode(keepScreenAwake: Boolean) = Unit
 
 @Composable

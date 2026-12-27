@@ -12,7 +12,8 @@ internal const val FOLLOW_DWELL_MS: Long = 60_000L
  * The game being followed and the [dwellMs] rule. [start] when a game begins to play. [onEvent] and [tick] hand out the
  * event to switch to and reserve its place at once: its game becomes the current one and the time starts again, so a second
  * event in the same read can only wait. [release] takes that back when the switch could not be made. An event inside the
- * time is kept as pending, the newest one wins, until [tick] finds the time over.
+ * time is kept as pending, the newest one wins, until [tick] finds the time over. A basket only Follow the action goes to
+ * ([CardEvent.followOnly]) waits only when nothing else does, and any other event takes its place.
  *
  * Only the start of another game or a score in it switches. A big play doesn't, and neither does a final: when the
  * followed game itself ends, the caller queues [followFallbackEvent]. Use from one thread.
@@ -62,6 +63,7 @@ internal class FollowState(private val dwellMs: Long = FOLLOW_DWELL_MS) {
     fun onEvent(event: CardEvent, nowMs: Long): CardEvent? {
         if (currentGameId == null || event.gameId == currentGameId) return null
         if (event.kind == CardKind.FINAL || event.kind == CardKind.BIG_PLAY) return null
+        if (event.followOnly && pending?.followOnly == false) return null
         if (remainingMs(nowMs) > 0L) {
             waitNewest(event)
             return null
@@ -69,15 +71,22 @@ internal class FollowState(private val dwellMs: Long = FOLLOW_DWELL_MS) {
         return reserve(event, nowMs)
     }
 
-    /** Keeps [event] as pending when nothing else is. */
+    /** Keeps [event] as pending when nothing else is, or only a basket it may replace. */
     fun queueIfEmpty(event: CardEvent) {
         if (event.kind == CardKind.BIG_PLAY) return
-        if (currentGameId != null && pending == null && event.gameId != currentGameId) pending = event
+        val free = pending?.let { it.followOnly && !event.followOnly } ?: true
+        if (currentGameId != null && free && event.gameId != currentGameId) pending = event
     }
 
     /** One whose channel had to be looked for, or that was held back for the video, may come after a newer one. */
     private fun waitNewest(event: CardEvent) {
-        if ((pending?.atMs ?: event.atMs) <= event.atMs) pending = event
+        val waiting = pending
+        val replaces = when {
+            waiting == null -> true
+            waiting.followOnly != event.followOnly -> waiting.followOnly
+            else -> waiting.atMs <= event.atMs
+        }
+        if (replaces) pending = event
     }
 
     /** [event] waits, in place of an older one: what the small window can't go to yet. */

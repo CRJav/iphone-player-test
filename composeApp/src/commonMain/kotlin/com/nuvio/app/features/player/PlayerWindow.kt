@@ -43,10 +43,16 @@ internal interface PlayerWindowPlatform {
 /** [error]: the engine's own words, null when the new channel's picture reached the window. It can hold an address: never log it. */
 internal class WindowLoad(val error: String?)
 
+/** [paused]: by the viewer or iOS, not by the end of the file. [failed]: the engine reports an error. */
+internal class WindowEngineState(val snapshot: PlayerPlaybackSnapshot, val paused: Boolean, val failed: Boolean)
+
 /** An engine that can open another stream while its window stays (iPhone only). Main thread only. */
 internal interface PlayerWindowEngine {
-    /** Null: neither a picture nor an error in time. */
-    suspend fun switchInWindow(url: String, headers: Map<String, String>): WindowLoad?
+    /** Null: neither a picture nor an error in time. [logEvents]: the engine's steps go into [AwayLog]. */
+    suspend fun switchInWindow(url: String, headers: Map<String, String>, logEvents: Boolean = true): WindowLoad?
+
+    /** Read afresh, also while nothing is drawn. */
+    fun stateNow(): WindowEngineState
 
     /** Ends the running or pending load and stands still. True: its connection is closed. */
     suspend fun stopInWindow(): Boolean

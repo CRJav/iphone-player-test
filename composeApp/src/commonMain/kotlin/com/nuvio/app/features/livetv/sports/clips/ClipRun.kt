@@ -1,5 +1,7 @@
 package com.nuvio.app.features.livetv.sports.clips
 
+import com.nuvio.app.features.player.WindowKind
+
 /** A clip that isn't playing after this long is skipped. */
 internal const val CLIP_START_LIMIT_MS = 12_000L
 
@@ -36,6 +38,13 @@ internal data class ClipRun(
 
     fun previous(): ClipRun = if (!hasPrevious || end != null) this else copy(index = index - 1, load = load + 1)
 
+    /** The viewer picks a clip of the list; [shown] as in [next]. */
+    fun goTo(target: Int, shown: Boolean): ClipRun = when {
+        end != null || target !in 0 until total -> this
+        shown -> copy(failures = 0, played = true, index = target, load = load + 1)
+        else -> copy(index = target, load = load + 1)
+    }
+
     private fun advance(): ClipRun = when {
         end != null -> this
         index + 1 < total -> copy(index = index + 1, load = load + 1)
@@ -43,6 +52,39 @@ internal data class ClipRun(
         else -> copy(end = ClipEnd.NOT_PLAYING)
     }
 }
+
+/** What happens to the list while the app is away. */
+internal enum class ClipMove { STAY, ENDED, FAILED, NEXT, PREVIOUS }
+
+/**
+ * [press]: the window's skip button, true for forward. [held]: the viewer has paused, or a call has the sound; then only
+ * a press goes on to another clip.
+ */
+internal fun clipMove(signal: ClipSignal, press: Boolean?, held: Boolean): ClipMove = when {
+    press != null -> if (press) ClipMove.NEXT else ClipMove.PREVIOUS
+    held -> ClipMove.STAY
+    else -> when (signal) {
+        ClipSignal.NONE -> ClipMove.STAY
+        ClipSignal.ENDED -> ClipMove.ENDED
+        ClipSignal.FAILED -> ClipMove.FAILED
+    }
+}
+
+/** The list after [move]; [shown] as in [ClipRun.next]. */
+internal fun ClipRun.after(move: ClipMove, shown: Boolean): ClipRun = when (move) {
+    ClipMove.STAY -> this
+    ClipMove.ENDED -> ended()
+    ClipMove.FAILED -> failed()
+    ClipMove.NEXT -> next(shown)
+    ClipMove.PREVIOUS -> previous()
+}
+
+/** Whether the small window is the page's own: its player says so when the window opens, and it stays so until it closes. */
+internal fun ownsWindow(kind: WindowKind, before: Boolean, playerSays: Boolean): Boolean =
+    kind != WindowKind.NONE && (before || playerSays)
+
+/** Someone else's window in the app: no clip plays beside it. On the return the page's own is there for a moment too. */
+internal fun isOtherWindow(kind: WindowKind, own: Boolean): Boolean = kind == WindowKind.IN_APP && !own
 
 /** What the player says about itself, a few times a second. */
 internal class ClipState(

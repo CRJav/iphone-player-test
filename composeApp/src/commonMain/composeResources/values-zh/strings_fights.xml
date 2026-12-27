@@ -1,8 +1,6 @@
 <resources>
     <string name="fights_title">格斗赛事</string>
     <string name="fights_boxing">拳击</string>
-    <string name="fights_past">往期赛事</string>
-    <string name="fights_none">未找到赛事。</string>
     <string name="fights_failed">无法加载全部赛事。</string>
     <string name="fights_little_known">这些赛事的公开信息很少：只有上一场、下一场以及您的电视节目单中的内容。</string>
     <string name="fights_show_result">显示结果</string>
@@ -17,4 +15,18 @@
     <string name="fights_by_submission">降服</string>
     <string name="fights_no_bouts">对阵尚未公布。</string>
     <string name="fights_from_guide">来自您的电视节目单</string>
+    <string name="fights_upcoming">即将开始</string>
+    <string name="fights_tab_replays">回放</string>
+    <string name="fights_no_result">暂无结果</string>
+    <string name="fights_none_past">最近两个月没有已结束的赛事。</string>
+    <string name="fights_none_ahead">尚未公布任何赛事。</string>
+    <string name="fights_channels_later">开始前约两天起会查找您的频道。</string>
+    <string name="fights_no_channel">尚未找到频道。</string>
+    <string name="fights_shown_by">播出平台：%1$s</string>
+    <plurals name="fights_in_days">
+        <item quantity="other">%1$d 天后</item>
+    </plurals>
+    <plurals name="fights_in_weeks">
+        <item quantity="other">%1$d 周后</item>
+    </plurals>
 </resources>

@@ -1,8 +1,6 @@
 <resources>
     <string name="fights_title">লড়াই</string>
     <string name="fights_boxing">বক্সিং</string>
-    <string name="fights_past">আগের ইভেন্ট</string>
-    <string name="fights_none">কোনো ইভেন্ট পাওয়া যায়নি।</string>
     <string name="fights_failed">সব ইভেন্ট লোড করা যায়নি।</string>
     <string name="fights_little_known">এই ইভেন্টগুলো সম্পর্কে প্রকাশ্য তথ্য কম: সর্বশেষটি, পরেরটি এবং আপনার টিভি গাইডে যা আছে।</string>
     <string name="fights_show_result">ফলাফল দেখান</string>
@@ -17,4 +15,20 @@
     <string name="fights_by_submission">সাবমিশন</string>
     <string name="fights_no_bouts">লড়াইগুলো এখনো জানা যায়নি।</string>
     <string name="fights_from_guide">আপনার টিভি গাইড থেকে</string>
+    <string name="fights_upcoming">আসন্ন</string>
+    <string name="fights_tab_replays">রিপ্লে</string>
+    <string name="fights_no_result">এখনও ফলাফল নেই</string>
+    <string name="fights_none_past">গত দুই মাসে কোনো শেষ হওয়া ইভেন্ট নেই।</string>
+    <string name="fights_none_ahead">এখনও কিছু ঘোষণা করা হয়নি।</string>
+    <string name="fights_channels_later">শুরুর প্রায় দুই দিন আগে থেকে আপনার চ্যানেল খোঁজা হয়।</string>
+    <string name="fights_no_channel">এখনও কোনো চ্যানেল পাওয়া যায়নি।</string>
+    <string name="fights_shown_by">দেখাচ্ছে: %1$s</string>
+    <plurals name="fights_in_days">
+        <item quantity="one">%1$d দিন পরে</item>
+        <item quantity="other">%1$d দিন পরে</item>
+    </plurals>
+    <plurals name="fights_in_weeks">
+        <item quantity="one">%1$d সপ্তাহ পরে</item>
+        <item quantity="other">%1$d সপ্তাহ পরে</item>
+    </plurals>
 </resources>

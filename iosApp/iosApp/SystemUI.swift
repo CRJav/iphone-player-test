@@ -3,12 +3,33 @@ import UIKit
 import ComposeApp
 
 let manualPictureInPictureClosedNotification = Notification.Name("NuvioManualPictureInPictureClosed")
+// From Kotlin (KeepSystemBarsOverPlayer): a player that fills only a part of the screen.
+private let keepSystemBarsNotification = Notification.Name("NuvioPlayerKeepSystemBars")
+private let releaseSystemBarsNotification = Notification.Name("NuvioPlayerReleaseSystemBars")
 
 @MainActor
 final class SystemUI: ObservableObject {
     static let shared = SystemUI()
 
-    private init() {}
+    private init() {
+        let center = NotificationCenter.default
+        center.addObserver(self, selector: #selector(keepSystemBars), name: keepSystemBarsNotification, object: nil)
+        center.addObserver(self, selector: #selector(releaseSystemBars), name: releaseSystemBarsNotification, object: nil)
+    }
+
+    @objc private func keepSystemBars() { setKeepsSystemBars(true) }
+    @objc private func releaseSystemBars() { setKeepsSystemBars(false) }
+
+    private func setKeepsSystemBars(_ keeps: Bool) {
+        guard keepsSystemBars != keeps else { return }
+        keepsSystemBars = keeps
+        isPlayerImmersive = activePlayer != nil && hidesSystemBars
+        refresh()
+    }
+
+    private var keepsSystemBars = false
+    /// What a visible player asks for. The hosted player always fills the screen, also over a page that keeps the bars.
+    var hidesSystemBars: Bool { !isPlayerMinimized && (hasHostedPlayer || !keepsSystemBars) }
 
     private(set) weak var activePlayer: UIViewController?
     @Published private(set) var isPlayerImmersive = false
@@ -27,7 +48,7 @@ final class SystemUI: ObservableObject {
         guard isPlayerMinimized != minimized else { return }
         isPlayerMinimized = minimized
         PlayerPlatformEffects_iosKt.setIosManualPictureInPicture(active: minimized)
-        isPlayerImmersive = !minimized && activePlayer != nil
+        isPlayerImmersive = hidesSystemBars && activePlayer != nil
         if minimized { pictureInPictureMessage = nil }
         refresh()
     }
@@ -56,7 +77,7 @@ final class SystemUI: ObservableObject {
         activePlayer = player
         localizedPictureInPictureMessage = LocalizedUiTextKt.localizedPlayerPictureInPicture()
         pictureInPictureMessage = nil
-        isPlayerImmersive = !isPlayerMinimized
+        isPlayerImmersive = hidesSystemBars
         refresh()
     }
 

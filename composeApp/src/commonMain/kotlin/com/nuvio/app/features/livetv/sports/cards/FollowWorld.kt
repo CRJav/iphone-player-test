@@ -16,6 +16,11 @@ import com.nuvio.app.features.player.PlayerWindow
 import com.nuvio.app.features.player.WindowKind
 import com.nuvio.app.features.player.WindowStopReason
 import com.nuvio.app.features.player.WindowSwitchResult
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** What [FollowRunner] and [AwayFollow] read and drive outside this package. A test puts its own clock, games and player here. */
 internal interface FollowWorld {
@@ -47,6 +52,9 @@ internal interface FollowWorld {
     suspend fun switchInWindow(channelKey: String, nowTitle: String?): WindowSwitchResult
     suspend fun stopInWindow(why: WindowStopReason, closeWindow: Boolean)
 
+    /** Asks for time in the background, for when nothing plays. The function returned gives it back. */
+    suspend fun extraTime(name: String): () -> Unit
+
     fun notificationsAllowed(): Boolean
 
     /** Never an address, a login, or a score. */
@@ -55,6 +63,8 @@ internal interface FollowWorld {
 
 /** The app itself. */
 internal object AppWorld : FollowWorld {
+    private val main = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+
     override fun nowMs(): Long = LiveTvClock.nowMs()
     override val events: List<SportsEvent> get() = SportsRepository.undelayedEvents.value
     override val settings: SportsSettings get() = SportsRepository.settings.value
@@ -81,6 +91,12 @@ internal object AppWorld : FollowWorld {
     override suspend fun inCall(): Boolean = PlayerWindow.inCall()
     override suspend fun switchInWindow(channelKey: String, nowTitle: String?): WindowSwitchResult = PlayerWindow.switchTo(channelKey, nowTitle)
     override suspend fun stopInWindow(why: WindowStopReason, closeWindow: Boolean) = PlayerWindow.stop(why, closeWindow)
+    override suspend fun extraTime(name: String): () -> Unit {
+        val giveBack = withContext(Dispatchers.Main) {
+            PlayerWindow.platform?.extraTime(name) { AwayLog.add("iOS took the extra time back") }
+        }
+        return { if (giveBack != null) main.launch { giveBack() } }
+    }
 
     override fun notificationsAllowed(): Boolean = GameAlerts.notificationsAllowed()
     override fun log(text: String) = AwayLog.add(text)

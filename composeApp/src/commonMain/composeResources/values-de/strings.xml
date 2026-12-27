@@ -1705,4 +1705,5 @@
     <string name="music_dl_downloaded_songs">Heruntergeladene Songs</string>
     <string name="music_dl_collection_queued">Musik wurde zur Download-Warteschlange hinzugefügt.</string>
     <string name="music_dl_collection_error">Nicht alle Titel konnten eingereiht werden. Bitte versuche es erneut.</string>
+    <string name="layout_ratings_hide">Ausblenden</string>
 </resources>

@@ -199,6 +199,7 @@ import com.nuvio.app.features.livetv.ui.sports.SportsScreen
 import com.nuvio.app.features.livetv.ui.sports.SportsSettingsScreen
 import com.nuvio.app.features.livetv.ui.sports.SportsSportScreen
 import com.nuvio.app.features.livetv.ui.sports.clips.BigPlaysScreen
+import com.nuvio.app.features.livetv.ui.sports.clips.bigPlaysFillsScreen
 import com.nuvio.app.features.livetv.ui.sports.fantasy.FantasyPage
 import com.nuvio.app.features.livetv.ui.sports.fights.FightsScreen
 import com.nuvio.app.features.livetv.LiveTvDeepLinks
@@ -425,13 +426,15 @@ internal fun MainAppContent(
     )
     var visiblePlayerEntries by remember { mutableIntStateOf(0) }
     var streamLandscapeLoadingVisible by remember(currentRoute) { mutableStateOf(false) }
+    /** Big plays' full-screen button, for a phone whose turning is locked; gone with the page. */
+    var bigPlaysSideways by remember(currentRoute) { mutableStateOf(false) }
     if (currentRoute is PlayerRoute || visiblePlayerEntries > 0 || streamLandscapeLoadingVisible ||
         (isMultiviewSupported && currentRoute is LiveTvMultiviewRoute)
     ) {
         LockPlayerToLandscape()
         HidePlayerSystemBars()
     } else if (currentRoute is BigPlaysRoute) {
-        BigPlaysLandscape()
+        BigPlaysFullScreen(bigPlaysSideways)
     }
     val p2pSettingsUiState by remember {
         P2pSettingsRepository.ensureLoaded()
@@ -2407,6 +2410,8 @@ internal fun MainAppContent(
                     val onBack = rememberGuardedPopBackStack(navController, route)
                     BigPlaysScreen(
                         onBack = onBack,
+                        sideways = bigPlaysSideways,
+                        onSideways = { bigPlaysSideways = it },
                         active = currentRoute == route && visiblePlayerEntries == 0,
                         modifier = Modifier.fillMaxSize(),
                     )
@@ -2974,15 +2979,15 @@ internal fun MainAppContent(
 }
 
 /**
- * The one lock for Big plays: a second one in the page itself would outlast this one while the page leaves, and Android
- * would put landscape back. Not while another native page covers it: iPhone can keep the page under that one.
+ * [sideways]: the page's button asked for it; without it the page follows the phone. The one lock for Big plays: a
+ * second one in the page itself would outlast this one while the page leaves, and Android would put landscape back. Not while another native page covers it: iPhone can keep the page under that one.
  */
 @Composable
-private fun BigPlaysLandscape() {
+private fun BigPlaysFullScreen(sideways: Boolean) {
     val state by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
     if (state.isAtLeast(Lifecycle.State.STARTED)) {
-        LockPlayerToLandscape()
-        HidePlayerSystemBars()
+        if (sideways) LockPlayerToLandscape()
+        if (bigPlaysFillsScreen(sideways)) HidePlayerSystemBars()
     }
 }
 

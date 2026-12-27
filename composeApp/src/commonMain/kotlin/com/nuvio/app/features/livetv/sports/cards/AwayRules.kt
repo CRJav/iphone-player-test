@@ -22,6 +22,12 @@ internal const val AWAY_HOUR_MS: Long = 60 * 60_000L
 /** Away for longer than this, the window stays on its game. */
 internal const val AWAY_MAX_MS: Long = 2 * 60 * 60_000L
 
+/** The window plays nothing for this long, and another channel is tried. iOS lets an app without sound run for about 30 seconds in all. */
+internal const val AWAY_SILENCE_MS: Long = 20_000L
+
+/** So long after the last sound no further channel is tried: the notification that the window was given up still has to get out. */
+internal const val AWAY_NO_MORE_TRIES_MS: Long = 25_000L
+
 /** Switch on a notification older than this opens the app: the moment has passed. */
 internal const val AWAY_NOTICE_FRESH_MS: Long = 10 * 60_000L
 
@@ -45,9 +51,12 @@ internal const val CARD_MEMORY_KEEP_MS: Long = 60_000L
 /** Why the window doesn't switch by itself now. */
 internal enum class AwayBlock { FAILED_BEFORE, TOO_MANY_STREAMS, TOO_LONG_AWAY, NOT_PLAYING, IN_CALL, LOCKED, LOW_POWER, TOO_SOON, HOURLY_LIMIT }
 
-/** Ends by itself soon: news that is refused for it waits. Behind any other block it is dropped. */
+/**
+ * Ends by itself soon: news that is refused for it waits. Behind any other block it is dropped. A window that doesn't play is
+ * loading, or [AwayFollow] looks for another channel or gives up.
+ */
 internal val AwayBlock.passes: Boolean
-    get() = this == AwayBlock.TOO_SOON || this == AwayBlock.IN_CALL || this == AwayBlock.HOURLY_LIMIT
+    get() = this == AwayBlock.TOO_SOON || this == AwayBlock.NOT_PLAYING || this == AwayBlock.IN_CALL || this == AwayBlock.HOURLY_LIMIT
 
 /** Whose stream the phone really holds: a window that stands still holds none, whatever its channel is. */
 internal fun <P : Any> awayHolds(plays: Boolean, provider: P?): P? = provider.takeIf { plays }
@@ -91,7 +100,7 @@ internal class AwayLimits {
         }
     }
 
-    /** Neither the channel nor another one of the game played: notifications only, until the app is started again. */
+    /** Channels of two games didn't play, or nothing took the place of a dead one: notifications only until the viewer is back ([back]). */
     fun failed() {
         failed = true
     }
@@ -101,7 +110,9 @@ internal class AwayLimits {
         tooMany = true
     }
 
+    /** The viewer is back, or starts Follow the action. */
     fun back() {
+        failed = false
         tooMany = false
     }
 

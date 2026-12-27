@@ -203,6 +203,7 @@ internal object ScoreCards {
         work?.cancel()
         work = null
         awayRuns = false
+        awayFollow.workStopped()
         awayWatched = setOfNotNull(inWindow?.gameId)
         SportsRepository.setCardLeagues(emptySet(), playerOpen = false)
         plays.clear()
@@ -731,6 +732,7 @@ internal object ScoreCards {
     private suspend fun freshen() {
         // The page can be open before the first collected values are here.
         foreground = true
+        awayFollow.back()
         settings = SportsRepository.settings.value
         refreshWork()
         withTimeoutOrNull(FRESHEN_MS) {

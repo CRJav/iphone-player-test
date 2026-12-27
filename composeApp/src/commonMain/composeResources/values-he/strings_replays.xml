@@ -1,7 +1,7 @@
 <resources>
     <string name="replays_heading">מרשימות הסרטים שלך</string>
     <string name="replays_looking">מחפש ברשימות הסרטים של הספקים שלך…</string>
-    <string name="replays_none">אין עדיין שידור חוזר מלא ברשימות הסרטים של הספקים שלך. לרוב הם נוספים יום לאחר מכן.</string>
+    <string name="replays_none">אין עדיין שידור חוזר מלא ברשימות הסרטים של הספקים שלך. לרוב הם נוספים כמה שעות לאחר מכן.</string>
     <string name="replays_only_maybe">לא נמצאה התאמה ודאית. ייתכן שזה אחד מאלה:</string>
     <string name="replays_play_anyway">נגן בכל זאת</string>
     <string name="replays_full_event">האירוע המלא</string>

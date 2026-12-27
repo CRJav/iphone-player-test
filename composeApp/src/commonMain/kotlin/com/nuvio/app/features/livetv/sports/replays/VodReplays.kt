@@ -1,6 +1,7 @@
 package com.nuvio.app.features.livetv.sports.replays
 
 import com.nuvio.app.features.livetv.data.LiveTvPreferences
+import com.nuvio.app.features.livetv.model.LiveTvClock
 import com.nuvio.app.features.livetv.model.LiveTvSettings
 import com.nuvio.app.features.livetv.model.LiveUserState
 import com.nuvio.app.features.livetv.model.PlaylistSource
@@ -56,6 +57,17 @@ internal class ReplaySearch(val query: Any, val texts: List<String>, val nearCan
     }
 }
 
+/** Replays come within hours or days: until then a page that is open looks again this often. */
+private const val LOOK_AGAIN_MS = 15 * 60_000L
+
+/** How long to wait before the next look, null for none: one is found ([sure]), or [untilMs] has passed. */
+internal fun nextReplayLook(searchedAt: Long, untilMs: Long, now: Long, sure: Boolean): Long? = when {
+    sure || now >= untilMs -> null
+    // A clock that was set back.
+    now < searchedAt -> 0L
+    else -> (searchedAt + LOOK_AGAIN_MS - now).coerceAtLeast(0L)
+}
+
 /** Looks for replays in the film lists the phone keeps for its providers. No provider is asked anything. */
 internal object VodReplays {
     private const val PER_SEARCH = 200
@@ -63,13 +75,19 @@ internal object VodReplays {
     private val QUALITY = Regex("""\b(2160p|4k|uhd|1080p|fhd|720p|576p|480p)\b""", RegexOption.IGNORE_CASE)
     private val PART = Regex("""\b(early )?prelims?\b""", RegexOption.IGNORE_CASE)
 
-    private class Kept(val query: Any, val policy: ReplayPolicy, val list: List<ReplayFind>)
+    private const val MAX_KEPT = 8
 
-    /** The last search's results: scrolling the section away and back doesn't search again. */
-    @Volatile private var last: Kept? = null
+    private class Kept(val query: Any, val policy: ReplayPolicy, val list: List<ReplayFind>, val at: Long)
 
-    fun kept(search: ReplaySearch, policy: ReplayPolicy): List<ReplayFind>? =
-        last?.takeIf { it.query == search.query && it.policy == policy }?.list
+    /** The last searches' results, newest first: scrolling the section away and back doesn't search again. */
+    @Volatile private var last: List<Kept> = emptyList()
+
+    private fun keptOf(query: Any, policy: ReplayPolicy): Kept? = last.firstOrNull { it.query == query && it.policy == policy }
+
+    fun kept(search: ReplaySearch, policy: ReplayPolicy): List<ReplayFind>? = keptOf(search.query, policy)?.list
+
+    /** When it was last looked for, null for never. */
+    fun searchedAt(search: ReplaySearch, policy: ReplayPolicy): Long? = keptOf(search.query, policy)?.at
 
     /** Sure ones first, the best picture first. Stops between two looks when the caller is cancelled. */
     suspend fun find(search: ReplaySearch, policy: ReplayPolicy): List<ReplayFind> = withContext(Dispatchers.Default) {
@@ -101,7 +119,7 @@ internal object VodReplays {
             )
             .take(MAX_SHOWN)
         ensureActive()
-        last = Kept(search.query, policy, found)
+        last = (listOf(Kept(search.query, policy, found, LiveTvClock.nowMs())) + last.filter { it.query != search.query }).take(MAX_KEPT)
         found
     }
 
