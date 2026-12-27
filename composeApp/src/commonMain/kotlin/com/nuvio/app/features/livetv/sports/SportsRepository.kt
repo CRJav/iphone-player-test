@@ -154,6 +154,8 @@ internal object SportsRepository {
         val todayAt: Long = fetchedAt,
         /** The days that didn't come with the last full read: asked for by themselves, and [fullAt] waits for them. */
         val missing: Set<String> = emptySet(),
+        /** How many times in a row the [missing] days didn't come, see [sportsLateRetryMs]. */
+        val lateFailures: Int = 0,
     )
 
     private val leagueData = MutableStateFlow<Map<String, LeagueData>>(emptyMap())
@@ -1324,17 +1326,18 @@ internal object SportsRepository {
                         val held = leagueData.value[l.id]
                         val before = held?.events
                         // A day that didn't come, or is older than what is held of it, keeps the games it had.
-                        val took = sportsTake(before.orEmpty(), held?.dayAt.orEmpty(), got.days, days, at, whole = got.whole)
+                        val took = sportsTake(before.orEmpty(), held?.dayAt.orEmpty(), got.days, days, at, whole = got.whole, marginMs = copyMargin(l))
                         val next = took.events
                         // Today came without another day: that one is asked for again after a while, by itself.
                         val partly = got.today && got.missing.isNotEmpty()
                         val wrote = writeScores(l.id, order) { old ->
+                            val failures = if (partly) (old?.lateFailures ?: 0) + 1 else 0
                             LeagueData(
                                 next, at, null, fullAt = if (partly) old?.fullAt ?: 0L else at,
                                 asOf = if (got.today) sportsScoresAt(next, took.dayAt, days, at) else if (days[1] in got.days) 0L else old?.asOf ?: 0L,
-                                fullRetryAt = if (partly) at + sportsScoreRetryDelayMs(got.why.orEmpty()) else 0L, order = order,
+                                fullRetryAt = if (partly) at + sportsLateRetryMs(got.why.orEmpty(), failures) else 0L, order = order,
                                 dayAt = took.dayAt, todayAt = if (days[1] in got.days) at else old?.todayAt ?: 0L,
-                                missing = if (partly) got.missing.toSet() else emptySet(),
+                                missing = if (partly) got.missing.toSet() else emptySet(), lateFailures = failures,
                             )
                         }
                         if (!wrote) return@onSuccess
@@ -1433,6 +1436,7 @@ internal object SportsRepository {
         val wrote = writeScores(l.id, order) { old ->
             val had = old?.missing.orEmpty()
             val missing = (had + lateFailed.keys).filterTo(HashSet()) { it in days && it !in got }
+            val failures = if (missing.isEmpty()) 0 else (old?.lateFailures ?: 0) + if (lateFailed.isNotEmpty()) 1 else 0
             LeagueData(
                 took.events, if (read && why == null) at else old?.fetchedAt ?: at, why ?: if (read) null else old?.error,
                 retryAfter = if (why != null) at + sportsScoreRetryDelayMs(why) else 0L,
@@ -1441,10 +1445,10 @@ internal object SportsRepository {
                 asOf = scoresAt(old, took, days, today = days[1] in got, at),
                 fullRetryAt = when {
                     missing.isEmpty() -> 0L
-                    lateFailed.isNotEmpty() -> at + sportsScoreRetryDelayMs(lateFailed.values.first())
+                    lateFailed.isNotEmpty() -> at + sportsLateRetryMs(lateFailed.values.first(), failures)
                     else -> old?.fullRetryAt ?: 0L
                 },
-                order = order, dayAt = took.dayAt, todayAt = if (days[1] in got) at else old?.todayAt ?: 0L, missing = missing,
+                order = order, dayAt = took.dayAt, todayAt = if (days[1] in got) at else old?.todayAt ?: 0L, missing = missing, lateFailures = failures,
             )
         }
         if (!wrote) return
@@ -1479,7 +1483,7 @@ internal object SportsRepository {
         val byDay = games.groupBy { sportsDayOf(it, days) }
         val took = sportsTake(
             held?.events.orEmpty(), held?.dayAt.orEmpty(),
-            stamps.mapValues { (day, stamp) -> SportsDayRead(byDay[day].orEmpty(), stamp) }, days, at, whole = true,
+            stamps.mapValues { (day, stamp) -> SportsDayRead(byDay[day].orEmpty(), stamp, copy = true) }, days, at, whole = true, marginMs = copyMargin(l),
         )
         val asOf = sportsScoresAt(took.events, took.dayAt, days, at)
         if (!writeScores(l.id, order) { LeagueData(took.events, at, null, asOf = asOf, order = order, dayAt = took.dayAt) }) return true
@@ -1497,7 +1501,7 @@ internal object SportsRepository {
         writeScores(l.id, order) { old ->
             LeagueData(
                 old?.events.orEmpty(), at, old?.error, fullAt = at, asOf = old?.asOf ?: 0L, fullRetryAt = old?.fullRetryAt ?: 0L, order = order,
-                dayAt = old?.dayAt.orEmpty(), todayAt = old?.todayAt ?: 0L, missing = old?.missing.orEmpty(),
+                dayAt = old?.dayAt.orEmpty(), todayAt = old?.todayAt ?: 0L, missing = old?.missing.orEmpty(), lateFailures = old?.lateFailures ?: 0,
             )
         }
     }
@@ -1516,6 +1520,7 @@ internal object SportsRepository {
                 old?.events.orEmpty(), readAt, reason, retryAfter,
                 fullAt = old?.fullAt ?: readAt, asOf = old?.asOf ?: 0L, fullRetryAt = if (today) 0L else old?.fullRetryAt ?: 0L, order = order,
                 dayAt = old?.dayAt.orEmpty(), todayAt = old?.todayAt ?: readAt, missing = if (today) emptySet() else old?.missing.orEmpty(),
+                lateFailures = old?.lateFailures ?: 0,
             )
         }
     }
@@ -1624,7 +1629,7 @@ internal object SportsRepository {
                 val at = LiveTvClock.nowMs()
                 val held = leagueData.value[l.id]
                 val all = got.missing.isEmpty()
-                val took = sportsTake(held?.events.orEmpty(), held?.dayAt.orEmpty(), got.days, days, at, whole = all)
+                val took = sportsTake(held?.events.orEmpty(), held?.dayAt.orEmpty(), got.days, days, at, whole = all, marginMs = copyMargin(l))
                 val wrote = writeScores(l.id, order) { old ->
                     LeagueData(
                         took.events, at, null, fullAt = if (all) at else old?.fullAt ?: 0L, asOf = 0L, fullRetryAt = if (all) 0L else at + MINUTE, order = order,
@@ -1669,11 +1674,12 @@ internal object SportsRepository {
         val reason = why
         // Today's own time stays: nothing newer of it came. "Updated" may still move, with the day of a game that isn't over.
         val wrote = writeScores(l.id, order) { old ->
+            val failures = if (reason == null) 0 else (old?.lateFailures ?: 0) + 1
             LeagueData(
                 next, old?.fetchedAt ?: at, old?.error, old?.retryAfter ?: 0L,
                 fullAt = if (reason == null) at else old?.fullAt ?: 0L, asOf = scoresAt(old, took, days, today = had != null, at),
-                fullRetryAt = if (reason == null) 0L else at + sportsScoreRetryDelayMs(reason), order = order,
-                dayAt = took.dayAt, todayAt = old?.todayAt ?: 0L, missing = wanted.filterTo(HashSet()) { it !in got },
+                fullRetryAt = if (reason == null) 0L else at + sportsLateRetryMs(reason, failures), order = order,
+                dayAt = took.dayAt, todayAt = old?.todayAt ?: 0L, missing = wanted.filterTo(HashSet()) { it !in got }, lateFailures = failures,
             )
         }
         if (!wrote) return
@@ -2037,12 +2043,15 @@ internal object SportsRepository {
     }
 
     /** Whether today's scores of [l] in a copy are older than the ones held ([sportsHeldNewer]): then all of it is left out. */
-    private fun copyIsOlder(held: LeagueData?, copyAt: Map<String, Long>, days: List<String>): Boolean =
-        days[1] in sportsHeldNewer(held?.events.orEmpty(), held?.dayAt.orEmpty(), copyAt, days, LiveTvClock.nowMs())
+    private fun copyIsOlder(l: League, held: LeagueData?, copyAt: Map<String, Long>, days: List<String>): Boolean =
+        days[1] in sportsHeldNewer(held?.events.orEmpty(), held?.dayAt.orEmpty(), copyAt, days, LiveTvClock.nowMs(), copyMargin(l))
+
+    /** How much newer than the scores held a copy of [l] has to be. */
+    private fun copyMargin(l: League): Long = if (l.id in cardLeagues.value.leagues) SPORTS_COPY_MARGIN_MS else 0L
 
     private fun sharedRead(l: League, shared: Map<String, SportsDayRead>, days: List<String>) = RoundRead(
         shared, days.filter { it !in shared }, today = false,
-        older = copyIsOlder(leagueData.value[l.id], shared.mapValues { it.value.at }, days),
+        older = copyIsOlder(l, leagueData.value[l.id], shared.filterValues { it.copy }.mapValues { it.value.at }, days),
     )
 
     /** [l] from the shared copy when ESPN wouldn't answer ([espnProblem]); one older than the scores held is a failure too. */
@@ -2084,7 +2093,7 @@ internal object SportsRepository {
         val shared = read.raw
         val got = HashMap<String, SportsDayRead>()
         feeds.espnSharedDays(shared, days, 90 * MINUTE, now) { i -> if (i == 1) 20 * MINUTE else 90 * MINUTE }.forEach { (day, d) ->
-            runCatching { SportsFeeds.parseScoreboard(l, d.raw) }.onSuccess { got[day] = SportsDayRead(it, minOf(d.at, now), d.raw) }
+            runCatching { SportsFeeds.parseScoreboard(l, d.raw) }.onSuccess { got[day] = SportsDayRead(it, minOf(d.at, now), d.raw, copy = true) }
         }
         val missing = days.filter { it !in got }
         if (missing.isEmpty()) return got
@@ -2148,10 +2157,10 @@ internal object SportsRepository {
         if (stamps.size != days.size || stamps.withIndex().any { (i, at) -> at <= 0L || now - at > maxAgeFor(i) }) return null
         val asked = stamps.map { minOf(it, now) }
         if (have && compactSeen["$window|${l.id}"] == hash) return Compact(null, hash, asked)
-        if (held != null && copyIsOlder(held, days.zip(asked).toMap(), days)) return Compact(null, hash, asked, older = true)
+        if (held != null && copyIsOlder(l, held, days.zip(asked).toMap(), days)) return Compact(null, hash, asked, older = true)
         val file = feeds.compactFile(l.id, if (window == "d") "day" else "week") ?: return null
         // Not the file the list speaks of (an earlier or later one): nobody knows its age, so it may not replace games held.
-        if (held != null && file.hash != hash && copyIsOlder(held, days.associateWith { 0L }, days)) return null
+        if (held != null && file.hash != hash && copyIsOlder(l, held, days.associateWith { 0L }, days)) return null
         file.logo?.let { logo -> SportsFeeds.leagueLogos.getOrPut(l.id) { logo } }
         return Compact(file.games, file.hash, asked)
     }
@@ -2459,6 +2468,8 @@ internal object SportsRepository {
             // Never the very first match against a guide that's still being built.
             if (!status.loadedOnce) { matchMissed = true; return@collect }
             if (status.loading && _matches.value.isNotEmpty() && !pickPending) { matchMissed = true; return@collect }
+            // From here on this search does it, also while it waits: a return doesn't ask for a second one.
+            matchMissed = false
             // Cleared when the full search starts (below), so a pick made while it waits still counts.
             val picked = pickPending
             val firstSearch = _matches.value.isEmpty()
@@ -2471,7 +2482,6 @@ internal object SportsRepository {
             }
             // Not while the player is open (unless you're on the Sports page).
             awaitNotWatching()
-            matchMissed = false
             // Only the details of games already listed moved (a score update brought a network or
             // a nudged start time): the quick match (no guide read), at most every 2 minutes. The
             // next full search picks the details up. A full search for every such wiggle ran one
@@ -2521,7 +2531,8 @@ internal object SportsRepository {
     private val matchKick = MutableStateFlow(0)
     /** What asked for the next search. */
     @Volatile private var kickReason: String? = null
-    private fun kickMatch(reason: String) { kickReason = reason; matchKick.value++ }
+    /** The search asked for makes good one that was put off; put off again, it says so itself. */
+    private fun kickMatch(reason: String) { matchMissed = false; kickReason = reason; matchKick.value++ }
     @Volatile private var lastMatchAt = 0L
     /** A round was put off (Sports switched off, Live TV updating): run it at the next chance. */
     @Volatile private var matchMissed = false

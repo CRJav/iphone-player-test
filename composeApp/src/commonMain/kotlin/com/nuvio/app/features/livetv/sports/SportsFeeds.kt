@@ -1632,23 +1632,20 @@ internal object OtherFeeds {
         // hour), with the score bar's games on top for their live scores.
         val live = htBar(code, get)
         val bar = live.value
-        val whole = kept.getAged("ht:$code", 30 * 60_000L) { htList(code, "schedule", "", "Schedule", get) }
-        val season = whole.value
+        val season = keep("ht:$code", 30 * 60_000L) { htList(code, "schedule", "", "Schedule", get) }
         val games = LinkedHashMap<String, JSONObject>()
         for (i in 0 until season.length()) {
             val g = season.optJSONObject(i) ?: continue
             val ev = htEvent(code, g) ?: continue
             if (inSpan(isoMs(ev.optString("date")), span)) games[ev.optString("id")] = ev
         }
-        // The games that only the longer kept season has.
-        val fromSeason = HashSet(games.keys)
         for (i in 0 until bar.length()) {
             val ev = htEvent(code, bar.optJSONObject(i) ?: continue) ?: continue
             if (!inSpan(isoMs(ev.optString("date")), span)) continue
             games[ev.optString("id")] = ev
-            fromSeason -= ev.optString("id")
         }
-        return Fed(games.values.toList(), if (fromSeason.isEmpty()) live.at else minOf(live.at, whole.at))
+        // Every live score is the score bar's, so its age is the day's; the season only adds games that aren't on.
+        return Fed(games.values.toList(), live.at)
     }
 
     /** One HockeyTech game (the season list and the score bar name things differently). */

@@ -72,6 +72,10 @@ internal fun sportsMayTakeCopy(watched: Boolean, refused: Boolean): Boolean = !w
 internal fun sportsRetryAfterMs(error: String, olderCopy: Boolean): Long =
     maxOf(sportsScoreRetryDelayMs(error), if (olderCopy) 5 * 60_000L else 0L)
 
+/** How long a day that didn't come waits for its next try after [failures] in a row, the last one because of [error]. A pull doesn't wait. */
+internal fun sportsLateRetryMs(error: String, failures: Int): Long =
+    maxOf(sportsScoreRetryDelayMs(error), when { failures <= 1 -> 60_000L; failures == 2 -> 5 * 60_000L; else -> 15 * 60_000L })
+
 /** What a full read of a league comes to, by the days that came. */
 internal enum class SportsRoundGot {
     /** Without today it isn't a read, whatever else came. */
@@ -94,8 +98,11 @@ internal fun sportsKeepDays(before: List<SportsEvent>, read: List<SportsEvent>, 
     return before.filter { it.id !in came && SportsDates.dayKey(it.startMs) in missing } + read
 }
 
-/** One day of a league as it came: its games, and when they were right ([at]; 0: not known). [raw]: the answer itself, where there is one. */
-internal class SportsDayRead(val games: List<SportsEvent>, val at: Long, val raw: String? = null)
+/**
+ * One day of a league as it came: its games, and when they were right ([at]; 0: not known). [raw]: the
+ * answer itself, where there is one. [copy]: from the shared copy or a ready-made file, not straight from the feed.
+ */
+internal class SportsDayRead(val games: List<SportsEvent>, val at: Long, val raw: String? = null, val copy: Boolean = false)
 
 /** The one of [days] (yesterday, today, tomorrow) that [ev] counts to: the day it began, or today for one that began before them. */
 internal fun sportsDayOf(ev: SportsEvent, days: List<String>): String = SportsDates.dayKey(ev.startMs).takeIf { it in days } ?: days[1]
@@ -103,38 +110,48 @@ internal fun sportsDayOf(ev: SportsEvent, days: List<String>): String = SportsDa
 /** When the held scores of [day] were right; 0 when that isn't known (or lies ahead: the clock was changed). */
 private fun heldTime(heldAt: Map<String, Long>, day: String, now: Long): Long = (heldAt[day] ?: 0L).takeIf { it <= now } ?: 0L
 
+/** A copy's times come from the server's clock, so for a league the score cards or Follow the action watch it must be this much newer. */
+internal const val SPORTS_COPY_MARGIN_MS = 2 * 60_000L
+
+/** Whether a copy right at [at] may not replace scores right at [held]. The very copy that is held already is no older one. */
+private fun copyIsOlder(at: Long, held: Long, marginMs: Long): Boolean = at <= 0L || (at != held && held > 0L && at < held + marginMs)
+
 /**
- * The days of a read that may not replace the games [held], because those are newer. [heldAt] and
- * [readAt]: when the scores of each day were right. A read of unknown age counts as older; a day
- * without games held has none to lose.
+ * The days of a copy that may not replace the games [held], because those are newer. [heldAt] and
+ * [copyAt]: when the scores of each day were right. A copy of unknown age counts as older; a day
+ * without games held has none to lose. [marginMs]: how much newer it has to be ([SPORTS_COPY_MARGIN_MS]).
  */
 internal fun sportsHeldNewer(
-    held: List<SportsEvent>, heldAt: Map<String, Long>, readAt: Map<String, Long>, days: List<String>, now: Long,
-): Set<String> = readAt.filter { (day, at) ->
-    held.any { sportsDayOf(it, days) == day } && (at <= 0L || at < heldTime(heldAt, day, now))
+    held: List<SportsEvent>, heldAt: Map<String, Long>, copyAt: Map<String, Long>, days: List<String>, now: Long, marginMs: Long = 0L,
+): Set<String> = copyAt.filter { (day, at) ->
+    held.any { sportsDayOf(it, days) == day } && copyIsOlder(at, heldTime(heldAt, day, now), marginMs)
 }.keys
 
 /** A league's games after a read, when each day's were right, and the days of the read that were [older] than the ones held. */
 internal class SportsTaken(val events: List<SportsEvent>, val dayAt: Map<String, Long>, val older: Set<String>)
 
 /**
- * The games [held] with [read] (per day, out of [days]) in them, never an older score over a newer
- * one. [whole]: the days of the read are complete, so a game that is gone from them goes; else
- * only the games that came are brought up to date.
+ * The games [held] with [read] (per day, out of [days]) in them, never an older copy's score over a
+ * newer one; what came straight from the feed is always taken. [whole]: the days of the read are
+ * complete, so a game that is gone from them goes; else only the games that came are brought up to
+ * date. [marginMs]: see [sportsHeldNewer].
  */
 internal fun sportsTake(
     held: List<SportsEvent>, heldAt: Map<String, Long>, read: Map<String, SportsDayRead>, days: List<String>, now: Long, whole: Boolean,
+    marginMs: Long = 0L,
 ): SportsTaken {
-    val older = sportsHeldNewer(held, heldAt, read.mapValues { it.value.at }, days, now)
+    val older = sportsHeldNewer(held, heldAt, read.filterValues { it.copy }.mapValues { it.value.at }, days, now, marginMs)
     val fresh = read.filterKeys { it !in older }
     val had = held.associateBy { it.id }
     // An event of several days comes with each of them: its newest version counts.
-    val newest = LinkedHashMap<String, Pair<SportsEvent, Long>>()
+    val newest = LinkedHashMap<String, Pair<SportsEvent, SportsDayRead>>()
     for (day in days) {
         val r = fresh[day] ?: continue
-        for (ev in r.games) if (r.at > (newest[ev.id]?.second ?: Long.MIN_VALUE)) newest[ev.id] = ev to r.at
+        for (ev in r.games) if (r.at > (newest[ev.id]?.second?.at ?: Long.MIN_VALUE)) newest[ev.id] = ev to r
     }
-    val games = newest.values.map { (ev, at) -> had[ev.id]?.takeIf { at < heldTime(heldAt, sportsDayOf(it, days), now) } ?: ev }
+    val games = newest.values.map { (ev, r) ->
+        had[ev.id]?.takeIf { r.copy && copyIsOlder(r.at, heldTime(heldAt, sportsDayOf(it, days), now), marginMs) } ?: ev
+    }
     return SportsTaken(
         if (whole) sportsKeepDays(held, games, days.filter { it !in fresh }) else sportsMergeCardRead(held, games),
         heldAt.filterKeys { it in days } + fresh.mapValues { it.value.at }, older,

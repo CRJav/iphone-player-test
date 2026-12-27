@@ -94,7 +94,7 @@ class SportsCardRefreshTest {
     fun anOlderCopyNeverReplacesTheScoresHeld() {
         // Held 14-7, read a minute ago; the copy of 20 minutes ago still has 7-7.
         val held = listOf(live("14-7"))
-        val copy = days.associateWith { SportsDayRead(if (it == days[1]) listOf(live("7-7")) else emptyList(), now - 20 * minute) }
+        val copy = days.associateWith { SportsDayRead(if (it == days[1]) listOf(live("7-7")) else emptyList(), now - 20 * minute, copy = true) }
         val took = sportsTake(held, readAt(now - minute), copy, days, now, whole = true)
         assertEquals(setOf(days[1]), took.older)
         assertEquals("14-7", took.events.single().status)
@@ -128,9 +128,9 @@ class SportsCardRefreshTest {
         val late = game("late", now - 24 * 60 * minute, GameState.LIVE, "28-24")
         val heldAt = mapOf(days[0] to now - minute, days[1] to now - 40 * minute, days[2] to now - 40 * minute)
         val copy = mapOf(
-            days[0] to SportsDayRead(listOf(game("late", now - 24 * 60 * minute, GameState.LIVE, "21-24")), now - 10 * minute),
-            days[1] to SportsDayRead(listOf(game("n", now, GameState.PRE)), now - 10 * minute),
-            days[2] to SportsDayRead(emptyList(), now - 10 * minute),
+            days[0] to SportsDayRead(listOf(game("late", now - 24 * 60 * minute, GameState.LIVE, "21-24")), now - 10 * minute, copy = true),
+            days[1] to SportsDayRead(listOf(game("n", now, GameState.PRE)), now - 10 * minute, copy = true),
+            days[2] to SportsDayRead(emptyList(), now - 10 * minute, copy = true),
         )
         val took = sportsTake(listOf(late), heldAt, copy, days, now, whole = true)
         assertEquals(setOf(days[0]), took.older)
@@ -176,5 +176,32 @@ class SportsCardRefreshTest {
         assertEquals(minute, sportsRetryAfterMs("timed out", olderCopy = false))
         assertEquals(5 * minute, sportsRetryAfterMs("timed out", olderCopy = true))
         assertEquals(15 * minute, sportsRetryAfterMs("HTTP 404", olderCopy = true))
+    }
+
+    @Test
+    fun whatComesStraightFromTheFeedIsAlwaysTaken() {
+        // Some feeds answer from what they kept for a while: still the feed's own word.
+        val direct = mapOf(days[1] to SportsDayRead(listOf(live("14-7")), now - 25 * minute))
+        val took = sportsTake(listOf(live("7-7")), readAt(now - minute), direct, days, now, whole = false, marginMs = SPORTS_COPY_MARGIN_MS)
+        assertTrue(took.older.isEmpty())
+        assertEquals("14-7", took.events.single().status)
+    }
+
+    @Test
+    fun aWatchedLeagueWantsACopyThatIsClearlyNewer() {
+        val held = listOf(live("14-7"))
+        fun older(copyAt: Long, marginMs: Long) =
+            sportsHeldNewer(held, readAt(now - 10 * minute), mapOf(days[1] to copyAt), days, now, marginMs).isNotEmpty()
+        assertTrue(older(now - 9 * minute, SPORTS_COPY_MARGIN_MS))
+        assertFalse(older(now - 9 * minute, 0L))
+        assertFalse(older(now - 8 * minute, SPORTS_COPY_MARGIN_MS))
+        // The very copy that is held: nothing older, nothing failed.
+        assertFalse(older(now - 10 * minute, SPORTS_COPY_MARGIN_MS))
+    }
+
+    @Test
+    fun aDayThatFailsAgainAndAgainWaitsLonger() {
+        assertEquals(listOf(1L, 5L, 15L, 15L), (1..4).map { sportsLateRetryMs("timed out", it) / minute })
+        assertEquals(15 * minute, sportsLateRetryMs("HTTP 404", 1))
     }
 }
