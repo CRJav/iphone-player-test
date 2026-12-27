@@ -64,6 +64,7 @@ import com.nuvio.app.features.livetv.model.LiveTvClock
 import com.nuvio.app.features.livetv.sports.ChannelMatch
 import com.nuvio.app.features.livetv.sports.ChannelNameTags
 import com.nuvio.app.features.livetv.sports.GameState
+import com.nuvio.app.features.livetv.sports.SportCards
 import com.nuvio.app.features.livetv.sports.SportsCatalog
 import com.nuvio.app.features.livetv.sports.SportsDates
 import com.nuvio.app.features.livetv.sports.SportsMatcher
@@ -198,7 +199,12 @@ internal fun FightsScreen(
     val scheduled by SportsRepository.scheduledEvents.collectAsStateWithLifecycle()
     val guide = remember(known, scheduled, picked) {
         if (!picked.usesGuide) emptyList()
-        else (known + scheduled).filter { it.leagueId == picked.leagueId }.distinctBy { it.id }.map { fightFromGuide(it, picked) }
+        else {
+            val listed = known.filter { it.leagueId == picked.leagueId }
+            val planned = scheduled.filter { it.leagueId == picked.leagueId }
+            // Without TV reruns: they would be kept as past events. Every event of a schedule is a real one.
+            (SportCards.realEvents(listed, planned, LiveTvClock.nowMs()) + planned).distinctBy { it.id }.map { fightFromGuide(it, picked) }
+        }
     }
     val profile by LiveTvPreferences.activeProfile.collectAsStateWithLifecycle()
     val seen by produceState(emptyList<FightEvent>(), guide, picked, profile) {
@@ -450,20 +456,25 @@ private fun FightWatch(e: FightEvent, state: GameState, now: Long) {
     val open = state != GameState.POST
     if (open) {
         val matches by SportsRepository.matches.collectAsStateWithLifecycle()
-        val channels = matches[event.id].orEmpty()
+        val found = matches[event.id].orEmpty()
+        // A full search drops the channels of an event the Sports pages don't know: the last ones stay until a search
+        // for this event finds none.
+        var lastFound by remember(event.id) { mutableStateOf(emptyList<ChannelMatch>()) }
+        LaunchedEffect(event.id, found) { if (found.isNotEmpty()) lastFound = found }
+        val channels = found.ifEmpty { lastFound }
         // The TV guide is known about two days ahead.
         val near = now >= e.startMs - SportsMatcher.AHEAD_MS
         var looking by remember(event.id) { mutableStateOf(false) }
         val inFront = LocalScreenActive.current
-        LaunchedEffect(event.id, near, channels.isEmpty(), inFront) {
-            if (!near || !inFront || channels.isNotEmpty()) return@LaunchedEffect
+        LaunchedEffect(event.id, near, found.isEmpty(), inFront) {
+            if (!near || !inFront || found.isNotEmpty()) return@LaunchedEffect
             looking = true
             try {
                 LiveTvRepository.ensureLoaded()
                 // Every minute, as an event's own page does. A channel that is found ends this effect.
                 for (round in 1..10) {
                     val searched = try {
-                        SportsRepository.findChannelsForGame(event)
+                        if (SportsRepository.findChannelsForGame(event) == 0) lastFound = emptyList()
                         true
                     } catch (cancelled: CancellationException) {
                         throw cancelled

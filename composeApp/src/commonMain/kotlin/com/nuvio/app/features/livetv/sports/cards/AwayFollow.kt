@@ -67,6 +67,8 @@ internal class AwayFollow(
     private val dead = HashSet<String>()
     /** A stream of this phone was closed for a channel that didn't play: a provider's answer of before may still count it. */
     private var countsAreOld = false
+    /** Since the last start of a switch or a rescue a channel was opened that did not play. */
+    private var openedInVain = false
     /** What the log said last of news that waits, and when it last told the state. */
     private var toldKept: Pair<CardEvent, String>? = null
     private var toldStateAt = 0L
@@ -368,6 +370,7 @@ internal class AwayFollow(
             world.log("Away: nothing has played for ${(world.nowMs() - soundAt) / 1_000} s, looking for another channel")
             refusedFor = null
             dead.clear()
+            openedInVain = false
             playingKey()?.let {
                 dead += it
                 failed.mark(gameId, it, world.nowMs())
@@ -512,6 +515,7 @@ internal class AwayFollow(
         moving = true
         refusedFor = null
         dead.clear()
+        openedInVain = false
         try {
             val result = tryGame(gameId, if (asked) By.VIEWER else By.ITSELF)
             if (result != Move.DEAD) return result
@@ -719,6 +723,11 @@ internal class AwayFollow(
         if (!liveWindow || !isLive(gameId)) return WindowSwitchResult.REFUSED
         if (by == By.ITSELF && (!follow.mayLeave || world.locked || world.lowPower)) return WindowSwitchResult.REFUSED
         if (by == By.RESCUE && !mayGoOn) return WindowSwitchResult.REFUSED
+        // The silent stream came back while the provider was asked. After a channel opened in vain it isn't that one.
+        if (by == By.RESCUE && old != null && !openedInVain) {
+            world.log("The window plays again: no switch")
+            return WindowSwitchResult.REFUSED
+        }
         val pickedBefore = world.picked
         val picked = channel.key to gameId
         world.log("Going from ${follow.gameId?.let(::nameOf).orEmpty()} to ${nameOf(gameId)} on ${channel.name}")
@@ -744,6 +753,7 @@ internal class AwayFollow(
         if (result != WindowSwitchResult.OK) streams.left(provider)
         if (result == WindowSwitchResult.FAILED) {
             dead += channel.key
+            openedInVain = true
             countsAreOld = true
             failed.mark(gameId, channel.key, world.nowMs())
         }

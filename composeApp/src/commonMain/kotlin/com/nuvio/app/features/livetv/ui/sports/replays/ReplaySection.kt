@@ -129,6 +129,9 @@ internal fun GameReplaySection(event: SportsEvent, onPlay: (PlayerLaunch) -> Uni
     ReplaySection(search, neutralTitle, sides, query.league, Res.string.iptv_sports_replay_full_game, shownAbove, saysNone = false, againUntilMs = null, onPlay, modifier)
 }
 
+/** The least time between two searches of an open page. */
+private const val SEARCH_PAUSE_MS = 60_000L
+
 /** An address without what differs between two links to one file. */
 private fun address(url: String): String = url.substringAfter("://").substringBefore('|').substringBefore('?')
 
@@ -174,6 +177,8 @@ private fun ReplaySection(
                 val wait = nextReplayLook(VodReplays.searchedAt(search, policy) ?: now, againUntilMs, now, found.orEmpty().any { it.sure }) ?: break
                 delay(wait)
                 found = VodReplays.find(search, policy)
+                // A search that couldn't read the film lists leaves no time behind: never one right after the other.
+                delay(SEARCH_PAUSE_MS)
             }
         }
     }

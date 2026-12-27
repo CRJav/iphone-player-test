@@ -145,7 +145,9 @@ internal fun BigPlaysScreen(
     }
 
     // Not the page's own window, which is still there for a moment on the return.
-    val otherVideo = rememberIsInPictureInPicture() || big.otherWindow
+    // Nor that of a player open over this page, unless the viewer made it small: it comes back by itself.
+    val player by PlayerSeam.state.collectAsStateWithLifecycle()
+    val otherVideo = rememberIsInPictureInPicture() || (big.otherWindow && !player.open)
     var otherStays by remember { mutableStateOf(false) }
     LaunchedEffect(otherVideo) {
         otherStays = false
@@ -157,7 +159,9 @@ internal fun BigPlaysScreen(
     }
 
     val full = bigPlaysFillsScreen(sideways)
-    if (!full) KeepSystemBarsOverPlayer()
+    // Not under another page or player: there the bars are not this page's.
+    val pageState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+    if (!full && pageState.isAtLeast(Lifecycle.State.STARTED)) KeepSystemBarsOverPlayer()
     val background = if (full) Color.Black else MaterialTheme.nuvio.colors.background
     Box(modifier.fillMaxSize().background(background), contentAlignment = Alignment.Center) {
         val list = clips
