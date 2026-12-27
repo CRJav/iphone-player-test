@@ -9,4 +9,7 @@
     <string name="sports_follow_no_other">আপনার চ্যানেলে আর কোনো লাইভ ম্যাচ নেই</string>
     <string name="sports_follow_party">ওয়াচ পার্টিতে অপেক্ষা করছে</string>
     <string name="sports_follow_waiting">এগিয়ে যাওয়ার অপেক্ষায়</string>
+    <string name="sports_follow_hour_limit">এখানেই থাকছে: ঘণ্টার বদলের সীমা পূর্ণ</string>
+    <string name="sports_follow_long_away">অন্য অ্যাপে ২ ঘণ্টা পর আর বদল হয় না</string>
+    <string name="sports_follow_phone_locked">iPhone লক থাকার সময় বদল হয়নি</string>
 </resources>

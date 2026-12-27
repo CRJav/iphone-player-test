@@ -44,7 +44,6 @@ class FollowSessionTest {
         override var windowKind = WindowKind.NONE
         override var awaySinceMs: Long? = null
         override var locked = false
-        override var lowPower = false
         override var inParty = false
         var calling = false
         /** The games gone to, by the player in front and in the window. */
@@ -99,7 +98,8 @@ class FollowSessionTest {
             return { timeGivenBack++ }
         }
 
-        override fun notificationsAllowed() = true
+        var allowed = true
+        override fun notificationsAllowed() = allowed
         override fun log(text: String) {
             lines += text
         }
@@ -150,6 +150,7 @@ class FollowSessionTest {
     private class Told : AwayNotifier {
         val scores = ArrayList<String>()
         val stayed = ArrayList<CardsNotice>()
+        val held = ArrayList<FollowHold>()
         var others = 0
 
         override suspend fun score(word: AwayWord, names: String, gameId: String, league: String, atMs: Long, inWindow: Boolean) {
@@ -166,6 +167,10 @@ class FollowSessionTest {
 
         override suspend fun tooMany(gameId: String) {
             others++
+        }
+
+        override suspend fun held(why: FollowHold, gameId: String) {
+            held += why
         }
 
         override suspend fun open(names: String, gameId: String) {
@@ -396,17 +401,13 @@ class FollowSessionTest {
     }
 
     @Test
-    fun newsWhileLockedInLowPowerOrPausedIsNotKept() = session("a", "d") {
+    fun newsWhileLockedOrPausedIsNotKept() = session("a", "d") {
         seconds(70)
         leave()
         world.locked = true
         news("d")
         assertNull(follow.keptNews)
         world.locked = false
-        world.lowPower = true
-        news("d")
-        assertNull(follow.keptNews)
-        world.lowPower = false
         world.player = world.player.copy(viewerPaused = true)
         news("d")
         assertNull(follow.keptNews)
@@ -500,6 +501,128 @@ class FollowSessionTest {
         unread.clear()
         seconds(70)
         assertEquals(listOf("b"), world.inWindow)
+    }
+
+    // ---- What holds it for long ----
+
+    /** News waits for a provider whose only stream another device has, since a minute after leaving. */
+    private fun Session.newsOfAFullProvider() {
+        streams.counts["two"] = Pair(1, 1)
+        picker.byGame["b"] = listOf(testChannel("two", "b"))
+        leave()
+        seconds(62)
+        news("b")
+        assertEquals("b", follow.keptNews?.gameId)
+    }
+
+    @Test
+    fun aHoldOfThreeMinutesIsToldOnceUntilTheReturn() = session("a", "b") {
+        newsOfAFullProvider()
+        seconds(170)
+        assertEquals(emptyList(), told.held)
+        seconds(15)
+        assertEquals(listOf(FollowHold.STREAMS_IN_USE), told.held)
+        // Neither again nor for another reason.
+        seconds(400)
+        set("b", GameState.POST)
+        seconds(400)
+        assertEquals(listOf(FollowHold.STREAMS_IN_USE), told.held)
+        assertEquals(emptyList(), world.inWindow)
+    }
+
+    @Test
+    fun aPauseACallAndAWatchPartyAreNotTold() = session("a", "b") {
+        newsOfAFullProvider()
+        world.player = world.player.copy(viewerPaused = true)
+        seconds(400)
+        world.player = world.player.copy(viewerPaused = false)
+        world.calling = true
+        seconds(400)
+        world.calling = false
+        world.inParty = true
+        seconds(400)
+        assertEquals(emptyList(), told.held)
+        comeBack()
+        assertNull(follow.shown()?.why)
+    }
+
+    @Test
+    fun withoutNotificationsTheLineSaysItOnTheReturn() = session("a", "b") {
+        world.allowed = false
+        newsOfAFullProvider()
+        seconds(185)
+        assertEquals(emptyList(), told.held)
+        comeBack()
+        assertEquals(FollowHold.STREAMS_IN_USE, follow.shown()?.why)
+    }
+
+    @Test
+    fun aLockedPhoneIsSaidOnTheReturnOnlyWhileItIsTrue() = session("a", "b") {
+        leave()
+        world.locked = true
+        seconds(490)
+        assertEquals(emptyList(), told.held)
+        comeBack()
+        assertEquals(FollowHold.PHONE_LOCKED, follow.shown()?.why)
+        world.locked = false
+        leave()
+        world.locked = true
+        seconds(490)
+        world.locked = false
+        // It moves, so there is nothing left to say.
+        seconds(2)
+        assertEquals(listOf("b"), world.inWindow)
+        comeBack()
+        assertNull(follow.shown()?.why)
+    }
+
+    @Test
+    fun aCountdownIsNoHoldButTheSameRefusalAfterItIs() = session("a", "b") {
+        streams.counts["two"] = Pair(1, 1)
+        picker.byGame["b"] = listOf(testChannel("two", "b"))
+        leave()
+        seconds(310)
+        assertEquals(1, logged("the quiet time is over"))
+        seconds(200)
+        assertEquals(emptyList(), told.held)
+        seconds(120)
+        assertEquals(listOf(FollowHold.STREAMS_IN_USE), told.held)
+    }
+
+    @Test
+    fun theEndOfAGameIsToldNeutrallyWithHideScoresOn() = session("a", "b") {
+        world.settings = world.settings.copy(hideScores = true)
+        world.events = world.events.map { if (it.id == "a") it.copy(status = "4th · 1:30") else it }
+        leave()
+        seconds(245)
+        assertEquals(listOf(FollowHold.WAITING), told.held)
+        assertEquals(0, logged("close finish"))
+    }
+
+    @Test
+    fun newsBehindTheHourlyLimitIsToldAfterThreeMinutes() = session("a", "b") {
+        leave()
+        seconds(62)
+        repeat(AWAY_SWITCHES_AN_HOUR) {
+            news(if (it % 2 == 0) "b" else "a")
+            seconds(125)
+        }
+        assertEquals(AWAY_SWITCHES_AN_HOUR, world.inWindow.size)
+        news("b")
+        seconds(185)
+        assertEquals(listOf(FollowHold.HOUR_LIMIT), told.held)
+        assertEquals(AWAY_SWITCHES_AN_HOUR, world.inWindow.size)
+    }
+
+    @Test
+    fun afterTwoHoursAwayThatIsToldToo() = session("a", "b") {
+        leave()
+        world.awaySinceMs = world.now - AWAY_MAX_MS - 1_000L
+        assertTrue(away.isOver && away.stillTells)
+        news("b")
+        seconds(185)
+        assertEquals(listOf(FollowHold.LONG_AWAY), told.held)
+        assertEquals(false, away.stillTells)
     }
 
     // ---- Channels that don't play ----

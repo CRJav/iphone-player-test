@@ -78,6 +78,8 @@ internal class FollowRunner(
         /** Its game is over, and it waited once for the leagues of the other games to be read. */
         var waitedForReads = false
         var stayTold: Pair<CardsNotice, Long>? = null
+        /** What held it for long in the small window, and until when the line says so after the return. */
+        var heldAway: Pair<FollowHold, Long>? = null
     }
 
     /** A channel handed out by [prepare]: Follow the action begins once the player reports it. */
@@ -109,6 +111,9 @@ internal class FollowRunner(
 
     fun shown(): FollowShown? {
         val s = session ?: return null
+        s.heldAway?.let { (why, until) ->
+            if (!s.staying && world.nowMs() < until) return FollowShown(nameOf(s.gameId), next = null, switchAtMs = null, staying = false, why = told(why))
+        }
         val moving = s.movingTo
         val pending = s.state.pending?.takeIf { it.gameId != s.gameId }
         // While the provider has no room the line promises nothing.
@@ -137,7 +142,7 @@ internal class FollowRunner(
     }
 
     /** With Hide scores on nothing may say that a game is close. */
-    private fun told(why: FollowHold): FollowHold =
+    fun told(why: FollowHold): FollowHold =
         if (why == FollowHold.CLOSE_FINISH && world.settings.hideScores) FollowHold.WAITING else why
 
     // ---- Games ----
@@ -513,7 +518,7 @@ internal class FollowRunner(
         }
     }
 
-    private fun keepsGame(s: Session): Boolean = eventOf(s.gameId)?.toCardGame()?.let(::followKeepsGame) == true
+    private fun keepsGame(s: Session): Boolean = eventOf(s.gameId)?.toCardGame()?.let(::followLateWindow) == true
 
     /** After a quiet time without another game's start or score the next game is announced, and then it goes there. */
     private fun tickQuiet(s: Session, now: Long) {
@@ -828,6 +833,7 @@ internal class FollowRunner(
         s.waitedForReads = false
         s.why = null
         s.loggedWhy = null
+        s.heldAway = null
         s.lookAgainAt = 0L
         s.searchAt = 0L
         s.quiet.restart()
@@ -1011,8 +1017,7 @@ internal class FollowRunner(
         noteEnd(s, now)
         dropStale(s, now)
         searchOthers(s, now)
-        // The video runs behind the feed.
-        val over = s.endedAt?.let { now >= it + world.settings.scoreDelaySeconds * 1_000L }
+        val over = isOverAway(s, now)
         when {
             paused || keepsGame(s) -> s.quiet.hold(now)
             over == null && world.settings.followQuietMoves -> s.quiet.countAway(now)
@@ -1025,6 +1030,29 @@ internal class FollowRunner(
             s.quiet.isDone && !keepsGame(s) -> AwayDue.QUIET_OVER
             else -> AwayDue.NOTHING
         }
+    }
+
+    /** Null: its game isn't over. False: the video, which runs behind the feed, may still show the end. */
+    private fun isOverAway(s: Session, now: Long): Boolean? = s.endedAt?.let { now >= it + world.settings.scoreDelaySeconds * 1_000L }
+
+    /** It would go somewhere now if nothing held it, also between two tries: news waits, or the quiet time or its game is over. */
+    fun wantsAway(now: Long): Boolean {
+        val s = session ?: return false
+        return !s.staying && (s.state.pending != null || (isOverAway(s, now) ?: s.quiet.isDone))
+    }
+
+    /** The quiet time stands still because its game is about to end. */
+    val staysForTheEnd: Boolean
+        get() {
+            val s = session ?: return false
+            return !s.staying && s.endedAt == null && s.state.pending == null && world.settings.followQuietMoves && keepsGame(s)
+        }
+
+    /** The viewer is back: the line first says what held it. */
+    fun heldAway(why: FollowHold) {
+        val s = session ?: return
+        s.heldAway = why to world.nowMs() + HELD_LINE_MS
+        changed()
     }
 
     /** The games to go to from the window, best first; only of leagues that are really read ([isRead]). */
@@ -1095,6 +1123,8 @@ internal class FollowRunner(
         const val LOOK_AGAIN_MS = 10_000L
         /** A reason that is gone again sooner isn't worth a line in the log. */
         const val LOG_AFTER_MS = 3_000L
+        /** How long the line says after the return what held it. */
+        const val HELD_LINE_MS = 10_000L
         /** How long the player may take to show the channel a start handed out. */
         const val OPEN_WAIT_MS = 15_000L
         /** After a block nothing is tried again for this long, unless something new happens. */

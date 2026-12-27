@@ -9,4 +9,7 @@
     <string name="sports_follow_no_other">你的频道没有其他直播比赛</string>
     <string name="sports_follow_party">一起看期间暂不切换</string>
     <string name="sports_follow_waiting">等待切换</string>
+    <string name="sports_follow_hour_limit">留在这里：已达每小时切换上限</string>
+    <string name="sports_follow_long_away">使用其他应用超过2小时后不再切换</string>
+    <string name="sports_follow_phone_locked">iPhone 锁定期间未切换</string>
 </resources>

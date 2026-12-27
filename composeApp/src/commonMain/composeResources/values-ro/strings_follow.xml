@@ -9,4 +9,7 @@
     <string name="sports_follow_no_other">Niciun alt meci live pe canalele tale</string>
     <string name="sports_follow_party">Așteaptă în timpul vizionării în grup</string>
     <string name="sports_follow_waiting">Așteaptă să treacă mai departe</string>
+    <string name="sports_follow_hour_limit">Rămâne aici: limita de schimbări pe oră a fost atinsă</string>
+    <string name="sports_follow_long_away">Nicio altă schimbare după 2 ore în alte aplicații</string>
+    <string name="sports_follow_phone_locked">Nicio schimbare cât timp iPhone-ul a fost blocat</string>
 </resources>

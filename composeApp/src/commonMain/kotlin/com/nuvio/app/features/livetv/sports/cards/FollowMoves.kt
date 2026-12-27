@@ -38,7 +38,7 @@ internal enum class FollowHold {
     CONTROLS_OPEN,
     /** The viewer locked the player's controls. */
     CONTROLS_LOCKED,
-    /** The end of the game, or a close NBA game. With Hide scores on it is shown and logged as [WAITING]. */
+    /** The end of the game ([followLateWindow]). With Hide scores on it is shown and logged as [WAITING]. */
     CLOSE_FINISH,
     STREAMS_IN_USE,
     STREAMS_UNKNOWN,
@@ -49,6 +49,12 @@ internal enum class FollowHold {
     /** A channel or a provider refused, and it waits a little. */
     AFTER_FAILURE,
     WATCH_PARTY,
+    /** In the small window only: [AWAY_SWITCHES_AN_HOUR] switches within the hour. */
+    HOUR_LIMIT,
+    /** In the small window only: in other apps for longer than [AWAY_MAX_MS]. */
+    LONG_AWAY,
+    /** In the small window only. */
+    PHONE_LOCKED,
     /** The player loads, the viewer is choosing, the window is open: nothing worth a word. */
     WAITING
 }
@@ -172,7 +178,8 @@ internal fun regularInnings(leagueId: String): Int = when (leagueId) {
 /**
  * The end of a game, which Follow the action doesn't leave because it is quiet elsewhere: the last 2:00 of football and
  * hockey, the clutch window of basketball whatever the margin, soccer from the 88th minute, and any overtime or extra
- * innings. An unknown period or clock is not late, and neither is any other sport.
+ * innings. An unknown period or clock is not late, and neither is any other sport. A close NBA game before its last 5:00 is
+ * left too, although its baskets make Follow the action go there ([followOnlyEventBetween]).
  */
 internal fun followLateWindow(game: CardGame): Boolean {
     val period = game.period
@@ -187,12 +194,6 @@ internal fun followLateWindow(game: CardGame): Boolean {
         else -> false
     }
 }
-
-/**
- * A game a quiet move doesn't leave: its end ([followLateWindow]), and an NBA game within [BASKETBALL_CLUTCH_MARGIN] points in
- * the whole 4th quarter and overtime.
- */
-internal fun followKeepsGame(game: CardGame): Boolean = followLateWindow(game) || nbaCloseFinish(game)
 
 private fun lateInLastPeriod(leagueId: String, period: Int?, clockSeconds: Int?, lateSeconds: Int): Boolean {
     val last = cardRegulationPeriods(leagueId)

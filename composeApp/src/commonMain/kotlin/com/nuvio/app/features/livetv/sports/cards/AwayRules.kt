@@ -22,6 +22,12 @@ internal const val AWAY_HOUR_MS: Long = 60 * 60_000L
 /** Away for longer than this, the window stays on its game. */
 internal const val AWAY_MAX_MS: Long = 2 * 60 * 60_000L
 
+/** Held by one and the same thing for this long although it would move: the viewer is told, once until the return. */
+internal const val AWAY_HELD_MS: Long = 3 * 60_000L
+
+/** After [AWAY_MAX_MS] it goes on for this long at most, to tell that: a quiet time, [AWAY_HELD_MS] and some more. */
+internal const val AWAY_TELLS_LATE_MS: Long = 10 * 60_000L
+
 /** The window plays nothing for this long, and another channel is tried. iOS lets an app without sound run for about 30 seconds in all. */
 internal const val AWAY_SILENCE_MS: Long = 20_000L
 
@@ -49,7 +55,7 @@ internal fun cardWork(inFront: Boolean, window: WindowKind, playerOpen: Boolean,
 internal const val CARD_MEMORY_KEEP_MS: Long = 60_000L
 
 /** Why the window doesn't switch by itself now. */
-internal enum class AwayBlock { FAILED_BEFORE, TOO_MANY_STREAMS, TOO_LONG_AWAY, NOT_PLAYING, IN_CALL, LOCKED, LOW_POWER, TOO_SOON, HOURLY_LIMIT }
+internal enum class AwayBlock { FAILED_BEFORE, TOO_MANY_STREAMS, TOO_LONG_AWAY, NOT_PLAYING, IN_CALL, LOCKED, TOO_SOON, HOURLY_LIMIT }
 
 /**
  * Ends by itself soon: news that is refused for it waits. Behind any other block it is dropped. A window that doesn't play is
@@ -57,6 +63,15 @@ internal enum class AwayBlock { FAILED_BEFORE, TOO_MANY_STREAMS, TOO_LONG_AWAY, 
  */
 internal val AwayBlock.passes: Boolean
     get() = this == AwayBlock.TOO_SOON || this == AwayBlock.NOT_PLAYING || this == AwayBlock.IN_CALL || this == AwayBlock.HOURLY_LIMIT
+
+/** What is told of it when it lasts ([AWAY_HELD_MS]); null: it ends soon, was told already, or the viewer knows. */
+internal val AwayBlock.hold: FollowHold?
+    get() = when (this) {
+        AwayBlock.TOO_LONG_AWAY -> FollowHold.LONG_AWAY
+        AwayBlock.LOCKED -> FollowHold.PHONE_LOCKED
+        AwayBlock.HOURLY_LIMIT -> FollowHold.HOUR_LIMIT
+        AwayBlock.FAILED_BEFORE, AwayBlock.TOO_MANY_STREAMS, AwayBlock.NOT_PLAYING, AwayBlock.IN_CALL, AwayBlock.TOO_SOON -> null
+    }
 
 /** Whose stream the phone really holds: a window that stands still holds none, whatever its channel is. */
 internal fun <P : Any> awayHolds(plays: Boolean, provider: P?): P? = provider.takeIf { plays }
@@ -121,7 +136,7 @@ internal class AwayLimits {
 
     /** Null: it may switch now. [arrivedAtMs]: when Follow the action came to its game or began on it, also with the app in front. */
     fun block(
-        nowMs: Long, awaySinceMs: Long, locked: Boolean, lowPower: Boolean, arrivedAtMs: Long? = null,
+        nowMs: Long, awaySinceMs: Long, locked: Boolean, arrivedAtMs: Long? = null,
         plays: Boolean = true, inCall: Boolean = false
     ): AwayBlock? {
         // The phone's clock was set back: what lies ahead of it counts from now, or it would block for as long as that was.
@@ -138,7 +153,6 @@ internal class AwayLimits {
             !plays -> AwayBlock.NOT_PLAYING
             inCall -> AwayBlock.IN_CALL
             locked -> AwayBlock.LOCKED
-            lowPower -> AwayBlock.LOW_POWER
             tooSoon -> AwayBlock.TOO_SOON
             byItself.size >= AWAY_SWITCHES_AN_HOUR -> AwayBlock.HOURLY_LIMIT
             else -> null

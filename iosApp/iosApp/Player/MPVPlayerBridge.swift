@@ -368,6 +368,8 @@ final class MPVPlayerViewController: UIViewController {
     /// Another number with every load, so that a timer of the previous one leaves the new file alone.
     private var loadSerial: UInt = 0
     private var windowSwitch: WindowSwitch?
+    /// For the log.
+    var isAudioInterrupted: Bool { audioSessionController.isInterrupted }
     /// The window is told "playing" between two channels.
     var isInWindowGap: Bool { windowSwitch.map { $0.waiting && !$0.pausedByViewer } ?? false }
     private var startupSubtitles: [PluginSubtitle] = []

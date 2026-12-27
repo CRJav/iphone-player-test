@@ -9,4 +9,7 @@
     <string name="sports_follow_no_other">لا توجد مباراة مباشرة أخرى على قنواتك</string>
     <string name="sports_follow_party">معلّق أثناء حفلة المشاهدة</string>
     <string name="sports_follow_waiting">في انتظار الانتقال</string>
+    <string name="sports_follow_hour_limit">البقاء هنا: تم بلوغ حد التبديل في الساعة</string>
+    <string name="sports_follow_long_away">لا تبديل بعد ساعتين في تطبيقات أخرى</string>
+    <string name="sports_follow_phone_locked">لا تبديل أثناء قفل الـ iPhone</string>
 </resources>

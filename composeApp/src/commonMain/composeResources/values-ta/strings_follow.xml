@@ -9,4 +9,7 @@
     <string name="sports_follow_no_other">உங்கள் சேனல்களில் வேறு நேரலை ஆட்டம் இல்லை</string>
     <string name="sports_follow_party">ஒன்றாகப் பார்க்கும்போது காத்திருக்கிறது</string>
     <string name="sports_follow_waiting">மாறக் காத்திருக்கிறது</string>
+    <string name="sports_follow_hour_limit">இங்கேயே: ஒரு மணி நேர மாற்ற வரம்பு எட்டப்பட்டது</string>
+    <string name="sports_follow_long_away">மற்ற செயலிகளில் 2 மணி நேரத்திற்குப் பின் மாற்றங்கள் இல்லை</string>
+    <string name="sports_follow_phone_locked">iPhone பூட்டியிருந்தபோது மாற்றங்கள் இல்லை</string>
 </resources>

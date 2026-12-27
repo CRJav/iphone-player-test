@@ -12,6 +12,7 @@ import nuvio.composeapp.generated.resources.sports_away_something
 import nuvio.composeapp.generated.resources.sports_away_stopped
 import nuvio.composeapp.generated.resources.sports_away_too_many
 import nuvio.composeapp.generated.resources.sports_cards_follow
+import nuvio.composeapp.generated.resources.sports_cards_follow_waits
 import nuvio.composeapp.generated.resources.sports_cards_notice_channel_failed
 import nuvio.composeapp.generated.resources.sports_cards_notice_in_use
 import nuvio.composeapp.generated.resources.sports_cards_notice_no_channel
@@ -22,6 +23,16 @@ import nuvio.composeapp.generated.resources.sports_cards_word_field_goal
 import nuvio.composeapp.generated.resources.sports_cards_word_goal
 import nuvio.composeapp.generated.resources.sports_cards_word_score
 import nuvio.composeapp.generated.resources.sports_cards_word_touchdown
+import nuvio.composeapp.generated.resources.sports_follow_controls
+import nuvio.composeapp.generated.resources.sports_follow_end
+import nuvio.composeapp.generated.resources.sports_follow_hour_limit
+import nuvio.composeapp.generated.resources.sports_follow_locked
+import nuvio.composeapp.generated.resources.sports_follow_long_away
+import nuvio.composeapp.generated.resources.sports_follow_no_other
+import nuvio.composeapp.generated.resources.sports_follow_party
+import nuvio.composeapp.generated.resources.sports_follow_paused
+import nuvio.composeapp.generated.resources.sports_follow_phone_locked
+import nuvio.composeapp.generated.resources.sports_follow_waiting
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
 
@@ -31,8 +42,34 @@ internal interface AwayNotifier {
     suspend fun stayed(why: CardsNotice, gameId: String)
     suspend fun stopped(following: Boolean, gameId: String)
     suspend fun tooMany(gameId: String)
+    /** Follow the action has been held on [gameId] for a while ([AWAY_HELD_MS]). */
+    suspend fun held(why: FollowHold, gameId: String)
     suspend fun open(names: String, gameId: String)
 }
+
+/**
+ * For the player's line and a notification. With Hide scores on [FollowHold.CLOSE_FINISH] comes here as WAITING
+ * ([FollowRunner.told]): its text may not say that a game is close.
+ */
+internal val FollowHold.text: StringResource
+    get() = when (this) {
+        FollowHold.PAUSED -> Res.string.sports_follow_paused
+        FollowHold.CONTROLS_OPEN -> Res.string.sports_follow_controls
+        FollowHold.CONTROLS_LOCKED -> Res.string.sports_follow_locked
+        FollowHold.CLOSE_FINISH -> Res.string.sports_follow_end
+        FollowHold.STREAMS_IN_USE -> Res.string.sports_cards_notice_in_use
+        FollowHold.STREAMS_UNKNOWN -> Res.string.sports_cards_notice_unknown
+        FollowHold.RECORDING -> Res.string.sports_cards_notice_recording
+        FollowHold.NO_OTHER_GAME -> Res.string.sports_follow_no_other
+        // Then only a start or a score moves it.
+        FollowHold.QUIET_MOVES_OFF -> Res.string.sports_cards_follow_waits
+        FollowHold.AFTER_FAILURE -> Res.string.sports_cards_notice_channel_failed
+        FollowHold.WATCH_PARTY -> Res.string.sports_follow_party
+        FollowHold.HOUR_LIMIT -> Res.string.sports_follow_hour_limit
+        FollowHold.LONG_AWAY -> Res.string.sports_follow_long_away
+        FollowHold.PHONE_LOCKED -> Res.string.sports_follow_phone_locked
+        FollowHold.WAITING -> Res.string.sports_follow_waiting
+    }
 
 /** The notifications while the viewer is in another app. None of them has a score, and none says who scored. */
 internal object AwayNotices : AwayNotifier {
@@ -70,6 +107,8 @@ internal object AwayNotices : AwayNotifier {
         note(if (following) Res.string.sports_away_stopped else Res.string.sports_cards_notice_channel_failed, gameId)
 
     override suspend fun tooMany(gameId: String) = note(Res.string.sports_away_too_many, gameId)
+
+    override suspend fun held(why: FollowHold, gameId: String) = note(why.text, gameId)
 
     /** Switch was pressed too late for the window: this one opens the app on the game. */
     override suspend fun open(names: String, gameId: String) =

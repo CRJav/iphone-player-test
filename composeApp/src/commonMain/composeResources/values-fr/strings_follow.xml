@@ -9,4 +9,7 @@
     <string name="sports_follow_no_other">Aucun autre match en direct sur vos chaînes</string>
     <string name="sports_follow_party">En attente pendant la watch party</string>
     <string name="sports_follow_waiting">En attente de changement</string>
+    <string name="sports_follow_hour_limit">On reste ici : limite de changements par heure atteinte</string>
+    <string name="sports_follow_long_away">Plus de changement après 2 heures dans d’autres apps</string>
+    <string name="sports_follow_phone_locked">Aucun changement pendant que l’iPhone était verrouillé</string>
 </resources>

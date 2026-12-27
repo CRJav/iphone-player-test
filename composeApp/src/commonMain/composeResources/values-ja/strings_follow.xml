@@ -9,4 +9,7 @@
     <string name="sports_follow_no_other">あなたのチャンネルにほかのライブ試合はありません</string>
     <string name="sports_follow_party">ウォッチパーティー中のため待機中</string>
     <string name="sports_follow_waiting">切り替えを待っています</string>
+    <string name="sports_follow_hour_limit">このまま: 1時間の切り替え上限に達しました</string>
+    <string name="sports_follow_long_away">ほかのアプリで2時間が過ぎると切り替えません</string>
+    <string name="sports_follow_phone_locked">iPhoneのロック中は切り替えませんでした</string>
 </resources>

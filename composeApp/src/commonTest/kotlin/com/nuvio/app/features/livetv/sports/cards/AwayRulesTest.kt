@@ -18,8 +18,8 @@ class AwayRulesTest {
     private val minute = 60_000L
     private val now = 1_798_308_000_000L
 
-    private fun AwayLimits.at(nowMs: Long, locked: Boolean = false, lowPower: Boolean = false, arrivedAt: Long? = null) =
-        block(nowMs, now, locked, lowPower, arrivedAt)
+    private fun AwayLimits.at(nowMs: Long, locked: Boolean = false, arrivedAt: Long? = null) =
+        block(nowMs, now, locked, arrivedAt)
 
     @Test
     fun twoMinutesLieBetweenTwoSwitchesByItselfAndOneOnAnyOtherGame() {
@@ -105,16 +105,15 @@ class AwayRulesTest {
     @Test
     fun aWindowThatStandsStillAndACallStopIt() {
         val limits = AwayLimits()
-        assertEquals(AwayBlock.NOT_PLAYING, limits.block(now, now, locked = false, lowPower = false, plays = false))
-        assertEquals(AwayBlock.IN_CALL, limits.block(now, now, locked = false, lowPower = false, inCall = true))
-        assertNull(limits.block(now, now, locked = false, lowPower = false))
+        assertEquals(AwayBlock.NOT_PLAYING, limits.block(now, now, locked = false, plays = false))
+        assertEquals(AwayBlock.IN_CALL, limits.block(now, now, locked = false, inCall = true))
+        assertNull(limits.block(now, now, locked = false))
     }
 
     @Test
-    fun lockedLowPowerAndTwoHoursAwayStopIt() {
+    fun aLockedPhoneAndTwoHoursAwayStopIt() {
         val limits = AwayLimits()
         assertEquals(AwayBlock.LOCKED, limits.at(now, locked = true))
-        assertEquals(AwayBlock.LOW_POWER, limits.at(now, lowPower = true))
         assertNull(limits.at(now + 120 * minute))
         assertEquals(AwayBlock.TOO_LONG_AWAY, limits.at(now + 120 * minute + 1))
         assertFalse(limits.isOver(now + 120 * minute, now))

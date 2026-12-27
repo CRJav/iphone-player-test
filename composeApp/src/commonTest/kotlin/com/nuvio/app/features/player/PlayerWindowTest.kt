@@ -17,6 +17,14 @@ class PlayerWindowTest {
     }
 
     @Test
+    fun theLogClaimsWhoClosedTheWindowOnlyWhenThatIsKnown() {
+        assertEquals("closed by the app (back in front)", windowClosedBy("closed by the app (back in front)", listOf("a call")))
+        assertEquals("closed by the viewer or by iOS (iOS doesn't say which)", windowClosedBy(null, emptyList()))
+        val paused = windowPlayerDoes(WindowEngineState(PlayerPlaybackSnapshot(isLoading = false), paused = true, failed = false))
+        assertEquals("closed by the viewer or by iOS (iOS doesn't say which; the player was paused; a call)", windowClosedBy(null, listOf(paused, "a call")))
+    }
+
+    @Test
     fun theSurfaceStaysOnlyForTheChannelOpenedInTheWindow() {
         val first = surface("one", 0)
         val second = surface("two", 1)

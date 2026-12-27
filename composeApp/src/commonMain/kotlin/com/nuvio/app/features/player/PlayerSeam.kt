@@ -172,6 +172,13 @@ internal object PlayerSeam {
     /** Whether the open player really plays now, outside the app too. Only the iPhone's engine tells; elsewhere false. */
     internal fun playsNow(): Boolean = host?.let { it.windowStopped == null && it.surfaceEngine?.playsNow() == true } == true
 
+    /** For the log: what the open player does now, read afresh. */
+    internal fun doesNow(): String {
+        val player = host ?: return "the player was closed already"
+        if (player.windowStopped != null) return "nothing played any more"
+        return player.surfaceEngine?.stateNow()?.let(::windowPlayerDoes) ?: "the player was not ready"
+    }
+
     /** For [PlayerWindow]. */
     internal suspend fun stopInWindow(why: WindowStopReason, closeWindow: Boolean) {
         host?.stopLiveInWindow(why, closeWindow)

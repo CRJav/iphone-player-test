@@ -155,7 +155,7 @@ internal object ScoreCards {
     /** The small window plays with the viewer in another app, and one of the two switches for that has something to do. */
     private val awayWanted: Boolean
         get() = !foreground && windowKind == WindowKind.AWAY && player.open &&
-            (AwayFollow.notificationsOn || (settings.switchInWindow && follow.isOn && !follow.isStaying && !awayFollow.isOver))
+            (AwayFollow.notificationsOn || (settings.switchInWindow && follow.isOn && !follow.isStaying && (!awayFollow.isOver || awayFollow.stillTells)))
 
     private fun refreshWork() {
         val where = cardWork(foreground, windowKind, player.open, settings.showInSidebar && (cardsWanted || popupsWanted || follow.isWanted),

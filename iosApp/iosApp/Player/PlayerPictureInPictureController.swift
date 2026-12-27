@@ -43,9 +43,20 @@ final class PlayerPictureInPictureController: NSObject,
     private(set) var isStarting = false
     private(set) var isActive = false {
         didSet {
-            if oldValue != isActive { PlayerWindow_iosKt.setIosPlayerWindow(active: isActive) }
+            guard oldValue != isActive else { return }
+            PlayerWindow_iosKt.setIosPlayerWindow(active: isActive, closedBy: isActive ? nil : closedBy,
+                                                  interrupted: owner?.isAudioInterrupted == true)
+            if !isActive { closedBy = nil }
         }
     }
+    /// Why this window closes, for the log; nil: iOS only tells that it closed, not by whom.
+    private var closedBy: String?
+
+    /// The first one counts: after a stop of ours AVKit can ask to restore the app as well.
+    private func noteClose(_ why: String) {
+        if closedBy == nil { closedBy = why }
+    }
+
     private var isBackground = false
     private let vpnPlaybackOwner = UUID()
     private var hasPresentedPictureInPicture = false
@@ -138,6 +149,7 @@ final class PlayerPictureInPictureController: NSObject,
         manualRestoreRequested = true
         restoringInline = true
         prepareInlinePresentation()
+        noteClose("closed by the app (the player had an error)")
         controller.stopPictureInPicture()
     }
 
@@ -149,6 +161,7 @@ final class PlayerPictureInPictureController: NSObject,
             guard let owner, MainActor.assumeIsolated({ SystemUI.shared.restoreMinimizedPlayer(owner) }) else { return }
             manualRestoreRequested = true
         }
+        noteClose("closed by the app (nothing played any more)")
         controller.stopPictureInPicture()
     }
 
@@ -385,6 +398,7 @@ final class PlayerPictureInPictureController: NSObject,
             stopRequested = true
             restoringInline = true
             prepareInlinePresentation()
+            noteClose("closed by the app (back in front)")
             controller.stopPictureInPicture()
         } else if !isStarting {
             // AVKit may already have finished a user-initiated enlargement.
@@ -398,6 +412,7 @@ final class PlayerPictureInPictureController: NSObject,
 
     func invalidate() {
         if keepsPlaybackAlive { pipLogger.notice("Invalidating active or starting PiP source") }
+        noteClose("closed by the app (its player was closed)")
         isStarting = false
         isActive = false
         manualSession = false
@@ -429,6 +444,8 @@ final class PlayerPictureInPictureController: NSObject,
 
     func pictureInPictureControllerWillStartPictureInPicture(_ pictureInPictureController: AVPictureInPictureController) {
         awaitingAutomaticStart = false
+        // Not at didStart: a stop of ours can come before that.
+        closedBy = nil
         cancelInlinePresentationWait()
         isStarting = true
         updateVpnPlaybackLease()
@@ -530,6 +547,8 @@ final class PlayerPictureInPictureController: NSObject,
             }
             return
         }
+        // On the return to the app iOS can ask for this by itself: only before it, it is surely the window's button.
+        noteClose(isBackground ? "the viewer opened the app from the window" : "closed to show the player in the app again")
         // Restore the original persistent host, not a new player or a new route.
         if manualSession, let owner {
             manualRestoreRequested = manualRestoreRequested || MainActor.assumeIsolated { SystemUI.shared.restoreMinimizedPlayer(owner) }

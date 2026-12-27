@@ -74,6 +74,18 @@ internal class AwayFollow(
     private var toldStateAt = 0L
     private var lookedAtStateAt = 0L
     private var toldState = ""
+    /** What has held it since [heldSince], see [noteHold]; [heldByTry]: a try was refused for it. */
+    private var held: FollowHold? = null
+    private var heldSince = 0L
+    private var heldByTry = false
+    private var holdLookedAt = 0L
+    /** News was dropped behind this block: it wanted to go, as long as the block lasts. */
+    private var droppedFor: AwayBlock? = null
+    /** The viewer was told of a hold, or will be on the return ([heldForReturn]). */
+    private var heldTold = false
+    private var heldForReturn: FollowHold? = null
+    /** As [listen] last saw it. */
+    private var calling = false
 
     /** The game the window is on its way to: watched already, or its next score would be told before the video shows it. */
     var movingTo: String? = null
@@ -101,12 +113,19 @@ internal class AwayFollow(
     /** Nothing can make the window switch by itself any more while the viewer stays away. */
     val isOver: Boolean get() = limits.isOver(world.nowMs(), awaySince)
 
+    /** [isOver] by the time away alone, and the viewer may still have to be told of that. */
+    val stillTells: Boolean
+        get() = limits.windowUsable && !heldTold && world.nowMs() - awaySince <= AWAY_MAX_MS + AWAY_TELLS_LATE_MS
+
     fun left() {
         startedAt = world.nowMs()
         lookedAtStateAt = 0L
         toldState = ""
         soundAt = startedAt
         listenedAt = startedAt
+        holdLookedAt = startedAt
+        calling = false
+        forgetHold()
         // iOS answers a moment later and the answer is kept: [giveUp] needs it.
         if (world.settings.switchInWindow) world.notificationsAllowed()
     }
@@ -116,6 +135,10 @@ internal class AwayFollow(
         limits.back()
         gaveUp = false
         forgetSilence()
+        forgetHold()
+        heldTold = false
+        heldForReturn?.let(follow::heldAway)
+        heldForReturn = null
     }
 
     /** No [tick] comes any more: the window was closed, or there is nothing left to do. A switch on its way sees to it itself. */
@@ -125,8 +148,8 @@ internal class AwayFollow(
 
     // ---- A start or a score ----
 
-    /** [passes]: it ends by itself soon, so news waits for it. */
-    private class Block(val why: String, val passes: Boolean)
+    /** [passes]: it ends by itself soon, so news waits for it. [by]: null when it is none of the limits. */
+    private class Block(val why: String, val passes: Boolean, val by: AwayBlock? = null)
 
     /**
      * True: the viewer knows, by the window or a notification. [tells]: false for a basket that only Follow the action goes to
@@ -168,7 +191,10 @@ internal class AwayFollow(
                 // This is the newer one.
                 if (older != null) follow.dropKept(older)
                 when (move(event.gameId, asked = false)) {
-                    Move.STAYED -> if (refusedFor == CardsNotice.STAYED_STREAMS_IN_USE) keepRefused(event) else if (older != null) follow.keep(older)
+                    Move.STAYED -> {
+                        noteRefused(refusedFor)
+                        if (refusedFor == CardsNotice.STAYED_STREAMS_IN_USE) keepRefused(event) else if (older != null) follow.keep(older)
+                    }
                     // The window shows another game: this one's score is still to be told.
                     Move.ELSEWHERE -> Unit
                     else -> return true
@@ -178,6 +204,7 @@ internal class AwayFollow(
                 log("waits (${block.why})")
                 toldKept = event to block.why
             } else {
+                droppedFor = block.by
                 log("no switch (${block.why})")
             }
         }
@@ -212,12 +239,12 @@ internal class AwayFollow(
             moving || skipping -> Block("another switch is on its way", passes = true)
             world.player.viewerPaused -> Block("paused", passes = false)
             !follow.mayRecover || !liveWindow -> Block("the player is not free", passes = false)
-            else -> blockNow(plays, inCall)?.let { Block(it.name.lowercase().replace('_', ' '), it.passes) }
+            else -> blockNow(plays, inCall)?.let { Block(it.name.lowercase().replace('_', ' '), it.passes, it) }
         }
     }
 
     private fun blockNow(plays: Boolean, inCall: Boolean): AwayBlock? =
-        limits.block(world.nowMs(), awaySince, world.locked, world.lowPower, follow.arrivedAtMs, plays = plays, inCall = inCall)
+        limits.block(world.nowMs(), awaySince, world.locked, follow.arrivedAtMs, plays = plays, inCall = inCall)
 
     // ---- Later: news that waits, a quiet time, the end of the game ----
 
@@ -229,13 +256,16 @@ internal class AwayFollow(
         val block = blockNow(plays = !silent, inCall = false)
         logState(now, block)
         // The quiet time stands still then.
-        if (!world.settings.switchInWindow) return
+        if (!world.settings.switchInWindow) return forgetHold()
         val paused = world.player.viewerPaused
         val due = follow.tickAway(now, paused)
-        if (due == FollowRunner.AwayDue.NOTHING || tickJob?.isActive == true) return
-        if (due == FollowRunner.AwayDue.NEWS && follow.keptNews === refusedNews && now < refusedUntil) return
-        // News goes on: behind any other block, or a pause, it is dropped.
-        if (block != null && (due != FollowRunner.AwayDue.NEWS || (block == AwayBlock.TOO_SOON && !paused))) return
+        val waits = due == FollowRunner.AwayDue.NOTHING || tickJob?.isActive == true ||
+            (due == FollowRunner.AwayDue.NEWS && follow.keptNews === refusedNews && now < refusedUntil) ||
+            // News goes on: behind any other block, or a pause, it is dropped.
+            (block != null && (due != FollowRunner.AwayDue.NEWS || (block == AwayBlock.TOO_SOON && !paused)))
+        // Else a try begins, and says itself what it was refused for; behind a block it comes to nothing at once.
+        if (waits || block != null) noteHold(now, block)
+        if (waits) return
         tickJob = scope.launchSafely { if (due == FollowRunner.AwayDue.NEWS) goToKept() else goOn(due) }
     }
 
@@ -264,7 +294,10 @@ internal class AwayFollow(
                 toldKept = event to block.why
                 world.log("News in ${nameOf(event.game)}: ${if (block.passes) "still waits" else "no switch any more"} (${block.why})")
             }
-            if (!block.passes) follow.dropKept(event)
+            if (!block.passes) {
+                droppedFor = block.by
+                follow.dropKept(event)
+            }
             return
         }
         if (!isLive(event.gameId) || isWatched(event.gameId)) {
@@ -275,7 +308,9 @@ internal class AwayFollow(
         world.log("News in ${nameOf(event.game)}: going there now")
         // Not tried twice, except when its provider was full: whatever else comes of it, it is no news any more.
         follow.dropKept(event)
-        if (move(event.gameId, asked = false) == Move.STAYED && refusedFor == CardsNotice.STAYED_STREAMS_IN_USE) keepRefused(event)
+        if (move(event.gameId, asked = false) != Move.STAYED) return
+        noteRefused(refusedFor)
+        if (refusedFor == CardsNotice.STAYED_STREAMS_IN_USE) keepRefused(event)
     }
 
     /** One try: up to three games, when the provider of the first has no stream free. */
@@ -285,8 +320,11 @@ internal class AwayFollow(
         if (order.isEmpty()) {
             world.log("Away: no other live game with a channel")
             follow.awayFoundNone(world.nowMs())
+            noteRefused(CardsNotice.NO_OTHER_LIVE_GAME)
             return
         }
+        // Of the best game that was refused: the reasons of the others may change from try to try.
+        var refused: CardsNotice? = null
         for (gameId in order) {
             val block = inTheWay()
             // Nothing suspends from here to the switch. News that came meanwhile goes first.
@@ -299,8 +337,78 @@ internal class AwayFollow(
             if (!isLive(gameId) || isWatched(gameId)) continue
             world.log(if (due == FollowRunner.AwayDue.GAME_OVER) "Away: the game is over, going on" else "Away: the quiet time is over")
             if (move(gameId, asked = false) != Move.STAYED) return
+            if (refused == null) refused = refusedFor
         }
         follow.awayStayed(world.nowMs())
+        noteRefused(refused)
+    }
+
+    // ---- What holds it for long ----
+
+    /**
+     * Every second in which no try begins that could succeed. Only what holds it while it wants to move counts, or while its quiet time stands
+     * still: never a countdown, and never what the viewer knows (a pause, a call, a Watch Party) or was told ([giveUp]).
+     */
+    private fun noteHold(now: Long, block: AwayBlock?) {
+        // After a stretch in which the app didn't run the time counts afresh.
+        val ranOn = now - holdLookedAt <= LISTEN_GAP_MS
+        holdLookedAt = now
+        if (moving || skipping || tickJob?.isActive == true) return
+        if (!ranOn || !follow.isOn || follow.isStaying || silent || calling || world.player.viewerPaused || world.inParty) return forgetHold()
+        if (droppedFor != block) droppedFor = null
+        val wants = follow.wantsAway(now)
+        val blocked = block?.hold
+        when {
+            blocked != null && (wants || droppedFor == block) -> hold(blocked, now, byTry = false)
+            block != null && blocked == null -> forgetHold()
+            follow.staysForTheEnd -> hold(FollowHold.CLOSE_FINISH, now, byTry = false)
+            blocked != null || !heldByTry -> forgetHold()
+            // Without quiet moves no next try is counted down to.
+            wants || !world.settings.followQuietMoves -> held?.let { hold(it, now, byTry = true) }
+            // It counts down to the next try. Refused for the same again, that is still the same hold.
+            else -> Unit
+        }
+    }
+
+    /** A try by itself came to nothing, because of [why]; null: something came in the way, which [noteHold] sees. */
+    private fun noteRefused(why: CardsNotice?) {
+        val what = when (why) {
+            CardsNotice.STAYED_STREAMS_IN_USE -> FollowHold.STREAMS_IN_USE
+            CardsNotice.STAYED_STREAMS_UNKNOWN -> FollowHold.STREAMS_UNKNOWN
+            CardsNotice.RECORDING_RUNNING -> FollowHold.RECORDING
+            CardsNotice.NO_OTHER_LIVE_GAME -> FollowHold.NO_OTHER_GAME
+            else -> return
+        }
+        if (isAway) hold(what, world.nowMs(), byTry = true)
+    }
+
+    private fun hold(what: FollowHold, now: Long, byTry: Boolean) {
+        if (held != what) {
+            held = what
+            heldSince = now
+        }
+        heldByTry = byTry
+        if (heldTold || now - heldSince < AWAY_HELD_MS) return
+        heldTold = true
+        val said = follow.told(what)
+        val gameId = follow.gameId
+        val notifies = gameId != null && !world.locked && world.notificationsAllowed()
+        world.log("Away: held for ${AWAY_HELD_MS / 60_000} min (${said.name.lowercase().replace('_', ' ')}), ${if (notifies) "told by a notification" else "told on the return"}")
+        if (notifies && gameId != null) scope.launchSafely { notices.held(said, gameId) } else heldForReturn = what
+    }
+
+    private fun forgetHold() {
+        held = null
+        heldByTry = false
+        droppedFor = null
+    }
+
+    /** It moved: what waits to be told on the return isn't true any more. */
+    private fun holdIsOver() {
+        forgetHold()
+        if (heldForReturn == null) return
+        heldForReturn = null
+        heldTold = false
     }
 
     // ---- Nothing plays ----
@@ -311,7 +419,7 @@ internal class AwayFollow(
     private val isLate: Boolean get() = world.nowMs() - soundAt >= AWAY_NO_MORE_TRIES_MS
 
     /** Follow the action would go to another game by itself now, if nothing plays any more. */
-    private val mayGoOn: Boolean get() = follow.mayRecover && !world.locked && !world.lowPower && !isOver
+    private val mayGoOn: Boolean get() = follow.mayRecover && !world.locked && !isOver
 
     /**
      * Every second: a line in the log when the window's stream dies, and one when it plays again. After [AWAY_SILENCE_MS]
@@ -319,7 +427,8 @@ internal class AwayFollow(
      */
     private suspend fun listen() {
         val plays = world.windowPlays()
-        val excused = world.inCall() || world.player.viewerPaused || world.inParty
+        calling = world.inCall()
+        val excused = calling || world.player.viewerPaused || world.inParty
         val now = world.nowMs()
         val ranOn = now - listenedAt <= LISTEN_GAP_MS
         listenedAt = now
@@ -619,6 +728,7 @@ internal class AwayFollow(
         world.picked = channelKey to gameId
         follow.expect(channelKey)
         follow.arrivedAway(gameId)
+        holdIsOver()
         arrived(channelKey, gameId)
     }
 
@@ -721,7 +831,7 @@ internal class AwayFollow(
             return WindowSwitchResult.REFUSED
         }
         if (!liveWindow || !isLive(gameId)) return WindowSwitchResult.REFUSED
-        if (by == By.ITSELF && (!follow.mayLeave || world.locked || world.lowPower)) return WindowSwitchResult.REFUSED
+        if (by == By.ITSELF && (!follow.mayLeave || world.locked)) return WindowSwitchResult.REFUSED
         if (by == By.RESCUE && !mayGoOn) return WindowSwitchResult.REFUSED
         // The silent stream came back while the provider was asked. After a channel opened in vain it isn't that one.
         if (by == By.RESCUE && old != null && !openedInVain) {

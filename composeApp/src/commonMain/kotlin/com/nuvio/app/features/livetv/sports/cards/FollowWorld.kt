@@ -45,7 +45,6 @@ internal interface FollowWorld {
     val windowKind: WindowKind
     val awaySinceMs: Long?
     val locked: Boolean
-    val lowPower: Boolean
     val inParty: Boolean
     suspend fun windowPlays(): Boolean
     suspend fun inCall(): Boolean
@@ -85,7 +84,6 @@ internal object AppWorld : FollowWorld {
     override val windowKind: WindowKind get() = PlayerWindow.kind.value
     override val awaySinceMs: Long? get() = PlayerWindow.awaySinceMs
     override val locked: Boolean get() = PlayerWindow.locked.value
-    override val lowPower: Boolean get() = PlayerWindow.lowPower
     override val inParty: Boolean get() = PartyRepository.state.value.party != null
     override suspend fun windowPlays(): Boolean = PlayerWindow.playsNow()
     override suspend fun inCall(): Boolean = PlayerWindow.inCall()

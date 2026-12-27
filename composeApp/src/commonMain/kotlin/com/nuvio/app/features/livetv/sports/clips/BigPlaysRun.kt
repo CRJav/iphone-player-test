@@ -183,7 +183,11 @@ internal class BigPlaysRun {
         if (kind == WindowKind.AWAY && ownWindow && engine != null) playAway(engine)
     }
 
-    private fun logClosed() = AwayLog.add("Small window closed with Big plays: ${PlayerWindow.describe()}")
+    /** The page can close before its window does: then nothing is known of that yet. */
+    private fun logClosed() {
+        val by = PlayerWindow.closedBy
+        AwayLog.add("Small window closed with Big plays${if (by.isEmpty()) "" else ", $by"}: ${PlayerWindow.describe()}")
+    }
 
     private suspend fun playAway(engine: PlayerWindowEngine) {
         pressed = null

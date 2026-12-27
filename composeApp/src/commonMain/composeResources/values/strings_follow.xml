@@ -9,4 +9,7 @@
     <string name="sports_follow_no_other">No other live game on your channels</string>
     <string name="sports_follow_party">On hold in a watch party</string>
     <string name="sports_follow_waiting">Waiting to move on</string>
+    <string name="sports_follow_hour_limit">Staying here: the hourly limit of switches is reached</string>
+    <string name="sports_follow_long_away">No more switches after 2 hours in other apps</string>
+    <string name="sports_follow_phone_locked">No switches while the iPhone was locked</string>
 </resources>

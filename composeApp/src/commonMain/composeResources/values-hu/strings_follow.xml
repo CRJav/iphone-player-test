@@ -9,4 +9,7 @@
     <string name="sports_follow_no_other">Nincs másik élő meccs a csatornáidon</string>
     <string name="sports_follow_party">Vár a nézőparti alatt</string>
     <string name="sports_follow_waiting">Váltásra vár</string>
+    <string name="sports_follow_hour_limit">Itt marad: elérte az óránkénti váltások korlátját</string>
+    <string name="sports_follow_long_away">Nincs több váltás 2 óra más alkalmazásban töltött idő után</string>
+    <string name="sports_follow_phone_locked">Nem volt váltás, amíg az iPhone zárolva volt</string>
 </resources>

@@ -89,10 +89,10 @@ class FollowOrderTest {
     }
 
     @Test
-    fun aCloseNbaFourthQuarterIsNotLeft() {
-        assertTrue(followKeepsGame(game(nba, 90, 95, period = 4, clock = 700)))
-        assertFalse(followKeepsGame(game(nba, 90, 96, period = 4, clock = 700)))
-        assertFalse(followKeepsGame(game(nba, 90, 95, period = 3, clock = 10)))
-        assertTrue(followKeepsGame(game(nba, 90, 99, period = 5, clock = 200)))
+    fun aCloseNbaFourthQuarterIsNotLeftInItsLastFiveMinutesOnly() {
+        assertFalse(followLateWindow(game(nba, 74, 76, period = 4, clock = 7 * 60 + 31)))
+        assertTrue(followLateWindow(game(nba, 74, 76, period = 4, clock = 4 * 60 + 50)))
+        assertFalse(followLateWindow(game(nba, 90, 95, period = 3, clock = 10)))
+        assertTrue(followLateWindow(game(nba, 90, 99, period = 5, clock = 200)))
     }
 }

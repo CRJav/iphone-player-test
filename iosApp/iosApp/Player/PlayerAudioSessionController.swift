@@ -5,6 +5,8 @@ import CallKit
 final class PlayerAudioSessionController: NSObject, CXCallObserverDelegate {
     private let callObserver = CXCallObserver()
     private var isActive = false
+    /// For the log: iOS told that an interruption began and not yet that it is over. Main thread only.
+    private(set) var isInterrupted = false
     private var interruptionObserver: NSObjectProtocol?
     var onConfigurationChanged: (() -> Void)?
 
@@ -17,8 +19,10 @@ final class PlayerAudioSessionController: NSObject, CXCallObserverDelegate {
                 object: AVAudioSession.sharedInstance(), queue: .main
             ) { [weak self] notification in
                 guard let self, self.isActive,
-                      let value = notification.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
-                      AVAudioSession.InterruptionType(rawValue: value) == .ended else { return }
+                      let value = notification.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt else { return }
+                let ended = AVAudioSession.InterruptionType(rawValue: value) == .ended
+                self.isInterrupted = !ended
+                guard ended else { return }
                 // Restore the session, but leave the player's play/pause decision unchanged.
                 self.configure()
             }
@@ -28,6 +32,7 @@ final class PlayerAudioSessionController: NSObject, CXCallObserverDelegate {
 
     func deactivate() {
         isActive = false
+        isInterrupted = false
         callObserver.setDelegate(nil, queue: nil)
         if let interruptionObserver {
             NotificationCenter.default.removeObserver(interruptionObserver)

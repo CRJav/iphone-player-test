@@ -28,6 +28,7 @@ enum class WindowStopReason { DID_NOT_PLAY, TOO_MANY }
 
 /** What only the phone knows or can give. Without one (Android, desktop) there is never a window. */
 internal interface PlayerWindowPlatform {
+    /** For the log only: it holds no switch. */
     val lowPower: Boolean
 
     /** A phone or video call, ringing or going on. */
@@ -81,8 +82,6 @@ object PlayerWindow {
     /** As far as iOS tells: only on a phone with a passcode, and some seconds late. */
     val locked: StateFlow<Boolean> = _locked.asStateFlow()
 
-    val lowPower: Boolean get() = platform?.lowPower == true
-
     suspend fun inCall(): Boolean = withContext(Dispatchers.Main) { platform?.inCall == true }
 
     /**
@@ -101,6 +100,10 @@ object PlayerWindow {
 
     /** When the window opened over a live channel; null: closed, or it shows something else. For the log. */
     private var liveWindowSince: Long? = null
+
+    /** Who closed the window, as far as iOS tells; empty while it is open. For the log. */
+    internal var closedBy: String = ""
+        private set
     private val switching = Mutex()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var heartbeat: Job? = null
@@ -130,9 +133,12 @@ object PlayerWindow {
 
     // ---- From the phone, main thread ----
 
-    internal fun onWindow(open: Boolean) {
+    /** [why]: what is known of a close; null: only that it happened. */
+    internal fun onWindow(open: Boolean, why: String?, interrupted: Boolean) {
         val changed = open != windowOpen
         windowOpen = open
+        // Before [update]: Big plays writes its own line when [kind] changes.
+        if (changed) closedBy = if (open) "" else windowClosedBy(why, if (why == null) hints(interrupted) else emptyList())
         update()
         if (changed) logWindow(open)
     }
@@ -152,6 +158,13 @@ object PlayerWindow {
 
     // ---- The log ----
 
+    private fun hints(interrupted: Boolean): List<String> = listOfNotNull(
+        // Big plays has a player of its own.
+        if (liveWindowSince != null) PlayerSeam.doesNow() else null,
+        if (platform?.inCall == true) "a call" else null,
+        if (interrupted) "an audio interruption was not over" else null,
+    )
+
     /** Live channels only: a line when the window opens and one when it closes. */
     private fun logWindow(open: Boolean) {
         val now = LiveTvClock.nowMs()
@@ -164,13 +177,13 @@ object PlayerWindow {
             AwayLog.add("Small window opened$on: ${describe()}")
         } else if (!open && since != null) {
             val seconds = (now - since) / 1_000
-            AwayLog.add("Small window closed$on after ${seconds / 60} min ${seconds % 60} s: ${describe()}")
+            AwayLog.add("Small window closed$on after ${seconds / 60} min ${seconds % 60} s, $closedBy: ${describe()}")
         }
     }
 
     internal fun describe(): String =
         "app ${platform?.appState() ?: "unknown"}, window ${if (windowOpen) "active" else "closed"}" +
-            if (_locked.value) ", phone locked" else ""
+            (if (_locked.value) ", phone locked" else "") + if (platform?.lowPower == true) ", Low Power Mode" else ""
 
     /**
      * A line a second while the switch goes on, after [HEARTBEAT_EACH_S] seconds only every fifth, and one more
@@ -203,6 +216,20 @@ object PlayerWindow {
     private const val HEARTBEAT_EACH_S = 5
     private const val HEARTBEAT_LAST_MS = 10_000L
     private const val AFTER_FAILURE_MS = 15_000L
+}
+
+/** [why]: the reason, when it is known. Else iOS tells nobody whether the viewer closed the window, so only [hints] are left. */
+internal fun windowClosedBy(why: String?, hints: List<String>): String =
+    why ?: ("closed by the viewer or by iOS (iOS doesn't say which" + hints.joinToString("") { "; $it" } + ")")
+
+/** For the log, in few words. */
+internal fun windowPlayerDoes(state: WindowEngineState): String = "the player " + when {
+    state.failed -> "had an error"
+    state.snapshot.isEnded -> "had come to the end"
+    state.paused -> "was paused"
+    state.snapshot.isLoading -> "was loading"
+    state.snapshot.isPlaying -> "was playing"
+    else -> "stood still"
 }
 
 internal fun windowKind(windowOpen: Boolean, background: Boolean): WindowKind = when {

@@ -6,11 +6,11 @@ import com.nuvio.app.features.livetv.sports.Sport
 import com.nuvio.app.features.livetv.sports.SportsCatalog
 import com.nuvio.app.features.livetv.sports.SportsRepository
 import com.nuvio.app.features.livetv.sports.cards.CardsNotice
-import com.nuvio.app.features.livetv.sports.cards.FollowHold
 import com.nuvio.app.features.livetv.sports.cards.FollowShown
 import com.nuvio.app.features.livetv.sports.cards.GameName
 import com.nuvio.app.features.livetv.sports.cards.ScoreCards
 import com.nuvio.app.features.livetv.sports.cards.ShownCard
+import com.nuvio.app.features.livetv.sports.cards.text
 import com.nuvio.app.features.player.PlayerSeam
 import com.nuvio.app.features.player.PlayerSeamButton
 import kotlinx.coroutines.CoroutineScope
@@ -31,7 +31,6 @@ import nuvio.composeapp.generated.resources.livetv_sports_autoplay_off
 import nuvio.composeapp.generated.resources.sports_cards_back
 import nuvio.composeapp.generated.resources.sports_cards_follow
 import nuvio.composeapp.generated.resources.sports_cards_follow_game
-import nuvio.composeapp.generated.resources.sports_cards_follow_waits
 import nuvio.composeapp.generated.resources.sports_cards_going
 import nuvio.composeapp.generated.resources.sports_cards_going_in
 import nuvio.composeapp.generated.resources.sports_cards_next
@@ -48,13 +47,7 @@ import nuvio.composeapp.generated.resources.sports_cards_notice_unknown
 import nuvio.composeapp.generated.resources.sports_cards_notice_warn
 import nuvio.composeapp.generated.resources.sports_cards_stay
 import nuvio.composeapp.generated.resources.sports_cards_staying
-import nuvio.composeapp.generated.resources.sports_follow_controls
-import nuvio.composeapp.generated.resources.sports_follow_end
 import nuvio.composeapp.generated.resources.sports_follow_in
-import nuvio.composeapp.generated.resources.sports_follow_locked
-import nuvio.composeapp.generated.resources.sports_follow_no_other
-import nuvio.composeapp.generated.resources.sports_follow_party
-import nuvio.composeapp.generated.resources.sports_follow_paused
 import nuvio.composeapp.generated.resources.sports_follow_waiting
 import nuvio.composeapp.generated.resources.sports_follow_why_in
 import org.jetbrains.compose.resources.StringResource
@@ -142,7 +135,7 @@ internal object ScoreCardsOnPlayer {
         }
         val name = follow.next?.let(::nameOf)
         val overAt = if (name != null) follow.switchAtMs ?: 0L else follow.quietOverAtMs
-        val why = follow.why?.let { getString(it.resource()) }
+        val why = follow.why?.let { getString(it.text) }
         if (overAt == null) {
             PlayerSeam.statusLine.value = when {
                 why != null -> why
@@ -189,23 +182,6 @@ internal object ScoreCardsOnPlayer {
     private fun countdown(ms: Long): String {
         val seconds = (ms + 999) / 1000
         return "${seconds / 60}:${(seconds % 60).toString().padStart(2, '0')}"
-    }
-
-    /** With Hide scores on, [FollowHold.CLOSE_FINISH] comes here as WAITING: its text may not say that a game is close. */
-    private fun FollowHold.resource(): StringResource = when (this) {
-        FollowHold.PAUSED -> Res.string.sports_follow_paused
-        FollowHold.CONTROLS_OPEN -> Res.string.sports_follow_controls
-        FollowHold.CONTROLS_LOCKED -> Res.string.sports_follow_locked
-        FollowHold.CLOSE_FINISH -> Res.string.sports_follow_end
-        FollowHold.STREAMS_IN_USE -> Res.string.sports_cards_notice_in_use
-        FollowHold.STREAMS_UNKNOWN -> Res.string.sports_cards_notice_unknown
-        FollowHold.RECORDING -> Res.string.sports_cards_notice_recording
-        FollowHold.NO_OTHER_GAME -> Res.string.sports_follow_no_other
-        // Then only a start or a score moves it.
-        FollowHold.QUIET_MOVES_OFF -> Res.string.sports_cards_follow_waits
-        FollowHold.AFTER_FAILURE -> Res.string.sports_cards_notice_channel_failed
-        FollowHold.WATCH_PARTY -> Res.string.sports_follow_party
-        FollowHold.WAITING -> Res.string.sports_follow_waiting
     }
 
     private fun CardsNotice.resource(): StringResource = when (this) {

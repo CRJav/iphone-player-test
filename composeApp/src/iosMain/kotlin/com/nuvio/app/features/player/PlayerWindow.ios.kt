@@ -17,7 +17,9 @@ fun installIosPlayerWindow(lowPower: IosLowPowerSource) {
     PlayerWindow.platform = IosPlayerWindow(lowPower)
 }
 
-fun setIosPlayerWindow(active: Boolean) = PlayerWindow.onWindow(active)
+/** [closedBy]: why it closes, when that is known. [interrupted]: iOS holds an audio interruption. Both for the log. */
+fun setIosPlayerWindow(active: Boolean, closedBy: String?, interrupted: Boolean) =
+    PlayerWindow.onWindow(active, closedBy, interrupted)
 
 fun setIosAppBackground(background: Boolean) = PlayerWindow.onBackground(background)
 

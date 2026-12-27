@@ -9,4 +9,7 @@
     <string name="sports_follow_no_other">Na vašich kanálech není jiný živý zápas</string>
     <string name="sports_follow_party">Čeká během společného sledování</string>
     <string name="sports_follow_waiting">Čeká na přechod</string>
+    <string name="sports_follow_hour_limit">Zůstává: hodinový limit přepnutí je vyčerpán</string>
+    <string name="sports_follow_long_away">Po 2 hodinách v jiných aplikacích už nepřepíná</string>
+    <string name="sports_follow_phone_locked">Během uzamčení iPhonu se nepřepínalo</string>
 </resources>

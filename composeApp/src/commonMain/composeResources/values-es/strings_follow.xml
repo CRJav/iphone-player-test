@@ -9,4 +9,7 @@
     <string name="sports_follow_no_other">No hay otro partido en vivo en tus canales</string>
     <string name="sports_follow_party">En espera al ver en grupo</string>
     <string name="sports_follow_waiting">Esperando para cambiar</string>
+    <string name="sports_follow_hour_limit">Sigue aquí: límite de cambios por hora alcanzado</string>
+    <string name="sports_follow_long_away">Sin más cambios tras 2 horas en otras apps</string>
+    <string name="sports_follow_phone_locked">Sin cambios mientras el iPhone estaba bloqueado</string>
 </resources>
