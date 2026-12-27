@@ -78,6 +78,7 @@
     <string name="sports_cards_alerts">Известия</string>
     <string name="sports_cards_finding">Търси се мач на живо…</string>
     <string name="sports_cards_no_live">Няма мачове на живо сега</string>
+    <string name="sports_cards_no_live_mine">Сега няма мачове на живо в лигите, които следвате. Настройките за спорт ограничават „Следвай действието“ до тях.</string>
     <string name="sports_cards_no_channel">Нито един мач на живо не е по вашите канали</string>
     <string name="sports_cards_streams_title">Потоците може да са заети</string>
     <string name="sports_cards_streams_used">Потоците на доставчика ви може да се използват на друго устройство. Стартирането може да го прекъсне.</string>
@@ -94,6 +95,9 @@
     <string name="sports_cards_set_mine_hint">Отива само на мачове на отбори и лиги, които следвате</string>
     <string name="sports_cards_set_quiet">Преминаване след 5 спокойни минути</string>
     <string name="sports_cards_set_quiet_hint">Когато друг мач не започва и в него не се отбелязва, отива на следващия мач на живо</string>
+    <string name="sports_cards_set_order">Ред на лигите</string>
+    <string name="sports_cards_set_order_hint">Отборите, които следвате, винаги са първи. В една лига оспорваните мачове са преди решените.</string>
+    <string name="sports_cards_set_order_reset">Връщане по подразбиране</string>
     <string name="sports_cards_set_big">Големи моменти при следване</string>
     <string name="sports_cards_set_big_hint">„Следвай действието“ показва и карти за големи моменти</string>
     <string name="sports_cards_teams">Отбори, които следвам</string>

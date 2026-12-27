@@ -78,6 +78,7 @@
     <string name="sports_cards_alerts">Сповіщення</string>
     <string name="sports_cards_finding">Шукаємо матч наживо…</string>
     <string name="sports_cards_no_live">Зараз немає матчів наживо</string>
+    <string name="sports_cards_no_live_mine">Зараз немає матчів наживо в лігах, за якими ви стежите. Налаштування спорту обмежують «Стежити за грою» ними.</string>
     <string name="sports_cards_no_channel">Матчів наживо немає на ваших каналах</string>
     <string name="sports_cards_streams_title">Потоки можуть бути зайняті</string>
     <string name="sports_cards_streams_used">Потоки провайдера можуть використовуватися на іншому пристрої. Запуск може їх перервати.</string>
@@ -94,6 +95,9 @@
     <string name="sports_cards_set_mine_hint">Переходить лише на матчі команд і ліг, за якими ви стежите</string>
     <string name="sports_cards_set_quiet">Переходити після 5 спокійних хвилин</string>
     <string name="sports_cards_set_quiet_hint">Коли в інших матчах немає голів і жоден не починається, переходить на наступний матч наживо</string>
+    <string name="sports_cards_set_order">Порядок ліг</string>
+    <string name="sports_cards_set_order_hint">Команди, за якими ви стежите, завжди перші. У межах ліги матчі з близьким рахунком ідуть перед розгромними.</string>
+    <string name="sports_cards_set_order_reset">Скинути до типових</string>
     <string name="sports_cards_set_big">Яскраві моменти під час стеження</string>
     <string name="sports_cards_set_big_hint">«Стежити за грою» показує й картки яскравих моментів</string>
     <string name="sports_cards_teams">Мої команди</string>

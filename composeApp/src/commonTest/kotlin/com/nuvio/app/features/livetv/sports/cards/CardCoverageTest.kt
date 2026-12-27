@@ -50,6 +50,25 @@ class CardCoverageTest {
         assertEquals(FOLLOW_LEAGUES_MAX + 1, leagues(events + game(nfl, "8", "3"), follow = follow).size)
     }
 
+    private fun followLeagues(events: List<SportsEvent>, follows: SportsFollows, onScreen: String) = cardLeaguesToRead(
+        events, now, false, emptyMap(), emptySet(), follows, events.map { it.leagueId }.toSet(), onScreen = setOf(onScreen),
+        place = { FollowRank().place(it) }
+    )
+
+    @Test
+    fun theGameOnScreenThenFollowedTeamsThenTheOrderOfLeaguesAndNeverMoreThanTen() {
+        val ids = (1..15).map { "soccer/$it" }
+        val events = ids.map { game(it, "8", "3") } + game(nfl, "1", "2") + game(nba, "1", "2")
+        val few = SportsFollows(teams = ids.take(3).map { FollowedTeam(it, "8", "Lions", "DET", null, null) })
+        val read = followLeagues(events, few, onScreen = "soccer/15")
+        assertEquals(listOf("soccer/15", "soccer/1", "soccer/2", "soccer/3", nfl, nba), read.take(6))
+        assertEquals(FOLLOW_LEAGUES_MAX, read.size)
+        // A followed team in every league: still ten, and the one on screen is among them.
+        val all = SportsFollows(teams = ids.map { FollowedTeam(it, "8", "Lions", "DET", null, null) })
+        assertEquals(FOLLOW_LEAGUES_MAX, followLeagues(events, all, onScreen = nba).size)
+        assertTrue(nba in followLeagues(events, all, onScreen = nba))
+    }
+
     @Test
     fun onlyLeaguesThatCanMakeACardAreRead() {
         val events = listOf(game(nfl, "8", "3"), game(nba, "1", "2"))

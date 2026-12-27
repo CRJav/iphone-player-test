@@ -78,6 +78,7 @@
     <string name="sports_cards_alerts">Obavijesti</string>
     <string name="sports_cards_finding">Traži se utakmica uživo…</string>
     <string name="sports_cards_no_live">Trenutačno nema utakmica uživo</string>
+    <string name="sports_cards_no_live_mine">Trenutačno nema utakmica uživo u ligama koje pratite. Postavke sporta ograničavaju Prati akciju na njih.</string>
     <string name="sports_cards_no_channel">Nijedna utakmica uživo nije na vašim kanalima</string>
     <string name="sports_cards_streams_title">Streamovi su možda zauzeti</string>
     <string name="sports_cards_streams_used">Streamovi vašeg pružatelja možda se koriste na drugom uređaju. Pokretanje ga može prekinuti.</string>
@@ -94,6 +95,9 @@
     <string name="sports_cards_set_mine_hint">Ide samo na utakmice momčadi i liga koje pratite</string>
     <string name="sports_cards_set_quiet">Prijeđi dalje nakon 5 mirnih minuta</string>
     <string name="sports_cards_set_quiet_hint">Kad se u drugoj utakmici ne zabija i nijedna ne počinje, ide na sljedeću utakmicu uživo</string>
+    <string name="sports_cards_set_order">Redoslijed liga</string>
+    <string name="sports_cards_set_order_hint">Momčadi koje pratite uvijek su prve. Unutar lige neizvjesne utakmice dolaze prije jednostranih.</string>
+    <string name="sports_cards_set_order_reset">Vrati na zadano</string>
     <string name="sports_cards_set_big">Velike akcije tijekom praćenja</string>
     <string name="sports_cards_set_big_hint">Prati akciju prikazuje i kartice velikih akcija</string>
     <string name="sports_cards_teams">Momčadi koje pratim</string>

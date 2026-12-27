@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sports_follow_in">اگلا میچ %1$s میں</string>
+    <string name="sports_follow_why_in">%1$s · اگلی کوشش %2$s میں</string>
+    <string name="sports_follow_paused">توقف کی وجہ سے انتظار</string>
+    <string name="sports_follow_controls">کنٹرولز کھلے ہیں، انتظار جاری ہے</string>
+    <string name="sports_follow_locked">کنٹرولز مقفل ہیں، انتظار جاری ہے</string>
+    <string name="sports_follow_end">اس میچ کے اختتام تک یہیں</string>
+    <string name="sports_follow_no_other">آپ کے چینلز پر کوئی اور لائیو میچ نہیں</string>
+    <string name="sports_follow_party">واچ پارٹی کے دوران انتظار</string>
+    <string name="sports_follow_waiting">آگے بڑھنے کا انتظار</string>
+</resources>

@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="sports_away_set_switch">Trocar de jogo na janela pequena</string>
-    <string name="sports_away_set_switch_hint">Seguir a ação continua enquanto você está em outro app: vai para outro jogo que começa ou marca, no máximo a cada 3 minutos e 6 vezes por hora</string>
+    <string name="sports_away_set_switch_hint">Seguir a ação continua enquanto você está em outro app: vai para outro jogo que começa ou marca, ou após 5 minutos calmos, no máximo a cada 2 minutos e 20 vezes por hora</string>
     <string name="sports_away_set_goals">Notificações de gol enquanto uso outros apps</string>
     <string name="sports_away_set_goals_hint">Enquanto a janela pequena está aberta: pontos dos seus times e dos jogos para onde Seguir a ação não vai</string>
     <string name="sports_away_allow">Permita as notificações nos ajustes do iPhone</string>
-    <string name="sports_away_log">Registro da janela pequena</string>
-    <string name="sports_away_log_hint">O que aconteceu em cada troca enquanto você estava em outro app</string>
+    <string name="sports_away_log">Registro de Seguir a ação</string>
+    <string name="sports_away_log_hint">O que aconteceu em cada troca, no app e enquanto você estava em outro</string>
     <string name="sports_away_log_empty">Nada ainda</string>
     <string name="sports_away_copy">Copiar</string>
     <string name="sports_away_something">Aconteceu algo em %1$s</string>

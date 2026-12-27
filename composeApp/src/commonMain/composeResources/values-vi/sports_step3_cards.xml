@@ -78,6 +78,7 @@
     <string name="sports_cards_alerts">Thông báo</string>
     <string name="sports_cards_finding">Đang tìm trận trực tiếp…</string>
     <string name="sports_cards_no_live">Hiện không có trận trực tiếp</string>
+    <string name="sports_cards_no_live_mine">Hiện không có trận trực tiếp ở các giải bạn theo dõi. Cài đặt thể thao chỉ cho Theo dõi diễn biến ở các giải đó.</string>
     <string name="sports_cards_no_channel">Không trận trực tiếp nào có trên kênh của bạn</string>
     <string name="sports_cards_streams_title">Luồng có thể đang bận</string>
     <string name="sports_cards_streams_used">Luồng của nhà cung cấp có thể đang được dùng trên thiết bị khác. Bắt đầu có thể làm gián đoạn thiết bị đó.</string>
@@ -94,6 +95,9 @@
     <string name="sports_cards_set_mine_hint">Chỉ chuyển sang trận của đội và giải bạn theo dõi</string>
     <string name="sports_cards_set_quiet">Chuyển tiếp sau 5 phút yên ắng</string>
     <string name="sports_cards_set_quiet_hint">Khi không trận nào khác ghi điểm hay bắt đầu, chuyển sang trận trực tiếp tiếp theo</string>
+    <string name="sports_cards_set_order">Thứ tự giải đấu</string>
+    <string name="sports_cards_set_order_hint">Đội bạn theo dõi luôn đứng đầu. Trong cùng một giải, trận sít sao được ưu tiên hơn trận chênh lệch.</string>
+    <string name="sports_cards_set_order_reset">Đặt lại mặc định</string>
     <string name="sports_cards_set_big">Pha bóng lớn khi theo dõi</string>
     <string name="sports_cards_set_big_hint">Theo dõi diễn biến cũng hiện thẻ pha bóng lớn</string>
     <string name="sports_cards_teams">Đội tôi theo dõi</string>

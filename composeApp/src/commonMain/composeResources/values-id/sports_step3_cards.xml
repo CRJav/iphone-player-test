@@ -78,6 +78,7 @@
     <string name="sports_cards_alerts">Peringatan</string>
     <string name="sports_cards_finding">Mencari pertandingan langsung…</string>
     <string name="sports_cards_no_live">Tidak ada pertandingan langsung sekarang</string>
+    <string name="sports_cards_no_live_mine">Tidak ada pertandingan langsung sekarang di liga yang Anda ikuti. Pengaturan olahraga membatasi Ikuti aksinya ke liga tersebut.</string>
     <string name="sports_cards_no_channel">Pertandingan langsung tidak ada di saluran Anda</string>
     <string name="sports_cards_streams_title">Stream mungkin sedang dipakai</string>
     <string name="sports_cards_streams_used">Stream penyedia Anda mungkin sedang dipakai di perangkat lain. Memulai dapat mengganggunya.</string>
@@ -94,6 +95,9 @@
     <string name="sports_cards_set_mine_hint">Hanya ke pertandingan tim dan liga yang Anda ikuti</string>
     <string name="sports_cards_set_quiet">Pindah setelah 5 menit tenang</string>
     <string name="sports_cards_set_quiet_hint">Saat tidak ada pertandingan lain yang mencetak skor atau dimulai, ke pertandingan langsung berikutnya</string>
+    <string name="sports_cards_set_order">Urutan liga</string>
+    <string name="sports_cards_set_order_hint">Tim yang Anda ikuti selalu lebih dulu. Dalam satu liga, pertandingan ketat didahulukan daripada yang berat sebelah.</string>
+    <string name="sports_cards_set_order_reset">Kembalikan ke default</string>
     <string name="sports_cards_set_big">Aksi besar saat mengikuti</string>
     <string name="sports_cards_set_big_hint">Ikuti aksinya juga menampilkan kartu aksi besar</string>
     <string name="sports_cards_teams">Tim yang saya ikuti</string>

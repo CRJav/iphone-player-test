@@ -63,7 +63,7 @@ internal class FollowState(private val dwellMs: Long = FOLLOW_DWELL_MS) {
         if (currentGameId == null || event.gameId == currentGameId) return null
         if (event.kind == CardKind.FINAL || event.kind == CardKind.BIG_PLAY) return null
         if (remainingMs(nowMs) > 0L) {
-            pending = event
+            waitNewest(event)
             return null
         }
         return reserve(event, nowMs)
@@ -73,6 +73,18 @@ internal class FollowState(private val dwellMs: Long = FOLLOW_DWELL_MS) {
     fun queueIfEmpty(event: CardEvent) {
         if (event.kind == CardKind.BIG_PLAY) return
         if (currentGameId != null && pending == null && event.gameId != currentGameId) pending = event
+    }
+
+    /** One whose channel had to be looked for, or that was held back for the video, may come after a newer one. */
+    private fun waitNewest(event: CardEvent) {
+        if ((pending?.atMs ?: event.atMs) <= event.atMs) pending = event
+    }
+
+    /** [event] waits, in place of an older one: what the small window can't go to yet. */
+    fun keep(event: CardEvent) {
+        if (currentGameId == null || event.gameId == currentGameId) return
+        if (event.kind == CardKind.FINAL || event.kind == CardKind.BIG_PLAY) return
+        waitNewest(event)
     }
 
     /** The waiting event once the time is over (its place is reserved), else null. */
@@ -113,20 +125,31 @@ internal class FollowState(private val dwellMs: Long = FOLLOW_DWELL_MS) {
     }
 }
 
-/** Live games in the order to try them: the one that scored or started last first ([CardTracker.lastEventAt]), then the rest, latest start first. */
-internal fun followStartOrder(liveGames: List<CardGame>, lastEventAt: Map<String, Long>): List<CardGame> {
-    val (withEvent, rest) = liveGames.partition { it.id in lastEventAt }
-    return withEvent.sortedByDescending { lastEventAt[it.id] ?: 0L } + rest.sortedByDescending { it.startMs }
-}
+/**
+ * Live games in the order to try them, for the start and for every move: those of teams you follow, then by the order of the
+ * leagues ([rank]). Within a league the close and late ones, the other close ones, the rest and last the decided ones
+ * ([followCloseness]); then the one that scored or started last ([CardTracker.lastEventAt]), the latest start, the id.
+ */
+internal fun followStartOrder(liveGames: List<CardGame>, lastEventAt: Map<String, Long>, rank: FollowRank = FollowRank()): List<CardGame> =
+    liveGames.sortedWith(
+        compareByDescending<CardGame> { rank.isFollowed(it) }
+            .thenBy { rank.place(it.leagueId) }
+            .thenBy { followCloseness(it) }
+            .thenByDescending { lastEventAt[it.id] ?: 0L }
+            .thenByDescending { it.startMs }
+            .thenBy { it.id }
+    )
 
 /**
  * The games "Next game" and the move after a quiet time try, best first: [followStartOrder] of the other live games, with the ones already left this way
  * ([left], oldest first) at the end, so every live game comes up once before one repeats.
  */
-internal fun followNextOrder(liveGames: List<CardGame>, lastEventAt: Map<String, Long>, currentGameId: String?, left: List<String>): List<CardGame> {
+internal fun followNextOrder(
+    liveGames: List<CardGame>, lastEventAt: Map<String, Long>, currentGameId: String?, left: List<String>, rank: FollowRank = FollowRank()
+): List<CardGame> {
     val others = liveGames.filter { it.id != currentGameId }
     val byId = others.associateBy { it.id }
-    return followStartOrder(others.filter { it.id !in left }, lastEventAt) + left.mapNotNull { byId[it] }
+    return followStartOrder(others.filter { it.id !in left }, lastEventAt, rank) + left.mapNotNull { byId[it] }
 }
 
 /** [left] after "Next game" or a switch by itself moved from [from] to [to]: [from] is the newest, [to] is gone from it, nothing is in it twice. */
@@ -134,8 +157,8 @@ internal fun followLeftAfter(left: List<String>, from: String?, to: String): Lis
     left.filter { it != to && it != from }.distinct() + listOfNotNull(from).filter { it != to }
 
 /** Where to go when the followed game ended and nothing is waiting: the best other live game, as a start; null when there is none. */
-internal fun followFallbackEvent(liveGames: List<CardGame>, currentGameId: String?, lastEventAt: Map<String, Long>, nowMs: Long): CardEvent? =
-    followStartOrder(liveGames.filter { it.id != currentGameId }, lastEventAt).firstOrNull()
+internal fun followFallbackEvent(liveGames: List<CardGame>, currentGameId: String?, lastEventAt: Map<String, Long>, nowMs: Long, rank: FollowRank = FollowRank()): CardEvent? =
+    followStartOrder(liveGames.filter { it.id != currentGameId }, lastEventAt, rank).firstOrNull()
         ?.let { CardEvent(CardKind.START, CardWord.START, it, nowMs) }
 
 /** "0:48" on the line of Follow the action. Rounded up, so it says 0:00 only when it is over. */

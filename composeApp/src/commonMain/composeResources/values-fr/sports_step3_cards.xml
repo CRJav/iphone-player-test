@@ -78,6 +78,7 @@
     <string name="sports_cards_alerts">Alertes</string>
     <string name="sports_cards_finding">Recherche d’un match en direct…</string>
     <string name="sports_cards_no_live">Aucun match en direct</string>
+    <string name="sports_cards_no_live_mine">Aucun match en direct dans les ligues que vous suivez. Les réglages Sport limitent Suivre l’action à celles-ci.</string>
     <string name="sports_cards_no_channel">Aucun match en direct n’est sur vos chaînes</string>
     <string name="sports_cards_streams_title">Flux peut-être occupés</string>
     <string name="sports_cards_streams_used">Les flux de votre fournisseur sont peut-être utilisés sur un autre appareil. Démarrer peut l’interrompre.</string>
@@ -94,6 +95,9 @@
     <string name="sports_cards_set_mine_hint">Va seulement aux matchs des équipes et ligues que vous suivez</string>
     <string name="sports_cards_set_quiet">Changer après 5 minutes calmes</string>
     <string name="sports_cards_set_quiet_hint">Quand aucun autre match ne marque ou ne commence, va au match en direct suivant</string>
+    <string name="sports_cards_set_order">Ordre des ligues</string>
+    <string name="sports_cards_set_order_hint">Les équipes que vous suivez passent toujours en premier. Dans une ligue, les matchs serrés passent avant les matchs à sens unique.</string>
+    <string name="sports_cards_set_order_reset">Rétablir l’ordre par défaut</string>
     <string name="sports_cards_set_big">Grandes actions pendant le suivi</string>
     <string name="sports_cards_set_big_hint">Suivre l’action montre aussi les cartes de grandes actions</string>
     <string name="sports_cards_teams">Équipes que je suis</string>

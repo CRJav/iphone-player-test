@@ -529,6 +529,7 @@ internal object SharingStrings {
         "live/sports#bigPlaysWhileFollowing" to Res.string.sharing_f_live_sports_bigplayswhilefollowing,
         "live/sports#followOnlyMyLeagues" to Res.string.sharing_f_live_sports_followonlymyleagues,
         "live/sports#followQuietMoves" to Res.string.sharing_f_live_sports_followquietmoves,
+        "live/sports#followOrder" to Res.string.sharing_f_live_sports_followorder,
         "live/sports#switchInWindow" to Res.string.sports_away_set_switch,
         "live/sports#videoWindow" to Res.string.sharing_f_live_sports_videowindow,
         "native:nuvio_player_settings/subtitle_ass_style" to Res.string.sharing_f_native_nuvio_player_settings_subtitle_ass_style,

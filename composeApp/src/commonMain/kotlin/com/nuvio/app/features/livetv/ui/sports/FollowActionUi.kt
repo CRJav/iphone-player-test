@@ -6,7 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -59,8 +59,10 @@ import nuvio.composeapp.generated.resources.action_cancel
 import nuvio.composeapp.generated.resources.sports_cards_alerts
 import nuvio.composeapp.generated.resources.sports_cards_finding
 import nuvio.composeapp.generated.resources.sports_cards_follow
+import nuvio.composeapp.generated.resources.sports_cards_follow_game
 import nuvio.composeapp.generated.resources.sports_cards_no_channel
 import nuvio.composeapp.generated.resources.sports_cards_no_live
+import nuvio.composeapp.generated.resources.sports_cards_no_live_mine
 import nuvio.composeapp.generated.resources.sports_cards_start_anyway
 import nuvio.composeapp.generated.resources.sports_cards_streams_title
 import nuvio.composeapp.generated.resources.sports_cards_streams_unknown
@@ -69,15 +71,15 @@ import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The leagues the start page's Follow the action runs: the ones you follow, with your teams', as
- * far as they can make cards; following nothing (of that kind), every start card's leagues.
+ * The leagues the start page's Follow the action runs, as far as they can make cards: every start
+ * card's, whatever you follow, and the other ones you follow, with your teams'. The engine leaves
+ * out hidden leagues, and with "only my teams and leagues" on every league you don't follow.
  */
 internal fun startPageFollowLeagues(settings: SportsSettings, follows: SportsFollows): Set<String> {
     val active = SportsRepository.activeLeagues(settings, follows)
     val followed = SportsRepository.followedLeagueIds(follows)
-    val mine = active.filter { it.id in followed && makesCards(it) }
-    return mine.ifEmpty { SportCards.all.flatMap { SportCards.shownLeagues(it, settings, active) }.filter(::makesCards) }
-        .mapTo(LinkedHashSet()) { it.id }
+    return (SportCards.all.flatMap { SportCards.shownLeagues(it, settings, active) } + active.filter { it.id in followed })
+        .filter(::makesCards).mapTo(LinkedHashSet()) { it.id }
 }
 
 /** Starting Follow the action from a page: the wait, the question about the provider's streams, and opening the channel. */
@@ -110,7 +112,9 @@ internal class FollowStarter(private val scope: CoroutineScope, private val scre
             when (answer) {
                 is FollowStart.Play -> play(answer)
                 FollowStart.Cancelled -> Unit
-                FollowStart.NoLiveGame -> NuvioToastController.show(getString(Res.string.sports_cards_no_live))
+                FollowStart.NoLiveGame -> NuvioToastController.show(
+                    getString(if (SportsRepository.settings.value.followOnlyMyLeagues) Res.string.sports_cards_no_live_mine else Res.string.sports_cards_no_live),
+                )
                 FollowStart.NoChannel -> NuvioToastController.show(getString(Res.string.sports_cards_no_channel))
                 is FollowStart.StreamsTaken -> { question = Question(leagueIds, answer.unknown) }
             }
@@ -169,13 +173,23 @@ internal fun rememberFollowStarter(actions: SportsActions): FollowStarter {
     return starter
 }
 
-/** Follow the action (while it looks for a game: a tap stops that) and Alerts, side by side. */
+/** Follow the action (while it looks for a game: a tap stops that) and Alerts, side by side. [covers]: the sport or league it is for, on a sport's page. */
 @Composable
-internal fun FollowAndAlertsRow(starter: FollowStarter, leagueIds: () -> Set<String>, onAlerts: () -> Unit, modifier: Modifier = Modifier) {
-    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(NuvioTokens.Space.s8)) {
+internal fun FollowAndAlertsRow(
+    starter: FollowStarter,
+    leagueIds: () -> Set<String>,
+    onAlerts: () -> Unit,
+    modifier: Modifier = Modifier,
+    covers: String? = null,
+) {
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(NuvioTokens.Space.s8)) {
         val waiting = starter.waiting
         ActionPill(
-            label = stringResource(if (waiting) Res.string.sports_cards_finding else Res.string.sports_cards_follow),
+            label = when {
+                waiting -> stringResource(Res.string.sports_cards_finding)
+                covers != null -> stringResource(Res.string.sports_cards_follow_game, covers)
+                else -> stringResource(Res.string.sports_cards_follow)
+            },
             weight = 1.7f,
             onClick = { if (waiting) starter.cancel() else starter.start(leagueIds()) },
         ) {
@@ -188,20 +202,20 @@ internal fun FollowAndAlertsRow(starter: FollowStarter, leagueIds: () -> Set<Str
     }
 }
 
-/** The look of the sport page's Following button. */
+/** The look of the sport page's Following button; a long label takes a second line. */
 @Composable
 private fun RowScope.ActionPill(label: String, weight: Float, onClick: () -> Unit, icon: @Composable () -> Unit) {
     Row(
-        modifier = Modifier.weight(weight).height(44.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.14f))
-            .clickable(role = Role.Button, onClick = onClick).padding(horizontal = NuvioTokens.Space.s12),
+        modifier = Modifier.weight(weight).heightIn(min = 44.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.14f))
+            .clickable(role = Role.Button, onClick = onClick).padding(horizontal = NuvioTokens.Space.s12, vertical = NuvioTokens.Space.s4),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(NuvioTokens.Space.s7, Alignment.CenterHorizontally),
     ) {
         icon()
         Text(
             label,
-            style = MaterialTheme.typography.labelLarge.copy(fontSize = 15.sp), color = Color.White, fontWeight = FontWeight.SemiBold,
-            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false),
+            style = MaterialTheme.typography.labelLarge.copy(fontSize = 15.sp, lineHeight = 18.sp), color = Color.White, fontWeight = FontWeight.SemiBold,
+            maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false),
         )
     }
 }

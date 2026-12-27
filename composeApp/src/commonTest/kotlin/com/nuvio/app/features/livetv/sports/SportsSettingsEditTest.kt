@@ -65,12 +65,14 @@ class SportsSettingsEditTest {
         assertEquals(false, defaults.bigPlaysWhileFollowing)
         assertEquals(false, defaults.followOnlyMyLeagues)
         assertEquals(true, defaults.followQuietMoves)
+        assertEquals(emptyList<String>(), defaults.followOrder)
         assertEquals(true, defaults.switchInWindow)
         assertEquals(false, defaults.goalNotificationsAway)
         assertEquals(true, SportsSettings.fromJson("""{"scoreCards":true}""").followQuietMoves)
         val chosen = SportsSettings(
             scoreCards = true, cardChoices = mapOf("football/nfl" to "ALL|BIG", "soccer" to "SCORES|NONE"),
             cardSeconds = 7, bigPlaysWhileFollowing = true, followOnlyMyLeagues = true, followQuietMoves = false,
+            followOrder = listOf("nba", "nfl"),
             switchInWindow = false, goalNotificationsAway = true,
         )
         assertEquals(chosen, SportsSettings.fromJson(chosen.toJson()))

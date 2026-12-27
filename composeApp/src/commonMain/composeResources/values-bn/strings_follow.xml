@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sports_follow_in">%1$s পরে পরের ম্যাচ</string>
+    <string name="sports_follow_why_in">%1$s · %2$s পরে আবার চেষ্টা</string>
+    <string name="sports_follow_paused">বিরতিতে থাকায় অপেক্ষা করছে</string>
+    <string name="sports_follow_controls">কন্ট্রোল খোলা থাকায় অপেক্ষা করছে</string>
+    <string name="sports_follow_locked">কন্ট্রোল লক থাকায় অপেক্ষা করছে</string>
+    <string name="sports_follow_end">এই ম্যাচের শেষ পর্যন্ত থাকছে</string>
+    <string name="sports_follow_no_other">আপনার চ্যানেলে আর কোনো লাইভ ম্যাচ নেই</string>
+    <string name="sports_follow_party">ওয়াচ পার্টিতে অপেক্ষা করছে</string>
+    <string name="sports_follow_waiting">এগিয়ে যাওয়ার অপেক্ষায়</string>
+</resources>

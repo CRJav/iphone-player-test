@@ -78,6 +78,7 @@
     <string name="sports_cards_alerts">Benachrichtigungen</string>
     <string name="sports_cards_finding">Suche ein Live-Spiel…</string>
     <string name="sports_cards_no_live">Gerade keine Live-Spiele</string>
+    <string name="sports_cards_no_live_mine">Gerade keine Live-Spiele in den Ligen, denen du folgst. Die Sport-Einstellungen beschränken „Der Action folgen“ auf diese.</string>
     <string name="sports_cards_no_channel">Keines der Live-Spiele ist auf deinen Sendern</string>
     <string name="sports_cards_streams_title">Streams evtl. belegt</string>
     <string name="sports_cards_streams_used">Die Streams deines Anbieters werden vielleicht auf einem anderen Gerät genutzt. Das Starten kann es unterbrechen.</string>
@@ -94,6 +95,9 @@
     <string name="sports_cards_set_mine_hint">Wechselt nur zu Spielen von Teams und Ligen, denen du folgst</string>
     <string name="sports_cards_set_quiet">Nach 5 ruhigen Minuten weiter</string>
     <string name="sports_cards_set_quiet_hint">Wenn kein anderes Spiel punktet oder beginnt, geht es zum nächsten Live-Spiel</string>
+    <string name="sports_cards_set_order">Reihenfolge der Ligen</string>
+    <string name="sports_cards_set_order_hint">Teams, denen du folgst, kommen immer zuerst. Innerhalb einer Liga kommen knappe Spiele vor klaren.</string>
+    <string name="sports_cards_set_order_reset">Auf Standard zurücksetzen</string>
     <string name="sports_cards_set_big">Big Plays beim Folgen</string>
     <string name="sports_cards_set_big_hint">Der Action folgen zeigt auch Karten für Big Plays</string>
     <string name="sports_cards_teams">Teams, denen ich folge</string>

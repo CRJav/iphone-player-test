@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="sports_away_set_switch">Переключать матчи в маленьком окне</string>
-    <string name="sports_away_set_switch_hint">«Следить за игрой» работает и в другом приложении: переходит к другому матчу, который начинается или где забивают, не чаще раза в 3 минуты и 6 раз в час</string>
+    <string name="sports_away_set_switch_hint">«Следить за игрой» работает и в другом приложении: переходит к другому матчу, который начинается или где забивают, или после 5 спокойных минут, не чаще раза в 2 минуты и 20 раз в час</string>
     <string name="sports_away_set_goals">Уведомления о голах, когда я в других приложениях</string>
     <string name="sports_away_set_goals_hint">Пока работает маленькое окно: счёт ваших команд и матчей, к которым «Следить за игрой» не переходит</string>
     <string name="sports_away_allow">Разрешите уведомления в настройках iPhone</string>
-    <string name="sports_away_log">Журнал маленького окна</string>
-    <string name="sports_away_log_hint">Что происходило при каждом переключении, пока вы были в другом приложении</string>
+    <string name="sports_away_log">Журнал «Следить за игрой»</string>
+    <string name="sports_away_log_hint">Что происходило при каждом переключении, в приложении и пока вы были в другом</string>
     <string name="sports_away_log_empty">Пока ничего</string>
     <string name="sports_away_copy">Копировать</string>
     <string name="sports_away_something">Что-то произошло в матче %1$s</string>

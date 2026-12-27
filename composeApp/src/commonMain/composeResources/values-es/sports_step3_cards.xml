@@ -78,6 +78,7 @@
     <string name="sports_cards_alerts">Alertas</string>
     <string name="sports_cards_finding">Buscando un partido en vivo…</string>
     <string name="sports_cards_no_live">No hay partidos en vivo ahora</string>
+    <string name="sports_cards_no_live_mine">No hay partidos en vivo ahora en las ligas que sigues. Los ajustes de deportes limitan Seguir la acción a esas ligas.</string>
     <string name="sports_cards_no_channel">Ningún partido en vivo está en tus canales</string>
     <string name="sports_cards_streams_title">Streams quizá en uso</string>
     <string name="sports_cards_streams_used">Los streams de tu proveedor pueden estar en uso en otro dispositivo. Empezar puede interrumpirlo.</string>
@@ -94,6 +95,9 @@
     <string name="sports_cards_set_mine_hint">Va solo a partidos de equipos y ligas que sigues</string>
     <string name="sports_cards_set_quiet">Cambiar tras 5 minutos tranquilos</string>
     <string name="sports_cards_set_quiet_hint">Cuando ningún otro partido marca o empieza, va al siguiente partido en directo</string>
+    <string name="sports_cards_set_order">Orden de las ligas</string>
+    <string name="sports_cards_set_order_hint">Los equipos que sigues van siempre primero. Dentro de una liga, los partidos igualados van antes que las palizas.</string>
+    <string name="sports_cards_set_order_reset">Restablecer valores predeterminados</string>
     <string name="sports_cards_set_big">Grandes jugadas al seguir</string>
     <string name="sports_cards_set_big_hint">Seguir la acción también muestra tarjetas de grandes jugadas</string>
     <string name="sports_cards_teams">Equipos que sigo</string>

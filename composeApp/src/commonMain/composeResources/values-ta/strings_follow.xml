@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sports_follow_in">அடுத்த ஆட்டம் %1$s இல்</string>
+    <string name="sports_follow_why_in">%1$s · அடுத்த முயற்சி %2$s இல்</string>
+    <string name="sports_follow_paused">இடைநிறுத்தத்தில் காத்திருக்கிறது</string>
+    <string name="sports_follow_controls">கட்டுப்பாடுகள் திறந்திருப்பதால் காத்திருக்கிறது</string>
+    <string name="sports_follow_locked">கட்டுப்பாடுகள் பூட்டப்பட்டதால் காத்திருக்கிறது</string>
+    <string name="sports_follow_end">இந்த ஆட்டம் முடியும் வரை இங்கேயே</string>
+    <string name="sports_follow_no_other">உங்கள் சேனல்களில் வேறு நேரலை ஆட்டம் இல்லை</string>
+    <string name="sports_follow_party">ஒன்றாகப் பார்க்கும்போது காத்திருக்கிறது</string>
+    <string name="sports_follow_waiting">மாறக் காத்திருக்கிறது</string>
+</resources>

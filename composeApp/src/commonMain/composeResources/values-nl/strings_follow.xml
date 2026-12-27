@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sports_follow_in">Volgende wedstrijd over %1$s</string>
+    <string name="sports_follow_why_in">%1$s · nieuwe poging over %2$s</string>
+    <string name="sports_follow_paused">Wacht zolang het gepauzeerd is</string>
+    <string name="sports_follow_controls">Wacht zolang de bediening open is</string>
+    <string name="sports_follow_locked">Wacht zolang de bediening vergrendeld is</string>
+    <string name="sports_follow_end">Blijft voor het einde van deze wedstrijd</string>
+    <string name="sports_follow_no_other">Geen andere livewedstrijd op je zenders</string>
+    <string name="sports_follow_party">Wacht tijdens samen kijken</string>
+    <string name="sports_follow_waiting">Wacht om verder te gaan</string>
+</resources>

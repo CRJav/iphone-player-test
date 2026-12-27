@@ -74,6 +74,30 @@ internal fun basketballClutchWindow(leagueId: String, period: Int?, clockSeconds
     return clockSeconds != null && clockSeconds <= BASKETBALL_CLUTCH_SECONDS
 }
 
+/** An NBA game within [BASKETBALL_CLUTCH_MARGIN] points in the 4th quarter or overtime. An unknown period or score is not. */
+internal fun nbaCloseFinish(game: CardGame): Boolean {
+    if (game.leagueId != "basketball/nba" || (game.period ?: 0) < cardRegulationPeriods(game.leagueId)) return false
+    val (away, home) = scoresOf(game) ?: return false
+    return abs(away - home) <= BASKETBALL_CLUTCH_MARGIN
+}
+
+/**
+ * A basket that is worth no card ([cardEventBetween] says so) but makes Follow the action move: any one that leaves an
+ * NBA game close in the 4th quarter or overtime ([nbaCloseFinish]). Null for everything else.
+ */
+internal fun followOnlyEventBetween(previous: CardGame, current: CardGame, nowMs: Long): CardEvent? {
+    if (previous.state != CardGameState.LIVE || current.state != CardGameState.LIVE || !nbaCloseFinish(current)) return null
+    if (!scoreWentUp(previous, current) || cardEventBetween(previous, current, nowMs) != null) return null
+    return CardEvent(CardKind.SCORE, CardWord.SCORE, current, nowMs)
+}
+
+/** False also for a correction, where one side has fewer points than before. */
+private fun scoreWentUp(previous: CardGame, current: CardGame): Boolean {
+    val before = scoresOf(previous) ?: return false
+    val after = scoresOf(current) ?: return false
+    return after != before && after.first >= before.first && after.second >= before.second
+}
+
 private fun scoresOf(game: CardGame): Pair<Int, Int>? {
     val away = game.away?.score ?: return null
     val home = game.home?.score ?: return null
@@ -160,6 +184,10 @@ internal class CardTracker {
     private val known = LinkedHashMap<String, CardGame>()
     private val lastEvents = HashMap<String, Long>()
 
+    /** What the last [update] saw for Follow the action alone, see [followOnlyEventBetween]. Never a card, an alert or a notification. */
+    var followOnly: List<CardEvent> = emptyList()
+        private set
+
     /**
      * [readLeagueIds], when given, are the leagues [games] is the whole feed of: a recorded game of those that is no longer
      * in it is forgotten, so it can't make an event from an old state when it comes back.
@@ -170,16 +198,24 @@ internal class CardTracker {
             forget { it.leagueId in readLeagueIds && it.id !in present }
         }
         val events = ArrayList<CardEvent>()
+        val forFollow = ArrayList<CardEvent>()
         for (game in games) {
-            val event = known[game.id]?.let { cardEventBetween(it, game, nowMs) }
+            val before = known[game.id]
+            val event = before?.let { cardEventBetween(it, game, nowMs) }
             if (event != null) {
                 events += event
                 lastEvents[game.id] = nowMs
+            } else if (before != null) {
+                followOnlyEventBetween(before, game, nowMs)?.let {
+                    forFollow += it
+                    lastEvents[game.id] = nowMs
+                }
             }
             known[game.id] = game
         }
         // Games of a past day that the feed keeps listing, or that nobody reads any more.
         forget { it.state == CardGameState.FINISHED && nowMs - it.startMs > FINISHED_KEEP_MS }
+        followOnly = forFollow
         return events
     }
 
@@ -189,6 +225,7 @@ internal class CardTracker {
     fun clear() {
         known.clear()
         lastEvents.clear()
+        followOnly = emptyList()
     }
 
     /** The last recorded state of [gameId], or null. */

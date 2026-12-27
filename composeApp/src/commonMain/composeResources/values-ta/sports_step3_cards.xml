@@ -78,6 +78,7 @@
     <string name="sports_cards_alerts">விழிப்பூட்டல்கள்</string>
     <string name="sports_cards_finding">நேரலை ஆட்டம் தேடப்படுகிறது…</string>
     <string name="sports_cards_no_live">இப்போது நேரலை ஆட்டங்கள் இல்லை</string>
+    <string name="sports_cards_no_live_mine">நீங்கள் பின்தொடரும் லீக்குகளில் இப்போது நேரலை ஆட்டங்கள் இல்லை. விளையாட்டு அமைப்புகள் “ஆட்டத்தைப் பின்தொடர்” என்பதை அவற்றுக்கு மட்டும் வரம்பிடுகின்றன.</string>
     <string name="sports_cards_no_channel">நேரலை ஆட்டங்கள் எதுவும் உங்கள் சேனல்களில் இல்லை</string>
     <string name="sports_cards_streams_title">ஸ்ட்ரீம்கள் பயன்பாட்டில் இருக்கலாம்</string>
     <string name="sports_cards_streams_used">உங்கள் வழங்குநரின் ஸ்ட்ரீம்கள் வேறு சாதனத்தில் பயன்பாட்டில் இருக்கலாம். தொடங்கினால் அது தடைபடலாம்.</string>
@@ -94,6 +95,9 @@
     <string name="sports_cards_set_mine_hint">நீங்கள் பின்தொடரும் அணிகள், லீக்குகளின் ஆட்டங்களுக்கு மட்டுமே செல்லும்</string>
     <string name="sports_cards_set_quiet">5 அமைதியான நிமிடங்களுக்குப் பின் மாறு</string>
     <string name="sports_cards_set_quiet_hint">வேறு ஆட்டத்தில் ஸ்கோரோ தொடக்கமோ இல்லாதபோது, அடுத்த நேரலை ஆட்டத்துக்குச் செல்லும்</string>
+    <string name="sports_cards_set_order">லீக்குகளின் வரிசை</string>
+    <string name="sports_cards_set_order_hint">நீங்கள் பின்தொடரும் அணிகள் எப்போதும் முதலில் வரும். ஒரே லீக்கில், நெருக்கமான ஆட்டங்கள் ஒருதலைப்பட்சமானவற்றுக்கு முன் வரும்.</string>
+    <string name="sports_cards_set_order_reset">இயல்புநிலைக்கு மீட்டமை</string>
     <string name="sports_cards_set_big">பின்தொடரும்போது பெரிய ஆட்டங்கள்</string>
     <string name="sports_cards_set_big_hint">பின்தொடரும்போது பெரிய ஆட்ட அட்டைகளும் காட்டப்படும்</string>
     <string name="sports_cards_teams">நான் பின்தொடரும் அணிகள்</string>

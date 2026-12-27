@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="sports_away_set_switch">在小窗口中切换比赛</string>
-    <string name="sports_away_set_switch_hint">您使用其他应用时“追随精彩”会继续：切换到刚开始或有得分的其他比赛，最多每3分钟一次、每小时6次</string>
+    <string name="sports_away_set_switch_hint">您使用其他应用时“追随精彩”会继续：切换到刚开始或有得分的其他比赛，或在平静5分钟后切换，最多每2分钟一次、每小时20次</string>
     <string name="sports_away_set_goals">使用其他应用时的进球通知</string>
     <string name="sports_away_set_goals_hint">小窗口播放期间：您关注的球队的得分，以及“追随精彩”未切换到的比赛的得分</string>
     <string name="sports_away_allow">请在 iPhone 设置中允许通知</string>
-    <string name="sports_away_log">小窗口日志</string>
-    <string name="sports_away_log_hint">您使用其他应用时每次切换的情况</string>
+    <string name="sports_away_log">“追随精彩”日志</string>
+    <string name="sports_away_log_hint">每次切换的情况，包括在本应用内和您使用其他应用时</string>
     <string name="sports_away_log_empty">暂无内容</string>
     <string name="sports_away_copy">复制</string>
     <string name="sports_away_something">%1$s 有新情况</string>

@@ -490,6 +490,7 @@
     <string name="sharing_f_live_sports_scoreoninfobar">Bilgi çubuğunda skor</string>
     <string name="sharing_f_live_sports_in_sidebar">Menüde spor</string>
     <string name="sharing_f_live_sports_followquietmoves">Aksiyonu takip et: 5 sakin dakikadan sonra geç</string>
+    <string name="sharing_f_live_sports_followorder">Aksiyonu takip et: liglerin sırası</string>
     <string name="sharing_f_live_sports_videowindow">Video penceresi</string>
     <string name="sharing_f_native_nuvio_player_settings_subtitle_ass_style">ASS altyazı stili</string>
     <string name="sharing_f_native_nuvio_player_settings_still_watching_episode_threshold">Sor (bölüm)</string>

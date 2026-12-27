@@ -78,6 +78,7 @@
     <string name="sports_cards_alerts">সতর্কতা</string>
     <string name="sports_cards_finding">লাইভ ম্যাচ খোঁজা হচ্ছে…</string>
     <string name="sports_cards_no_live">এখন কোনো লাইভ ম্যাচ নেই</string>
+    <string name="sports_cards_no_live_mine">আপনার অনুসরণ করা লিগে এখন কোনো লাইভ ম্যাচ নেই। স্পোর্টস সেটিংসে “অ্যাকশন অনুসরণ করুন” শুধু সেগুলোতেই সীমিত।</string>
     <string name="sports_cards_no_channel">কোনো লাইভ ম্যাচ আপনার চ্যানেলে নেই</string>
     <string name="sports_cards_streams_title">স্ট্রিম হয়তো ব্যবহৃত হচ্ছে</string>
     <string name="sports_cards_streams_used">আপনার প্রদানকারীর স্ট্রিম হয়তো অন্য ডিভাইসে চলছে। শুরু করলে সেটি বন্ধ হতে পারে।</string>
@@ -94,6 +95,9 @@
     <string name="sports_cards_set_mine_hint">শুধু আপনার অনুসরণ করা দল ও লিগের ম্যাচে যায়</string>
     <string name="sports_cards_set_quiet">৫ মিনিট শান্ত থাকলে এগিয়ে যান</string>
     <string name="sports_cards_set_quiet_hint">অন্য কোনো ম্যাচে স্কোর বা শুরু না হলে পরের লাইভ ম্যাচে যায়</string>
+    <string name="sports_cards_set_order">লিগের ক্রম</string>
+    <string name="sports_cards_set_order_hint">আপনার অনুসরণ করা দল সবসময় আগে আসে। একই লিগে হাড্ডাহাড্ডি ম্যাচ একপেশে ম্যাচের আগে আসে।</string>
+    <string name="sports_cards_set_order_reset">ডিফল্টে ফেরান</string>
     <string name="sports_cards_set_big">অনুসরণের সময় বড় প্লে</string>
     <string name="sports_cards_set_big_hint">অ্যাকশন অনুসরণের সময় বড় প্লের কার্ডও দেখায়</string>
     <string name="sports_cards_teams">আমার অনুসরণ করা দল</string>

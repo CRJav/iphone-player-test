@@ -2,17 +2,21 @@ package com.nuvio.app.features.livetv.sports.cards
 
 import com.nuvio.app.features.livetv.sports.SportsEvent
 import com.nuvio.app.features.livetv.sports.SportsFollows
+import com.nuvio.app.features.player.WindowKind
 
 /*
  * Follow the action and goal notifications after the app was left with the small window open: when the window may go to
  * another game by itself, what is told instead, and in which words. Pure, like the other rules here.
  */
 
-/** Between two switches while away. Nobody may be looking, and each one can meet another device on the provider. */
-internal const val AWAY_SWITCH_GAP_MS: Long = 3 * 60_000L
+/**
+ * Between two switches by itself while away. Nobody may be looking, and each one can meet another device on the provider.
+ * The first one after leaving, and the next one after a switch the viewer pressed, only wait for [FOLLOW_DWELL_MS] on the game.
+ */
+internal const val AWAY_SWITCH_GAP_MS: Long = 2 * 60_000L // was 3
 
 /** The most switches by itself within [AWAY_HOUR_MS]. */
-internal const val AWAY_SWITCHES_AN_HOUR: Int = 6
+internal const val AWAY_SWITCHES_AN_HOUR: Int = 20 // was 6
 internal const val AWAY_HOUR_MS: Long = 60 * 60_000L
 
 /** Away for longer than this, the window stays on its game. */
@@ -21,8 +25,29 @@ internal const val AWAY_MAX_MS: Long = 2 * 60 * 60_000L
 /** Switch on a notification older than this opens the app: the moment has passed. */
 internal const val AWAY_NOTICE_FRESH_MS: Long = 10 * 60_000L
 
+/** Where the engine of the cards works. */
+internal enum class CardWork { NONE, FRONT, AWAY }
+
+/**
+ * The same whatever comes first on leaving: that the app isn't in front any more, that the window opened, or that the app is
+ * in the background. In between there may be nothing to work for ([CardWork.NONE]) for a moment.
+ * [frontWanted]: cards, pop-ups or Follow the action want it in front; [awayWanted]: a switch or a notification may come of it.
+ */
+internal fun cardWork(inFront: Boolean, window: WindowKind, playerOpen: Boolean, frontWanted: Boolean, awayWanted: Boolean): CardWork = when {
+    inFront -> if (frontWanted) CardWork.FRONT else CardWork.NONE
+    window == WindowKind.AWAY && playerOpen && awayWanted -> CardWork.AWAY
+    else -> CardWork.NONE
+}
+
+/** What the engine knew of the scores is still good after a pause this long: going from the app to the small window is one. */
+internal const val CARD_MEMORY_KEEP_MS: Long = 60_000L
+
 /** Why the window doesn't switch by itself now. */
 internal enum class AwayBlock { FAILED_BEFORE, TOO_MANY_STREAMS, TOO_LONG_AWAY, NOT_PLAYING, IN_CALL, LOCKED, LOW_POWER, TOO_SOON, HOURLY_LIMIT }
+
+/** Ends by itself soon: news that is refused for it waits. Behind any other block it is dropped. */
+internal val AwayBlock.passes: Boolean
+    get() = this == AwayBlock.TOO_SOON || this == AwayBlock.IN_CALL || this == AwayBlock.HOURLY_LIMIT
 
 /** Whose stream the phone really holds: a window that stands still holds none, whatever its channel is. */
 internal fun <P : Any> awayHolds(plays: Boolean, provider: P?): P? = provider.takeIf { plays }
@@ -30,10 +55,26 @@ internal fun <P : Any> awayHolds(plays: Boolean, provider: P?): P? = provider.ta
 /** Whether the stream that was [counted] as our own when the provider was asked is still held. Null: none was counted. */
 internal fun <P : Any> awayStillHeld(counted: P?, holdsNow: P?): Boolean = counted == null || counted == holdsNow
 
+private val POSITIONS = listOf("first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth")
+
+/**
+ * The log's line when a provider that doesn't tell its count holds back a switch by itself. [position]: the playlist's place
+ * in the viewer's list, from 1. Never its name.
+ */
+internal fun streamsUntoldLine(position: Int?, game: String): String {
+    val playlist = when {
+        position == null -> "a source that is no playlist"
+        position in 1..POSITIONS.size -> POSITIONS[position - 1] + " playlist"
+        else -> "playlist $position"
+    }
+    return "$playlist doesn't say how many streams are in use: no switch to $game"
+}
+
 /** The limits of one run of the app. Use from one thread. */
 internal class AwayLimits {
     private val byItself = ArrayList<Long>()
-    private var lastAt: Long? = null
+    private var lastByItselfAt: Long? = null
+    private var lastAskedAt: Long? = null
     private var failed = false
     private var tooMany = false
 
@@ -42,8 +83,12 @@ internal class AwayLimits {
 
     /** [asked]: the viewer pressed Switch. It doesn't count for the hour, but the next one by itself waits for it too. */
     fun switched(nowMs: Long, asked: Boolean) {
-        lastAt = nowMs
-        if (!asked) byItself += nowMs
+        if (asked) {
+            lastAskedAt = nowMs
+        } else {
+            lastByItselfAt = nowMs
+            byItself += nowMs
+        }
     }
 
     /** Neither the channel nor another one of the game played: notifications only, until the app is started again. */
@@ -69,10 +114,12 @@ internal class AwayLimits {
         plays: Boolean = true, inCall: Boolean = false
     ): AwayBlock? {
         // The phone's clock was set back: what lies ahead of it counts from now, or it would block for as long as that was.
-        lastAt = lastAt?.let { minOf(it, nowMs) }
+        lastByItselfAt = lastByItselfAt?.let { minOf(it, nowMs) }
+        lastAskedAt = lastAskedAt?.let { minOf(it, nowMs) }
         for (i in byItself.indices) byItself[i] = minOf(byItself[i], nowMs)
         byItself.removeAll { nowMs - it >= AWAY_HOUR_MS }
-        val last = listOfNotNull(lastAt, arrivedAtMs?.takeIf { it <= nowMs }).maxOrNull()
+        val tooSoon = lastByItselfAt?.let { nowMs - it < AWAY_SWITCH_GAP_MS } == true ||
+            listOfNotNull(lastAskedAt, arrivedAtMs?.takeIf { it <= nowMs }).any { nowMs - it < FOLLOW_DWELL_MS }
         return when {
             failed -> AwayBlock.FAILED_BEFORE
             tooMany -> AwayBlock.TOO_MANY_STREAMS
@@ -81,7 +128,7 @@ internal class AwayLimits {
             inCall -> AwayBlock.IN_CALL
             locked -> AwayBlock.LOCKED
             lowPower -> AwayBlock.LOW_POWER
-            last != null && nowMs - last < AWAY_SWITCH_GAP_MS -> AwayBlock.TOO_SOON
+            tooSoon -> AwayBlock.TOO_SOON
             byItself.size >= AWAY_SWITCHES_AN_HOUR -> AwayBlock.HOURLY_LIMIT
             else -> null
         }

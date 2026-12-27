@@ -31,6 +31,38 @@ internal fun followMoveNow(
     else -> FollowMove.NOT_NOW
 }
 
+/** Why Follow the action isn't moving by itself now, for the line in the player and the log. */
+internal enum class FollowHold {
+    PAUSED,
+    /** The player's controls or a menu are open. */
+    CONTROLS_OPEN,
+    /** The viewer locked the player's controls. */
+    CONTROLS_LOCKED,
+    /** The end of the game, or a close NBA game. With Hide scores on it is shown and logged as [WAITING]. */
+    CLOSE_FINISH,
+    STREAMS_IN_USE,
+    STREAMS_UNKNOWN,
+    RECORDING,
+    NO_OTHER_GAME,
+    /** Moving after a quiet time is switched off. */
+    QUIET_MOVES_OFF,
+    /** A channel or a provider refused, and it waits a little. */
+    AFTER_FAILURE,
+    WATCH_PARTY,
+    /** The player loads, the viewer is choosing, the window is open: nothing worth a word. */
+    WAITING
+}
+
+/** What the player's own reason means for Follow the action. */
+internal fun followHoldOf(busy: PlayerBusy): FollowHold = when (busy) {
+    PlayerBusy.PAUSED -> FollowHold.PAUSED
+    PlayerBusy.PANEL_OPEN, PlayerBusy.CONTROLS_VISIBLE -> FollowHold.CONTROLS_OPEN
+    PlayerBusy.LOCKED -> FollowHold.CONTROLS_LOCKED
+    PlayerBusy.WATCH_PARTY -> FollowHold.WATCH_PARTY
+    PlayerBusy.ERROR -> FollowHold.AFTER_FAILURE
+    PlayerBusy.APP_IN_BACKGROUND, PlayerBusy.PICTURE_IN_PICTURE, PlayerBusy.ENDED, PlayerBusy.LOADING -> FollowHold.WAITING
+}
+
 /** This long on one game without another game's start or score, and Follow the action goes to the next one. */
 internal const val FOLLOW_QUIET_MS: Long = 5 * 60_000L
 
@@ -67,6 +99,15 @@ internal class FollowQuiet(
     /** The announcement is over: go. */
     val isOver: Boolean get() = nextGameId != null && elapsedMs >= quietMs
 
+    /** The whole time is over, announced or not (see [countAway]). */
+    val isDone: Boolean get() = elapsedMs >= quietMs
+
+    /** What is left of the quiet time. */
+    val leftMs: Long get() = quietMs - elapsedMs
+
+    /** When the time is over if nothing gets in the way; null before the first tick. */
+    val overAtMs: Long? get() = lastTickMs?.let { it + leftMs }
+
     fun restart() {
         elapsedMs = 0L
         lastTickMs = null
@@ -78,9 +119,27 @@ internal class FollowQuiet(
         takeBack()
     }
 
-    fun count(nowMs: Long) {
+    /** The time counts, but nothing may move or be announced now: the player's controls are open. */
+    fun countHeld(nowMs: Long) {
+        takeBack()
+        count(nowMs)
+    }
+
+    /** In the small window there is no line to announce anything on: it counts straight on to [isDone]. */
+    fun countAway(nowMs: Long) {
+        nextGameId = null
+        elapsedMs = minOf(elapsedMs + minOf(passedSince(nowMs), stepMs), quietMs)
+    }
+
+    /** The time since the last tick; this is the new last one. */
+    private fun passedSince(nowMs: Long): Long {
         val passed = lastTickMs?.let { (nowMs - it).coerceAtLeast(0L) } ?: 0L
         lastTickMs = nowMs
+        return passed
+    }
+
+    fun count(nowMs: Long) {
+        val passed = passedSince(nowMs)
         if (passed > stepMs) takeBack()
         // Without an announcement it never gets past the point where that begins.
         val limit = if (nextGameId == null) quietMs - announceMs else quietMs
@@ -104,7 +163,7 @@ private const val HOCKEY_LATE_SECONDS_LEFT = 2 * 60
 private const val SOCCER_LATE_MINUTE = 88
 
 /** Innings before extra innings. */
-private fun regularInnings(leagueId: String): Int = when (leagueId) {
+internal fun regularInnings(leagueId: String): Int = when (leagueId) {
     "baseball/college-softball" -> 7
     "baseball/llb" -> 6
     else -> 9
@@ -128,6 +187,12 @@ internal fun followLateWindow(game: CardGame): Boolean {
         else -> false
     }
 }
+
+/**
+ * A game a quiet move doesn't leave: its end ([followLateWindow]), and an NBA game within [BASKETBALL_CLUTCH_MARGIN] points in
+ * the whole 4th quarter and overtime.
+ */
+internal fun followKeepsGame(game: CardGame): Boolean = followLateWindow(game) || nbaCloseFinish(game)
 
 private fun lateInLastPeriod(leagueId: String, period: Int?, clockSeconds: Int?, lateSeconds: Int): Boolean {
     val last = cardRegulationPeriods(leagueId)

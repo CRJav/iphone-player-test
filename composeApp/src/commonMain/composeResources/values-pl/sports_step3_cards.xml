@@ -78,6 +78,7 @@
     <string name="sports_cards_alerts">Powiadomienia</string>
     <string name="sports_cards_finding">Szukanie meczu na żywo…</string>
     <string name="sports_cards_no_live">Brak meczów na żywo</string>
+    <string name="sports_cards_no_live_mine">W obserwowanych ligach nie ma teraz meczów na żywo. Ustawienia sportu ograniczają Śledź akcję do nich.</string>
     <string name="sports_cards_no_channel">Żadnego meczu na żywo nie ma na Twoich kanałach</string>
     <string name="sports_cards_streams_title">Strumienie mogą być zajęte</string>
     <string name="sports_cards_streams_used">Strumienie dostawcy mogą być używane na innym urządzeniu. Uruchomienie może je przerwać.</string>
@@ -94,6 +95,9 @@
     <string name="sports_cards_set_mine_hint">Tylko mecze drużyn i lig, które obserwujesz</string>
     <string name="sports_cards_set_quiet">Przejdź dalej po 5 spokojnych minutach</string>
     <string name="sports_cards_set_quiet_hint">Gdy w innym meczu nie ma punktów ani początku, przechodzi do następnego meczu na żywo</string>
+    <string name="sports_cards_set_order">Kolejność lig</string>
+    <string name="sports_cards_set_order_hint">Obserwowane drużyny są zawsze pierwsze. W obrębie ligi wyrównane mecze są przed jednostronnymi.</string>
+    <string name="sports_cards_set_order_reset">Przywróć domyślne</string>
     <string name="sports_cards_set_big">Wielkie akcje podczas śledzenia</string>
     <string name="sports_cards_set_big_hint">Śledź akcję pokazuje też karty wielkich akcji</string>
     <string name="sports_cards_teams">Obserwowane drużyny</string>

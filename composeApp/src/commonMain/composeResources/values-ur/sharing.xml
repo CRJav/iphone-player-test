@@ -490,6 +490,7 @@
     <string name="sharing_f_live_sports_scoreoninfobar">انفو بار پر اسکور</string>
     <string name="sharing_f_live_sports_in_sidebar">مینیو میں اسپورٹس</string>
     <string name="sharing_f_live_sports_followquietmoves">ایکشن کے ساتھ رہیں: 5 پرسکون منٹ بعد آگے بڑھیں</string>
+    <string name="sharing_f_live_sports_followorder">ایکشن کے ساتھ رہیں: لیگز کی ترتیب</string>
     <string name="sharing_f_live_sports_videowindow">ویڈیو ونڈو</string>
     <string name="sharing_f_native_nuvio_player_settings_subtitle_ass_style">ASS سب ٹائٹل انداز</string>
     <string name="sharing_f_native_nuvio_player_settings_still_watching_episode_threshold">اتنی اقساط کے بعد پوچھیں</string>

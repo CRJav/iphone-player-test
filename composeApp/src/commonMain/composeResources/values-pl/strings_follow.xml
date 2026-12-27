@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sports_follow_in">Następny mecz za %1$s</string>
+    <string name="sports_follow_why_in">%1$s · kolejna próba za %2$s</string>
+    <string name="sports_follow_paused">Czeka, gdy jest pauza</string>
+    <string name="sports_follow_controls">Czeka, gdy sterowanie jest otwarte</string>
+    <string name="sports_follow_locked">Czeka, gdy sterowanie jest zablokowane</string>
+    <string name="sports_follow_end">Zostaje do końca tego meczu</string>
+    <string name="sports_follow_no_other">Brak innego meczu na żywo na Twoich kanałach</string>
+    <string name="sports_follow_party">Czeka podczas wspólnego oglądania</string>
+    <string name="sports_follow_waiting">Czeka na przejście</string>
+</resources>

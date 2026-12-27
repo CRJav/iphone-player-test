@@ -6,6 +6,7 @@ import com.nuvio.app.features.livetv.sports.Sport
 import com.nuvio.app.features.livetv.sports.SportsCatalog
 import com.nuvio.app.features.livetv.sports.SportsRepository
 import com.nuvio.app.features.livetv.sports.cards.CardsNotice
+import com.nuvio.app.features.livetv.sports.cards.FollowHold
 import com.nuvio.app.features.livetv.sports.cards.FollowShown
 import com.nuvio.app.features.livetv.sports.cards.GameName
 import com.nuvio.app.features.livetv.sports.cards.ScoreCards
@@ -47,6 +48,15 @@ import nuvio.composeapp.generated.resources.sports_cards_notice_unknown
 import nuvio.composeapp.generated.resources.sports_cards_notice_warn
 import nuvio.composeapp.generated.resources.sports_cards_stay
 import nuvio.composeapp.generated.resources.sports_cards_staying
+import nuvio.composeapp.generated.resources.sports_follow_controls
+import nuvio.composeapp.generated.resources.sports_follow_end
+import nuvio.composeapp.generated.resources.sports_follow_in
+import nuvio.composeapp.generated.resources.sports_follow_locked
+import nuvio.composeapp.generated.resources.sports_follow_no_other
+import nuvio.composeapp.generated.resources.sports_follow_party
+import nuvio.composeapp.generated.resources.sports_follow_paused
+import nuvio.composeapp.generated.resources.sports_follow_waiting
+import nuvio.composeapp.generated.resources.sports_follow_why_in
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
 
@@ -115,7 +125,7 @@ internal object ScoreCardsOnPlayer {
         ScoreCardView(card, onTap = { ScoreCards.tapCard() }, onClose = { ScoreCards.closeCard() })
     }
 
-    /** Keeps counting down while a next game waits; the next state ends it. */
+    /** The next move's countdown, or why it is held. Keeps counting; the next state ends it. */
     private suspend fun showLine(line: Line) {
         val follow = line.follow
         if (line.notice != null) {
@@ -126,25 +136,36 @@ internal object ScoreCardsOnPlayer {
             PlayerSeam.statusLine.value = null
             return
         }
-        val next = follow.next
-        if (follow.staying || next == null) {
+        if (follow.staying) {
+            PlayerSeam.statusLine.value = getString(Res.string.sports_cards_staying)
+            return
+        }
+        val name = follow.next?.let(::nameOf)
+        val overAt = if (name != null) follow.switchAtMs ?: 0L else follow.quietOverAtMs
+        val why = follow.why?.let { getString(it.resource()) }
+        if (overAt == null) {
             PlayerSeam.statusLine.value = when {
-                follow.staying -> getString(Res.string.sports_cards_staying)
-                // Nothing waits: why it isn't moving. The game's name doesn't fit on the same line of a phone.
-                !follow.held -> getString(Res.string.sports_cards_follow_waits)
+                why != null -> why
+                // It has only just come to its game.
                 follow.game != null -> getString(Res.string.sports_cards_follow_game, nameOf(follow.game))
                 else -> getString(Res.string.sports_cards_follow)
             }
             return
         }
-        val name = nameOf(next)
         while (true) {
-            val left = (follow.switchAtMs ?: 0L) - LiveTvClock.nowMs()
-            // The time is up but the player is busy (paused, a menu open): it goes as soon as it can.
-            PlayerSeam.statusLine.value =
-                if (left > 0) getString(Res.string.sports_cards_going_in, name, countdown(left)) else getString(Res.string.sports_cards_going, name)
+            val left = overAt - LiveTvClock.nowMs()
+            val time = countdown(left)
+            PlayerSeam.statusLine.value = when {
+                name != null && left > 0 -> getString(Res.string.sports_cards_going_in, name, time)
+                // The time is up but the player is busy (paused, a menu open): it goes as soon as it can.
+                name != null -> getString(Res.string.sports_cards_going, name)
+                left <= 0 -> why ?: getString(Res.string.sports_follow_waiting)
+                why != null -> getString(Res.string.sports_follow_why_in, why, time)
+                else -> getString(Res.string.sports_follow_in, time)
+            }
             if (left <= 0) return
-            delay(500)
+            // Until the shown second changes: one new text a second, for the line alone.
+            delay((left - 1) % 1000 + 1)
         }
     }
 
@@ -168,6 +189,23 @@ internal object ScoreCardsOnPlayer {
     private fun countdown(ms: Long): String {
         val seconds = (ms + 999) / 1000
         return "${seconds / 60}:${(seconds % 60).toString().padStart(2, '0')}"
+    }
+
+    /** With Hide scores on, [FollowHold.CLOSE_FINISH] comes here as WAITING: its text may not say that a game is close. */
+    private fun FollowHold.resource(): StringResource = when (this) {
+        FollowHold.PAUSED -> Res.string.sports_follow_paused
+        FollowHold.CONTROLS_OPEN -> Res.string.sports_follow_controls
+        FollowHold.CONTROLS_LOCKED -> Res.string.sports_follow_locked
+        FollowHold.CLOSE_FINISH -> Res.string.sports_follow_end
+        FollowHold.STREAMS_IN_USE -> Res.string.sports_cards_notice_in_use
+        FollowHold.STREAMS_UNKNOWN -> Res.string.sports_cards_notice_unknown
+        FollowHold.RECORDING -> Res.string.sports_cards_notice_recording
+        FollowHold.NO_OTHER_GAME -> Res.string.sports_follow_no_other
+        // Then only a start or a score moves it.
+        FollowHold.QUIET_MOVES_OFF -> Res.string.sports_cards_follow_waits
+        FollowHold.AFTER_FAILURE -> Res.string.sports_cards_notice_channel_failed
+        FollowHold.WATCH_PARTY -> Res.string.sports_follow_party
+        FollowHold.WAITING -> Res.string.sports_follow_waiting
     }
 
     private fun CardsNotice.resource(): StringResource = when (this) {

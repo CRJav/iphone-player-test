@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sports_follow_in">Pertandingan berikutnya dalam %1$s</string>
+    <string name="sports_follow_why_in">%1$s · coba lagi dalam %2$s</string>
+    <string name="sports_follow_paused">Menunggu selama dijeda</string>
+    <string name="sports_follow_controls">Menunggu selama kontrol terbuka</string>
+    <string name="sports_follow_locked">Menunggu selama kontrol terkunci</string>
+    <string name="sports_follow_end">Tetap di sini sampai laga ini selesai</string>
+    <string name="sports_follow_no_other">Tidak ada laga langsung lain di saluran Anda</string>
+    <string name="sports_follow_party">Menunggu selama nonton bareng</string>
+    <string name="sports_follow_waiting">Menunggu untuk pindah</string>
+</resources>

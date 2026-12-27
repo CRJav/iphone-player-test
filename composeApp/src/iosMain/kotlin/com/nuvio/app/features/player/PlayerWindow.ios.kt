@@ -1,5 +1,6 @@
 package com.nuvio.app.features.player
 
+import com.nuvio.app.features.livetv.sports.cards.ScoreCards
 import platform.UIKit.UIApplication
 import platform.UIKit.UIApplicationState
 import platform.UIKit.UIBackgroundTaskInvalid
@@ -20,6 +21,9 @@ fun setIosPlayerWindow(active: Boolean) = PlayerWindow.onWindow(active)
 fun setIosAppBackground(background: Boolean) = PlayerWindow.onBackground(background)
 
 fun setIosPhoneLocked(locked: Boolean) = PlayerWindow.onLocked(locked)
+
+/** The window's skip buttons on a live channel: the next game, or the one before, while Follow the action runs. False: nothing happens. */
+fun skipInIosWindow(forward: Boolean): Boolean = ScoreCards.skipInWindow(forward)
 
 private class IosPlayerWindow(private val lowPowerSource: IosLowPowerSource) : PlayerWindowPlatform {
     override val lowPower: Boolean get() = lowPowerSource.isLowPower()

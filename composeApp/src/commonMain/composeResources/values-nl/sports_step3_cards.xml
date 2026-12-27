@@ -78,6 +78,7 @@
     <string name="sports_cards_alerts">Meldingen</string>
     <string name="sports_cards_finding">Livewedstrijd zoeken…</string>
     <string name="sports_cards_no_live">Nu geen livewedstrijden</string>
+    <string name="sports_cards_no_live_mine">Nu geen livewedstrijden in de competities die je volgt. De sportinstellingen beperken Volg de actie daartoe.</string>
     <string name="sports_cards_no_channel">Geen van de livewedstrijden is op je zenders</string>
     <string name="sports_cards_streams_title">Streams misschien bezet</string>
     <string name="sports_cards_streams_used">De streams van je aanbieder zijn misschien in gebruik op een ander apparaat. Starten kan dat onderbreken.</string>
@@ -94,6 +95,9 @@
     <string name="sports_cards_set_mine_hint">Gaat alleen naar wedstrijden van teams en competities die je volgt</string>
     <string name="sports_cards_set_quiet">Verder na 5 rustige minuten</string>
     <string name="sports_cards_set_quiet_hint">Als er in geen andere wedstrijd wordt gescoord en er geen begint, gaat het naar de volgende livewedstrijd</string>
+    <string name="sports_cards_set_order">Volgorde van competities</string>
+    <string name="sports_cards_set_order_hint">Teams die je volgt komen altijd eerst. Binnen een competitie gaan spannende wedstrijden voor eenzijdige.</string>
+    <string name="sports_cards_set_order_reset">Standaard herstellen</string>
     <string name="sports_cards_set_big">Grote acties tijdens volgen</string>
     <string name="sports_cards_set_big_hint">Volg de actie toont ook kaarten voor grote acties</string>
     <string name="sports_cards_teams">Teams die ik volg</string>

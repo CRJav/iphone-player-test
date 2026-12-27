@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sports_follow_in">Trận tiếp theo sau %1$s</string>
+    <string name="sports_follow_why_in">%1$s · thử lại sau %2$s</string>
+    <string name="sports_follow_paused">Đang chờ vì tạm dừng</string>
+    <string name="sports_follow_controls">Đang chờ vì bảng điều khiển đang mở</string>
+    <string name="sports_follow_locked">Đang chờ vì bảng điều khiển bị khóa</string>
+    <string name="sports_follow_end">Ở lại đến hết trận này</string>
+    <string name="sports_follow_no_other">Không có trận trực tiếp nào khác trên kênh của bạn</string>
+    <string name="sports_follow_party">Đang chờ khi xem chung</string>
+    <string name="sports_follow_waiting">Đang chờ để chuyển</string>
+</resources>

@@ -78,6 +78,7 @@
     <string name="sports_cards_alerts">Alertas</string>
     <string name="sports_cards_finding">A procurar um jogo em direto…</string>
     <string name="sports_cards_no_live">Nenhum jogo em direto agora</string>
+    <string name="sports_cards_no_live_mine">Nenhum jogo em direto agora nas ligas que segue. As definições de desporto limitam Seguir a ação a essas ligas.</string>
     <string name="sports_cards_no_channel">Nenhum dos jogos em direto está nos seus canais</string>
     <string name="sports_cards_streams_title">Streams talvez em uso</string>
     <string name="sports_cards_streams_used">Os streams do seu fornecedor podem estar em uso noutro dispositivo. Iniciar pode interrompê-lo.</string>
@@ -94,6 +95,9 @@
     <string name="sports_cards_set_mine_hint">Vai só para jogos de equipas e ligas que segue</string>
     <string name="sports_cards_set_quiet">Avançar após 5 minutos calmos</string>
     <string name="sports_cards_set_quiet_hint">Quando nenhum outro jogo marca ou começa, vai para o próximo jogo em direto</string>
+    <string name="sports_cards_set_order">Ordem das ligas</string>
+    <string name="sports_cards_set_order_hint">As equipas que segue vêm sempre primeiro. Dentro de uma liga, os jogos equilibrados vêm antes dos desequilibrados.</string>
+    <string name="sports_cards_set_order_reset">Repor predefinição</string>
     <string name="sports_cards_set_big">Grandes jogadas ao seguir</string>
     <string name="sports_cards_set_big_hint">Seguir a ação também mostra cartões de grandes jogadas</string>
     <string name="sports_cards_teams">Equipas que sigo</string>

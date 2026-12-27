@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sports_follow_in">Következő meccs: még %1$s</string>
+    <string name="sports_follow_why_in">%1$s · új próba: még %2$s</string>
+    <string name="sports_follow_paused">Vár, amíg szünetel</string>
+    <string name="sports_follow_controls">Vár, amíg a vezérlők nyitva vannak</string>
+    <string name="sports_follow_locked">Vár, amíg a vezérlők zárolva vannak</string>
+    <string name="sports_follow_end">Itt marad a meccs végéig</string>
+    <string name="sports_follow_no_other">Nincs másik élő meccs a csatornáidon</string>
+    <string name="sports_follow_party">Vár a nézőparti alatt</string>
+    <string name="sports_follow_waiting">Váltásra vár</string>
+</resources>

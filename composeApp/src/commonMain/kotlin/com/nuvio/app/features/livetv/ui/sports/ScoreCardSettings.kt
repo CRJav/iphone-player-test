@@ -71,6 +71,8 @@ import nuvio.composeapp.generated.resources.sports_cards_set_leagues
 import nuvio.composeapp.generated.resources.sports_cards_set_leagues_hint
 import nuvio.composeapp.generated.resources.sports_cards_set_mine
 import nuvio.composeapp.generated.resources.sports_cards_set_mine_hint
+import nuvio.composeapp.generated.resources.sports_cards_set_order
+import nuvio.composeapp.generated.resources.sports_cards_set_order_hint
 import nuvio.composeapp.generated.resources.sports_cards_set_quiet
 import nuvio.composeapp.generated.resources.sports_cards_set_quiet_hint
 import nuvio.composeapp.generated.resources.sports_cards_set_time
@@ -115,7 +117,13 @@ private fun cardChoiceRows(cards: String, settings: SportsSettings, follows: Spo
 
 /** The group on the Sports settings screen. With the switch off, only what works without it shows. */
 @Composable
-internal fun ScoreCardsSection(sports: SportsSettings, onOpenChoices: () -> Unit, onOpenTime: () -> Unit, onOpenLog: () -> Unit) {
+internal fun ScoreCardsSection(
+    sports: SportsSettings,
+    onOpenChoices: () -> Unit,
+    onOpenTime: () -> Unit,
+    onOpenOrder: () -> Unit,
+    onOpenLog: () -> Unit,
+) {
     SettingsSection(title = stringResource(Res.string.sports_cards_set_group), isTablet = false) {
         SettingsGroup(isTablet = false) {
             ScoreCardsSwitch(sports)
@@ -151,6 +159,13 @@ internal fun ScoreCardsSection(sports: SportsSettings, onOpenChoices: () -> Unit
                 checked = sports.followQuietMoves,
                 isTablet = false,
                 onCheckedChange = { on -> SportsRepository.updateSettings { it.copy(followQuietMoves = on) } },
+            )
+            SettingsGroupDivider(isTablet = false)
+            SettingsNavigationRow(
+                title = stringResource(Res.string.sports_cards_set_order),
+                description = stringResource(Res.string.sports_cards_set_order_hint),
+                isTablet = false,
+                onClick = onOpenOrder,
             )
             AwaySettingsRows(sports, onOpenLog)
             // These are cards too.

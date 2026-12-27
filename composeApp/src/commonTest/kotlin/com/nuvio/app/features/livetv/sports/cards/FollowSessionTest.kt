@@ -1,0 +1,497 @@
+package com.nuvio.app.features.livetv.sports.cards
+
+import com.nuvio.app.features.livetv.data.StreamProvider
+import com.nuvio.app.features.livetv.model.LiveChannel
+import com.nuvio.app.features.livetv.sports.GameState
+import com.nuvio.app.features.livetv.sports.Side
+import com.nuvio.app.features.livetv.sports.SportsEvent
+import com.nuvio.app.features.livetv.sports.SportsFollows
+import com.nuvio.app.features.livetv.sports.SportsSettings
+import com.nuvio.app.features.livetv.sports.TeamInfo
+import com.nuvio.app.features.player.PlayerBusy
+import com.nuvio.app.features.player.PlayerKind
+import com.nuvio.app.features.player.PlayerSeamState
+import com.nuvio.app.features.player.PlayerSwitchResult
+import com.nuvio.app.features.player.WindowKind
+import com.nuvio.app.features.player.WindowStopReason
+import com.nuvio.app.features.player.WindowSwitchResult
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/** Whole runs of Follow the action, in front and in the small window, with a clock, games, channels and a player of their own. */
+@OptIn(ExperimentalCoroutinesApi::class)
+class FollowSessionTest {
+    private val nfl = "football/nfl"
+
+    private class World(startMs: Long) : FollowWorld {
+        var now = startMs
+        override var events: List<SportsEvent> = emptyList()
+        override var settings = SportsSettings(scoreDelaySeconds = 0, switchInWindow = true, goalNotificationsAway = true)
+        override var player = PlayerSeamState()
+        override var picked: Pair<String, String>? = null
+        override var windowKind = WindowKind.NONE
+        override var awaySinceMs: Long? = null
+        override var locked = false
+        override var lowPower = false
+        override var inParty = false
+        var calling = false
+        /** The games gone to, by the player in front and in the window. */
+        val inFront = ArrayList<String>()
+        val inWindow = ArrayList<String>()
+        val lines = ArrayList<String>()
+        var windowResult = WindowSwitchResult.OK
+        /** Set: a switch in the window takes until it is completed. */
+        var gate: CompletableDeferred<Unit>? = null
+
+        override fun nowMs() = now
+        override val follows = SportsFollows()
+        override fun followedLeagueIds(): Set<String> = emptySet()
+        override fun gameOn(channelKey: String): String? = null
+        override val viewerChanges = 0
+
+        override suspend fun switchTo(channelKey: String, automatic: Boolean, nowTitle: String?): PlayerSwitchResult {
+            if (automatic && player.busy != null) return PlayerSwitchResult.NOT_POSSIBLE
+            player = player.copy(channelKey = channelKey)
+            inFront += channelKey.substringAfter(':')
+            return PlayerSwitchResult.OK
+        }
+
+        override suspend fun windowPlays() = true
+        override suspend fun inCall() = calling
+
+        override suspend fun switchInWindow(channelKey: String, nowTitle: String?): WindowSwitchResult {
+            gate?.await()
+            if (windowResult == WindowSwitchResult.OK) {
+                player = player.copy(channelKey = channelKey)
+                inWindow += channelKey.substringAfter(':')
+            }
+            return windowResult
+        }
+
+        override suspend fun stopInWindow(why: WindowStopReason, closeWindow: Boolean) = Unit
+        override fun notificationsAllowed() = true
+        override fun log(text: String) {
+            lines += text
+        }
+    }
+
+    /** Every game has the channels in [byGame], or one on the provider that plays. */
+    private class Picker : CardChannelPicker() {
+        val byGame = HashMap<String, List<LiveChannel>>()
+
+        private fun of(gameId: String) = byGame[gameId] ?: listOf(testChannel("one", gameId))
+        override fun hasSure(gameId: String, skip: Set<String>) = of(gameId).any { it.key !in skip }
+        override suspend fun channels(gameId: String, skip: Set<String>) = of(gameId).filter { it.key !in skip }
+        override suspend fun search(event: SportsEvent) = hasSure(event.id, emptySet())
+        override fun maySearch(gameId: String) = false
+        override fun channel(key: String): LiveChannel? = testChannel(key.substringBefore(':'), key.substringAfter(':'))
+    }
+
+    private class Streams(private val world: World) : CardStreams() {
+        /** Allowed and in use, by playlist; one that isn't here doesn't tell. */
+        val counts = hashMapOf<String, Pair<Int?, Int?>>("one" to Pair(1, 0))
+        private val byProvider get() = counts.mapKeys { providerOf(testChannel(it.key, "")) }
+
+        override suspend fun playing(): StreamProvider? = world.player.channelKey?.let { providerOf(testChannel(it.substringBefore(':'), "")) }
+        override fun providerOf(channel: LiveChannel): StreamProvider = StreamProvider.of(channel.sourceId, "", emptyList())
+        override fun position(channel: LiveChannel): Int? = listOf("one", "two", "three").indexOf(channel.sourceId) + 1
+        override fun recording(): Set<StreamProvider> = emptySet()
+        override fun left(provider: StreamProvider) = Unit
+        override fun lookAgainAt(provider: StreamProvider): Long? = null
+        override fun look(playing: StreamProvider?, asks: Int, again: Boolean): StreamLook<StreamProvider> =
+            StreamLook(playing, emptyMap(), asks, { true }) { byProvider[it] ?: Pair(null, null) }
+        override suspend fun usedByOthers(channel: LiveChannel) = false
+    }
+
+    private class Told : AwayNotifier {
+        val scores = ArrayList<String>()
+        val stayed = ArrayList<CardsNotice>()
+        var others = 0
+
+        override suspend fun score(word: AwayWord, names: String, gameId: String, league: String, atMs: Long, inWindow: Boolean) {
+            scores += gameId
+        }
+
+        override suspend fun stayed(why: CardsNotice, gameId: String) {
+            stayed += why
+        }
+
+        override suspend fun stopped(following: Boolean, gameId: String) {
+            others++
+        }
+
+        override suspend fun tooMany(gameId: String) {
+            others++
+        }
+
+        override suspend fun open(names: String, gameId: String) {
+            others++
+        }
+    }
+
+    private inner class Session(private val test: TestScope) {
+        val world = World(1_798_308_000_000L)
+        val picker = Picker()
+        val streams = Streams(world)
+        val told = Told()
+        private val failed = FailedPicks<String>()
+        val follow = FollowRunner(test.backgroundScope, picker, streams, failed, { emptyMap() }, { true }, {}, {}, world)
+        val away: AwayFollow = AwayFollow(test.backgroundScope, picker, streams, failed, follow, { world.player.channelKey },
+            { it == follow.gameId || it == movingTo() }, { _, _ -> }, world, told)
+
+        private fun movingTo(): String? = away.movingTo
+
+        fun games(vararg ids: String) {
+            world.events = ids.map { game(it) }
+        }
+
+        fun set(id: String, state: GameState) {
+            world.events = world.events.map { if (it.id == id) it.copy(state = state) else it }
+        }
+
+        /** Follow the action plays game a. */
+        suspend fun start() {
+            assertEquals(FollowStart.Play("one:a", "a"), assertIs<FollowStart.Play>(follow.prepare(setOf(nfl), force = false) {}))
+            world.player = PlayerSeamState(open = true, kind = PlayerKind.LIVE, channelKey = "one:a")
+            follow.tick(world.player, world.now)
+            assertEquals("a", follow.gameId)
+        }
+
+        fun seconds(count: Int) = repeat(count) {
+            world.now += 1_000L
+            if (world.windowKind == WindowKind.AWAY) away.tick() else follow.tick(world.player, world.now)
+            test.runCurrent()
+        }
+
+        fun leave() {
+            world.windowKind = WindowKind.AWAY
+            world.awaySinceMs = world.now
+            world.player = world.player.copy(busy = PlayerBusy.APP_IN_BACKGROUND)
+            away.left()
+        }
+
+        fun comeBack() {
+            world.windowKind = WindowKind.NONE
+            world.awaySinceMs = null
+            world.player = world.player.copy(busy = null)
+            away.back()
+        }
+
+        fun news(id: String, kind: CardKind = CardKind.SCORE, atMs: Long = world.now) {
+            val word = if (kind == CardKind.START) CardWord.START else CardWord.SCORE
+            val event = CardEvent(kind, word, world.events.first { it.id == id }.toCardGame()!!, atMs)
+            if (world.windowKind == WindowKind.AWAY) test.backgroundScope.launch { away.onNews(event, followed = false) } else follow.onEvent(event)
+            test.runCurrent()
+        }
+
+        fun skipsDone() = test.runCurrent()
+
+        fun skip(forward: Boolean) {
+            test.backgroundScope.launch { away.onSkip(forward) }
+            test.runCurrent()
+        }
+    }
+
+    private fun side(id: String, home: Boolean) = Side(TeamInfo(nfl, id, id, id, id, null, null, null, null), "0", null, false, home)
+
+    private fun game(id: String) =
+        SportsEvent(id, nfl, 0L, true, GameState.LIVE, "Game $id", null, null, side("$id-1", false), side("$id-2", true))
+
+    private fun session(vararg games: String, block: suspend Session.() -> Unit) = runTest {
+        val session = Session(this)
+        session.games(*games)
+        session.start()
+        session.block()
+    }
+
+    // ---- In front ----
+
+    @Test
+    fun afterFiveQuietMinutesItMovesAlsoWhenTheControlsWereOpenAndThenToAScore() = session("a", "b", "c") {
+        seconds(280)
+        world.player = world.player.copy(busy = PlayerBusy.CONTROLS_VISIBLE)
+        seconds(60)
+        assertEquals(emptyList(), world.inFront)
+        world.player = world.player.copy(busy = null)
+        seconds(20)
+        assertEquals(listOf("b"), world.inFront)
+        // A score within the first minute there waits for the rest of it.
+        seconds(10)
+        news("c")
+        seconds(30)
+        assertEquals(listOf("b"), world.inFront)
+        seconds(30)
+        assertEquals(listOf("b", "c"), world.inFront)
+    }
+
+    // ---- In the small window ----
+
+    @Test
+    fun aGameThatStartsSoonAfterLeavingIsGoneToSixtySecondsAfterTheStart() = session("a", "b", "d") {
+        seconds(30)
+        leave()
+        seconds(20)
+        news("d", CardKind.START)
+        seconds(8)
+        assertEquals(emptyList(), world.inWindow)
+        seconds(4)
+        assertEquals(listOf("d"), world.inWindow)
+        assertEquals("d", follow.gameId)
+        assertNull(follow.keptNews)
+    }
+
+    @Test
+    fun theQuietTimeGoesOnInTheWindowAndMovesIt() = session("a", "b", "c") {
+        seconds(100)
+        leave()
+        seconds(190)
+        assertEquals(emptyList(), world.inWindow)
+        seconds(15)
+        assertEquals(listOf("b"), world.inWindow)
+        seconds(310)
+        assertEquals(listOf("b", "c"), world.inWindow)
+    }
+
+    @Test
+    fun aGameThatEndedLeadsToTheNext() = session("a", "b") {
+        leave()
+        seconds(70)
+        set("a", GameState.POST)
+        seconds(2)
+        assertEquals(listOf("b"), world.inWindow)
+    }
+
+    @Test
+    fun aLockedPhoneHoldsTheQuietMoveUntilItIsUnlocked() = session("a", "b") {
+        leave()
+        world.locked = true
+        seconds(320)
+        assertEquals(emptyList(), world.inWindow)
+        world.locked = false
+        seconds(2)
+        assertEquals(listOf("b"), world.inWindow)
+    }
+
+    @Test
+    fun keptNewsIsDroppedAfterFiveMinutes() = session("a", "b", "d") {
+        seconds(70)
+        leave()
+        world.calling = true
+        news("d")
+        assertEquals("d", follow.keptNews?.gameId)
+        seconds(299)
+        assertEquals("d", follow.keptNews?.gameId)
+        seconds(3)
+        assertNull(follow.keptNews)
+        assertEquals(emptyList(), world.inWindow)
+    }
+
+    @Test
+    fun keptNewsOfAGameThatIsOverIsDropped() = session("a", "b", "d") {
+        leave()
+        seconds(10)
+        news("d")
+        set("d", GameState.POST)
+        seconds(100)
+        assertEquals(emptyList(), world.inWindow)
+        assertNull(follow.keptNews)
+    }
+
+    @Test
+    fun theNewestNewsIsKeptAndNoneIsToldTwice() = session("a", "b", "d", "e") {
+        leave()
+        seconds(10)
+        news("d")
+        seconds(5)
+        news("e")
+        // Held back for the video: older than what waits.
+        news("d", atMs = world.now - 3_000L)
+        assertEquals("e", follow.keptNews?.gameId)
+        val scores = told.scores.size
+        seconds(60)
+        assertEquals(listOf("e"), world.inWindow)
+        assertEquals(scores, told.scores.size)
+    }
+
+    @Test
+    fun newsWhileLockedInLowPowerOrPausedIsNotKept() = session("a", "d") {
+        seconds(70)
+        leave()
+        world.locked = true
+        news("d")
+        assertNull(follow.keptNews)
+        world.locked = false
+        world.lowPower = true
+        news("d")
+        assertNull(follow.keptNews)
+        world.lowPower = false
+        world.player = world.player.copy(viewerPaused = true)
+        news("d")
+        assertNull(follow.keptNews)
+        assertEquals(emptyList(), world.inWindow)
+    }
+
+    @Test
+    fun aPauseDropsNewsThatWaits() = session("a", "d") {
+        leave()
+        seconds(10)
+        news("d")
+        world.player = world.player.copy(viewerPaused = true)
+        seconds(2)
+        assertNull(follow.keptNews)
+    }
+
+    @Test
+    fun keptNewsIsGoneToAfterTheReturn() = session("a", "b", "d") {
+        seconds(20)
+        leave()
+        seconds(5)
+        news("d")
+        val scores = told.scores.size
+        seconds(5)
+        comeBack()
+        seconds(20)
+        assertEquals("d", follow.keptNews?.gameId)
+        assertEquals(emptyList(), world.inFront)
+        seconds(15)
+        assertEquals(listOf("d"), world.inFront)
+        assertEquals(emptyList(), world.inWindow)
+        assertEquals(scores, told.scores.size)
+    }
+
+    @Test
+    fun twoScoresOfOneReadMakeOneSwitch() = session("a", "d", "e") {
+        seconds(70)
+        leave()
+        val gate = CompletableDeferred<Unit>()
+        world.gate = gate
+        news("d")
+        news("e")
+        gate.complete(Unit)
+        seconds(1)
+        assertEquals(listOf("d"), world.inWindow)
+        assertEquals("e", follow.keptNews?.gameId)
+        // Two minutes lie between two switches by itself.
+        seconds(110)
+        assertEquals(listOf("d"), world.inWindow)
+        seconds(12)
+        assertEquals(listOf("d", "e"), world.inWindow)
+    }
+
+    @Test
+    fun switchedOffNothingMoves() = session("a", "b", "d") {
+        world.settings = world.settings.copy(switchInWindow = false)
+        leave()
+        seconds(70)
+        news("d")
+        seconds(400)
+        assertEquals(emptyList(), world.inWindow)
+        assertNull(follow.keptNews)
+    }
+
+    // ---- The skip buttons ----
+
+    @Test
+    fun forwardGoesToTheNextGameAtOnceAndBackToTheOneBefore() = session("a", "b", "c") {
+        follow.stay()
+        leave()
+        skip(forward = true)
+        assertEquals(listOf("b"), world.inWindow)
+        assertEquals(false, follow.isStaying)
+        skip(forward = false)
+        assertEquals(listOf("b", "a"), world.inWindow)
+        set("b", GameState.POST)
+        skip(forward = false)
+        assertEquals(listOf("b", "a"), world.inWindow)
+        assertEquals(listOf(CardsNotice.NO_OTHER_LIVE_GAME), told.stayed)
+    }
+
+    @Test
+    fun aPressWhileOneIsOnItsWayDoesNothing() = session("a", "b", "c") {
+        leave()
+        val gate = CompletableDeferred<Unit>()
+        world.gate = gate
+        skip(forward = true)
+        skip(forward = true)
+        gate.complete(Unit)
+        skipsDone()
+        assertEquals(listOf("b"), world.inWindow)
+        assertEquals("b", follow.gameId)
+    }
+
+    @Test
+    fun withTheAppInFrontOrInACallNoSkipSwitches() = session("a", "b") {
+        world.windowKind = WindowKind.IN_APP
+        skip(forward = true)
+        assertEquals(emptyList(), world.inFront + world.inWindow)
+        leave()
+        world.calling = true
+        skip(forward = true)
+        assertEquals(emptyList(), world.inWindow)
+        assertEquals(1, told.others)
+    }
+
+    // ---- The provider's streams ----
+
+    @Test
+    fun aProviderThatDoesNotTellStopsOnlyWhatItDoesByItself() = session("a", "b") {
+        picker.byGame["b"] = listOf(testChannel("two", "b"))
+        seconds(70)
+        leave()
+        news("b")
+        assertEquals(emptyList(), world.inWindow)
+        assertTrue(world.lines.any { it.startsWith("second playlist doesn't say how many streams are in use: no switch to ") })
+        skip(forward = true)
+        assertEquals(listOf("b"), world.inWindow)
+        assertEquals(emptyList(), told.stayed)
+    }
+
+    @Test
+    fun aFullProviderStopsAPressTooAndItIsToldOnce() = session("a", "b", "c") {
+        streams.counts["two"] = Pair(1, 1)
+        for (id in listOf("b", "c")) picker.byGame[id] = listOf(testChannel("two", id))
+        seconds(70)
+        leave()
+        news("b")
+        skip(forward = true)
+        assertEquals(emptyList(), world.inWindow)
+        assertEquals(listOf(CardsNotice.STAYED_STREAMS_IN_USE), told.stayed)
+    }
+
+    @Test
+    fun aPressTakesAProviderWithRoomBeforeOneThatDoesNotTell() = session("a", "b") {
+        streams.counts["three"] = Pair(2, 0)
+        picker.byGame["b"] = listOf(testChannel("two", "b"), testChannel("three", "b"))
+        leave()
+        skip(forward = true)
+        assertEquals("three:b", world.player.channelKey)
+    }
+
+    @Test
+    fun afterTooManyConnectionsNothingSwitchesUntilTheReturn() = session("a", "b", "c") {
+        leave()
+        world.windowResult = WindowSwitchResult.TOO_MANY
+        skip(forward = true)
+        world.windowResult = WindowSwitchResult.OK
+        skip(forward = true)
+        assertEquals(emptyList(), world.inWindow)
+        comeBack()
+        leave()
+        // The provider that refused is left alone for a while; the others are not.
+        picker.byGame["b"] = listOf(testChannel("two", "b"))
+        skip(forward = true)
+        assertEquals(listOf("b"), world.inWindow)
+    }
+}
+
+private fun testChannel(playlist: String, gameId: String) =
+    LiveChannel("$playlist:$gameId", playlist, playlist, gameId, null, null, null, "g", "g", 1, "http://example.invalid/$gameId")

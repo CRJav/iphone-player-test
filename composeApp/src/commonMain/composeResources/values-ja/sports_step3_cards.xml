@@ -78,6 +78,7 @@
     <string name="sports_cards_alerts">通知</string>
     <string name="sports_cards_finding">ライブの試合を探しています…</string>
     <string name="sports_cards_no_live">ライブの試合はありません</string>
+    <string name="sports_cards_no_live_mine">フォロー中のリーグにライブの試合はありません。スポーツ設定で「アクションを追う」はそのリーグだけに限定されています。</string>
     <string name="sports_cards_no_channel">ライブの試合はあなたのチャンネルにありません</string>
     <string name="sports_cards_streams_title">配信枠が使用中かもしれません</string>
     <string name="sports_cards_streams_used">プロバイダーの配信枠を別の端末が使っているかもしれません。開始すると途切れることがあります。</string>
@@ -94,6 +95,9 @@
     <string name="sports_cards_set_mine_hint">フォロー中のチームとリーグの試合だけに移動します</string>
     <string name="sports_cards_set_quiet">静かな5分の後に移動</string>
     <string name="sports_cards_set_quiet_hint">ほかの試合で得点も開始もないとき、次のライブ試合に移動します</string>
+    <string name="sports_cards_set_order">リーグの順番</string>
+    <string name="sports_cards_set_order_hint">フォロー中のチームが常に最優先です。同じリーグ内では、接戦が一方的な試合より先になります。</string>
+    <string name="sports_cards_set_order_reset">デフォルトに戻す</string>
     <string name="sports_cards_set_big">追跡中のビッグプレー</string>
     <string name="sports_cards_set_big_hint">「アクションを追う」中もビッグプレーのカードを表示</string>
     <string name="sports_cards_teams">フォロー中のチーム</string>

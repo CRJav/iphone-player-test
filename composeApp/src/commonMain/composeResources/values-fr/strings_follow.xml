@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sports_follow_in">Match suivant dans %1$s</string>
+    <string name="sports_follow_why_in">%1$s · nouvel essai dans %2$s</string>
+    <string name="sports_follow_paused">En attente pendant la pause</string>
+    <string name="sports_follow_controls">En attente : commandes ouvertes</string>
+    <string name="sports_follow_locked">En attente : commandes verrouillées</string>
+    <string name="sports_follow_end">Reste pour la fin de ce match</string>
+    <string name="sports_follow_no_other">Aucun autre match en direct sur vos chaînes</string>
+    <string name="sports_follow_party">En attente pendant la watch party</string>
+    <string name="sports_follow_waiting">En attente de changement</string>
+</resources>

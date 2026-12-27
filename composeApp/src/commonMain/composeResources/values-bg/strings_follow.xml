@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sports_follow_in">Следващ мач след %1$s</string>
+    <string name="sports_follow_why_in">%1$s · нов опит след %2$s</string>
+    <string name="sports_follow_paused">Изчаква, докато е на пауза</string>
+    <string name="sports_follow_controls">Изчаква, докато контролите са отворени</string>
+    <string name="sports_follow_locked">Изчаква, докато контролите са заключени</string>
+    <string name="sports_follow_end">Остава за края на този мач</string>
+    <string name="sports_follow_no_other">Няма друг мач на живо по каналите ви</string>
+    <string name="sports_follow_party">Изчаква при гледане в група</string>
+    <string name="sports_follow_waiting">Изчаква да продължи</string>
+</resources>

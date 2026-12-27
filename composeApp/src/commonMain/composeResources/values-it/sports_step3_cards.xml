@@ -78,6 +78,7 @@
     <string name="sports_cards_alerts">Avvisi</string>
     <string name="sports_cards_finding">Cerco una partita in diretta…</string>
     <string name="sports_cards_no_live">Nessuna partita in diretta ora</string>
+    <string name="sports_cards_no_live_mine">Nessuna partita in diretta ora nelle leghe che segui. Le impostazioni Sport limitano Segui l’azione a quelle.</string>
     <string name="sports_cards_no_channel">Nessuna partita in diretta è sui tuoi canali</string>
     <string name="sports_cards_streams_title">Stream forse in uso</string>
     <string name="sports_cards_streams_used">Gli stream del tuo fornitore potrebbero essere in uso su un altro dispositivo. L’avvio può interromperlo.</string>
@@ -94,6 +95,9 @@
     <string name="sports_cards_set_mine_hint">Va solo alle partite di squadre e leghe che segui</string>
     <string name="sports_cards_set_quiet">Cambia dopo 5 minuti tranquilli</string>
     <string name="sports_cards_set_quiet_hint">Quando nessun’altra partita segna o inizia, va alla prossima partita in diretta</string>
+    <string name="sports_cards_set_order">Ordine delle leghe</string>
+    <string name="sports_cards_set_order_hint">Le squadre che segui vengono sempre prima. In una lega, le partite equilibrate vengono prima di quelle a senso unico.</string>
+    <string name="sports_cards_set_order_reset">Ripristina predefinito</string>
     <string name="sports_cards_set_big">Grandi giocate mentre segui</string>
     <string name="sports_cards_set_big_hint">Segui l’azione mostra anche le schede delle grandi giocate</string>
     <string name="sports_cards_teams">Squadre che seguo</string>

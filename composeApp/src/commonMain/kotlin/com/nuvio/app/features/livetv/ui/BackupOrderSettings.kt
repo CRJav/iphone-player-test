@@ -310,7 +310,7 @@ private fun OrderHeading(title: String, hint: String) {
 }
 
 @Composable
-private fun OrderRow(title: String, tag: String?, canUp: Boolean, canDown: Boolean, onUp: () -> Unit, onDown: () -> Unit, onRemove: (() -> Unit)? = null) {
+internal fun OrderRow(title: String, tag: String?, canUp: Boolean, canDown: Boolean, onUp: () -> Unit, onDown: () -> Unit, onRemove: (() -> Unit)? = null) {
     val tokens = MaterialTheme.nuvio
     Row(
         modifier = Modifier

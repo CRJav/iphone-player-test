@@ -78,6 +78,7 @@
     <string name="sports_cards_alerts">التنبيهات</string>
     <string name="sports_cards_finding">جارٍ البحث عن مباراة مباشرة…</string>
     <string name="sports_cards_no_live">لا توجد مباريات مباشرة الآن</string>
+    <string name="sports_cards_no_live_mine">لا توجد مباريات مباشرة الآن في الدوريات التي تتابعها. إعدادات الرياضة تقصر «تابع الإثارة» عليها.</string>
     <string name="sports_cards_no_channel">لا توجد أي مباراة مباشرة على قنواتك</string>
     <string name="sports_cards_streams_title">قد تكون البثوث مستخدمة</string>
     <string name="sports_cards_streams_used">قد تكون بثوث مزودك مستخدمة على جهاز آخر. قد يؤدي البدء إلى قطعها.</string>
@@ -94,6 +95,9 @@
     <string name="sports_cards_set_mine_hint">ينتقل فقط إلى مباريات الفرق والدوريات التي تتابعها</string>
     <string name="sports_cards_set_quiet">الانتقال بعد 5 دقائق هادئة</string>
     <string name="sports_cards_set_quiet_hint">عندما لا تسجل أي مباراة أخرى ولا تبدأ، ينتقل إلى المباراة المباشرة التالية</string>
+    <string name="sports_cards_set_order">ترتيب الدوريات</string>
+    <string name="sports_cards_set_order_hint">الفرق التي تتابعها تأتي أولًا دائمًا. وداخل الدوري الواحد تأتي المباريات المتقاربة قبل المحسومة.</string>
+    <string name="sports_cards_set_order_reset">إعادة التعيين إلى الافتراضي</string>
     <string name="sports_cards_set_big">اللقطات الكبيرة أثناء المتابعة</string>
     <string name="sports_cards_set_big_hint">يعرض تابع الإثارة أيضًا بطاقات اللقطات الكبيرة</string>
     <string name="sports_cards_teams">الفرق التي أتابعها</string>

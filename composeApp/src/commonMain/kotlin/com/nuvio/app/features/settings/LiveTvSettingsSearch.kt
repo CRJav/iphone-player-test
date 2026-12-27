@@ -158,6 +158,7 @@ internal fun liveTvSettingsSearchEntries(): List<SettingsSearchEntry> {
     if (sports.scoreCards) row(Res.string.sports_cards_set_time, Res.string.sports_cards_set_time_hint)
     row(Res.string.sports_cards_set_mine, Res.string.sports_cards_set_mine_hint)
     row(Res.string.sports_cards_set_quiet, Res.string.sports_cards_set_quiet_hint)
+    row(Res.string.sports_cards_set_order, Res.string.sports_cards_set_order_hint)
     row(Res.string.sports_away_set_switch, Res.string.sports_away_set_switch_hint)
     row(Res.string.sports_away_set_goals, Res.string.sports_away_set_goals_hint)
     row(Res.string.sports_away_log, Res.string.sports_away_log_hint)

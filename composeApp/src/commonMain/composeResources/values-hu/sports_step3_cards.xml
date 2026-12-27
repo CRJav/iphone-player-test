@@ -78,6 +78,7 @@
     <string name="sports_cards_alerts">Értesítések</string>
     <string name="sports_cards_finding">Élő meccs keresése…</string>
     <string name="sports_cards_no_live">Most nincs élő meccs</string>
+    <string name="sports_cards_no_live_mine">Most nincs élő meccs a követett ligáidban. A sportbeállítások ezekre korlátozzák a Kövesd az akciót funkciót.</string>
     <string name="sports_cards_no_channel">Egyik élő meccs sincs a csatornáidon</string>
     <string name="sports_cards_streams_title">A streamek foglaltak lehetnek</string>
     <string name="sports_cards_streams_used">A szolgáltatód streamjeit lehet, hogy egy másik eszköz használja. Az indítás megszakíthatja.</string>
@@ -94,6 +95,9 @@
     <string name="sports_cards_set_mine_hint">Csak a követett csapatok és ligák meccseire vált</string>
     <string name="sports_cards_set_quiet">Továbblépés 5 csendes perc után</string>
     <string name="sports_cards_set_quiet_hint">Ha más meccsen nincs pont vagy kezdés, a következő élő meccsre vált</string>
+    <string name="sports_cards_set_order">Ligák sorrendje</string>
+    <string name="sports_cards_set_order_hint">A követett csapatok mindig elöl vannak. Egy ligán belül a szoros meccsek megelőzik az egyoldalúakat.</string>
+    <string name="sports_cards_set_order_reset">Alapértelmezés visszaállítása</string>
     <string name="sports_cards_set_big">Nagy játékok követés közben</string>
     <string name="sports_cards_set_big_hint">A Kövesd az akciót nagy játék kártyákat is mutat</string>
     <string name="sports_cards_teams">Követett csapatok</string>

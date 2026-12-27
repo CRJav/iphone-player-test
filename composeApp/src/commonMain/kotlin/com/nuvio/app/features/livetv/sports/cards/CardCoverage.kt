@@ -27,8 +27,9 @@ internal fun cardGameIsFollowed(game: CardGame, follows: SportsFollows): Boolean
 
 /**
  * The leagues worth reading often: one with a game near ([cardGameNear]) that would make a card under the choices, or
- * that Follow the action runs. Never a hidden one. Of the ones only Follow wants, at most [FOLLOW_LEAGUES_MAX]: those
- * already read ([readNow], so the game being followed is never lost), then those with a live game.
+ * that Follow the action runs. Never a hidden one. Of the ones only Follow wants, at most [FOLLOW_LEAGUES_MAX]: first those of
+ * the games on screen ([onScreen]), then those with a followed game. Then those with a game on or about to start, by the
+ * viewer's order ([place]), and the ones already read ([readNow]) before others of the same place.
  */
 internal fun cardLeaguesToRead(
     events: List<SportsEvent>,
@@ -38,28 +39,42 @@ internal fun cardLeaguesToRead(
     hiddenLeagueIds: Set<String>,
     follows: SportsFollows,
     followLeagueIds: Set<String>,
-    readNow: Set<String> = emptySet()
+    readNow: Set<String> = emptySet(),
+    onScreen: Set<String> = emptySet(),
+    place: (leagueId: String) -> Int = { 0 }
 ): Set<String> {
     val result = LinkedHashSet<String>()
-    // Only Follow wants these; true: a game is live.
-    val followOnly = LinkedHashMap<String, Boolean>()
+    // Only Follow wants these.
+    val followOnly = LinkedHashMap<String, NearGames>()
     if (!master && followLeagueIds.isEmpty()) return result
     for (event in events) {
         val league = event.leagueId
         if (league in result || league in hiddenLeagueIds || !cardGameNear(event, nowMs)) continue
         val racing = league.startsWith("racing/")
         if (!racing && event.sides.size != 2) continue
-        val makesCards = cardModeFor(
-            league, master, cardGameIsFollowed(league, if (racing) emptyList() else event.sides.map { it.team.id }, follows), choices
-        ) != CardMode.NONE
-        if (makesCards) result += league
-        else if (league in followLeagueIds) followOnly[league] = followOnly[league] == true || event.state == GameState.LIVE
+        val followed = cardGameIsFollowed(league, if (racing) emptyList() else event.sides.map { it.team.id }, follows)
+        val makesCards = cardModeFor(league, master, followed, choices) != CardMode.NONE
+        if (makesCards) {
+            result += league
+        } else if (league in followLeagueIds) {
+            val games = followOnly.getOrPut(league) { NearGames() }
+            if (followed) games.followed = true
+            if (event.state == GameState.LIVE) games.live = true
+            if (event.state == GameState.LIVE || event.startMs - nowMs <= GAME_PLAY_LEAD_MS) games.soon = true
+        }
     }
-    result += followOnly.entries.filter { it.key !in result }
-        .sortedByDescending { (league, live) -> (if (league in readNow) 2 else 0) + (if (live) 1 else 0) }
-        .take(FOLLOW_LEAGUES_MAX).map { it.key }
+    result += followOnly.entries.filter { it.key !in result }.sortedWith(
+        compareByDescending<Map.Entry<String, NearGames>> { it.key in onScreen }
+            .thenByDescending { it.value.followed }
+            .thenByDescending { it.value.soon }
+            .thenBy { place(it.key) }
+            .thenByDescending { (if (it.key in readNow) 2 else 0) + (if (it.value.live) 1 else 0) }
+    ).take(FOLLOW_LEAGUES_MAX).map { it.key }
     return result
 }
+
+/** What a league's near games are like. [soon]: on, or starting any moment. */
+private class NearGames(var followed: Boolean = false, var live: Boolean = false, var soon: Boolean = false)
 
 /**
  * When the scores of a league may be compared. The app keeps every league, but one nobody looks at is up to 45 minutes

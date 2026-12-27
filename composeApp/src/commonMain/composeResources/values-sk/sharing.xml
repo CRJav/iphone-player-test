@@ -490,6 +490,7 @@
     <string name="sharing_f_live_sports_scoreoninfobar">Skóre na informačnej lište</string>
     <string name="sharing_f_live_sports_in_sidebar">Šport v ponuke</string>
     <string name="sharing_f_live_sports_followquietmoves">Sledovať akciu: prejsť ďalej po 5 pokojných minútach</string>
+    <string name="sharing_f_live_sports_followorder">Sledovať akciu: poradie líg</string>
     <string name="sharing_f_live_sports_videowindow">Okno videa</string>
     <string name="sharing_f_native_nuvio_player_settings_subtitle_ass_style">Štýl titulkov ASS</string>
     <string name="sharing_f_native_nuvio_player_settings_still_watching_episode_threshold">Opýtať sa po (dieloch)</string>

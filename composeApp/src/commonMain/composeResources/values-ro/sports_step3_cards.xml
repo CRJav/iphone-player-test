@@ -78,6 +78,7 @@
     <string name="sports_cards_alerts">Alerte</string>
     <string name="sports_cards_finding">Se caută un meci live…</string>
     <string name="sports_cards_no_live">Niciun meci live acum</string>
+    <string name="sports_cards_no_live_mine">Niciun meci live acum în ligile pe care le urmărești. Setările de sport limitează Urmărește acțiunea la acestea.</string>
     <string name="sports_cards_no_channel">Niciun meci live nu este pe canalele tale</string>
     <string name="sports_cards_streams_title">Streamurile pot fi ocupate</string>
     <string name="sports_cards_streams_used">Streamurile furnizorului pot fi folosite pe alt dispozitiv. Pornirea îl poate întrerupe.</string>
@@ -94,6 +95,9 @@
     <string name="sports_cards_set_mine_hint">Trece doar la meciuri ale echipelor și ligilor urmărite</string>
     <string name="sports_cards_set_quiet">Treci mai departe după 5 minute liniștite</string>
     <string name="sports_cards_set_quiet_hint">Când niciun alt meci nu are scor nou sau nu începe, trece la următorul meci live</string>
+    <string name="sports_cards_set_order">Ordinea ligilor</string>
+    <string name="sports_cards_set_order_hint">Echipele pe care le urmărești sunt mereu primele. Într-o ligă, meciurile strânse vin înaintea celor dezechilibrate.</string>
+    <string name="sports_cards_set_order_reset">Revino la valorile implicite</string>
     <string name="sports_cards_set_big">Faze mari în timpul urmăririi</string>
     <string name="sports_cards_set_big_hint">Urmărește acțiunea arată și carduri cu faze mari</string>
     <string name="sports_cards_teams">Echipe pe care le urmăresc</string>

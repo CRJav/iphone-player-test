@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sports_follow_in">Επόμενος αγώνας σε %1$s</string>
+    <string name="sports_follow_why_in">%1$s · νέα προσπάθεια σε %2$s</string>
+    <string name="sports_follow_paused">Σε αναμονή όσο είναι σε παύση</string>
+    <string name="sports_follow_controls">Σε αναμονή όσο είναι ανοιχτά τα χειριστήρια</string>
+    <string name="sports_follow_locked">Σε αναμονή όσο είναι κλειδωμένα τα χειριστήρια</string>
+    <string name="sports_follow_end">Μένει για το τέλος αυτού του αγώνα</string>
+    <string name="sports_follow_no_other">Κανένας άλλος ζωντανός αγώνας στα κανάλια σας</string>
+    <string name="sports_follow_party">Σε αναμονή στο πάρτι προβολής</string>
+    <string name="sports_follow_waiting">Αναμονή για αλλαγή</string>
+</resources>

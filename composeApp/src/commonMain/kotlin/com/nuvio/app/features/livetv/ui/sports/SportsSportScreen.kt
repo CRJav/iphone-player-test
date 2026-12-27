@@ -280,6 +280,8 @@ fun SportsSportScreen(
                     FollowAndAlertsRow(
                         followStarter, leagueIds = { cardLeagueIds }, onAlerts = { actions.onOpenCardChoices(card.id) },
                         modifier = Modifier.padding(horizontal = PageSide, vertical = NuvioTokens.Space.s6),
+                        // The page's own title; a league picked on it is all that runs then.
+                        covers = league?.name?.takeIf { leagues.size > 1 } ?: stringResource(card.nameRes),
                     )
                 }
             }

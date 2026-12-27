@@ -78,6 +78,7 @@
     <string name="sports_cards_alerts">Ειδοποιήσεις</string>
     <string name="sports_cards_finding">Αναζήτηση ζωντανού αγώνα…</string>
     <string name="sports_cards_no_live">Κανένας ζωντανός αγώνας τώρα</string>
+    <string name="sports_cards_no_live_mine">Κανένας ζωντανός αγώνας τώρα στις λίγκες που ακολουθείτε. Οι ρυθμίσεις αθλητικών περιορίζουν το «Ακολούθησε τη δράση» σε αυτές.</string>
     <string name="sports_cards_no_channel">Κανένας ζωντανός αγώνας δεν είναι στα κανάλια σας</string>
     <string name="sports_cards_streams_title">Οι ροές ίσως χρησιμοποιούνται</string>
     <string name="sports_cards_streams_used">Οι ροές του παρόχου σας ίσως χρησιμοποιούνται σε άλλη συσκευή. Η έναρξη μπορεί να τη διακόψει.</string>
@@ -94,6 +95,9 @@
     <string name="sports_cards_set_mine_hint">Πηγαίνει μόνο σε αγώνες ομάδων και λιγκών που ακολουθείτε</string>
     <string name="sports_cards_set_quiet">Συνέχεια μετά από 5 ήσυχα λεπτά</string>
     <string name="sports_cards_set_quiet_hint">Όταν κανένας άλλος αγώνας δεν έχει σκορ ή έναρξη, πηγαίνει στον επόμενο ζωντανό αγώνα</string>
+    <string name="sports_cards_set_order">Σειρά λιγκών</string>
+    <string name="sports_cards_set_order_hint">Οι ομάδες που ακολουθείτε έρχονται πάντα πρώτες. Μέσα σε μια λίγκα, οι αμφίρροποι αγώνες προηγούνται των μονόπλευρων.</string>
+    <string name="sports_cards_set_order_reset">Επαναφορά προεπιλογής</string>
     <string name="sports_cards_set_big">Μεγάλες φάσεις κατά την παρακολούθηση</string>
     <string name="sports_cards_set_big_hint">Το «Ακολούθησε τη δράση» δείχνει και κάρτες μεγάλων φάσεων</string>
     <string name="sports_cards_teams">Ομάδες που ακολουθώ</string>

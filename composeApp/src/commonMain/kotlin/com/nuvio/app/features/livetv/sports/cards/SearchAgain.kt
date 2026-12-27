@@ -12,6 +12,9 @@ internal class SearchAgain {
         return true
     }
 
+    /** Whether [begin] would say yes. */
+    fun may(gameId: String, nowMs: Long): Boolean = notBefore[gameId]?.let { nowMs >= it } != false
+
     /** It could not be done (the channels or the guide are still loading): soon again. */
     fun failed(gameId: String, nowMs: Long) {
         notBefore[gameId] = nowMs + AFTER_FAILURE_MS

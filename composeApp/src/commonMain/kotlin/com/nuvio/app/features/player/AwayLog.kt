@@ -5,6 +5,7 @@ import com.nuvio.app.features.livetv.data.LiveTvDirs
 import com.nuvio.app.features.livetv.data.LiveTvFiles
 import com.nuvio.app.features.livetv.data.LiveTvTimeZones
 import com.nuvio.app.features.livetv.model.LiveTvClock
+import com.nuvio.app.features.livetv.sports.SportsPlatform
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -19,7 +20,7 @@ import kotlinx.coroutines.launch
 object AwayLog {
     private const val MAX_LINES = 400
     private const val FILE = "away_log.txt"
-    private const val SAVE_EVERY_MS = 5_000L // was 1_000: the heartbeat adds a line a second
+    private const val SAVE_EVERY_MS = 5_000L // was 1_000: the heartbeat adds a line a second during a switch
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val _lines = MutableStateFlow(
@@ -51,10 +52,15 @@ object AwayLog {
     }
 
     private fun time(): String = runCatching {
-        fun two(value: Int) = value.toString().padStart(2, '0')
-        val t = CivilTime.at(LiveTvClock.nowMs(), LiveTvTimeZones.SYSTEM)
-        "${two(t.day)}/${two(t.month)} ${two(t.hour)}:${two(t.minute)}:${two(t.second)}"
+        awayLogTime(CivilTime.at(LiveTvClock.nowMs(), LiveTvTimeZones.SYSTEM), SportsPlatform.countryCode())
     }.getOrDefault("--")
+}
+
+/** "02/11 20:15:00"; the month first in the US, by the phone's region like the app's other dates (SportsDates). */
+internal fun awayLogTime(t: CivilTime, country: String): String {
+    fun two(value: Int) = value.toString().padStart(2, '0')
+    val date = if (country == "US") "${two(t.month)}/${two(t.day)}" else "${two(t.day)}/${two(t.month)}"
+    return "$date ${two(t.hour)}:${two(t.minute)}:${two(t.second)}"
 }
 
 private val ADDRESS = Regex("""\w+://\S+|\S+@\S+|(?:[\w-]+\.)+[a-z]{2,}[:/]\S+""", RegexOption.IGNORE_CASE)

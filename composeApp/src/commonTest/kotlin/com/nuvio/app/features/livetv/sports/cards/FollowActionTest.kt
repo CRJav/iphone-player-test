@@ -38,6 +38,21 @@ class FollowActionTest {
     }
 
     @Test
+    fun anOlderEventNeverTakesThePlaceOfANewerOne() {
+        val f = following("a")
+        f.keep(event("b").copy(atMs = 5_000L))
+        f.keep(event("c").copy(atMs = 4_000L))
+        assertNull(f.onEvent(event("d").copy(atMs = 3_000L), 6_000L))
+        assertEquals("b", f.pending?.gameId)
+        f.keep(event("c").copy(atMs = 6_000L))
+        assertEquals("c", f.pending?.gameId)
+        // Not the followed game itself, and no final.
+        f.keep(event("a").copy(atMs = 9_000L))
+        f.keep(event("e", CardKind.FINAL).copy(atMs = 9_000L))
+        assertEquals("c", f.pending?.gameId)
+    }
+
+    @Test
     fun theFollowedGameAFinalAndABigPlayNeverSwitch() {
         val f = following("a")
         assertNull(f.onEvent(event("a"), 100_000L))

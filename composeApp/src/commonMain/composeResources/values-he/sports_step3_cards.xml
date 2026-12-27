@@ -78,6 +78,7 @@
     <string name="sports_cards_alerts">התראות</string>
     <string name="sports_cards_finding">מחפשים משחק חי…</string>
     <string name="sports_cards_no_live">אין כרגע משחקים חיים</string>
+    <string name="sports_cards_no_live_mine">אין כרגע משחקים חיים בליגות שאתם עוקבים אחריהן. הגדרות הספורט מגבילות את ״עקבו אחרי האקשן״ אליהן.</string>
     <string name="sports_cards_no_channel">אף משחק חי לא בערוצים שלך</string>
     <string name="sports_cards_streams_title">ייתכן שההזרמות תפוסות</string>
     <string name="sports_cards_streams_used">ייתכן שהזרמות הספק שלך בשימוש במכשיר אחר. ההפעלה עלולה לקטוע אותו.</string>
@@ -94,6 +95,9 @@
     <string name="sports_cards_set_mine_hint">עובר רק למשחקים של קבוצות וליגות שבמעקב</string>
     <string name="sports_cards_set_quiet">מעבר אחרי 5 דקות שקטות</string>
     <string name="sports_cards_set_quiet_hint">כשאין תוצאה או התחלה במשחק אחר, עובר למשחק החי הבא</string>
+    <string name="sports_cards_set_order">סדר הליגות</string>
+    <string name="sports_cards_set_order_hint">קבוצות שאתם עוקבים אחריהן תמיד ראשונות. בתוך ליגה, משחקים צמודים קודמים למשחקים חד־צדדיים.</string>
+    <string name="sports_cards_set_order_reset">איפוס לברירת המחדל</string>
     <string name="sports_cards_set_big">מהלכים גדולים בזמן מעקב</string>
     <string name="sports_cards_set_big_hint">גם כרטיסי מהלכים גדולים מוצגים בזמן המעקב</string>
     <string name="sports_cards_teams">קבוצות שבמעקב שלי</string>

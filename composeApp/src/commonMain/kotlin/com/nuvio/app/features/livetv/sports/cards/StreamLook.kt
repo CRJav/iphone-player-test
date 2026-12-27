@@ -27,6 +27,9 @@ internal class StreamLook<P : Any>(
         return StreamGuard.decide(WANTED, playingName, mapOf(WANTED to ProviderStreams(count.first, count.second, mine)))
     }
 
+    /** Whether [provider] told its count when it was asked. */
+    fun isCounted(provider: P): Boolean = known[provider]?.let { (max, active) -> max != null && max > 0 && active != null } == true
+
     private suspend fun read(wanted: P): Pair<Int?, Int?> {
         if (!countable(wanted) || asksLeft <= 0) return Pair(null, null)
         asksLeft--

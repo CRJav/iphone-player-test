@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sports_follow_in">المباراة التالية خلال %1$s</string>
+    <string name="sports_follow_why_in">%1$s · المحاولة التالية خلال %2$s</string>
+    <string name="sports_follow_paused">معلّق أثناء الإيقاف المؤقت</string>
+    <string name="sports_follow_controls">معلّق ما دامت عناصر التحكم مفتوحة</string>
+    <string name="sports_follow_locked">معلّق ما دامت عناصر التحكم مقفلة</string>
+    <string name="sports_follow_end">البقاء حتى نهاية هذه المباراة</string>
+    <string name="sports_follow_no_other">لا توجد مباراة مباشرة أخرى على قنواتك</string>
+    <string name="sports_follow_party">معلّق أثناء حفلة المشاهدة</string>
+    <string name="sports_follow_waiting">في انتظار الانتقال</string>
+</resources>

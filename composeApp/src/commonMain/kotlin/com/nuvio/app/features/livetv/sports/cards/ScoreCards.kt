@@ -14,6 +14,7 @@ import com.nuvio.app.features.livetv.sports.SportsSettings
 import com.nuvio.app.features.livetv.sports.fantasy.FantasyLive
 import com.nuvio.app.features.livetv.sports.fantasy.FantasyPopup
 import com.nuvio.app.features.livetv.sports.fantasy.fantasyCardEvent
+import com.nuvio.app.features.player.AwayLog
 import com.nuvio.app.features.player.PlayerBusy
 import com.nuvio.app.features.player.PlayerFailure
 import com.nuvio.app.features.player.PlayerKind
@@ -70,7 +71,7 @@ internal object ScoreCards {
     private val plays = PlayListReader(scope, onPlays = ::onPlays, onScore = ::offer)
     private val follow = FollowRunner(scope, picker, streams, failed, { tracker.lastEventAt() }, { freshness.isReady(it) }, ::notice, ::onFollowChanged)
     private var player = PlayerSeamState()
-    private val awayFollow = AwayFollow(picker, streams, failed, follow, { player.channelKey }, { it in watchedNow() }, ::onWindowArrived)
+    private val awayFollow = AwayFollow(scope, picker, streams, failed, follow, { player.channelKey }, { it in watchedNow() }, ::onWindowArrived)
 
     private var foreground = false
     private var windowKind = WindowKind.NONE
@@ -84,6 +85,10 @@ internal object ScoreCards {
     /** The games in that window, for [isWatchedAway]. After a switch in it also once [work] has ended, until the return. */
     @Volatile private var awayWatched: Set<String> = emptySet()
     private var inWindow: InWindow? = null
+    private var startedWorkAt = 0L
+    private var stoppedWorkAt = 0L
+    private var firstReadLogged = false
+    private var loggedAway: String? = null
     private var viewerJob: Job? = null
     private var noticeJob: Job? = null
     private var shownNotice: CardsNotice? = null
@@ -153,11 +158,18 @@ internal object ScoreCards {
             (AwayFollow.notificationsOn || (settings.switchInWindow && follow.isOn && !follow.isStaying && !awayFollow.isOver))
 
     private fun refreshWork() {
-        val inFront = foreground && settings.showInSidebar && (cardsWanted || popupsWanted || follow.isWanted)
-        val away = !inFront && settings.showInSidebar && awayWanted
+        val where = cardWork(foreground, windowKind, player.open, settings.showInSidebar && (cardsWanted || popupsWanted || follow.isWanted),
+            settings.showInSidebar && awayWanted)
+        val inFront = where == CardWork.FRONT
+        val away = where == CardWork.AWAY
+        logAway(away)
         if (work != null && ((!inFront && !away) || away != awayRuns)) stopWork()
         if ((!inFront && !away) || work?.isActive == true) return
         awayRuns = away
+        firstReadLogged = false
+        startedWorkAt = LiveTvClock.nowMs()
+        // What was known a moment ago goes along from the app to the window and back; older news would come as if it were new.
+        if (startedWorkAt - stoppedWorkAt !in 0L..CARD_MEMORY_KEEP_MS) forgetScores()
         SportsRepository.wantAllSavedScores()
         work = scope.launchSafely {
             launchSafely { SportsRepository.undelayedEvents.collect { safely { round() } } }
@@ -169,18 +181,33 @@ internal object ScoreCards {
         }
     }
 
+    /** Whether it works for the small window, on change only, with what decided it. */
+    private fun logAway(on: Boolean) {
+        val text = if (windowKind != WindowKind.AWAY || foreground) null
+        else "Away: ${if (on) "watching the scores" else "not watching the scores"} (Follow ${if (!follow.isOn) "off" else if (follow.isStaying) "staying" else "on"}, " +
+            "switching ${if (settings.switchInWindow) "on" else "off"}, notifications ${if (AwayFollow.notificationsOn) "on" else "off"}, " +
+            "player ${if (player.open) "open" else "closed"}${if (awayFollow.isOver) ", no more switches until the return" else ""})"
+        if (text == loggedAway) return
+        loggedAway = text
+        if (text != null) AwayLog.add(text)
+    }
+
+    private fun forgetScores() {
+        tracker.clear()
+        freshness.clear()
+        readAt = emptyMap()
+    }
+
     private fun stopWork() {
+        if (work != null) stoppedWorkAt = LiveTvClock.nowMs()
         work?.cancel()
         work = null
         awayRuns = false
         awayWatched = setOfNotNull(inWindow?.gameId)
         SportsRepository.setCardLeagues(emptySet(), playerOpen = false)
-        tracker.clear()
-        freshness.clear()
         plays.clear()
         queue.clear()
         alertCover.clear()
-        readAt = emptyMap()
         lastEvents = null
         watchedFor = null
         publish()
@@ -291,6 +318,7 @@ internal object ScoreCards {
         // A read becomes usable a moment after it arrived, and a league joins when its game comes near.
         if (ticks % ROUND_TICKS == 0) round()
         if (awayRuns) {
+            awayFollow.tick()
             // The time away may be over by now, or a switch failed.
             refreshWork()
             return
@@ -300,6 +328,12 @@ internal object ScoreCards {
         publish()
     }
 
+    private fun leaguesToRead(events: List<SportsEvent>, now: Long, cards: Boolean): Set<String> {
+        val order = FollowRank(followOrder(settings.followOrder))
+        return cardLeaguesToRead(events, now, cards, choices, settings.hiddenLeagues, SportsRepository.follows.value,
+            if (awayRuns && follow.isStaying) emptySet() else follow.leagues(), readAt.keys, follow.leagueOnScreen(), order::place)
+    }
+
     /** The scores changed, or may have become usable. */
     private fun round() {
         if (work == null) return
@@ -307,11 +341,12 @@ internal object ScoreCards {
         val events = SportsRepository.undelayedEvents.value
         val follows = SportsRepository.follows.value
         val hidden = settings.hiddenLeagues
-        val wanted = cardLeaguesToRead(events, now, cardsRun, choices, hidden, follows,
-            if (awayRuns) follow.leaguesRun() else follow.leagues(), readAt.keys).toMutableSet()
+        val wanted = leaguesToRead(events, now, cardsRun).toMutableSet()
         if (awayRuns && AwayFollow.notificationsOn) wanted += awayTeamLeagues(events, now, hidden, follows)
-        // One round more for a league whose last game has just ended, or its final would be missed.
-        wanted += tracker.liveGames(readAt.keys).map { it.leagueId }.filter { it !in hidden }
+        // One round more for a league whose last game has just ended, or its final would be missed. Not one with a game still
+        // on: it was left out for another, and the leagues would only add up.
+        val liveNow = events.filter { it.state == GameState.LIVE }.mapTo(HashSet()) { it.id }
+        wanted += tracker.liveGames(readAt.keys).filter { it.id !in liveNow }.map { it.leagueId }.filter { it !in hidden }
         SportsRepository.setCardLeagues(wanted, playerOpen = player.open, away = awayRuns)
 
         val step = freshness.update(wanted, now, SportsRepository::scoresReadAt)
@@ -320,6 +355,10 @@ internal object ScoreCards {
         if (events === lastEvents && justRead.isEmpty() && nowReadAt.keys == readAt.keys) return
         lastEvents = events
         readAt = nowReadAt
+        if (awayRuns && !firstReadLogged && nowReadAt.values.any { it >= startedWorkAt }) {
+            firstReadLogged = true
+            AwayLog.add("Away: first scores read ${(now - startedWorkAt) / 1000} s after leaving, ${nowReadAt.size} of ${wanted.size} leagues")
+        }
 
         tracker.forgetExcept(step.ready - step.restarted)
         val source = events.filter { it.leagueId in step.ready }
@@ -340,6 +379,8 @@ internal object ScoreCards {
                 alertCover.detected(event.gameId, now)
             } else if (event.kind != CardKind.SCORE) offer(event)
         }
+        // Baskets of a close NBA game: no card, alert or notification comes of them.
+        for (event in tracker.followOnly) if (awayRuns) onAwayNews(event, tells = false) else follow.onEvent(event)
         if (!cardsRun) return
         val byId = source.associateBy { it.id }
         val read = games.filter { it.leagueId in justRead }
@@ -350,9 +391,14 @@ internal object ScoreCards {
     private fun watchedNow(): Set<String> =
         if (!foreground && awayFollow.gaveUp) emptySet() else setOfNotNull(watchedId, follow.gameId, inWindow?.gameId, awayFollow.movingTo)
 
-    private fun onAwayNews(event: CardEvent) {
-        if ((event.kind != CardKind.START && event.kind != CardKind.SCORE) || event.gameId in watchedNow()) return
-        val score = event.kind == CardKind.SCORE
+    /** [tells]: false for a basket only Follow the action goes to. */
+    private fun onAwayNews(event: CardEvent, tells: Boolean = true) {
+        if (event.kind != CardKind.START && event.kind != CardKind.SCORE) return
+        if (event.gameId in watchedNow()) {
+            if (tells) AwayLog.add("News in ${event.game.title}: it is the game in the window")
+            return
+        }
+        val score = tells && event.kind == CardKind.SCORE
         if (score) alertCover.detected(event.gameId, LiveTvClock.nowMs())
         val followed = cardGameIsFollowed(event.game, SportsRepository.follows.value)
         // The channel in the window may be showing it: not before the video does.
@@ -363,7 +409,7 @@ internal object ScoreCards {
                 // The app's own alert comes about now too, and [AlertCover] has forgotten the score by then.
                 if (score) alertCover.detected(event.gameId, LiveTvClock.nowMs())
             }
-            val told = awayFollow.onNews(event, followed)
+            val told = awayFollow.onNews(event, followed, tells)
             if (score && told) alertCover.offered(event.gameId, LiveTvClock.nowMs())
             if (score && !told) alertCover.dropped(event.gameId)
         }
@@ -691,8 +737,7 @@ internal object ScoreCards {
             SportsRepository.undelayedEvents.first { it.isNotEmpty() }
             while (true) {
                 round()
-                val near = cardLeaguesToRead(SportsRepository.undelayedEvents.value, LiveTvClock.nowMs(), false, emptyMap(),
-                    settings.hiddenLeagues, SportsRepository.follows.value, follow.leagues(), readAt.keys)
+                val near = leaguesToRead(SportsRepository.undelayedEvents.value, LiveTvClock.nowMs(), cards = false)
                     .filter { SportsCatalog.league(it)?.espnPath != null } // the others have no scores to read
                 if (near.all(freshness::isReady)) break
                 delay(300L)
@@ -712,6 +757,17 @@ internal object ScoreCards {
                 done()
             }
         }
+    }
+
+    /**
+     * A skip button of the small window: [forward] to the next game, else back to the game before. From any thread, and it
+     * returns at once. True: Follow the action runs on a live channel and takes the press; false: the button does what it did.
+     */
+    fun skipInWindow(forward: Boolean): Boolean {
+        val open = PlayerSeam.state.value
+        if (_state.value.follow == null || !open.open || open.kind != PlayerKind.LIVE || !SportsRepository.settings.value.switchInWindow) return false
+        scope.launchSafely { awayFollow.onSkip(forward) }
+        return true
     }
 
     fun cancelFollowStart() {

@@ -6,6 +6,7 @@ import com.nuvio.app.features.livetv.sports.Side
 import com.nuvio.app.features.livetv.sports.SportsEvent
 import com.nuvio.app.features.livetv.sports.SportsFollows
 import com.nuvio.app.features.livetv.sports.TeamInfo
+import com.nuvio.app.features.player.WindowKind
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -21,30 +22,54 @@ class AwayRulesTest {
         block(nowMs, now, locked, lowPower, arrivedAt)
 
     @Test
-    fun threeMinutesLieBetweenTwoSwitches() {
+    fun twoMinutesLieBetweenTwoSwitchesByItselfAndOneOnAnyOtherGame() {
         val limits = AwayLimits()
         assertNull(limits.at(now))
         limits.switched(now, asked = false)
-        assertEquals(AwayBlock.TOO_SOON, limits.at(now + 3 * minute - 1))
-        assertNull(limits.at(now + 3 * minute))
-        // A switch the viewer asked for, and one made just before the app was left, count for the gap too.
+        assertEquals(AwayBlock.TOO_SOON, limits.at(now + 2 * minute - 1, arrivedAt = now))
+        assertNull(limits.at(now + 2 * minute, arrivedAt = now))
+        // After a switch the viewer asked for, and on the game Follow the action began on or came to with the app in front.
         limits.switched(now + 4 * minute, asked = true)
-        assertEquals(AwayBlock.TOO_SOON, limits.at(now + 6 * minute))
-        assertEquals(AwayBlock.TOO_SOON, limits.at(now + 10 * minute, arrivedAt = now + 9 * minute))
-        // The game Follow the action began on, before any switch.
-        assertEquals(AwayBlock.TOO_SOON, AwayLimits().at(now + 5_000L, arrivedAt = now))
+        assertEquals(AwayBlock.TOO_SOON, limits.at(now + 5 * minute - 1))
+        assertNull(limits.at(now + 5 * minute))
+        assertEquals(AwayBlock.TOO_SOON, AwayLimits().at(now + minute - 1, arrivedAt = now))
+        assertNull(AwayLimits().at(now + minute, arrivedAt = now))
     }
 
     @Test
-    fun atMostSixSwitchesInAnyHour() {
+    fun atMostTwentySwitchesInAnyHour() {
         val limits = AwayLimits()
-        repeat(6) { limits.switched(now + it * 5 * minute, asked = false) }
-        assertEquals(AwayBlock.HOURLY_LIMIT, limits.at(now + 40 * minute))
+        repeat(20) { limits.switched(now + it * 2 * minute, asked = false) }
+        assertEquals(AwayBlock.HOURLY_LIMIT, limits.at(now + 41 * minute))
         // The first one is an hour ago.
         assertNull(limits.at(now + 60 * minute))
         val asked = AwayLimits()
-        repeat(8) { asked.switched(now + it * 4 * minute, asked = true) }
+        repeat(25) { asked.switched(now + it * minute, asked = true) }
         assertNull(asked.at(now + 40 * minute))
+    }
+
+    @Test
+    fun newsWaitsOnlyForWhatEndsByItself() {
+        assertEquals(setOf(AwayBlock.TOO_SOON, AwayBlock.IN_CALL, AwayBlock.HOURLY_LIMIT), AwayBlock.entries.filter { it.passes }.toSet())
+    }
+
+    @Test
+    fun aProviderThatDoesNotTellIsNamedByItsPlaceOnly() {
+        assertEquals("second playlist doesn't say how many streams are in use: no switch to Reds - Blues", streamsUntoldLine(2, "Reds - Blues"))
+        assertTrue(streamsUntoldLine(10, "x").startsWith("tenth playlist "))
+        assertTrue(streamsUntoldLine(11, "x").startsWith("playlist 11 "))
+        assertTrue(streamsUntoldLine(null, "x").startsWith("a source that is no playlist "))
+    }
+
+    @Test
+    fun whateverComesFirstOnLeavingItWorksForTheWindowInTheEnd() {
+        fun work(inFront: Boolean, window: WindowKind) = cardWork(inFront, window, playerOpen = true, frontWanted = true, awayWanted = true)
+        // Not in front any more, then the window; and the other way round.
+        assertEquals(listOf(CardWork.NONE, CardWork.NONE, CardWork.AWAY), listOf(WindowKind.NONE, WindowKind.IN_APP, WindowKind.AWAY).map { work(false, it) })
+        assertEquals(listOf(CardWork.FRONT, CardWork.FRONT, CardWork.AWAY),
+            listOf(work(true, WindowKind.IN_APP), work(true, WindowKind.AWAY), work(false, WindowKind.AWAY)))
+        assertEquals(CardWork.NONE, cardWork(false, WindowKind.AWAY, playerOpen = false, frontWanted = true, awayWanted = true))
+        assertEquals(CardWork.NONE, cardWork(false, WindowKind.AWAY, playerOpen = true, frontWanted = true, awayWanted = false))
     }
 
     @Test

@@ -1,5 +1,6 @@
 package com.nuvio.app.features.player
 
+import com.nuvio.app.features.livetv.data.CivilTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -58,6 +59,22 @@ class PlayerWindowTest {
         assertEquals("error at <link> now", awayLogText("error at http://example.test/a/b.ts\nnow"))
         assertEquals("host <link> with <login>", awayLogText("host example.test:80/a with token=abc"))
         assertEquals("Newcastle - Man City: no switch (locked)", awayLogText("Newcastle - Man City: no switch (locked)"))
+    }
+
+    @Test
+    fun theLogPutsTheMonthFirstOnlyInTheUs() {
+        val time = CivilTime(2026, 11, 2, 20, 5, 9)
+        assertEquals("11/02 20:05:09", awayLogTime(time, "US"))
+        assertEquals("02/11 20:05:09", awayLogTime(time, "NL"))
+        assertEquals("02/11 20:05:09", awayLogTime(time, ""))
+    }
+
+    @Test
+    fun theLogTellsThePictureAndTheSoundButNotTheError() {
+        assertEquals("picture after 2.4 s, audio output audiounit", windowSwitchSeen(WindowLoad(null), 2_450, "audiounit"))
+        assertEquals("picture after 0.9 s, audio output none", windowSwitchSeen(WindowLoad(null), 900, ""))
+        assertEquals("no picture in 15.0 s", windowSwitchSeen(null, 15_020, "audiounit"))
+        assertEquals("no picture (the channel gave an error after 1.0 s)", windowSwitchSeen(WindowLoad("secret words"), 1_000, ""))
     }
 
     private fun surface(name: String, generation: Int) =

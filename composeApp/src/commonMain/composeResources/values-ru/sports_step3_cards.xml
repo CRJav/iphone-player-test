@@ -78,6 +78,7 @@
     <string name="sports_cards_alerts">Уведомления</string>
     <string name="sports_cards_finding">Ищем матч в эфире…</string>
     <string name="sports_cards_no_live">Сейчас нет матчей в эфире</string>
+    <string name="sports_cards_no_live_mine">Сейчас нет матчей в эфире в лигах, за которыми вы следите. Настройки спорта ограничивают «Следить за игрой» ими.</string>
     <string name="sports_cards_no_channel">Матчей в эфире нет на ваших каналах</string>
     <string name="sports_cards_streams_title">Потоки могут быть заняты</string>
     <string name="sports_cards_streams_used">Потоки провайдера могут использоваться на другом устройстве. Запуск может их прервать.</string>
@@ -94,6 +95,9 @@
     <string name="sports_cards_set_mine_hint">Переходит только на матчи команд и лиг, за которыми вы следите</string>
     <string name="sports_cards_set_quiet">Переходить после 5 спокойных минут</string>
     <string name="sports_cards_set_quiet_hint">Когда в других матчах нет голов и ни один не начинается, переходит на следующий матч в эфире</string>
+    <string name="sports_cards_set_order">Порядок лиг</string>
+    <string name="sports_cards_set_order_hint">Команды, за которыми вы следите, всегда первые. Внутри лиги матчи с близким счётом идут раньше разгромных.</string>
+    <string name="sports_cards_set_order_reset">Сбросить по умолчанию</string>
     <string name="sports_cards_set_big">Яркие моменты при слежении</string>
     <string name="sports_cards_set_big_hint">«Следить за игрой» показывает и карточки ярких моментов</string>
     <string name="sports_cards_teams">Мои команды</string>

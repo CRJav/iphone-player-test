@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="sports_away_set_switch">Changer de match dans la petite fenêtre</string>
-    <string name="sports_away_set_switch_hint">Suivre l’action continue quand vous êtes dans une autre app : vers un autre match qui commence ou marque, au plus toutes les 3 minutes et 6 fois par heure</string>
+    <string name="sports_away_set_switch_hint">Suivre l’action continue quand vous êtes dans une autre app : vers un autre match qui commence ou marque, ou après 5 minutes calmes, au plus toutes les 2 minutes et 20 fois par heure</string>
     <string name="sports_away_set_goals">Notifications de but quand j’utilise d’autres apps</string>
     <string name="sports_away_set_goals_hint">Tant que la petite fenêtre est ouverte : les scores de vos équipes et des matchs que Suivre l’action ne rejoint pas</string>
     <string name="sports_away_allow">Autorisez les notifications dans les réglages de l’iPhone</string>
-    <string name="sports_away_log">Journal de la petite fenêtre</string>
-    <string name="sports_away_log_hint">Ce qui s’est passé à chaque changement quand vous étiez dans une autre app</string>
+    <string name="sports_away_log">Journal de Suivre l’action</string>
+    <string name="sports_away_log_hint">Ce qui s’est passé à chaque changement, dans l’app et quand vous étiez dans une autre</string>
     <string name="sports_away_log_empty">Rien pour l’instant</string>
     <string name="sports_away_copy">Copier</string>
     <string name="sports_away_something">Il s’est passé quelque chose dans %1$s</string>

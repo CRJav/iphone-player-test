@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sports_follow_in">%1$s後前往下一場比賽</string>
+    <string name="sports_follow_why_in">%1$s · %2$s後再試</string>
+    <string name="sports_follow_paused">已暫停，暫不切換</string>
+    <string name="sports_follow_controls">控制列開啟時暫不切換</string>
+    <string name="sports_follow_locked">控制列鎖定時暫不切換</string>
+    <string name="sports_follow_end">留到這場比賽結束</string>
+    <string name="sports_follow_no_other">你的頻道沒有其他直播比賽</string>
+    <string name="sports_follow_party">同樂派對中暫不切換</string>
+    <string name="sports_follow_waiting">等待切換</string>
+</resources>

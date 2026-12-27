@@ -490,6 +490,7 @@
     <string name="sharing_f_live_sports_scoreoninfobar">Bodovi na traci informacija</string>
     <string name="sharing_f_live_sports_in_sidebar">Sport u izborniku</string>
     <string name="sharing_f_live_sports_followquietmoves">Prati akciju: prijeđi dalje nakon 5 mirnih minuta</string>
+    <string name="sharing_f_live_sports_followorder">Prati akciju: redoslijed liga</string>
     <string name="sharing_f_live_sports_videowindow">Prozor videa</string>
     <string name="sharing_f_native_nuvio_player_settings_subtitle_ass_style">Stil ASS titlova</string>
     <string name="sharing_f_native_nuvio_player_settings_still_watching_episode_threshold">Pitaj nakon (epizoda)</string>

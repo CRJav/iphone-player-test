@@ -5,6 +5,7 @@ import com.nuvio.app.features.livetv.data.LiveTvPreferences
 import com.nuvio.app.features.livetv.data.ProviderStreams
 import com.nuvio.app.features.livetv.data.StreamProvider
 import com.nuvio.app.features.livetv.model.LiveChannel
+import com.nuvio.app.features.livetv.model.LiveTvClock
 import com.nuvio.app.features.livetv.player.LivePlayRequest
 import com.nuvio.app.features.livetv.player.LiveTvPlayback
 import com.nuvio.app.features.livetv.sports.cards.ScoreCards
@@ -63,6 +64,16 @@ internal class WindowPlayed(
 internal fun windowHasSound(output: String, hasAudioTrack: Boolean): Boolean =
     output != "null" && (output.isNotBlank() || !hasAudioTrack)
 
+/** For the log: the first picture, or none, and the sound. Never the engine's own words, which can hold an address. */
+internal fun windowSwitchSeen(load: WindowLoad?, waitedMs: Long, output: String): String {
+    val time = "${waitedMs / 1_000}.${waitedMs % 1_000 / 100} s"
+    return when {
+        load == null -> "no picture in $time"
+        load.error != null -> "no picture (the channel gave an error after $time)"
+        else -> "picture after $time, audio output ${output.ifBlank { "none" }}"
+    }
+}
+
 /** The account a stream of this player is counted on; null when its link doesn't tell. */
 internal fun providerPlaying(url: String): StreamProvider? =
     LiveTvPlayback.bufferChannel(url)?.let(ProviderStreams::providerOf)
@@ -90,15 +101,18 @@ private fun PlayerScreenRuntime.windowRefusal(channel: LiveChannel): String? {
  * called directly, and the surface keeps its engine when Compose draws again ([surfaceKeyFor]). Main thread only.
  */
 internal suspend fun PlayerScreenRuntime.switchLiveChannelInWindow(channel: LiveChannel, nowTitle: String?): WindowSwitchResult {
-    AwayLog.add("Switch to ${channel.name}: ${PlayerWindow.describe()}")
+    val startedAt = LiveTvClock.nowMs()
+    // Read before the switch: afterwards the player's link is the new channel's.
+    val from = LiveTvPlayback.continuousChannel(activeSourceUrl)?.name ?: "no live channel"
+    AwayLog.add("Switch from $from to ${channel.name}: ${PlayerWindow.describe()}")
     fun refused(why: String): WindowSwitchResult {
-        AwayLog.add("Result: refused, $why")
+        AwayLog.add("Result: refused ($why), still on $from, ${PlayerWindow.describe()}")
         return WindowSwitchResult.REFUSED
     }
     windowRefusal(channel)?.let { return refused(it) }
     val onAlready = surfaceEngine?.takeIf { channel.key == activeVideoId && it.playsNow() }
     if (onAlready != null && windowHasSound(onAlready.audioOutputName(), onAlready.hasAudioTrack())) {
-        AwayLog.add("Result: that channel is on already")
+        AwayLog.add("Result: ${channel.name} is on already, ${PlayerWindow.describe()}")
         return WindowSwitchResult.OK
     }
     val played = surfaceEngine?.playsNow() == true
@@ -118,12 +132,14 @@ internal suspend fun PlayerScreenRuntime.switchLiveChannelInWindow(channel: Live
         try {
             // Nothing suspends between the new state and this call: Compose can't draw one without the other.
             val load = engine.switchInWindow(request.url, activeSourceHeaders)
+            val waitedMs = LiveTvClock.nowMs() - startedAt
             val result = windowResult(engine, load, mine)
             failed = result != WindowSwitchResult.OK
             if (!failed || PlayerWindow.awaySinceMs == null) lastPlayed.forget()
             // Not a channel that never played, nor one the viewer has left again meanwhile.
             if (!failed && mine == SurfaceKey(activePlaybackKey, livePlaybackGeneration)) LiveTvPlayback.noteWatched(channel)
-            AwayLog.add("Result: $result, ${PlayerWindow.describe()}")
+            val seen = windowSwitchSeen(load, waitedMs, engine.audioOutputName())
+            AwayLog.add("Result: $result, from $from to ${channel.name}, $seen, ${PlayerWindow.describe()}")
             return result
         } finally {
             done = true
@@ -238,7 +254,6 @@ private suspend fun PlayerScreenRuntime.windowResult(
     if (windowStopped != null) return WindowSwitchResult.FAILED
     fun stillMine() = mine == SurfaceKey(activePlaybackKey, livePlaybackGeneration)
     if (load == null) {
-        AwayLog.add("No picture in time")
         // Back in the app the freeze watcher looks after it; away, the return starts it afresh.
         if (stillMine() && surfaceDrawnFor != mine) reopenLiveSource()
         return WindowSwitchResult.FAILED
@@ -252,7 +267,6 @@ private suspend fun PlayerScreenRuntime.windowResult(
     // The viewer is back and chose something else, or closed the player: this channel did play.
     if (!stillMine() || surfaceEngine == null) return WindowSwitchResult.OK
     val output = engine.audioOutputName()
-    AwayLog.add("Audio output: ${output.ifBlank { "none" }}")
     if (windowHasSound(output, engine.hasAudioTrack())) return WindowSwitchResult.OK
     // Only a new engine gets its sound back.
     reopenLiveSource()

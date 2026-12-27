@@ -136,7 +136,7 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** What is open over the Sports settings list. */
-private enum class SportsSettingsDialog { ScoreDelay, ChannelsFrom, ChannelChecks, ForgetFixes, Autoplay, AutoplayChecks, LeagueList, Region, CardDesign, IosAvailability, CardSeconds }
+private enum class SportsSettingsDialog { ScoreDelay, ChannelsFrom, ChannelChecks, ForgetFixes, Autoplay, AutoplayChecks, LeagueList, Region, CardDesign, IosAvailability, CardSeconds, FollowOrder }
 
 /**
  * Every Sports setting, on one page: opened from the Sports page's settings icon and from
@@ -188,6 +188,15 @@ fun SportsSettingsScreen(
         stickyHeader {
             NuvioScreenHeader(title = stringResource(Res.string.livetv_sports_settings), onBack = onBack)
         }
+        item(key = "cards") {
+            ScoreCardsSection(
+                sports,
+                onOpenChoices = { showCardChoices = true },
+                onOpenTime = { dialog = SportsSettingsDialog.CardSeconds },
+                onOpenOrder = { dialog = SportsSettingsDialog.FollowOrder },
+                onOpenLog = { showWindowLog = true },
+            )
+        }
         item(key = "scores") { ScoresSection(sports, onOpen = { dialog = it }) }
         item(key = "alerts") { AlertsSection(onOpen = { dialog = it }) }
         item(key = "channels") { ChannelsSection(sports, onOpen = { dialog = it }) }
@@ -195,14 +204,6 @@ fun SportsSettingsScreen(
         item(key = "teams") { TeamsSection(sports, onOpen = { dialog = it }, onOpenFollowing = { showFollowing = true }) }
         item(key = "after") { AfterSection(sports) }
         item(key = "look") { LookSection(sports, onOpen = { dialog = it }) }
-        item(key = "cards") {
-            ScoreCardsSection(
-                sports,
-                onOpenChoices = { showCardChoices = true },
-                onOpenTime = { dialog = SportsSettingsDialog.CardSeconds },
-                onOpenLog = { showWindowLog = true },
-            )
-        }
         item(key = "bigplays") { OwnClipListSection() }
         item(key = "fantasy") { FantasySettingsSection() }
     }
@@ -523,6 +524,7 @@ private fun SportsSettingsDialogs(dialog: SportsSettingsDialog, sports: SportsSe
         ) { v -> update { it.copy(cardDesign = v) } }
         SportsSettingsDialog.IosAvailability -> IosAvailabilitySheet(onDismiss)
         SportsSettingsDialog.CardSeconds -> CardSecondsDialog(sports, onDismiss)
+        SportsSettingsDialog.FollowOrder -> FollowOrderSheet(sports, onDismiss)
     }
 }
 

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sports_follow_in">Meciul următor în %1$s</string>
+    <string name="sports_follow_why_in">%1$s · altă încercare în %2$s</string>
+    <string name="sports_follow_paused">Așteaptă cât timp e pe pauză</string>
+    <string name="sports_follow_controls">Așteaptă cât timp comenzile sunt deschise</string>
+    <string name="sports_follow_locked">Așteaptă cât timp comenzile sunt blocate</string>
+    <string name="sports_follow_end">Rămâne până la finalul acestui meci</string>
+    <string name="sports_follow_no_other">Niciun alt meci live pe canalele tale</string>
+    <string name="sports_follow_party">Așteaptă în timpul vizionării în grup</string>
+    <string name="sports_follow_waiting">Așteaptă să treacă mai departe</string>
+</resources>

@@ -561,8 +561,10 @@ final class PlayerPictureInPictureController: NSObject,
 
     func pictureInPictureController(_ pictureInPictureController: AVPictureInPictureController,
                                    skipByInterval skipInterval: CMTime, completion completionHandler: @escaping () -> Void) {
-        if let owner, owner.durationMs > 0 {
-            owner.requestSystemSeekBy(Int64(CMTimeGetSeconds(skipInterval) * 1000))
+        let seconds = CMTimeGetSeconds(skipInterval)
+        // Asked first: some live streams report a length too. A switch takes seconds: AVKit isn't kept waiting for it.
+        if let owner, !PlayerWindow_iosKt.skipInIosWindow(forward: seconds > 0), owner.durationMs > 0 {
+            owner.requestSystemSeekBy(Int64(seconds * 1000))
         }
         updatePlaybackState()
         completionHandler()

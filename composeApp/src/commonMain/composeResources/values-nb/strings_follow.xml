@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sports_follow_in">Neste kamp om %1$s</string>
+    <string name="sports_follow_why_in">%1$s · nytt forsøk om %2$s</string>
+    <string name="sports_follow_paused">Venter mens det er pause</string>
+    <string name="sports_follow_controls">Venter mens kontrollene er åpne</string>
+    <string name="sports_follow_locked">Venter mens kontrollene er låst</string>
+    <string name="sports_follow_end">Blir til slutten av denne kampen</string>
+    <string name="sports_follow_no_other">Ingen annen direktekamp på kanalene dine</string>
+    <string name="sports_follow_party">Venter under felles visning</string>
+    <string name="sports_follow_waiting">Venter på å gå videre</string>
+</resources>

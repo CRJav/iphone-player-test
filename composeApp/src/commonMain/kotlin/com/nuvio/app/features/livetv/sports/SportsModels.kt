@@ -452,6 +452,8 @@ data class SportsSettings(
     val followOnlyMyLeagues: Boolean = false,
     /** Follow the action goes to the next live game after 5 minutes without another game's start or score. */
     val followQuietMoves: Boolean = true,
+    /** Your own order of the leagues for Follow the action: league-order keys (cards/FollowOrder.kt), first first; empty: the default order. */
+    val followOrder: List<String> = emptyList(),
     /** Follow the action goes on in the small window after the app was left, and Switch on a notification changes it. */
     val switchInWindow: Boolean = true,
     /** Goal notifications while the small window plays over another app: off until iOS allows them. */
@@ -503,6 +505,7 @@ data class SportsSettings(
         .put("bigPlaysWhileFollowing", bigPlaysWhileFollowing)
         .put("followOnlyMyLeagues", followOnlyMyLeagues)
         .put("followQuietMoves", followQuietMoves)
+        .put("followOrder", JSONArray(followOrder))
         .put("switchInWindow", switchInWindow)
         .put("goalNotificationsAway", goalNotificationsAway)
         .toString()
@@ -565,6 +568,7 @@ data class SportsSettings(
                     bigPlaysWhileFollowing = o.optBoolean("bigPlaysWhileFollowing", d.bigPlaysWhileFollowing),
                     followOnlyMyLeagues = o.optBoolean("followOnlyMyLeagues", d.followOnlyMyLeagues),
                     followQuietMoves = o.optBoolean("followQuietMoves", d.followQuietMoves),
+                    followOrder = o.optJSONArray("followOrder").strings(),
                     switchInWindow = o.optBoolean("switchInWindow", d.switchInWindow),
                     goalNotificationsAway = o.optBoolean("goalNotificationsAway", d.goalNotificationsAway),
                 )

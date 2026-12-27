@@ -862,7 +862,6 @@ final class MPVPlayerViewController: UIViewController {
         change.playbackStarted = true
         pictureInPictureController?.observeNextFrame { [weak self, weak change] in
             guard let self, let change, self.windowSwitch === change, change.waiting else { return }
-            change.listener.onEvent(text: "First frame after \(change.seconds)")
             self.finishWindowSwitch(error: nil)
         }
     }

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sports_follow_in">Sljedeća utakmica za %1$s</string>
+    <string name="sports_follow_why_in">%1$s · novi pokušaj za %2$s</string>
+    <string name="sports_follow_paused">Čeka dok je pauzirano</string>
+    <string name="sports_follow_controls">Čeka dok su kontrole otvorene</string>
+    <string name="sports_follow_locked">Čeka dok su kontrole zaključane</string>
+    <string name="sports_follow_end">Ostaje do kraja ove utakmice</string>
+    <string name="sports_follow_no_other">Nema druge utakmice uživo na vašim kanalima</string>
+    <string name="sports_follow_party">Čeka tijekom zajedničkog gledanja</string>
+    <string name="sports_follow_waiting">Čeka prelazak</string>
+</resources>

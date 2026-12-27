@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sports_follow_in">Nächstes Spiel in %1$s</string>
+    <string name="sports_follow_why_in">%1$s · nächster Versuch in %2$s</string>
+    <string name="sports_follow_paused">Wartet, solange pausiert ist</string>
+    <string name="sports_follow_controls">Wartet, solange die Steuerung offen ist</string>
+    <string name="sports_follow_locked">Wartet, solange die Steuerung gesperrt ist</string>
+    <string name="sports_follow_end">Bleibt bis zum Ende dieses Spiels</string>
+    <string name="sports_follow_no_other">Kein anderes Live-Spiel auf deinen Sendern</string>
+    <string name="sports_follow_party">Wartet während der Watch-Party</string>
+    <string name="sports_follow_waiting">Wartet auf den Wechsel</string>
+</resources>

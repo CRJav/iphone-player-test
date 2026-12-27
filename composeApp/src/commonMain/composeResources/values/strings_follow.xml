@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sports_follow_in">Next game in %1$s</string>
+    <string name="sports_follow_why_in">%1$s · next try in %2$s</string>
+    <string name="sports_follow_paused">On hold while paused</string>
+    <string name="sports_follow_controls">On hold while the controls are open</string>
+    <string name="sports_follow_locked">On hold while the controls are locked</string>
+    <string name="sports_follow_end">Staying for the end of this game</string>
+    <string name="sports_follow_no_other">No other live game on your channels</string>
+    <string name="sports_follow_party">On hold in a watch party</string>
+    <string name="sports_follow_waiting">Waiting to move on</string>
+</resources>

@@ -78,6 +78,7 @@
     <string name="sports_cards_alerts">Upozornění</string>
     <string name="sports_cards_finding">Hledá se živý zápas…</string>
     <string name="sports_cards_no_live">Teď nejsou žádné živé zápasy</string>
+    <string name="sports_cards_no_live_mine">V ligách, které sledujete, teď není žádný živý zápas. Nastavení sportu omezuje Sledovat akci jen na ně.</string>
     <string name="sports_cards_no_channel">Žádný živý zápas není na vašich kanálech</string>
     <string name="sports_cards_streams_title">Streamy mohou být obsazené</string>
     <string name="sports_cards_streams_used">Streamy poskytovatele se možná používají na jiném zařízení. Spuštění je může přerušit.</string>
@@ -94,6 +95,9 @@
     <string name="sports_cards_set_mine_hint">Přechází jen na zápasy týmů a lig, které sledujete</string>
     <string name="sports_cards_set_quiet">Přejít dál po 5 klidných minutách</string>
     <string name="sports_cards_set_quiet_hint">Když se v jiném zápase neskóruje ani žádný nezačne, přejde na další živý zápas</string>
+    <string name="sports_cards_set_order">Pořadí lig</string>
+    <string name="sports_cards_set_order_hint">Týmy, které sledujete, jsou vždy první. V rámci ligy mají vyrovnané zápasy přednost před jednoznačnými.</string>
+    <string name="sports_cards_set_order_reset">Obnovit výchozí</string>
     <string name="sports_cards_set_big">Velké akce při sledování</string>
     <string name="sports_cards_set_big_hint">Sledovat akci ukazuje i karty velkých akcí</string>
     <string name="sports_cards_teams">Týmy, které sleduji</string>

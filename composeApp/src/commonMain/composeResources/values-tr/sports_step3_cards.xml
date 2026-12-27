@@ -78,6 +78,7 @@
     <string name="sports_cards_alerts">Uyarılar</string>
     <string name="sports_cards_finding">Canlı maç aranıyor…</string>
     <string name="sports_cards_no_live">Şu an canlı maç yok</string>
+    <string name="sports_cards_no_live_mine">Takip ettiğiniz liglerde şu an canlı maç yok. Spor ayarları Aksiyonu takip et özelliğini bunlarla sınırlıyor.</string>
     <string name="sports_cards_no_channel">Canlı maçların hiçbiri kanallarında yok</string>
     <string name="sports_cards_streams_title">Yayınlar dolu olabilir</string>
     <string name="sports_cards_streams_used">Sağlayıcının yayınları başka bir cihazda kullanılıyor olabilir. Başlatmak onu kesebilir.</string>
@@ -94,6 +95,9 @@
     <string name="sports_cards_set_mine_hint">Yalnızca takip ettiğin takım ve liglerin maçlarına geçer</string>
     <string name="sports_cards_set_quiet">5 sakin dakikadan sonra geç</string>
     <string name="sports_cards_set_quiet_hint">Başka bir maçta skor veya başlangıç olmayınca sıradaki canlı maça geçer</string>
+    <string name="sports_cards_set_order">Liglerin sırası</string>
+    <string name="sports_cards_set_order_hint">Takip ettiğiniz takımlar her zaman önce gelir. Bir lig içinde çekişmeli maçlar, farklı giden maçlardan önce gelir.</string>
+    <string name="sports_cards_set_order_reset">Varsayılana sıfırla</string>
     <string name="sports_cards_set_big">Takip ederken büyük oyunlar</string>
     <string name="sports_cards_set_big_hint">Aksiyonu takip et büyük oyun kartlarını da gösterir</string>
     <string name="sports_cards_teams">Takip ettiğim takımlar</string>

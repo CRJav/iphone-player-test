@@ -156,6 +156,20 @@ class FollowMovesTest {
     }
 
     @Test
+    fun behindOpenControlsTheTimeCountsAndInTheWindowItEndsWithoutAnAnnouncement() {
+        val held = FollowQuiet()
+        for (i in 0..400) held.countHeld(now + i * 1_000L)
+        assertTrue(held.mayAnnounce)
+        assertFalse(held.isDone)
+        val away = FollowQuiet()
+        for (i in 0..299) away.countAway(now + i * 1_000L)
+        assertFalse(away.isDone)
+        away.countAway(now + 300_000L)
+        assertTrue(away.isDone)
+        assertEquals(0L, away.leftMs)
+    }
+
+    @Test
     fun aRestartBeginsTheWholeTimeAgain() {
         val q = FollowQuiet()
         q.count(0L)

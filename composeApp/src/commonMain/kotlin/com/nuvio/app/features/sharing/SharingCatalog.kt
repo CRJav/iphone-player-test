@@ -444,6 +444,7 @@ internal object SharingCatalog {
         SharingField("live","sports","Big plays while following the action",SharingCategory.SPORTS,"Sports preferences",true,false,null,listOf("bigPlaysWhileFollowing"),true,null,null,false),
         SharingField("live","sports","Follow the action: only my leagues",SharingCategory.SPORTS,"Sports preferences",true,false,null,listOf("followOnlyMyLeagues"),true,null,null,false),
         SharingField("live","sports","Follow the action: move on after 5 quiet minutes",SharingCategory.SPORTS,"Sports preferences",true,false,null,listOf("followQuietMoves"),true,null,null,false),
+        SharingField("live","sports","Follow the action: order of leagues",SharingCategory.SPORTS,"Sports preferences",true,false,null,listOf("followOrder"),true,null,null,false),
         SharingField("live","sports","Switch in the small window",SharingCategory.SPORTS,"Sports preferences",true,false,null,listOf("switchInWindow"),true,null,null,false),
         SharingField("live","sports","Video window",SharingCategory.SPORTS,"Sports preferences",true,true,null,listOf("videoWindow"),true,null,null,false),
         SharingField("native:nuvio_player_settings","subtitle_ass_style","ASS subtitle style",SharingCategory.PLAYBACK,"Audio & subtitles",true,false,null,emptyList(),false,"player_settings",null,false),

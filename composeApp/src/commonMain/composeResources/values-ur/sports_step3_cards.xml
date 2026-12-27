@@ -78,6 +78,7 @@
     <string name="sports_cards_alerts">الرٹس</string>
     <string name="sports_cards_finding">لائیو میچ تلاش ہو رہا ہے…</string>
     <string name="sports_cards_no_live">ابھی کوئی لائیو میچ نہیں</string>
+    <string name="sports_cards_no_live_mine">آپ کی فالو کردہ لیگز میں ابھی کوئی لائیو میچ نہیں۔ اسپورٹس کی ترتیبات ”ایکشن کے ساتھ رہیں“ کو انہی تک محدود کرتی ہیں۔</string>
     <string name="sports_cards_no_channel">کوئی لائیو میچ آپ کے چینلز پر نہیں</string>
     <string name="sports_cards_streams_title">اسٹریمز شاید استعمال میں ہیں</string>
     <string name="sports_cards_streams_used">آپ کے فراہم کنندہ کی اسٹریمز شاید کسی اور ڈیوائس پر چل رہی ہیں۔ شروع کرنے سے وہ رک سکتی ہیں۔</string>
@@ -94,6 +95,9 @@
     <string name="sports_cards_set_mine_hint">صرف ان ٹیموں اور لیگز کے میچوں پر جاتا ہے جنہیں آپ فالو کرتے ہیں</string>
     <string name="sports_cards_set_quiet">5 پرسکون منٹ بعد آگے بڑھیں</string>
     <string name="sports_cards_set_quiet_hint">جب کسی اور میچ میں اسکور یا آغاز نہ ہو تو اگلے لائیو میچ پر جاتا ہے</string>
+    <string name="sports_cards_set_order">لیگز کی ترتیب</string>
+    <string name="sports_cards_set_order_hint">جن ٹیموں کو آپ فالو کرتے ہیں وہ ہمیشہ پہلے آتی ہیں۔ ایک لیگ میں سخت مقابلے یک طرفہ میچوں سے پہلے آتے ہیں۔</string>
+    <string name="sports_cards_set_order_reset">ڈیفالٹ پر واپس لائیں</string>
     <string name="sports_cards_set_big">فالو کے دوران بڑے پلے</string>
     <string name="sports_cards_set_big_hint">ایکشن کے ساتھ رہیں بڑے پلے کے کارڈ بھی دکھاتا ہے</string>
     <string name="sports_cards_teams">میری فالو کردہ ٹیمیں</string>

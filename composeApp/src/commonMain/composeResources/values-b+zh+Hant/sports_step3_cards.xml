@@ -78,6 +78,7 @@
     <string name="sports_cards_alerts">提醒</string>
     <string name="sports_cards_finding">正在尋找直播比賽…</string>
     <string name="sports_cards_no_live">目前沒有直播比賽</string>
+    <string name="sports_cards_no_live_mine">您追蹤的聯盟目前沒有直播比賽。體育設定將「追隨精彩」限制在這些聯盟。</string>
     <string name="sports_cards_no_channel">直播比賽都不在你的頻道中</string>
     <string name="sports_cards_streams_title">線路可能使用中</string>
     <string name="sports_cards_streams_used">你的供應商線路可能正在其他裝置上使用。開始播放可能會中斷它。</string>
@@ -94,6 +95,9 @@
     <string name="sports_cards_set_mine_hint">只前往你追蹤的球隊和聯盟的比賽</string>
     <string name="sports_cards_set_quiet">平靜5分鐘後切換</string>
     <string name="sports_cards_set_quiet_hint">沒有其他比賽得分或開始時，前往下一場直播比賽</string>
+    <string name="sports_cards_set_order">聯盟順序</string>
+    <string name="sports_cards_set_order_hint">您追蹤的球隊一律優先。同一聯盟內，比分接近的比賽排在一面倒的比賽之前。</string>
+    <string name="sports_cards_set_order_reset">還原為預設值</string>
     <string name="sports_cards_set_big">追隨時顯示精彩回合</string>
     <string name="sports_cards_set_big_hint">「追隨精彩」期間也顯示精彩回合卡片</string>
     <string name="sports_cards_teams">我追蹤的球隊</string>

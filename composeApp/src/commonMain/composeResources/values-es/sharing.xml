@@ -490,6 +490,7 @@
     <string name="sharing_f_live_sports_scoreoninfobar">Resultado en la barra de información</string>
     <string name="sharing_f_live_sports_in_sidebar">Deportes en el menú</string>
     <string name="sharing_f_live_sports_followquietmoves">Seguir la acción: cambiar tras 5 minutos tranquilos</string>
+    <string name="sharing_f_live_sports_followorder">Seguir la acción: orden de las ligas</string>
     <string name="sharing_f_live_sports_videowindow">Ventana de vídeo</string>
     <string name="sharing_f_native_nuvio_player_settings_subtitle_ass_style">Estilo de subtítulos ASS</string>
     <string name="sharing_f_native_nuvio_player_settings_still_watching_episode_threshold">Preguntar tras (episodios)</string>

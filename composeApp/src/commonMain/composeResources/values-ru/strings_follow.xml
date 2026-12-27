@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sports_follow_in">Следующий матч через %1$s</string>
+    <string name="sports_follow_why_in">%1$s · новая попытка через %2$s</string>
+    <string name="sports_follow_paused">Ожидание: пауза</string>
+    <string name="sports_follow_controls">Ожидание: открыто управление</string>
+    <string name="sports_follow_locked">Ожидание: управление заблокировано</string>
+    <string name="sports_follow_end">Остаёмся до конца этого матча</string>
+    <string name="sports_follow_no_other">На ваших каналах нет других матчей в эфире</string>
+    <string name="sports_follow_party">Ожидание: совместный просмотр</string>
+    <string name="sports_follow_waiting">Ожидание перехода</string>
+</resources>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sports_follow_in">המשחק הבא בעוד %1$s</string>
+    <string name="sports_follow_why_in">%1$s · ניסיון נוסף בעוד %2$s</string>
+    <string name="sports_follow_paused">בהמתנה בזמן השהיה</string>
+    <string name="sports_follow_controls">בהמתנה כל עוד הפקדים פתוחים</string>
+    <string name="sports_follow_locked">בהמתנה כל עוד הפקדים נעולים</string>
+    <string name="sports_follow_end">נשארים לסיום המשחק הזה</string>
+    <string name="sports_follow_no_other">אין משחק חי אחר בערוצים שלך</string>
+    <string name="sports_follow_party">בהמתנה במסיבת צפייה</string>
+    <string name="sports_follow_waiting">ממתין למעבר</string>
+</resources>

@@ -1,6 +1,7 @@
 package com.nuvio.app.features.player
 
 import com.nuvio.app.features.livetv.model.LiveTvClock
+import com.nuvio.app.features.livetv.player.LiveTvPlayback
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -91,6 +92,9 @@ object PlayerWindow {
 
     internal var platform: PlayerWindowPlatform? = null
     private var windowOpen = false
+
+    /** When the window opened over a live channel; null: closed, or it shows something else. For the log. */
+    private var liveWindowSince: Long? = null
     private val switching = Mutex()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var heartbeat: Job? = null
@@ -121,8 +125,10 @@ object PlayerWindow {
     // ---- From the phone, main thread ----
 
     internal fun onWindow(open: Boolean) {
+        val changed = open != windowOpen
         windowOpen = open
         update()
+        if (changed) logWindow(open)
     }
 
     internal fun onBackground(background: Boolean) {
@@ -138,24 +144,45 @@ object PlayerWindow {
         _kind.value = windowKind(windowOpen, away.value != null)
     }
 
-    // ---- The log of one switch ----
+    // ---- The log ----
+
+    /** Live channels only: a line when the window opens and one when it closes. */
+    private fun logWindow(open: Boolean) {
+        val now = LiveTvClock.nowMs()
+        val since = liveWindowSince
+        // Gone already when the player itself was closed.
+        val channel = PlayerSeam.playingLink()?.let(LiveTvPlayback::continuousChannel)?.name
+        val on = if (channel == null) "" else " on $channel"
+        liveWindowSince = if (open && channel != null) now else null
+        if (open && channel != null) {
+            AwayLog.add("Small window opened$on: ${describe()}")
+        } else if (!open && since != null) {
+            val seconds = (now - since) / 1_000
+            AwayLog.add("Small window closed$on after ${seconds / 60} min ${seconds % 60} s: ${describe()}")
+        }
+    }
 
     internal fun describe(): String =
         "app ${platform?.appState() ?: "unknown"}, window ${if (windowOpen) "active" else "closed"}" +
             if (_locked.value) ", phone locked" else ""
 
-    /** A line a second from the switch until [HEARTBEAT_AFTER_S] seconds after [done]. */
+    /**
+     * A line a second while the switch goes on, after [HEARTBEAT_EACH_S] seconds only every fifth, and one more
+     * [HEARTBEAT_LAST_MS] after [done]: the log has to hold a whole night. (Was a line a second for 10 seconds after it.)
+     */
     internal fun startHeartbeat(engine: PlayerWindowEngine, done: () -> Boolean) {
         heartbeat?.cancel()
         heartbeat = scope.launch {
-            var after = 0
             var second = 0
-            while (after < HEARTBEAT_AFTER_S) {
+            while (true) {
                 delay(1_000)
+                if (done()) break
                 second++
-                if (done()) after++
-                AwayLog.add("  $second s: ${describe()}, ${engine.windowStatus()}")
+                if (second <= HEARTBEAT_EACH_S || second % 5 == 0) AwayLog.add("  $second s: ${describe()}, ${engine.windowStatus()}")
             }
+            // Whether iOS lets the app run on, and the new channel still plays.
+            delay(HEARTBEAT_LAST_MS)
+            AwayLog.add("10 s after the switch: ${describe()}, ${engine.windowStatus()}")
         }
     }
 
@@ -167,7 +194,8 @@ object PlayerWindow {
         }
     }
 
-    private const val HEARTBEAT_AFTER_S = 10
+    private const val HEARTBEAT_EACH_S = 5
+    private const val HEARTBEAT_LAST_MS = 10_000L
     private const val AFTER_FAILURE_MS = 15_000L
 }
 

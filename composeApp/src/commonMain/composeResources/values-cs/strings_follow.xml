@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sports_follow_in">Další zápas za %1$s</string>
+    <string name="sports_follow_why_in">%1$s · další pokus za %2$s</string>
+    <string name="sports_follow_paused">Čeká, dokud je pozastaveno</string>
+    <string name="sports_follow_controls">Čeká, dokud je otevřené ovládání</string>
+    <string name="sports_follow_locked">Čeká, dokud je ovládání zamčené</string>
+    <string name="sports_follow_end">Zůstává na konec tohoto zápasu</string>
+    <string name="sports_follow_no_other">Na vašich kanálech není jiný živý zápas</string>
+    <string name="sports_follow_party">Čeká během společného sledování</string>
+    <string name="sports_follow_waiting">Čeká na přechod</string>
+</resources>

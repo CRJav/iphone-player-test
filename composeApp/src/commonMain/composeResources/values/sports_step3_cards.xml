@@ -78,6 +78,7 @@
     <string name="sports_cards_alerts">Alerts</string>
     <string name="sports_cards_finding">Finding a live game…</string>
     <string name="sports_cards_no_live">No live games right now</string>
+    <string name="sports_cards_no_live_mine">No live games right now in the leagues you follow. Sports settings limit Follow the action to those.</string>
     <string name="sports_cards_no_channel">None of the live games are on your channels</string>
     <string name="sports_cards_streams_title">Streams may be in use</string>
     <string name="sports_cards_streams_used">Your provider’s streams may be in use on another device. Starting can interrupt it.</string>
@@ -94,6 +95,9 @@
     <string name="sports_cards_set_mine_hint">Goes only to games of teams and leagues you follow</string>
     <string name="sports_cards_set_quiet">Move on after 5 quiet minutes</string>
     <string name="sports_cards_set_quiet_hint">When no other game scores or starts, goes to the next live game</string>
+    <string name="sports_cards_set_order">Order of leagues</string>
+    <string name="sports_cards_set_order_hint">Teams you follow always come first. Within a league, close games come before blowouts.</string>
+    <string name="sports_cards_set_order_reset">Reset to default</string>
     <string name="sports_cards_set_big">Big plays while following</string>
     <string name="sports_cards_set_big_hint">Follow the action also shows big-play cards</string>
     <string name="sports_cards_teams">Teams I follow</string>

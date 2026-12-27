@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sports_follow_in">%1$s後に次の試合へ</string>
+    <string name="sports_follow_why_in">%1$s · %2$s後に再試行</string>
+    <string name="sports_follow_paused">一時停止中のため待機しています</string>
+    <string name="sports_follow_controls">操作パネルが開いているため待機中</string>
+    <string name="sports_follow_locked">操作がロックされているため待機中</string>
+    <string name="sports_follow_end">この試合の終わりまで見ます</string>
+    <string name="sports_follow_no_other">あなたのチャンネルにほかのライブ試合はありません</string>
+    <string name="sports_follow_party">ウォッチパーティー中のため待機中</string>
+    <string name="sports_follow_waiting">切り替えを待っています</string>
+</resources>
