@@ -46,7 +46,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -84,6 +83,8 @@ import com.nuvio.app.features.livetv.sports.videoKindRes
 import com.nuvio.app.features.livetv.sports.withNeutralName
 import com.nuvio.app.features.livetv.ui.ChannelLogo
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -144,25 +145,32 @@ internal fun SportsSearchBar(query: String, onQuery: (String) -> Unit, modifier:
 
 // ------------------------------------------------------------------ pull down to refresh
 
+/** The mark stays at least this long, so a pull that had nothing to read is still seen to have worked. */
+private const val PULL_MARK_MIN_MS = 600L
+
 /**
- * Pull the list in [content] down to call [onRefresh]. The mark shows for your own pull only, not
- * for the updates the page makes by itself ([loading] covers both).
+ * Pull the list in [content] down to call [onRefresh]. The mark shows for your own pull only, until
+ * [onRefresh] is done: not for the updates the page makes by itself, whose end says nothing about yours.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun SportsPullToRefresh(loading: Boolean, onRefresh: () -> Unit, content: @Composable () -> Unit) {
+internal fun SportsPullToRefresh(onRefresh: suspend () -> Unit, content: @Composable () -> Unit) {
     var pulled by remember { mutableStateOf(false) }
-    val busy by rememberUpdatedState(loading)
+    val refresh by rememberUpdatedState(onRefresh)
     LaunchedEffect(pulled) {
         if (!pulled) return@LaunchedEffect
-        // Loading starts a moment after the pull, or not at all when nothing needs it.
-        withTimeoutOrNull(2_000L) { snapshotFlow { busy }.first { it } }
-        withTimeoutOrNull(30_000L) { snapshotFlow { busy }.first { !it } }
-        pulled = false
+        try {
+            coroutineScope {
+                launch { delay(PULL_MARK_MIN_MS) }
+                refresh()
+            }
+        } finally {
+            pulled = false
+        }
     }
     PullToRefreshBox(
         isRefreshing = pulled,
-        onRefresh = { pulled = true; onRefresh() },
+        onRefresh = { pulled = true },
         modifier = Modifier.fillMaxSize(),
     ) { content() }
 }

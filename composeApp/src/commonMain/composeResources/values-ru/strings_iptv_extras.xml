@@ -80,6 +80,8 @@
     <string name="iptv_sports_guess_reason">Предположение: %1$s</string>
     <string name="iptv_search_tag_playing">ИДЁТ</string>
     <string name="iptv_sports_scores_unreachable">Не удалось связаться со службой счёта (%1$s). Показываем сохранённые данные.</string>
+    <string name="iptv_sports_scores_some_failed">Не удалось обновить: %1$s. Показываем сохранённые данные.</string>
+    <string name="iptv_sports_updating">Обновление…</string>
     <string name="iptv_sports_no_answer">нет ответа</string>
     <string name="iptv_sports_shared_copy_not_yet">в общей копии этого ещё не было</string>
     <string name="iptv_sports_shared_copy_out_of_date">общая копия устарела</string>

@@ -78,6 +78,8 @@
     <string name="iptv_sports_guess_reason">Suposición: %1$s</string>
     <string name="iptv_search_tag_playing">REPRODUCIENDO</string>
     <string name="iptv_sports_scores_unreachable">No se pudo contactar con el servicio de marcadores (%1$s). Mostrando lo guardado.</string>
+    <string name="iptv_sports_scores_some_failed">No se pudo actualizar %1$s. Mostrando lo guardado.</string>
+    <string name="iptv_sports_updating">Actualizando…</string>
     <string name="iptv_sports_no_answer">sin respuesta</string>
     <string name="iptv_sports_shared_copy_not_yet">la copia compartida aún no lo tenía</string>
     <string name="iptv_sports_shared_copy_out_of_date">la copia compartida está desactualizada</string>

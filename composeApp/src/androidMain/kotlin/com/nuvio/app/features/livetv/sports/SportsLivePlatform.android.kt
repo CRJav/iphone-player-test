@@ -46,6 +46,8 @@ internal actual object SportsLivePlatform {
         RecordingPlatform.notifyReminder(notice.id, notice.title, notice.text, notice.openUrl, important = false)
     }
 
+    actual fun remove(id: String) = RecordingPlatform.cancelNotification(id)
+
     actual fun openNotificationSettings() {
         val context = RecordingPlatform.context() ?: return
         val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {

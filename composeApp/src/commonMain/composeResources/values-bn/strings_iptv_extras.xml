@@ -76,6 +76,8 @@
     <string name="iptv_sports_guess_reason">অনুমান: %1$s</string>
     <string name="iptv_search_tag_playing">চলছে</string>
     <string name="iptv_sports_scores_unreachable">স্কোর সার্ভিসে পৌঁছানো যায়নি (%1$s)। সেভ করা তথ্য দেখানো হচ্ছে।</string>
+    <string name="iptv_sports_scores_some_failed">%1$s আপডেট করা যায়নি। সেভ করা তথ্য দেখানো হচ্ছে।</string>
+    <string name="iptv_sports_updating">আপডেট হচ্ছে…</string>
     <string name="iptv_sports_no_answer">কোনো উত্তর নেই</string>
     <string name="iptv_sports_shared_copy_not_yet">শেয়ার করা কপিতে এখনো আসেনি</string>
     <string name="iptv_sports_shared_copy_out_of_date">শেয়ার করা কপিটি পুরনো</string>

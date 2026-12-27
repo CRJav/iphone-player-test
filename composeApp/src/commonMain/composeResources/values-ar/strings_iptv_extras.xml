@@ -84,6 +84,8 @@
     <string name="iptv_sports_guess_reason">التخمين: %1$s</string>
     <string name="iptv_search_tag_playing">تُلعب الآن</string>
     <string name="iptv_sports_scores_unreachable">تعذّر الوصول إلى خدمة النتائج (%1$s). يتم عرض ما تم حفظه.</string>
+    <string name="iptv_sports_scores_some_failed">تعذّر تحديث %1$s. يتم عرض ما تم حفظه.</string>
+    <string name="iptv_sports_updating">جارٍ التحديث…</string>
     <string name="iptv_sports_no_answer">لا رد</string>
     <string name="iptv_sports_shared_copy_not_yet">النسخة المشتركة لم تحتوِ عليها بعد</string>
     <string name="iptv_sports_shared_copy_out_of_date">النسخة المشتركة قديمة</string>

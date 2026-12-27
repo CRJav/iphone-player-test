@@ -76,6 +76,8 @@
     <string name="iptv_sports_guess_reason">Gjetning: %1$s</string>
     <string name="iptv_search_tag_playing">SPILLES</string>
     <string name="iptv_sports_scores_unreachable">Kunne ikke nå resultattjenesten (%1$s). Viser det som var lagret.</string>
+    <string name="iptv_sports_scores_some_failed">Kunne ikke oppdatere %1$s. Viser det som var lagret.</string>
+    <string name="iptv_sports_updating">Oppdaterer…</string>
     <string name="iptv_sports_no_answer">ingen svar</string>
     <string name="iptv_sports_shared_copy_not_yet">den delte kopien hadde den ikke ennå</string>
     <string name="iptv_sports_shared_copy_out_of_date">den delte kopien er utdatert</string>

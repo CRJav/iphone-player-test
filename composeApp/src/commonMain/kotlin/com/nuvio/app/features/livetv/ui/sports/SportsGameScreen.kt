@@ -61,6 +61,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import com.nuvio.app.core.ui.LocalScreenActive
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
@@ -322,6 +323,8 @@ fun SportsGameScreen(
     val ev = remember(events, known, shownId) {
         events.firstOrNull { it.id == shownId } ?: known.firstOrNull { it.id == shownId } ?: repo.eventById(shownId)
     }
+    val pageLeagues = remember(ev?.leagueId) { setOfNotNull(ev?.leagueId) }
+    SportsPageLeaguesEffect(pageLeagues, active && LocalScreenActive.current)
     Box(modifier = modifier.fillMaxSize().background(MaterialTheme.nuvio.colors.background)) {
         if (ev == null) {
             val settings by repo.settings.collectAsStateWithLifecycle()
@@ -721,6 +724,7 @@ private fun GameBody(ev: SportsEvent, gameActions: SportsActions, active: Boolea
             league = league, hideScores = hide, onBack = onBack, onOpenMultiview = actions.onOpenMultiview,
             onToggleScores = { repo.updateSettings { it.copy(hideScores = !it.hideScores) } }, onOpenSettings = actions.onOpenSettings,
         )
+        SportsPageStatus(remember(ev.leagueId) { setOf(ev.leagueId) }, use24h, Modifier.padding(horizontal = NuvioTokens.Space.s16))
         LazyColumn(
             state = listState,
             modifier = Modifier.weight(1f).fillMaxWidth(),

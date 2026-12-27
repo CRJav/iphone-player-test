@@ -84,11 +84,13 @@ internal class AwayFollow(
     /** News was dropped behind this block: it wanted to go, as long as the block lasts. */
     private var droppedFor: AwayBlock? = null
     /**
-     * The viewer was told of a hold, or will be on the return ([heldForReturn]). Not yet with the phone locked: another hold after
-     * that may still have its notification.
+     * The viewer was told of a hold, or will be on the return ([heldForReturn]). Not yet with the phone locked or for the end of a
+     * game, which are only noted: another hold after that may still have its notification.
      */
     private var heldTold = false
     private var heldForReturn: FollowHold? = null
+    /** Tells which game the window went to, see [tellGame]. */
+    private var gameJob: Job? = null
     /** As [listen] last saw it. */
     private var calling = false
 
@@ -138,6 +140,7 @@ internal class AwayFollow(
     /** The viewer is back, or starts Follow the action. */
     fun back() {
         limits.back()
+        forgetGame()
         gaveUp = false
         forgetSilence()
         forgetHold()
@@ -310,6 +313,13 @@ internal class AwayFollow(
             follow.dropKept(event)
             return
         }
+        // The followed game may have become close itself since this basket.
+        val whyNot = if (event.followOnly) follow.whyNotTo(event) else null
+        if (whyNot != null) {
+            world.log("News in ${nameOf(event.game)}: no switch any more ($whyNot)")
+            follow.dropKept(event)
+            return
+        }
         world.log("News in ${nameOf(event.game)}: going there now")
         // Not tried twice, except when its provider was full: whatever else comes of it, it is no news any more.
         follow.dropKept(event)
@@ -391,17 +401,20 @@ internal class AwayFollow(
         if (held != what) {
             held = what
             heldSince = now
+            // It no longer stays for the end alone.
+            if (heldForReturn == FollowHold.CLOSE_FINISH && what != FollowHold.CLOSE_FINISH) heldForReturn = null
         }
         heldByTry = byTry
         if (heldTold || now - heldSince < AWAY_HELD_MS) return
-        // Noted for the return already, and the phone is still locked.
-        if (world.locked && heldForReturn == what) return
-        heldTold = !world.locked
+        // Staying for the end of the game is what the viewer wants: no notification for that.
+        val onlyNoted = world.locked || what == FollowHold.CLOSE_FINISH
+        if (onlyNoted && heldForReturn == what) return
+        heldTold = !onlyNoted
         val said = follow.told(what)
         val gameId = follow.gameId
-        val notifies = gameId != null && !world.locked && world.notificationsAllowed()
+        val notifies = gameId != null && !onlyNoted && world.notificationsAllowed()
         world.log("Away: held for ${AWAY_HELD_MS / 60_000} min (${said.name.lowercase().replace('_', ' ')}), ${if (notifies) "told by a notification" else "told on the return"}")
-        // A notification takes the place of what was noted while the phone was locked.
+        // A notification takes the place of what was only noted.
         heldForReturn = if (notifies) null else what
         if (notifies && gameId != null) scope.launchSafely { notices.held(said, gameId) }
     }
@@ -717,10 +730,19 @@ internal class AwayFollow(
 
     /** By itself, so nothing waits for it and nothing depends on it. */
     private fun tellGame(gameId: String) {
+        // Back in the app already, although the window may still be there: see [back].
+        if (world.awaySinceMs == null) return
         if (!world.settings.gameNotificationsAway || !world.notificationsAllowed()) return
         val league = eventOf(gameId)?.leagueId?.let { SportsCatalog.league(it)?.name }.orEmpty()
         val names = nameOf(gameId)
-        if (names.isNotEmpty()) scope.launchSafely { notices.wentTo(names, league, gameId) }
+        if (names.isNotEmpty()) gameJob = scope.launchSafely { notices.wentTo(names, league, gameId) }
+    }
+
+    /** The viewer sees or chose the game: the notification of [tellGame] goes, also one still on its way. */
+    private fun forgetGame() {
+        gameJob?.cancel()
+        gameJob = null
+        notices.forgetGame()
     }
 
     /** Whether the player itself is on that channel, playing or not. */
@@ -746,6 +768,7 @@ internal class AwayFollow(
     }
 
     private fun arrive(channelKey: String, gameId: String) {
+        if (pressed && gameId != follow.gameId) forgetGame()
         world.picked = channelKey to gameId
         follow.expect(channelKey)
         follow.arrivedAway(gameId)

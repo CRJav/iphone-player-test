@@ -218,7 +218,8 @@ internal fun isMine(ev: SportsEvent, f: SportsFollows): Boolean =
 internal fun dayWord(ms: Long, now: Long): String {
     val today = SportsDates.dayOf(now)
     val day = SportsDates.dayOf(ms)
-    val diff = ((day - today) / 86_400_000L).toInt()
+    // To the nearest whole day: the day the clocks change has 23 or 25 hours.
+    val diff = (day - today + 43_200_000L).floorDiv(86_400_000L).toInt()
     return when (diff) {
         0 -> stringResource(Res.string.livetv_sports_today)
         1 -> stringResource(Res.string.livetv_sports_tomorrow)

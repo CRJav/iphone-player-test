@@ -74,6 +74,8 @@
     <string name="iptv_sports_guess_reason">推測：%1$s</string>
     <string name="iptv_search_tag_playing">放送中</string>
     <string name="iptv_sports_scores_unreachable">スコアサービスに接続できませんでした（%1$s）。保存済みの内容を表示しています。</string>
+    <string name="iptv_sports_scores_some_failed">%1$sを更新できませんでした。保存済みの内容を表示しています。</string>
+    <string name="iptv_sports_updating">更新中…</string>
     <string name="iptv_sports_no_answer">返答なし</string>
     <string name="iptv_sports_shared_copy_not_yet">共有コピーにはまだありませんでした</string>
     <string name="iptv_sports_shared_copy_out_of_date">共有コピーが古くなっています</string>

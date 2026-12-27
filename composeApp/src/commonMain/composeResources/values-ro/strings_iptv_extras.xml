@@ -78,6 +78,8 @@
     <string name="iptv_sports_guess_reason">Presupunere: %1$s</string>
     <string name="iptv_search_tag_playing">SE REDĂ</string>
     <string name="iptv_sports_scores_unreachable">Nu s-a putut ajunge la serviciul de scoruri (%1$s). Se afișează ce a fost salvat.</string>
+    <string name="iptv_sports_scores_some_failed">Nu s-a putut actualiza: %1$s. Se afișează ce a fost salvat.</string>
+    <string name="iptv_sports_updating">Se actualizează…</string>
     <string name="iptv_sports_no_answer">fără răspuns</string>
     <string name="iptv_sports_shared_copy_not_yet">copia partajată nu îl avea încă</string>
     <string name="iptv_sports_shared_copy_out_of_date">copia partajată este învechită</string>

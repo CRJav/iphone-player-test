@@ -2,6 +2,7 @@ package com.nuvio.app.features.livetv.sports
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -59,5 +60,37 @@ class SportsCardRefreshTest {
         assertEquals(GameState.LIVE, merged[1].state)
         assertEquals(yesterday, merged[0])
         assertEquals(before, sportsMergeCardRead(before, emptyList()))
+    }
+
+    @Test
+    fun aReadWithoutTodayIsNoRead() {
+        assertEquals(SportsRoundGot.NOTHING, sportsRoundGot(days, emptySet()))
+        assertEquals(SportsRoundGot.NOTHING, sportsRoundGot(days, setOf(days[0], days[2])))
+        assertEquals(SportsRoundGot.TODAY, sportsRoundGot(days, setOf(days[1])))
+        assertEquals(SportsRoundGot.TODAY, sportsRoundGot(days, setOf(days[1], days[2])))
+        assertEquals(SportsRoundGot.ALL, sportsRoundGot(days, days.toSet()))
+    }
+
+    @Test
+    fun aDayThatDidNotComeKeepsItsGames() {
+        val day = 24 * 60 * minute
+        val before = listOf(
+            game("old", now - 3 * day, GameState.POST), game("y", now - day, GameState.POST),
+            game("a", now, GameState.PRE), game("gone", now, GameState.PRE), game("t", now + day, GameState.PRE),
+        )
+        val today = listOf(game("a", now, GameState.LIVE, "1st"))
+        // Yesterday failed; today and tomorrow came, tomorrow without its game.
+        assertEquals(listOf("y", "a"), sportsKeepDays(before, today, listOf(days[0])).map { it.id })
+        // Nobody knows which day came: every game of the three days stays, the one that came is new.
+        val unsure = sportsKeepDays(before, today, days)
+        assertEquals(listOf("y", "gone", "t", "a"), unsure.map { it.id })
+        assertEquals(GameState.LIVE, unsure.last().state)
+    }
+
+    @Test
+    fun aWebPageIsNoDayWithoutGames() {
+        assertEquals("{\"events\":[]}", sportsScoresText("{\"events\":[]}"))
+        assertFailsWith<FeedError> { sportsScoresText("\n<!DOCTYPE html><html></html>") }
+        assertFailsWith<FeedError> { sportsScoresText(" ") }
     }
 }

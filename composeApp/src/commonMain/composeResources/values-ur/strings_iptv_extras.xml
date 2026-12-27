@@ -76,6 +76,8 @@
     <string name="iptv_sports_guess_reason">اندازہ: %1$s</string>
     <string name="iptv_search_tag_playing">چل رہا ہے</string>
     <string name="iptv_sports_scores_unreachable">اسکور سروس تک نہیں پہنچا جا سکا (%1$s)۔ محفوظ شدہ دکھایا جا رہا ہے۔</string>
+    <string name="iptv_sports_scores_some_failed">%1$s کو اپ ڈیٹ نہیں کیا جا سکا۔ محفوظ شدہ دکھایا جا رہا ہے۔</string>
+    <string name="iptv_sports_updating">اپ ڈیٹ ہو رہا ہے…</string>
     <string name="iptv_sports_no_answer">کوئی جواب نہیں</string>
     <string name="iptv_sports_shared_copy_not_yet">مشترکہ کاپی میں یہ ابھی نہیں تھا</string>
     <string name="iptv_sports_shared_copy_out_of_date">مشترکہ کاپی پرانی ہے</string>

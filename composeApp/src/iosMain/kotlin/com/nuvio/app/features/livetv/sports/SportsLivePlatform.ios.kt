@@ -81,13 +81,19 @@ internal actual object SportsLivePlatform {
             setUserInfo(mapOf("deeplink" to notice.openUrl, "awayGame" to notice.gameId, "awayAt" to notice.atMs.toString()))
             if (notice.switchLabel != null) setCategoryIdentifier(if (notice.inWindow) awaySwitchCategory else awayOpenCategory)
         }
-        val identifier = "nuvio.${notice.id}"
-        center.removePendingNotificationRequestsWithIdentifiers(listOf(identifier))
-        center.removeDeliveredNotificationsWithIdentifiers(listOf(identifier))
+        remove(notice.id)
         center.addNotificationRequest(
-            UNNotificationRequest.requestWithIdentifier(identifier = identifier, content = content, trigger = null),
+            UNNotificationRequest.requestWithIdentifier(identifier = awayIdentifier(notice.id), content = content, trigger = null),
         ) { _ -> }
     }
+
+    actual fun remove(id: String) {
+        val identifiers = listOf(awayIdentifier(id))
+        center.removePendingNotificationRequestsWithIdentifiers(identifiers)
+        center.removeDeliveredNotificationsWithIdentifiers(identifiers)
+    }
+
+    private fun awayIdentifier(id: String): String = "nuvio.$id"
 
     /** Whether a button opens the app is fixed when it is shown, so there are two kinds. The app has no other categories. */
     private fun setAwayCategories(label: String) {

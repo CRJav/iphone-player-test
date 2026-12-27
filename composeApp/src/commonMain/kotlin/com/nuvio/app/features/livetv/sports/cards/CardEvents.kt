@@ -85,7 +85,8 @@ internal fun nbaCloseFinish(game: CardGame): Boolean {
 
 /**
  * A basket that is worth no card ([cardEventBetween] says so) but makes Follow the action move: any one that leaves an
- * NBA game close in the 4th quarter or overtime ([nbaCloseFinish]). Null for everything else.
+ * NBA game close in the 4th quarter or overtime ([nbaCloseFinish]). Null for everything else. [FollowRunner] ignores it while
+ * the followed game is in such a finish itself.
  */
 internal fun followOnlyEventBetween(previous: CardGame, current: CardGame, nowMs: Long): CardEvent? {
     if (previous.state != CardGameState.LIVE || current.state != CardGameState.LIVE || !nbaCloseFinish(current)) return null

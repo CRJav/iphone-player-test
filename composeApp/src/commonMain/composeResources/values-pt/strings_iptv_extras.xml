@@ -76,6 +76,8 @@
     <string name="iptv_sports_guess_reason">Palpite: %1$s</string>
     <string name="iptv_search_tag_playing">NO AR</string>
     <string name="iptv_sports_scores_unreachable">Não foi possível acessar o serviço de placares (%1$s). Mostrando o que foi salvo.</string>
+    <string name="iptv_sports_scores_some_failed">Não foi possível atualizar %1$s. Mostrando o que foi salvo.</string>
+    <string name="iptv_sports_updating">Atualizando…</string>
     <string name="iptv_sports_no_answer">sem resposta</string>
     <string name="iptv_sports_shared_copy_not_yet">a cópia compartilhada ainda não tinha</string>
     <string name="iptv_sports_shared_copy_out_of_date">a cópia compartilhada está desatualizada</string>

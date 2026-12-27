@@ -114,7 +114,9 @@ internal class FollowRunner(
     fun shown(): FollowShown? {
         val s = session ?: return null
         s.heldAway?.let { (why, until) ->
-            if (!s.staying && world.nowMs() < until) return FollowShown(nameOf(s.gameId), next = null, switchAtMs = null, staying = false, why = told(why))
+            // The game may be over by now, or another one's score waits.
+            val holds = why != FollowHold.CLOSE_FINISH || staysForTheEnd
+            if (!s.staying && holds && world.nowMs() < until) return FollowShown(nameOf(s.gameId), next = null, switchAtMs = null, staying = false, why = told(why))
         }
         val moving = s.movingTo
         val pending = s.state.pending?.takeIf { it.gameId != s.gameId }
@@ -449,7 +451,15 @@ internal class FollowRunner(
         scope.launchSafely { if (picker.search(game) && session === s && !s.staying && isLive(game.id)) take(s, event) }
     }
 
+    /**
+     * A basket for Follow alone ([CardEvent.followOnly]) while the followed game is in such a close finish itself: ignored, or
+     * two of those games would swap every minute. A start or any other score still moves it.
+     */
+    private fun ignores(s: Session, event: CardEvent): Boolean =
+        event.followOnly && isLive(s.gameId) && eventOf(s.gameId)?.toCardGame()?.let(::nbaCloseFinish) == true
+
     private fun take(s: Session, event: CardEvent) {
+        if (ignores(s, event)) return
         val now = world.nowMs()
         val handed = s.state.onEvent(event, now)
         if (handed != null) {
@@ -499,6 +509,11 @@ internal class FollowRunner(
         // The video runs behind the feed: the end of the game on screen shows first.
         val ended = s.endedAt?.let { now >= it + world.settings.scoreDelaySeconds * 1_000L } == true
         if (ended && s.state.pending == null) queueFallback(s, now)
+        s.state.pending?.takeIf { s.state.remainingMs(now) == 0L && ignores(s, it) }?.let {
+            world.log("Follow: no longer waiting to go to ${titleOf(it.gameId)} (only a basket)")
+            s.state.dropPending(it)
+            changed()
+        }
         val waiting = s.state.tick(now)
         if (waiting != null) move(s, waiting, now) else tickQuiet(s, now)
     }
@@ -992,6 +1007,7 @@ internal class FollowRunner(
             event.kind != CardKind.START && event.kind != CardKind.SCORE -> "no start or score"
             event.leagueId !in allowedLeagues(s.leagues) -> "not one of the leagues Follow covers"
             !mayFollow(event.game) -> "not the race itself"
+            ignores(s, event) -> "only a basket"
             else -> null
         }
     }

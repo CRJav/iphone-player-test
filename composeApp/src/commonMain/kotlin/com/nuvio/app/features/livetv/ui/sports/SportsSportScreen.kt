@@ -196,6 +196,8 @@ fun SportsSportScreen(
     val leagues = remember(card, settings, follows, extraLeagues) {
         card?.let { SportCards.shownLeagues(it, settings, repo.activeLeagues(settings, follows)) }.orEmpty()
     }
+    val pageLeagues = remember(leagues) { leagues.mapTo(LinkedHashSet<String>()) { it.id } }
+    SportsPageLeaguesEffect(pageLeagues)
     var leaguePick by rememberSaveable(sportId) { mutableStateOf<String?>(null) }
     // The league picked, or the only one; null: all of them.
     val league = leagues.singleOrNull() ?: leagues.firstOrNull { it.id == leaguePick }
@@ -262,6 +264,7 @@ fun SportsSportScreen(
             .liveTvSideInsets(),
     ) {
         SportPageBar(settings.hideScores, onBack, actions)
+        SportsPageStatus(pageLeagues, use24h, Modifier.padding(horizontal = PageSide))
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(bottom = nuvioSafeBottomPadding(NuvioTokens.Space.s16)),

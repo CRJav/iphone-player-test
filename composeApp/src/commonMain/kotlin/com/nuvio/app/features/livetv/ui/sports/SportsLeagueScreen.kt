@@ -91,6 +91,8 @@ fun SportsLeagueScreen(
     val league = remember(leagueId) { SportsCatalog.league(leagueId) }
     LaunchedEffect(Unit) { repo.start(); repo.setViewing(true) }
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { repo.setViewing(false) } }
+    val pageLeagues = remember(leagueId) { setOf(leagueId) }
+    SportsPageLeaguesEffect(pageLeagues)
     val follows by repo.follows.collectAsStateWithLifecycle()
     val settings by repo.settings.collectAsStateWithLifecycle()
     val known by repo.listingKnown.collectAsStateWithLifecycle()
@@ -121,6 +123,7 @@ fun SportsLeagueScreen(
                 Chip(label = if (followed) stringResource(Res.string.livetv_sports_following) else stringResource(Res.string.livetv_sports_follow), selected = followed, onClick = { repo.togglePin(leagueId) })
             },
         )
+        SportsPageStatus(pageLeagues, use24h, Modifier.padding(horizontal = NuvioTokens.Space.s16))
         if (league != null && hasListingSourceChoice(league, follows, scheduledLeagues)) {
             LeagueListingSource(league, follows, Modifier.padding(horizontal = NuvioTokens.Space.s16, vertical = NuvioTokens.Space.s8))
         }

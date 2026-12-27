@@ -281,12 +281,15 @@ private fun nothingLine(card: StartCard, loaded: Boolean, loading: Boolean, prob
     )
 }
 
-/** "3:30 PM" today, "Tomorrow 3:30 PM" or "Sun 2 Nov 3:30 PM" on another day, the day alone when the time isn't known. */
+/**
+ * "Today 3:30 PM", "Tomorrow 3:30 PM" or "Sun 2 Nov 3:30 PM" for a game that's still to come (the
+ * phone's own days), the day alone when the time isn't known. Any other game of today: just its time.
+ */
 @Composable
 private fun cardTime(ev: SportsEvent, now: Long, use24h: Boolean): String {
     if (!ev.hasTime) return dayWord(ev.startMs, now)
     val time = clockText(ev.startMs, use24h)
-    return if (SportsDates.dayOf(ev.startMs) == SportsDates.dayOf(now)) time else dayWord(ev.startMs, now) + " " + time
+    return if (ev.state != GameState.PRE && SportsDates.dayOf(ev.startMs) == SportsDates.dayOf(now)) time else dayWord(ev.startMs, now) + " " + time
 }
 
 @Composable
@@ -373,7 +376,7 @@ private fun SmallCard(card: StartCard, settings: SportsSettings, now: Long, use2
                             Text(scoreText(sides), style = cardText(15, FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
-                } else BottomLine(cardTime(ev, now, use24h))
+                } else TimeLine(cardTime(ev, now, use24h))
             }
         }
         return
@@ -397,7 +400,7 @@ private fun SmallCard(card: StartCard, settings: SportsSettings, now: Long, use2
         when {
             ev == null -> BottomLine(nothingLine)
             ev.state == GameState.LIVE -> Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { LivePill() }
-            else -> BottomLine(cardTime(ev, now, use24h))
+            else -> TimeLine(cardTime(ev, now, use24h))
         }
     }
 }
@@ -484,6 +487,20 @@ private fun LivePill() {
 @Composable
 private fun BottomLine(text: String, size: Int = 13, weight: FontWeight = FontWeight.SemiBold) {
     Text(text, style = cardText(size, weight), textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth())
+}
+
+/** [BottomLine] for the day and time: with larger text on the phone it gets smaller instead of losing the time at its end. */
+@Composable
+private fun TimeLine(text: String) {
+    BasicText(
+        text = text,
+        modifier = Modifier.fillMaxWidth(),
+        style = cardText(13, FontWeight.SemiBold).copy(textAlign = TextAlign.Center),
+        maxLines = 1,
+        softWrap = false,
+        overflow = TextOverflow.Ellipsis,
+        autoSize = TextAutoSize.StepBased(minFontSize = 5.sp, maxFontSize = 13.sp),
+    )
 }
 
 /** [league]'s logo when the app has loaded one, else the sport's own symbol (no picture files here). */

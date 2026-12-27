@@ -261,6 +261,17 @@ fun SportsScreen(
     var sportFilter by rememberSaveable { mutableStateOf<String?>(null) }
     // Today was opened by the More sports card: its chips have every sport without a card of its own.
     var moreSports by rememberSaveable { mutableStateOf(false) }
+    // The leagues the open tab shows: read before all others.
+    val pageLeagues = remember(tab, sportFilter, settings, follows) {
+        val active = repo.activeLeagues(settings, follows)
+        when (tab) {
+            SportsTab.START -> SportCards.all.flatMap { SportCards.shownLeagues(it, settings, active) }
+            SportsTab.ALL -> active.filter { sportFilter == null || it.sport.name == sportFilter }
+            SportsTab.MINE -> repo.followedLeagueIds(follows).mapNotNull { SportsCatalog.league(it) }
+            SportsTab.NETWORKS -> emptyList<League>()
+        }.mapTo(LinkedHashSet<String>()) { it.id }
+    }
+    SportsPageLeaguesEffect(pageLeagues)
     // My Sports shows what you follow, to change it.
     var following by rememberSaveable { mutableStateOf(false) }
     var searching by rememberSaveable { mutableStateOf(false) }
@@ -325,9 +336,7 @@ fun SportsScreen(
             moreSports = false
             tab = picked
         }
-        problem?.let {
-            Text(it, style = MaterialTheme.typography.bodySmall, color = tokens.colors.danger, modifier = Modifier.padding(horizontal = NuvioTokens.Space.s16), maxLines = 2, overflow = TextOverflow.Ellipsis)
-        }
+        SportsPageStatus(pageLeagues, use24h, Modifier.padding(horizontal = NuvioTokens.Space.s16))
         if (searching) {
             SportsSearchBar(
                 searchQuery, { searchQuery = it },
@@ -337,7 +346,7 @@ fun SportsScreen(
                 if (focusSearch) { focusSearch = false; runCatching { searchFocus.requestFocus() } }
             }
             SportsSearchTab(known, follows, actions, searchQuery)
-        } else SportsPullToRefresh(loading, onRefresh = { repo.refreshNow(); LiveTvRepository.refreshIfStale() }) {
+        } else SportsPullToRefresh(onRefresh = { LiveTvRepository.refreshIfStale(); repo.refreshPage() }) {
             when (tab) {
                 SportsTab.START -> SportsStartPage(
                     known, follows, settings, matches, now, use24h, loading, problem, actions,

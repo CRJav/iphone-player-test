@@ -32,6 +32,9 @@ internal expect object SportsLivePlatform {
     /** Shows [notice] at once, in the place of an older one with the same id. */
     fun post(notice: AwayNotice)
 
+    /** Takes the [AwayNotice] with this id down; nothing when there is none. */
+    fun remove(id: String)
+
     /** Opens this app's notification settings in the phone's settings. */
     fun openNotificationSettings()
 }

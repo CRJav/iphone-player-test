@@ -78,6 +78,8 @@
     <string name="iptv_sports_guess_reason">Pretpostavka: %1$s</string>
     <string name="iptv_search_tag_playing">REPRODUCIRA SE</string>
     <string name="iptv_sports_scores_unreachable">Nije moguće dohvatiti uslugu rezultata (%1$s). Prikazuje se spremljeno.</string>
+    <string name="iptv_sports_scores_some_failed">Nije moguće ažurirati: %1$s. Prikazuje se spremljeno.</string>
+    <string name="iptv_sports_updating">Ažuriranje…</string>
     <string name="iptv_sports_no_answer">nema odgovora</string>
     <string name="iptv_sports_shared_copy_not_yet">zajednička kopija to još nije imala</string>
     <string name="iptv_sports_shared_copy_out_of_date">zajednička kopija je zastarjela</string>

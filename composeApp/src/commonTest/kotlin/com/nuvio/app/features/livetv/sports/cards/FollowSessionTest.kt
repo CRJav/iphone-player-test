@@ -153,6 +153,10 @@ class FollowSessionTest {
         val stayed = ArrayList<CardsNotice>()
         val held = ArrayList<FollowHold>()
         val games = ArrayList<String>()
+        /** The game of the notification that is there now. */
+        var gameThere: String? = null
+        /** Set: [wentTo] takes until it is completed. */
+        var gate: CompletableDeferred<Unit>? = null
         var others = 0
 
         override suspend fun score(word: AwayWord, names: String, gameId: String, league: String, atMs: Long, inWindow: Boolean) {
@@ -180,7 +184,13 @@ class FollowSessionTest {
         }
 
         override suspend fun wentTo(names: String, league: String, gameId: String) {
+            gate?.await()
             games += gameId
+            gameThere = gameId
+        }
+
+        override fun forgetGame() {
+            gameThere = null
         }
     }
 
@@ -580,6 +590,75 @@ class FollowSessionTest {
         assertEquals(listOf("b"), world.inWindow)
     }
 
+    // ---- A basket for Follow alone ----
+
+    /** Makes [id] an NBA game in its 4th quarter. */
+    private fun Session.fourthQuarter(id: String, away: Int, home: Int, clock: String) {
+        world.events = world.events.map {
+            if (it.id != id) it
+            else it.copy(leagueId = nba, status = "4th · $clock", away = it.away?.copy(score = "$away"), home = it.home?.copy(score = "$home"))
+        }
+    }
+
+    @Test
+    fun aBasketLeavesACloseFinishAloneAndAScoreDoesNot() = session("a", "b") {
+        fourthQuarter("a", 88, 90, "8:00")
+        fourthQuarter("b", 88, 90, "8:00")
+        seconds(62)
+        news("b", followOnly = true)
+        seconds(2)
+        assertNull(follow.keptNews)
+        assertEquals(emptyList(), world.inFront)
+        news("b")
+        assertEquals(listOf("b"), world.inFront)
+        leave()
+        seconds(62)
+        news("a", followOnly = true)
+        seconds(2)
+        assertNull(follow.keptNews)
+        assertEquals(emptyList(), world.inWindow)
+        news("a")
+        assertEquals(listOf("a"), world.inWindow)
+    }
+
+    @Test
+    fun aBasketTakesItFromALopsidedGameInItsLastFiveMinutes() = session("a", "b") {
+        fourthQuarter("a", 70, 90, "4:00")
+        fourthQuarter("b", 88, 90, "8:00")
+        seconds(62)
+        news("b", followOnly = true)
+        assertEquals(listOf("b"), world.inFront)
+        fourthQuarter("b", 88, 110, "4:00")
+        leave()
+        seconds(62)
+        news("a", followOnly = true)
+        assertEquals(listOf("a"), world.inWindow)
+    }
+
+    @Test
+    fun aBasketThatWaitsIsDroppedWhenTheFollowedGameIsCloseByThen() = session("a", "b") {
+        fourthQuarter("a", 70, 90, "9:00")
+        seconds(10)
+        news("b", followOnly = true)
+        fourthQuarter("a", 88, 90, "8:00")
+        seconds(40)
+        assertEquals("b", follow.keptNews?.gameId)
+        seconds(15)
+        assertNull(follow.keptNews)
+        assertEquals(emptyList(), world.inFront)
+        // The same in the window, a minute after it came to b.
+        news("b")
+        assertEquals(listOf("b"), world.inFront)
+        leave()
+        seconds(10)
+        news("a", followOnly = true)
+        assertEquals("a", follow.keptNews?.gameId)
+        fourthQuarter("b", 88, 90, "8:00")
+        seconds(55)
+        assertNull(follow.keptNews)
+        assertEquals(emptyList(), world.inWindow)
+    }
+
     // ---- Which game it went to ----
 
     @Test
@@ -615,6 +694,73 @@ class FollowSessionTest {
         world.windowResult = WindowSwitchResult.REFUSED
         seconds(62)
         news("c")
+        assertEquals(emptyList(), told.games)
+    }
+
+    @Test
+    fun theNamedGameGoesWithAPressThatMovesItAndWithTheReturn() = session("a", "b", "c") {
+        world.settings = world.settings.copy(gameNotificationsAway = true)
+        leave()
+        seconds(62)
+        news("b")
+        assertEquals("b", told.gameThere)
+        // Refused, so it is still true.
+        world.windowResult = WindowSwitchResult.REFUSED
+        away.onSwitchPressed("c", world.now, inFront = false)
+        assertEquals("b", told.gameThere)
+        world.windowResult = WindowSwitchResult.OK
+        skip(forward = true)
+        assertEquals(listOf("b", "c"), world.inWindow)
+        assertNull(told.gameThere)
+        seconds(62)
+        news("a")
+        assertEquals("a", told.gameThere)
+        away.onSwitchPressed("b", world.now, inFront = false)
+        assertNull(told.gameThere)
+        seconds(62)
+        news("c")
+        assertEquals("c", told.gameThere)
+        comeBack()
+        assertNull(told.gameThere)
+    }
+
+    @Test
+    fun aNamedGameStillOnItsWayNeverComesAfterASkipOrTheReturn() = session("a", "b", "c") {
+        world.settings = world.settings.copy(gameNotificationsAway = true)
+        leave()
+        seconds(62)
+        val first = CompletableDeferred<Unit>()
+        told.gate = first
+        news("b")
+        skip(forward = true)
+        first.complete(Unit)
+        seconds(1)
+        assertEquals(listOf("b", "c"), world.inWindow)
+        val second = CompletableDeferred<Unit>()
+        told.gate = second
+        seconds(61)
+        news("a")
+        assertEquals(listOf("b", "c", "a"), world.inWindow)
+        comeBack()
+        second.complete(Unit)
+        skipsDone()
+        assertEquals(emptyList(), told.games)
+    }
+
+    @Test
+    fun aMoveThatEndsAfterTheReturnNamesNoGame() = session("a", "b") {
+        world.settings = world.settings.copy(gameNotificationsAway = true)
+        leave()
+        seconds(62)
+        val gate = CompletableDeferred<Unit>()
+        world.gate = gate
+        news("b")
+        // The app is open again, and the window is still closing.
+        world.awaySinceMs = null
+        away.back()
+        gate.complete(Unit)
+        skipsDone()
+        assertEquals("b", follow.gameId)
         assertEquals(emptyList(), told.games)
     }
 
@@ -734,14 +880,65 @@ class FollowSessionTest {
         assertEquals(listOf(FollowHold.STREAMS_IN_USE), told.held)
     }
 
-    @Test
-    fun theEndOfAGameIsToldNeutrallyWithHideScoresOn() = session("a", "b") {
-        world.settings = world.settings.copy(hideScores = true)
+    /** Game a is in its last two minutes, and that was noted for the return. */
+    private fun Session.staysForTheEndOfA() {
         world.events = world.events.map { if (it.id == "a") it.copy(status = "4th · 1:30") else it }
         leave()
         seconds(245)
-        assertEquals(listOf(FollowHold.WAITING), told.held)
+        assertEquals(emptyList(), told.held)
+        assertEquals(1, logged("told on the return"))
+    }
+
+    @Test
+    fun theEndOfAGameIsToldNeutrallyWithHideScoresOn() = session("a", "b") {
+        world.settings = world.settings.copy(hideScores = true)
+        staysForTheEndOfA()
+        comeBack()
+        assertEquals(FollowHold.WAITING, follow.shown()?.why)
         assertEquals(0, logged("close finish"))
+    }
+
+    @Test
+    fun theEndOfAGameIsSaidOnTheReturnOnlyWhileItIsTrue() = session("a") {
+        staysForTheEndOfA()
+        // Noted once, not every second.
+        seconds(200)
+        assertEquals(1, logged("told on the return"))
+        comeBack()
+        assertEquals(FollowHold.CLOSE_FINISH, follow.shown()?.why)
+        set("a", GameState.POST)
+        assertNull(follow.shown()?.why)
+    }
+
+    @Test
+    fun theEndOfAGameDoesNotUseUpTheNotification() = session("a", "b") {
+        streams.counts["two"] = Pair(1, 1)
+        picker.byGame["b"] = listOf(testChannel("two", "b"))
+        staysForTheEndOfA()
+        news("b")
+        seconds(185)
+        assertEquals(listOf(FollowHold.STREAMS_IN_USE), told.held)
+        // One for each absence, and it took the place of the note.
+        set("b", GameState.POST)
+        seconds(400)
+        assertEquals(1, told.held.size)
+        assertEquals(1, logged("told on the return"))
+        comeBack()
+        assertNull(follow.shown()?.why)
+    }
+
+    @Test
+    fun anotherHoldSinceTakesTheEndOfTheGameBack() = session("a", "b") {
+        streams.counts["two"] = Pair(1, 1)
+        picker.byGame["b"] = listOf(testChannel("two", "b"))
+        staysForTheEndOfA()
+        news("b")
+        seconds(10)
+        set("b", GameState.POST)
+        seconds(2)
+        comeBack()
+        assertNull(follow.shown()?.why)
+        assertEquals(emptyList(), told.held)
     }
 
     @Test

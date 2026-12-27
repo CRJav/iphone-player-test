@@ -42,11 +42,13 @@ internal interface AwayNotifier {
     suspend fun stayed(why: CardsNotice, gameId: String)
     suspend fun stopped(following: Boolean, gameId: String)
     suspend fun tooMany(gameId: String)
-    /** Follow the action has been held on [gameId] for a while ([AWAY_HELD_MS]). */
+    /** Follow the action has been held on [gameId] for a while ([AWAY_HELD_MS]). Never for the end of the game. */
     suspend fun held(why: FollowHold, gameId: String)
     suspend fun open(names: String, gameId: String)
     /** The window went to [gameId] without a press of the viewer. */
     suspend fun wentTo(names: String, league: String, gameId: String)
+    /** The one of [wentTo] is not needed any more. */
+    fun forgetGame()
 }
 
 /**
@@ -121,6 +123,8 @@ internal object AwayNotices : AwayNotifier {
     /** The teams and the league only: neither why it went there nor anything of a score, whatever Hide scores is. */
     override suspend fun wentTo(names: String, league: String, gameId: String) =
         post(GAME_ID, names, league, gameId, LiveTvClock.nowMs(), null, inWindow = false)
+
+    override fun forgetGame() = SportsLivePlatform.remove(GAME_ID)
 
     private suspend fun note(text: StringResource, gameId: String) =
         post(NOTE_ID, getString(Res.string.sports_cards_follow), getString(text), gameId, LiveTvClock.nowMs(), null, inWindow = false)

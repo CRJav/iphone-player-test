@@ -74,6 +74,8 @@
     <string name="iptv_sports_guess_reason">Dự đoán: %1$s</string>
     <string name="iptv_search_tag_playing">ĐANG PHÁT</string>
     <string name="iptv_sports_scores_unreachable">Không kết nối được dịch vụ tỉ số (%1$s). Đang hiển thị dữ liệu đã lưu.</string>
+    <string name="iptv_sports_scores_some_failed">Không cập nhật được %1$s. Đang hiển thị dữ liệu đã lưu.</string>
+    <string name="iptv_sports_updating">Đang cập nhật…</string>
     <string name="iptv_sports_no_answer">không có phản hồi</string>
     <string name="iptv_sports_shared_copy_not_yet">bản dùng chung chưa có dữ liệu này</string>
     <string name="iptv_sports_shared_copy_out_of_date">bản dùng chung đã cũ</string>

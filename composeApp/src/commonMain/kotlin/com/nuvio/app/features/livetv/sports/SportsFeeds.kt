@@ -50,12 +50,12 @@ internal class SportsFeeds {
     /** One day only (for leagues whose feed won't take a range of days). */
     suspend fun scoreboardDayRaw(league: League, day: String): String =
         if (OtherFeeds.handles(league.espnPath)) OtherFeeds.scoreboard(league.espnPath!!, day, day) { get(it) }
-        else get("$ESPN${league.espnPath}/scoreboard?dates=$day&limit=1000${league.espnQuery}")
+        else sportsScoresText(get("$ESPN${league.espnPath}/scoreboard?dates=$day&limit=1000${league.espnQuery}"))
 
     /** The feed's own pick of days (no date asked for): the last resort. */
     suspend fun scoreboardDefaultRaw(league: League): String =
         if (OtherFeeds.handles(league.espnPath)) OtherFeeds.scoreboardNow(league.espnPath!!) { get(it) }
-        else get("$ESPN${league.espnPath}/scoreboard?limit=1000${league.espnQuery}")
+        else sportsScoresText(get("$ESPN${league.espnPath}/scoreboard?limit=1000${league.espnQuery}"))
 
     suspend fun teamsRaw(league: League): String =
         if (OtherFeeds.handles(league.espnPath)) OtherFeeds.teams(league.espnPath!!) { get(it) }

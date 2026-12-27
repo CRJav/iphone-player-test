@@ -78,6 +78,8 @@
     <string name="iptv_sports_guess_reason">ניחוש: %1$s</string>
     <string name="iptv_search_tag_playing">מתנגן</string>
     <string name="iptv_sports_scores_unreachable">לא ניתן היה להגיע לשירות התוצאות (%1$s). מוצג מה שנשמר.</string>
+    <string name="iptv_sports_scores_some_failed">לא ניתן היה לעדכן את %1$s. מוצג מה שנשמר.</string>
+    <string name="iptv_sports_updating">מתעדכן…</string>
     <string name="iptv_sports_no_answer">אין תשובה</string>
     <string name="iptv_sports_shared_copy_not_yet">בעותק המשותף זה עדיין לא היה</string>
     <string name="iptv_sports_shared_copy_out_of_date">העותק המשותף לא מעודכן</string>

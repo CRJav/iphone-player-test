@@ -49,6 +49,32 @@ internal fun sportsCardDays(events: List<SportsEvent>, days: List<String>, now: 
         .distinct().ifEmpty { listOf(today) }
 }
 
+/** [raw], unless it is a web page or nothing (the login page of a hotel's Wi-Fi, say): that is a failure, not a day without games. */
+internal fun sportsScoresText(raw: String): String =
+    if (raw.isBlank() || raw.trimStart().startsWith("<")) throw FeedError("no scores in the answer") else raw
+
+/** What a full read of a league comes to, by the days that came. */
+internal enum class SportsRoundGot {
+    /** Without today it isn't a read, whatever else came. */
+    NOTHING,
+    /** Today, but not every other day. */
+    TODAY,
+    ALL,
+}
+
+/** [days]: yesterday, today, tomorrow; [got]: the ones that came. */
+internal fun sportsRoundGot(days: List<String>, got: Set<String>): SportsRoundGot = when {
+    days[1] !in got -> SportsRoundGot.NOTHING
+    got.containsAll(days) -> SportsRoundGot.ALL
+    else -> SportsRoundGot.TODAY
+}
+
+/** [read], with the games [before] had on the [missing] days, which didn't come or may not have. Games of days gone by go. */
+internal fun sportsKeepDays(before: List<SportsEvent>, read: List<SportsEvent>, missing: List<String>): List<SportsEvent> {
+    val came = read.mapTo(HashSet()) { it.id }
+    return before.filter { it.id !in came && SportsDates.dayKey(it.startMs) in missing } + read
+}
+
 /** [before] with the games of a card read brought up to date; games the read didn't cover stay. */
 internal fun sportsMergeCardRead(before: List<SportsEvent>, read: List<SportsEvent>): List<SportsEvent> {
     if (read.isEmpty()) return before
