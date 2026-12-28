@@ -17,6 +17,8 @@ internal object PlaylistNameDates {
     const val EARLY_AFTER_MS = 3 * HOUR
     /** Downloaded today and still without a name for today: the provider isn't ready, wait longer. */
     const val EARLY_AGAIN_AFTER_MS = 6 * HOUR
+    /** A try that failed: again after this. The phone is often away from the server for a while, and back a moment later. */
+    const val EARLY_AFTER_FAILURE_MS = HOUR
 
     /** A date in a name; [year] is null when the name doesn't give one ("12.26"). */
     data class NameDate(val year: Int?, val month: Int, val day: Int)
@@ -98,9 +100,14 @@ internal object PlaylistNameDates {
         return without.values.distinct()
     }
 
-    /** The series for which a playlist file from [fileMs] should be read again now, before its normal update time; empty: not due. */
-    fun dueEarly(channels: Sequence<LiveChannel>, fileMs: Long, now: Long, todayStartMs: Long, today: NameDate): List<String> {
+    /**
+     * The series for which a playlist file from [fileMs] should be read again now, before its normal update time; empty: not due.
+     * The 3 and 6 hours go by the file. [triedMs]: when it was last tried, early or for a game. A try that worked made the
+     * file new, so this only holds back after one that failed: a server that is down isn't asked at every check.
+     */
+    fun dueEarly(channels: Sequence<LiveChannel>, fileMs: Long, triedMs: Long?, now: Long, todayStartMs: Long, today: NameDate): List<String> {
         val wait = if (fileMs >= todayStartMs) EARLY_AGAIN_AFTER_MS else EARLY_AFTER_MS
-        return if (now - fileMs >= wait) seriesWithoutToday(channels, today) else emptyList()
+        if (now - fileMs < wait || (triedMs != null && now - triedMs < EARLY_AFTER_FAILURE_MS)) return emptyList()
+        return seriesWithoutToday(channels, today)
     }
 }

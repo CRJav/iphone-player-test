@@ -13,6 +13,7 @@ import com.nuvio.app.features.livetv.data.LiveTvFiles
 import com.nuvio.app.features.livetv.data.LiveTvPreferences
 import com.nuvio.app.features.livetv.data.LiveTvRepository
 import com.nuvio.app.features.livetv.data.NowNext
+import com.nuvio.app.features.livetv.data.PlaylistReadAgain
 import com.nuvio.app.features.livetv.data.EpgStore
 import com.nuvio.app.features.livetv.model.EpgProgram
 import com.nuvio.app.features.livetv.data.VideoPlaying
@@ -643,8 +644,21 @@ internal object SportsRepository {
         }
     }
 
-    /** Fix channel's search: in the playlists read again first when those are due, else in what is there. */
-    suspend fun findChannelsAgain(ev: SportsEvent): Int = searchFreshList(ev, fixChannel = true) ?: searchSettled(ev)
+    /** Fix channel's search: in what is there first, then in the playlists read again when those are due (see [PlaylistReadAgain.search]). */
+    suspend fun findChannelsAgain(ev: SportsEvent): Int = PlaylistReadAgain.search(
+        here = {
+            try {
+                findChannelsForGame(ev)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: IllegalStateException) {
+                null
+            }
+        },
+        real = { _matches.value[ev.id].orEmpty().any { !it.teamChannelOnly } },
+        fresh = { searchFreshList(ev, fixChannel = true) },
+        settled = { searchSettled(ev) },
+    )
 
     /** Null: there was nothing to read again. Names alone often do, so it searches once the new channels are in and again when the guide is done. */
     private suspend fun searchFreshList(ev: SportsEvent, fixChannel: Boolean): Int? {

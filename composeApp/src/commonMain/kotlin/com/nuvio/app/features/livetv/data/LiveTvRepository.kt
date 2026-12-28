@@ -664,8 +664,10 @@ internal object LiveTvRepository {
         ))
     }
 
-    /** When a playlist file was last read early (see [namesOutOfDate], [readAgainForGame]), so a failing download isn't tried at every check or tap. */
-    private val earlyTriedAt = HashMap<String, Long>()
+    /** When a playlist file was last read early (see [namesOutOfDate], [readAgainForGame]), so a failing download isn't tried at every check or tap. Kept over a restart ([EARLY_TRIES_FILE]). */
+    private val earlyTriedAt: HashMap<String, Long> by lazy {
+        HashMap(runCatching { LiveTvFiles.readSmall(LiveTvDirs.STATE, EARLY_TRIES_FILE)?.let { PlaylistReadAgain.readTries(it, LiveTvClock.nowMs()) } }.getOrNull().orEmpty())
+    }
     /** Checks run under [mutex], taps don't. */
     private val earlyTriedLock = SynchronizedObject()
 
@@ -676,28 +678,34 @@ internal object LiveTvRepository {
         if (files.any { now - (earlyTriedAt[it] ?: 0L) < PlaylistReadAgain.AFTER_MS }) false
         else {
             files.forEach { earlyTriedAt[it] = now }
+            saveEarlyTries(now)
             true
         }
+    }
+
+    /** Called with [earlyTriedLock] held. */
+    private fun saveEarlyTries(now: Long) {
+        runCatching { LiveTvFiles.writeSmall(LiveTvDirs.STATE, EARLY_TRIES_FILE, PlaylistReadAgain.writeTries(earlyTriedAt, now)) }
     }
 
     /** The files a playlist's channels come from: its own, and an Xtream login's lineup. */
     private fun channelFiles(pl: PlaylistSource): List<String> = listOfNotNull(playlistFile(pl.id), xtreamLineupFile(pl))
 
-    /** The playlist's event channels are named for other days, none for today: its new names are due (see [PlaylistNameDates]). */
-    private suspend fun namesOutOfDate(pl: PlaylistSource, file: String, now: Long): Boolean {
-        if (now - (lastEarlyTry(listOf(file)) ?: 0L) < PlaylistReadAgain.AFTER_MS) return false
+    /** The playlist's event channels are named for other days, none for today: its new names are due (see [PlaylistNameDates]). [told]: the report already says so for this playlist. */
+    private suspend fun namesOutOfDate(pl: PlaylistSource, file: String, now: Long, told: Boolean = false): Boolean {
         val t = CivilTime.at(now, LiveTvTimeZones.SYSTEM)
         val series = withContext(Dispatchers.Default) {
             PlaylistNameDates.dueEarly(
                 channels = _channels.value.asSequence().filter { it.sourceId == pl.id },
                 fileMs = LiveTvFiles.lastModified(LiveTvDirs.PLAYLISTS, file),
+                triedMs = lastEarlyTry(listOf(file)),
                 now = now,
                 todayStartMs = CivilTime.toEpochMs(t.year, t.month, t.day, 0, 0, 0, LiveTvTimeZones.SYSTEM),
                 today = PlaylistNameDates.NameDate(t.year, t.month, t.day),
             )
         }
         if (series.isEmpty() || !noteEarlyTry(listOf(file), now)) return false
-        REPORT.add("Playlist \"${pl.name}\": no channel name for today in ${series.take(3).joinToString(", ")}" +
+        if (!told) REPORT.add("Playlist \"${pl.name}\": no channel name for today in ${series.take(3).joinToString(", ")}" +
             (if (series.size > 3) " and ${series.size - 3} more" else "") + "; reading it again early")
         return true
     }
@@ -719,7 +727,10 @@ internal object LiveTvRepository {
     suspend fun readAgainForGame(title: String, fixChannel: Boolean): Job? = withContext(Dispatchers.Default) {
         gameReadLock.withLock {
             val running = gameRead
-            if (running != null && running.isActive) return@withLock running
+            if (running != null && running.isActive) {
+                REPORT.add("$title: waits for the playlists already being read again for a game")
+                return@withLock running
+            }
             val now = LiveTvClock.nowMs()
             val playing = videoPlays()
             val due = HashSet<String>()
@@ -742,6 +753,7 @@ internal object LiveTvRepository {
                 }
             }
             if (skipped.isNotEmpty()) REPORT.add("Not read again for $title: ${skipped.joinToString(", ")}")
+            else if (due.isEmpty()) REPORT.add("Not read again for $title: every playlist was read less than 30 min ago")
             if (due.isEmpty()) return@withLock null
             scope.launch {
                 runCatching { refreshInternal(forcePlaylists = false, forceEpg = false, routine = true, readAgain = due) }
@@ -777,7 +789,10 @@ internal object LiveTvRepository {
         val again: Set<String> = if (readAgain.isNotEmpty() && videoPlays()) {
             REPORT.add("Playlists not read again for a game: a video is playing by now")
             val files = playlists.filter { it.id in readAgain }.flatMap { channelFiles(it) }
-            synchronized(earlyTriedLock) { files.forEach { earlyTriedAt.remove(it) } }
+            synchronized(earlyTriedLock) {
+                files.forEach { earlyTriedAt.remove(it) }
+                saveEarlyTries(now)
+            }
             emptySet()
         } else readAgain
         // What an update just before this one has read isn't read twice.
@@ -791,10 +806,14 @@ internal object LiveTvRepository {
         val playlistsT0 = LiveTvClock.nowMs()
         for (pl in playlists) {
             val lineup = xtreamLineupFile(pl)
+            var lineupEarly = false
+            var lineupRead = false
             if (lineup != null) {
                 val maxAge = settings.playlistRefreshHours.coerceAtLeast(1) * HOUR
-                val staleLineup = now - LiveTvFiles.lastModified(LiveTvDirs.PLAYLISTS, lineup) > maxAge || namesOutOfDate(pl, lineup, now)
+                val staleLineup = now - LiveTvFiles.lastModified(LiveTvDirs.PLAYLISTS, lineup) > maxAge ||
+                    namesOutOfDate(pl, lineup, now).also { lineupEarly = it }
                 if (forcePlaylists || pl.id in forceIds || staleLineup || (pl.id in again && old(LiveTvDirs.PLAYLISTS, lineup)) || !LiveTvFiles.exists(LiveTvDirs.PLAYLISTS, lineup)) {
+                    lineupRead = true
                     try {
                         val updated = LiveTvFiles.download(
                             pl.lineupM3uUrl.orEmpty(), LiveTvDirs.PLAYLISTS, lineup,
@@ -813,8 +832,9 @@ internal object LiveTvRepository {
             val file = playlistFile(pl.id)
             val exists = LiveTvFiles.exists(LiveTvDirs.PLAYLISTS, file)
             val stale = !exists || now - LiveTvFiles.lastModified(LiveTvDirs.PLAYLISTS, file) > settings.playlistRefreshHours.coerceAtLeast(1) * HOUR ||
-                namesOutOfDate(pl, file, now)
+                namesOutOfDate(pl, file, now, told = lineupEarly)
             if (!(forcePlaylists || stale || pl.id in forceIds || (pl.id in again && old(LiveTvDirs.PLAYLISTS, file)))) {
+                if (pl.id in again && !lineupRead) REPORT.add("Playlist \"${pl.name}\": not read again for a game, another update had just read it")
                 if (pl.isM3u && pl.m3uLogin == null && !pl.vodInPlaylist && exists && linkLoginChecked.add(pl.id)) {
                     // Playlists saved before movies, series and logins were read from their links:
                     // looked at once per start, so On Demand doesn't wait for the next playlist update.
@@ -2776,6 +2796,8 @@ internal object LiveTvRepository {
     /** A guide download that keeps losing most channels is taken on this many downloads in a row. */
     private const val GUIDE_COLLAPSE_ACCEPT_AFTER = 3
     private const val GUIDE_COLLAPSE_FILE = "guide_collapse_check.txt"
+    /** When playlists were last read early (see [earlyTriedAt]). */
+    private const val EARLY_TRIES_FILE = "playlist_early_tries.txt"
     private const val EPG_LOGOS_FILE = "epg_logos.txt"
     private const val STALE_CHECK_MS = 30L * 60L * 1000L
     /** Opening Live TV doesn't check again this soon after the last automatic check. */

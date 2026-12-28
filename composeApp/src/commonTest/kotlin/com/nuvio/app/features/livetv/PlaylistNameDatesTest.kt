@@ -9,6 +9,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.test.runTest
 
 class PlaylistNameDatesTest {
     private val hour = 3_600_000L
@@ -83,7 +84,7 @@ class PlaylistNameDatesTest {
     fun waitsThreeHoursAndSixAfterADownloadToday() {
         // The NFL has names for today, the NBA doesn't: late names or no game today, the waits are the same.
         fun dueSeries(fileMs: Long, now: Long, vararg names: String) =
-            PlaylistNameDates.dueEarly(names.asSequence().map { channel(it) }, fileMs, now, midnight, today)
+            PlaylistNameDates.dueEarly(names.asSequence().map { channel(it) }, fileMs, null, now, midnight, today)
         fun due(fileMs: Long, now: Long) =
             dueSeries(fileMs, now, "NFL 01 (12.26 1:00 PM ET)", "NBA 01 (12.25 7:00 PM ET)") == listOf("NBA")
         fun notDue(fileMs: Long, now: Long) =
@@ -114,5 +115,53 @@ class PlaylistNameDatesTest {
         assertEquals(Answer.NEW_ENOUGH, answer(29, video = true))
         // Never read at all.
         assertEquals(Answer.READ, PlaylistReadAgain.answer(0L, null, now, videoPlaying = false))
+    }
+
+    @Test
+    fun aFailedTryHoldsTheEarlyReadForAnHour() {
+        val minute = 60_000L
+        val now = midnight + 8 * hour
+        fun due(fileMs: Long, triedMs: Long?, name: String = "NBA 01 (12.25 7:00 PM ET)") =
+            PlaylistNameDates.dueEarly(sequenceOf(channel(name)), fileMs, triedMs, now, midnight, today).isNotEmpty()
+        // The file stays from the evening before: the server didn't answer.
+        val old = midnight - 5 * hour
+        assertTrue(due(old, null))
+        assertTrue(!due(old, now - 59 * minute))
+        assertTrue(due(old, now - 61 * minute))
+        // Only with names out of date and a file old enough: 3 hours, or 6 for one from today.
+        assertTrue(!due(old, now - 61 * minute, name = "NBA 01 (12.26 7:00 PM ET)"))
+        assertTrue(!due(now - 5 * hour, now - 61 * minute))
+        assertTrue(due(now - 6 * hour, now - 61 * minute))
+        // A try that worked made the file new: the file's hours count, not the hour.
+        assertTrue(!due(now - 2 * hour, now - 2 * hour))
+        // A tap goes by its half hour only.
+        assertEquals(Answer.READ, PlaylistReadAgain.answer(old, now - 31 * minute, now, videoPlaying = false))
+    }
+
+    @Test
+    fun triesAreKeptOverARestart() {
+        val now = midnight
+        val text = PlaylistReadAgain.writeTries(mapOf("a.m3u" to now - hour, "b c.m3u" to now, "old.m3u" to now - 24 * hour), now)
+        assertEquals(mapOf("a.m3u" to now - hour, "b c.m3u" to now), PlaylistReadAgain.readTries(text, now))
+        // The clock was set back: a try ahead of now doesn't count. Nor does anything that isn't one.
+        assertEquals(mapOf("a.m3u" to now - hour), PlaylistReadAgain.readTries(text, now - 1))
+        assertTrue(PlaylistReadAgain.readTries("\nx\n12\nabc d.m3u", now).isEmpty())
+    }
+
+    @Test
+    fun fixChannelReadsAgainOnlyWithoutARealChannel() = runTest {
+        suspend fun steps(here: Int?, real: Boolean, fresh: Int?): Pair<Int, List<String>> {
+            val done = ArrayList<String>()
+            val found = PlaylistReadAgain.search(
+                here = { done += "here"; here }, real = { real },
+                fresh = { done += "fresh"; fresh }, settled = { done += "settled"; 9 })
+            return found to done
+        }
+        assertEquals(2 to listOf("here"), steps(here = 2, real = true, fresh = 5))
+        assertEquals(5 to listOf("here", "fresh"), steps(here = 0, real = false, fresh = 5))
+        // Only a team's own channel: it looks further, and that one still counts when there is nothing to read.
+        assertEquals(5 to listOf("here", "fresh"), steps(here = 1, real = false, fresh = 5))
+        assertEquals(1 to listOf("here", "fresh"), steps(here = 1, real = false, fresh = null))
+        assertEquals(9 to listOf("here", "fresh", "settled"), steps(here = null, real = false, fresh = null))
     }
 }
