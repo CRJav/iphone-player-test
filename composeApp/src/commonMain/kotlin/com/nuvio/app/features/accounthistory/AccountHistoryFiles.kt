@@ -1,5 +1,9 @@
 package com.nuvio.app.features.accounthistory
 
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.long
 import kotlin.time.Instant
 
 /** The folders below the history's own one. Only [EARLIER_FOLDER] may be part of the phone's backup. */
@@ -54,6 +58,25 @@ internal class AccountHistoryCopies(private val files: AccountHistoryFiles) {
         all.filterNot { it in kept }.forEach { files.delete("$folder/$it") }
         return true
     }
+
+    /**
+     * Whether the newest copy that can be read holds any entry. Copies from before [AccountProfileLink.turnedOnAtMs]
+     * don't count: turning the sync off and on is how the viewer says that an empty account is right.
+     */
+    fun lastHadRows(link: AccountProfileLink): Boolean {
+        val folder = folder(link)
+        return names(folder).asReversed().firstNotNullOfOrNull { name ->
+            files.read("$folder/$name")?.let { hadRows(link, it) }
+        } == true
+    }
+
+    /** Null: not readable. */
+    private fun hadRows(link: AccountProfileLink, text: String): Boolean? = runCatching {
+        val copy = historyJson.parseToJsonElement(text).jsonObject
+        copy.getValue("read_at").jsonPrimitive.long >= link.turnedOnAtMs && HistoryKind.entries.any { kind ->
+            copy.getValue("${kind.name.lowercase()}_answers").jsonArray.any { page -> page.jsonArray.isNotEmpty() }
+        }
+    }.getOrNull()
 
     /** Oldest first. */
     fun list(link: AccountProfileLink): List<AccountHistoryCopyFile> {

@@ -20,6 +20,7 @@ import com.nuvio.app.features.usenet.UsenetPlayback
 import com.nuvio.app.features.watching.domain.isShortPlaceholderDuration
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
@@ -65,9 +66,34 @@ internal fun PlayerScreenRuntime.isAtNextEpisodeThreshold(): Boolean {
     )
 }
 
-/** Its source is searched for, or its countdown runs. */
+/** Its source is searched for, its countdown runs, or the source chosen is being prepared. */
 internal val PlayerScreenRuntime.isNextEpisodeOnItsWay: Boolean
-    get() = nextEpisodeAutoPlaySearching || nextEpisodeAutoPlayCountdown != null
+    get() = nextEpisodeAutoPlaySearching || nextEpisodeAutoPlayCountdown != null || nextEpisodePreparation != null
+
+/** Longer than the two minutes Usenet may take over all its releases. */
+internal const val NEXT_EPISODE_PREPARATION_LIMIT_MS = 150_000L
+
+/**
+ * Gets a source ready to play. For the [nextEpisode] that counts as on its way, until it has opened or failed; after
+ * [NEXT_EPISODE_PREPARATION_LIMIT_MS] it is given up, as it holds back the sleep timer.
+ */
+internal fun PlayerScreenRuntime.launchPreparation(nextEpisode: Boolean, prepare: suspend CoroutineScope.() -> Unit): Job {
+    if (!nextEpisode) return scope.launch(block = prepare)
+    val job = scope.launch(start = CoroutineStart.LAZY, block = prepare)
+    nextEpisodePreparation = job
+    scope.launch {
+        if (withTimeoutOrNull(NEXT_EPISODE_PREPARATION_LIMIT_MS) { job.join() } == null) job.cancel()
+        if (nextEpisodePreparation === job) nextEpisodePreparation = null
+    }
+    job.start()
+    return job
+}
+
+/** Also when the viewer picks another source or episode meanwhile: that one opens. */
+internal fun PlayerScreenRuntime.cancelNextEpisodePreparation() {
+    nextEpisodePreparation?.cancel()
+    nextEpisodePreparation = null
+}
 
 /**
  * A tap on the card while the next episode is on its way already: the same search goes on, as the viewer's choice. So the
@@ -95,6 +121,7 @@ internal fun PlayerScreenRuntime.stillWantsNextEpisode(playbackKey: PlaybackKey,
 internal fun PlayerScreenRuntime.cancelNextEpisodeAutoPlay() {
     nextEpisodeAutoPlayJob?.cancel()
     nextEpisodeAutoPlayJob = null
+    cancelNextEpisodePreparation()
     nextEpisodeAutoPlayAutomatic = false
     nextEpisodeAskedByViewer = false
     nextEpisodeAutoPlaySearching = false

@@ -70,7 +70,7 @@ class AccountHistoryPageTest {
             HistoryStop.PROFILE_CHANGED to AccountLine.STOPPED_PROFILE_CHANGED,
             HistoryStop.HISTORY_UNFINISHED to AccountLine.STOPPED_HISTORY_UNFINISHED,
         )
-        assertEquals(HistoryStop.entries.toSet(), lines.keys)
+        assertEquals(HistoryStop.entries.toSet() - HistoryStop.TURNING_OFF, lines.keys)
         lines.forEach { (reason, expected) ->
             val stopped = off.copy(stopped = reason, waiting = 3)
             assertEquals(expected, line(stopped))
@@ -82,6 +82,13 @@ class AccountHistoryPageTest {
             )
         }
         assertEquals(AccountLine.EARLIER_NOT_BACK, line(off.copy(isUnfinished = true)))
+    }
+
+    @Test
+    fun aTurningOffThatIsNotDoneCanBeTriedAgain() {
+        val turningOff = off.copy(stopped = HistoryStop.TURNING_OFF, isUnfinished = true)
+        assertEquals(AccountLine.EARLIER_NOT_BACK, line(turningOff))
+        PartySignIn.entries.forEach { assertEquals(true, accountPage(it, turningOff).switchIsOn) }
     }
 
     @Test

@@ -49,6 +49,7 @@ internal fun PlayerScreenRuntime.updatePlaybackSnapshot(
     }
     playbackSnapshotKey = playbackKey
     playbackSnapshotMark = TimeSource.Monotonic.markNow()
+    if (!playbackSnapshot.isLoading) placeRelease.answer(playbackSnapshot.positionMs, playbackSnapshot.isPlaying)
     if (playbackSnapshot.isEnded) noteRecordingRetentionProgress()
     val targetPositionMs = scrubbingPositionMs ?: return true
     if (!isScrubbingTimeline && (
@@ -109,6 +110,7 @@ internal val PlayerScreenRuntime.playbackSession: WatchProgressPlaybackSession
         lastStreamSubtitle = activeStreamSubtitle,
         pauseDescription = activePauseDescription,
         lastSourceUrl = activeSourceUrl.takeUnless { activeStalkerMediaPolicy != null || ServerStreams.isServerSourceId(activeProviderAddonId) },
+        mayLowerPlace = placeRelease.mayLower,
     )
 
 /** Where the source on screen has got to; null while it has not reached its start position yet. */
@@ -176,7 +178,7 @@ internal fun PlayerScreenRuntime.resetIdentityStateIfNeeded() {
     if (lastResetPlaybackIdentity != identity) {
         cancelLiveEndReconnect(resetAttempts = true)
         lastResetPlaybackIdentity = identity
-        shouldPlay = playsWhenOpened(keepsPause, viewerPaused, timerPaused = sleepTimer.keepsPaused)
+        shouldPlay = playsWhenOpened(keepsPauseWhenOpening, viewerPaused, timerPaused = sleepTimer.keepsPaused)
         initialLoadCompleted = false
         speedBoostRestoreSpeed = null
         isHoldToSpeedGestureActive = false
@@ -197,6 +199,10 @@ internal fun PlayerScreenRuntime.resetIdentityStateIfNeeded() {
     val videoIdentity = "$identity:$activeVideoId:$activeSeasonNumber:$activeEpisodeNumber"
     if (lastResetVideoIdentity != videoIdentity) {
         lastResetVideoIdentity = videoIdentity
+        val startsAtZero = activeInitialPositionMs <= 0L && (activeInitialProgressFraction ?: 0f) <= 0f
+        placeRelease = PlayerPlaceRelease(
+            PlayerStartOver.isFor(parentMetaId, activeSeasonNumber, activeEpisodeNumber, startsAtZero),
+        )
         hasRequestedScrobbleStartForCurrentItem = false
         hasSentStartAboveCompletionBarForCurrentItem = false
         scrobbleStartRequestGeneration = 0L
@@ -684,7 +690,8 @@ internal fun PlayerScreenRuntime.currentContentEndPercent(): Double? =
     contentEndMarkerIntervals().contentEndPercent(playbackSnapshot.durationMs)
         .contentEndWithTolerance(playbackSnapshot.durationMs)
 
-internal fun PlayerScreenRuntime.scheduleProgressSyncAfterSeek() {
+internal fun PlayerScreenRuntime.scheduleProgressSyncAfterSeek(byViewer: Boolean = true) {
+    if (byViewer) placeRelease.viewerSeeks()
     val shouldRestartScrobbleAfterSeek = shouldPlay || playbackSnapshot.isPlaying
     seekProgressSyncJob?.cancel()
     seekProgressSyncJob = scope.launch {

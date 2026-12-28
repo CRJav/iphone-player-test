@@ -20,7 +20,7 @@ internal enum class ReadOnlyReason {
     /** The account refused the session. */
     SIGN_IN_AGAIN,
 
-    /** Something wasn't read completely. */
+    /** Something wasn't read completely, or all of it came back empty although the last copy had entries. */
     NOT_READ,
 
     /** More progress than one answer is sure to hold. */
@@ -82,6 +82,9 @@ internal class AccountHistoryGate(
 
     /** The account's entries as last read, each once; null before a complete read. */
     fun rows(kind: HistoryKind): List<HistoryRow>? = current?.rows?.values?.filter { it.key.kind == kind }
+
+    /** True without a complete read, and when the last one is older than [COMPLETE_FOR_MS]: the app can stay in memory for days. */
+    fun needsCompleteRead(): Boolean = current?.let { nowMs() - it.completeAtMs !in 0..COMPLETE_FOR_MS } ?: true
 
     /** For the switch, a sign-out, a lost session, another account and another profile. Works at once. */
     fun reset() = synchronized(lock) {
@@ -222,6 +225,10 @@ internal class AccountHistoryGate(
         copy.cursors = HistoryKind.entries.associateWith { readCursor(server, copy, it) }
         val rows = linkedMapOf<String, HistoryRow>()
         HistoryKind.entries.forEach { kind -> answers[kind] = readAllPages(server, copy, kind, rows) }
+        if (rows.isEmpty() && copies.lastHadRows(link)) {
+            log.w { "The account's lists are all empty and the last copy's were not: taken for not read" }
+            throw ReadStopped(HistoryGateState.ReadOnly(ReadOnlyReason.NOT_READ))
+        }
         copy.rows = rows
         return copy
     }
@@ -329,6 +336,8 @@ internal class AccountHistoryGate(
         // Made while the phone's clock was wrong: it would win against everything the TVs write.
         if (write.timeMs > nowMs() + CLOCK_TOLERANCE_MS) return Verdict.DROP
         val accountTime = copy.rows[write.key.identity]?.timeMs ?: return Verdict.SEND
+        if (write.rule == WaitingRule.ONLY_NEW) return Verdict.DROP
+        if (write.isHeldBack(copy.rows.values)) return Verdict.DROP
         val wins = when (write.action) {
             WaitingAction.PUSH -> write.timeMs > accountTime
             WaitingAction.DELETE -> write.timeMs >= accountTime
@@ -415,6 +424,9 @@ internal class AccountHistoryGate(
         var cursors: Map<HistoryKind, Long> = emptyMap()
         var readAtMs: Long = startedAtMs
 
+        /** Stays: a read of the changes alone doesn't look at the profile and doesn't notice a gap in them. */
+        val completeAtMs: Long = startedAtMs
+
         /** How far the phone's clock is ahead of the server's; null while the server didn't say. */
         private var aheadMs: Long? = null
 
@@ -433,6 +445,7 @@ internal class AccountHistoryGate(
 
     private companion object {
         const val FRESH_MS = 2 * 60_000L
+        const val COMPLETE_FOR_MS = 24 * 60 * 60_000L
         const val CLOCK_TOLERANCE_MS = 5 * 60_000L
         const val SERVER_ROW_LIMIT = 1_000
         const val BATCH = 50

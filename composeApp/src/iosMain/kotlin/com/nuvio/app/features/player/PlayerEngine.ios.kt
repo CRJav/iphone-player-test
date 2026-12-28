@@ -53,6 +53,9 @@ private const val TAG = "NuvioiOSPlayer"
 private const val WINDOW_GAP_MS = 15_000L
 private const val WINDOW_STOP_MS = 3_000L
 
+/** mpv's own number for the file it has; every load gives a new one. */
+private const val FILE_ID = "playlist/0/id"
+
 private class IosWindowLoad(val url: String, val route: IosPlaybackRoute)
 
 /** What [PlayerWindow] opened on an engine while Compose drew nothing. */
@@ -125,6 +128,9 @@ actual fun PlatformPlayerSurface(
     }
 
     val windowLoads = remember(bridge) { IosWindowLoads() }
+    val place = remember(bridge) { PlayerReloadPlace() }
+    // Restarts the load effect for the load that a film at its end was spared.
+    var owedLoads by remember(bridge) { mutableStateOf(0) }
     val controller = remember(bridge) {
         object : PlayerEngineController, PlayerSystemControlSource, PlayerWindowEngine {
             override suspend fun switchInWindow(url: String, headers: Map<String, String>, logEvents: Boolean): WindowLoad? {
@@ -213,7 +219,24 @@ actual fun PlatformPlayerSurface(
                 get() = bridge.getKeepsPlaybackInBackground()
 
             override fun setSystemControlHandler(handler: PlayerSystemControlHandler?) {
-                bridge.setSystemControlHandler(handler)
+                // What the handler leaves to the engine doesn't come through seekTo below. The answer stays the handler's.
+                bridge.setSystemControlHandler(
+                    handler?.let {
+                        object : PlayerSystemControlHandler by it {
+                            override fun handleSeekTo(positionMs: Long): Boolean {
+                                val handled = it.handleSeekTo(positionMs)
+                                if (!handled && place.seeksTo(positionMs)) owedLoads++
+                                return handled
+                            }
+
+                            override fun handleSeekBy(offsetMs: Long): Boolean {
+                                val handled = it.handleSeekBy(offsetMs)
+                                if (!handled && place.seeksBy(offsetMs)) owedLoads++
+                                return handled
+                            }
+                        }
+                    },
+                )
             }
 
             override fun play() {
@@ -232,11 +255,17 @@ actual fun PlatformPlayerSurface(
                 bridge.keepViewerPause(keep)
             }
 
+            override fun keepPlaceOnReload(keep: Boolean) {
+                place.keep(keep)
+            }
+
             override fun seekTo(positionMs: Long) {
+                if (place.seeksTo(positionMs)) owedLoads++
                 bridge.seekTo(positionMs)
             }
 
             override fun seekBy(offsetMs: Long) {
+                if (place.seeksBy(offsetMs)) owedLoads++
                 bridge.seekBy(offsetMs)
             }
 
@@ -493,7 +522,7 @@ actual fun PlatformPlayerSurface(
     }
 
     // Load file and set initial state
-    LaunchedEffect(bridge, sourceUrl, sourceAudioUrl, sourceHeaders, clearKeys, externalSubtitles, playbackRoute, windowLoads.count) {
+    LaunchedEffect(bridge, sourceUrl, sourceAudioUrl, sourceHeaders, clearKeys, externalSubtitles, playbackRoute, windowLoads.count, owedLoads) {
         val inWindow = windowLoads.loaded
         windowLoads.loaded = null
         if (inWindow != null && inWindow.url == sourceUrl && inWindow.route == playbackRoute) {
@@ -501,8 +530,10 @@ actual fun PlatformPlayerSurface(
             windowLoads.tellErrorAgain = true
             return@LaunchedEffect
         }
-        bridge.applyIosVideoOutputSettings(latestPlayerSettings.value)
         bridge.setPlaybackProxy(playbackRoute.proxyUrl, playbackRoute.protectionRequired)
+        // An error from a load before this one is not told either then: the film has ended (place.error).
+        if (!place.loads("$sourceUrl\n${sourceAudioUrl.orEmpty()}", bridge.getProperty(FILE_ID))) return@LaunchedEffect
+        bridge.applyIosVideoOutputSettings(latestPlayerSettings.value)
         subtitleText = ""
         bridge.loadFileWithAudio(
             videoUrl = sourceUrl,
@@ -552,12 +583,14 @@ actual fun PlatformPlayerSurface(
                 bufferedPositionMs = bridge.getBufferedMs(),
                 playbackSpeed = bridge.getPlaybackSpeed(),
             )
-            latestOnSnapshot.value(snapshot)
+            val answer = place.answer(snapshot) { bridge.getProperty(FILE_ID) }
+            answer.seekToMs?.let { bridge.seekTo(it) }
+            latestOnSnapshot.value(answer.snapshot)
             if (windowLoads.tellErrorAgain) {
                 windowLoads.tellErrorAgain = false
                 lastReportedError = null
             }
-            val errorMessage = bridge.getErrorMessage().ifBlank { null }
+            val errorMessage = place.error(bridge.getErrorMessage().ifBlank { null })
             if (errorMessage != lastReportedError) {
                 lastReportedError = errorMessage
                 latestOnError.value(errorMessage)

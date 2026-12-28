@@ -37,24 +37,37 @@ internal fun AccountSyncTurnOffDialog(sync: AccountHistorySync, phoneProfileId: 
     )
 }
 
-/** Before a sign-out, wherever its button is: the session is the sync's and Watch Party's. */
+/**
+ * Before a sign-out, wherever its button is: the session is the sync's and Watch Party's. [afterwards] runs
+ * only when nobody is signed in any more, and to its end like the sign-out itself. [forGood]: this phone's profiles
+ * are emptied then, so the links that stopped by themselves go too, and what waits for them is counted.
+ */
 @Composable
-internal fun AccountSignOutDialog(sync: AccountHistorySync, onClose: () -> Unit) {
+internal fun AccountSignOutDialog(
+    sync: AccountHistorySync,
+    onClose: () -> Unit,
+    forGood: Boolean = false,
+    afterwards: suspend () -> Unit = {},
+) {
     LeaveDialog(
         sync = sync,
         title = Res.string.account_sync_sign_out_title,
         action = Res.string.settings_account_sign_out,
-        phoneProfiles = sync::turnedOn,
+        phoneProfiles = { if (forGood) sync.linked() else sync.turnedOn() },
         texts = { profiles ->
             listOfNotNull(
                 Res.string.account_sync_sign_out_text,
                 Res.string.account_sync_sign_out_all_profiles.takeIf { profiles.isNotEmpty() },
             )
         },
-        leave = sync::signOut,
+        leave = { (if (forGood) sync.leaveForGood() else sync.signOut()).also { if (it) afterwards() } },
         onClose = onClose,
     )
 }
+
+/** After a turning off or a sign-out that came to no end. */
+internal fun AccountHistorySync.whyNotOff(phoneProfiles: List<Int>): StringResource =
+    if (phoneProfiles.any { status(it).isOn }) Res.string.account_sync_not_saved else Res.string.account_sync_earlier_not_back
 
 /** What the viewer is asked about, counted when the dialog opens. */
 private class Leaving(val phoneProfiles: List<Int>, val waiting: Int, val refused: Int)
@@ -92,7 +105,7 @@ private fun LeaveDialog(
                     // Every profile gets its try, whatever becomes of the others.
                     sendFirst && profiles.map { sync.sendFirst(it) }.any { !it } -> Res.string.account_sync_not_sent
                     leave() -> null
-                    else -> Res.string.account_sync_not_saved
+                    else -> sync.whyNotOff(profiles)
                 }
             }
             isBusy = false

@@ -17,6 +17,8 @@ interface PlayerEngineController {
     fun stayPausedOnReturn() {}
     /** Whether a pause by the viewer outlasts leaving the app; false: coming back plays, whatever paused it. */
     fun keepViewerPause(keep: Boolean) {}
+    /** Whether a film goes on at its place when the engine loads the same source again; see [PlayerReloadPlace]. */
+    fun keepPlaceOnReload(keep: Boolean) {}
     fun seekTo(positionMs: Long)
     /** Fresh native position on the engine UI thread; null preserves unsupported/loading controls. */
     fun currentSeekPositionMs(requirePlaying: Boolean = false): Long? = null

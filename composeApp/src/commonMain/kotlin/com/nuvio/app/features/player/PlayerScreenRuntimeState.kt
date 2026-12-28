@@ -238,6 +238,7 @@ internal class PlayerScreenRuntime(
         initialPositionMs <= 0L && ((initialProgressFraction ?: 0f) <= 0f),
     )
     var lastProgressPersistEpochMs by mutableStateOf(0L)
+    var placeRelease = PlayerPlaceRelease()
     var previousIsPlaying by mutableStateOf(false)
     var hasRequestedScrobbleStartForCurrentItem by mutableStateOf(false)
     /** A start was sent for this item while the playback was already past the completion bar. */
@@ -297,6 +298,8 @@ internal class PlayerScreenRuntime(
     var nextEpisodeAutoPlaySourceName by mutableStateOf<String?>(null)
     var nextEpisodeAutoPlayCountdown by mutableStateOf<Int?>(null)
     var nextEpisodeAutoPlayJob by mutableStateOf<Job?>(null)
+    /** Gets the source chosen for the next episode ready: Usenet, a media server, YouTube. */
+    var nextEpisodePreparation by mutableStateOf<Job?>(null)
     var nextEpisodeAutoPlayAutomatic by mutableStateOf(false)
     /** The viewer tapped the card of the next episode while the app was already opening it by itself. */
     var nextEpisodeAskedByViewer = false

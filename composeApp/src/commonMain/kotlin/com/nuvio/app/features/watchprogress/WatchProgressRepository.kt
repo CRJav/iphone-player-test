@@ -1543,6 +1543,9 @@ object WatchProgressRepository {
             completionFraction = completionFraction?.toFloat(),
         ).normalizedCompletion()
 
+        // For the account's sync only: finishing the film is the viewer's doing too.
+        val mayLower = session.mayLowerPlace || candidateEntry.isCompleted
+
         if (targetProfileId != currentProfileId || ProfileRepository.activeProfileId != targetProfileId) {
             val resolvedEntry = resolveStoredProfileProgressIdentity(
                 profileId = targetProfileId,
@@ -1559,7 +1562,7 @@ object WatchProgressRepository {
                 return
             }
             val isHandedOver =
-                AccountHistory.sync?.played(targetProfileId, resolvedEntry, send = syncRemote) == true
+                AccountHistory.sync?.played(targetProfileId, resolvedEntry, mayLower, send = syncRemote) == true
             val entry = if (persist) {
                 upsertStoredProfileProgress(profileId = targetProfileId, entry = resolvedEntry)
             } else {
@@ -1596,7 +1599,7 @@ object WatchProgressRepository {
 
         // Before the entry is in the list: the account's sync would take out one it doesn't know. The places
         // saved while the player runs wait there too, but don't send anything.
-        val isHandedOver = AccountHistory.sync?.played(targetProfileId, entry, send = syncRemote) == true
+        val isHandedOver = AccountHistory.sync?.played(targetProfileId, entry, mayLower, send = syncRemote) == true
         upsertLocalEntry(entry)
         markProgressDirty(entry)
         progressProvider?.applyOptimisticProgress(entry)

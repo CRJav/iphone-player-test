@@ -10,7 +10,6 @@ import com.nuvio.app.features.party.net.PartySignInNeeded
 import com.nuvio.app.features.profiles.ProfileRepository
 import com.nuvio.app.features.watched.WatchedRepository
 import com.nuvio.app.features.watchprogress.WatchProgressClock
-import com.nuvio.app.features.watchprogress.WatchProgressEntry
 import com.nuvio.app.features.watchprogress.WatchProgressRepository
 import io.github.jan.supabase.auth.auth
 import kotlinx.coroutines.CoroutineExceptionHandler
@@ -38,9 +37,6 @@ private object RepositoriesHistory : PhoneHistory {
         LibraryRepository.showAccountHistory(phoneProfileId) { rows(HistoryKind.LIBRARY) }
         WatchProgressRepository.showAccountHistory(phoneProfileId) { rows(HistoryKind.PROGRESS) }
     }
-
-    override fun progressEntries(phoneProfileId: Int): List<WatchProgressEntry> =
-        WatchProgressRepository.entriesOfProfile(phoneProfileId)
 
     override fun usesOwnSource(): Boolean = WatchProgressRepository.activeSourceState.value.providerId == null
 

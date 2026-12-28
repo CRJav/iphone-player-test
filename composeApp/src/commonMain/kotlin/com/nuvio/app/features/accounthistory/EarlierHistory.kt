@@ -12,15 +12,32 @@ import com.nuvio.app.features.watchprogress.StoredWatchProgressPayload
 import com.nuvio.app.features.watchprogress.WatchProgressEntry
 import com.nuvio.app.features.watchprogress.WatchProgressStorage
 import com.nuvio.app.features.watchprogress.resolvedProgressKey
-import kotlinx.serialization.Serializable
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 
-/** The three texts in which one phone profile keeps its history. */
+/**
+ * The three texts in which one phone profile keeps its history, and a mark beside them in the same storage.
+ * [load] gives what was saved last, also when it isn't on the disk yet and a kill would still lose it.
+ */
 internal interface HistoryPayloads {
     fun load(kind: HistoryKind): String?
     fun save(kind: HistoryKind, payload: String)
+    fun loadMark(): String?
+    fun saveMark(mark: String)
+
+    /** True when everything saved so far survives the end of the app. */
+    fun flush(): Boolean
 }
+
+/** The mark of each phone profile. In the storage that holds the histories, so that [flush] covers both. */
+internal interface HistoryMarks {
+    fun load(phoneProfileId: Int): String?
+    fun save(phoneProfileId: Int, mark: String)
+    fun flush(): Boolean
+}
+
+internal expect fun historyMarks(): HistoryMarks
 
 internal class StoredHistoryPayloads(private val phoneProfileId: Int) : HistoryPayloads {
     override fun load(kind: HistoryKind): String? = when (kind) {
@@ -34,6 +51,12 @@ internal class StoredHistoryPayloads(private val phoneProfileId: Int) : HistoryP
         HistoryKind.WATCHED -> WatchedStorage.savePayload(phoneProfileId, payload)
         HistoryKind.LIBRARY -> LibraryStorage.savePayload(phoneProfileId, payload)
     }
+
+    override fun loadMark(): String? = historyMarks().load(phoneProfileId)
+
+    override fun saveMark(mark: String) = historyMarks().save(phoneProfileId, mark)
+
+    override fun flush(): Boolean = historyMarks().flush()
 }
 
 internal enum class EarlierHistoryState {
@@ -50,10 +73,24 @@ internal enum class EarlierHistoryState {
 /**
  * Sets the phone's own history aside while the account's is shown, and brings it back at sign-out.
  *
- * Two files. "earlier" holds what was set aside; it is written and read back before anything is removed.
- * "journal" says where the change stands, together with the texts that belong in the storage. Writing the
- * journal is the one step that decides: before it the old state is complete, after it [recover] brings
- * the storage to the new one, as often as needed. So no crash between two steps loses anything.
+ * The file "earlier" holds what was set aside. The [Mark] says where the change stands, and it is in the same
+ * storage as the history itself. That storage reads back at once but reaches the disk later, so every step
+ * is flushed before the next begins: a mark that is found after a kill proves the steps before it.
+ *
+ * Setting aside, and what a kill after each step leaves:
+ * 1. The file is written and read back. Mark still PHONE: the old state, the file is only a copy.
+ * 2. Mark REMOVING. Nothing is removed yet, or some of the three texts: [recover] removes the rest.
+ * 3. The three texts without what is in the file: as 2.
+ * 4. Mark SET_ASIDE: the new state.
+ *
+ * Bringing back:
+ * 1. Mark RETURNING. The storage and the file together hold everything: [recover] joins them, and joining what
+ *    is joined already changes nothing.
+ * 2. The three texts, joined with the file: as 1.
+ * 3. Mark PHONE: the new state. The file stays until the next time, as a second copy.
+ *
+ * When a kill loses the mark itself, the step before it is found and done again. The file is only ever written
+ * over with the mark at PHONE, which means that what it held is back in the storage, on the disk.
  *
  * The repositories keep their lists in memory and write them back: they must be still while this runs
  * and load again afterwards.
@@ -64,74 +101,62 @@ internal class EarlierHistory(
     phoneProfileId: Int,
 ) {
     private val log = Logger.withTag("AccountHistory")
-    private val folder = "$EARLIER_FOLDER/$phoneProfileId"
-    private val earlierPath = "$folder/$EARLIER"
-    private val journalPath = "$folder/$JOURNAL"
+    private val earlierPath = "$EARLIER_FOLDER/$phoneProfileId/earlier.json"
 
     /** Finishes what a crash cut off. For every start of the app, before the repositories load. */
-    fun recover(): EarlierHistoryState {
-        // A journal that is there but can't be read must not look like none.
-        if (JOURNAL !in files.list(folder) && files.read(journalPath) == null) return EarlierHistoryState.PHONE
-        val journal = readJournal() ?: return unfinished("reading the journal")
-        return when (journal.step) {
-            JournalStep.SET_ASIDE -> EarlierHistoryState.SET_ASIDE
-            JournalStep.REMOVING -> finishRemoving(journal)
-            JournalStep.RETURNING -> finishReturning(journal)
-        }
+    fun recover(): EarlierHistoryState = when (payloads.loadMark()) {
+        null, Mark.PHONE.name -> EarlierHistoryState.PHONE
+        Mark.REMOVING.name -> remove()
+        Mark.SET_ASIDE.name -> EarlierHistoryState.SET_ASIDE
+        Mark.RETURNING.name -> putBack()
+        // Must not look like none: the history could still be in the file.
+        else -> unfinished("reading the mark")
     }
 
     /**
      * Moves everything that could go to the account out of the storage. What never goes there stays.
-     * Anything but [EarlierHistoryState.SET_ASIDE] means: leave the sync off.
+     * Anything but [EarlierHistoryState.SET_ASIDE] means: leave the sync off. Where the history is in the file
+     * already, that one stays as it is and counts.
      */
     fun setAside(): EarlierHistoryState {
         val before = recover()
         if (before != EarlierHistoryState.PHONE) return before
         val split = splitStorage() ?: return EarlierHistoryState.PHONE
-        if (!writeAndCheck(earlierPath, historyJson.encodeToString(split.moving))) return notStarted("saving the earlier history")
-        val journal = Journal(JournalStep.REMOVING, split.staying)
-        if (!writeAndCheck(journalPath, historyJson.encodeToString(journal))) {
-            files.delete(journalPath)
-            return if (JOURNAL in files.list(folder)) unfinished("taking the journal back") else notStarted("writing the journal")
-        }
-        return finishRemoving(journal)
+        // The storage drops a text that is too large without a word. Nothing is moved that might not fit back in.
+        if (HistoryKind.entries.any { kind -> split.sizeOf(kind) > MAX_STORED_BYTES }) return notStarted("the size of the history")
+        if (!writeAndCheck(earlierPath, storedJson.encodeToString(split.moving))) return notStarted("saving the earlier history")
+        return remove()
     }
 
     /**
      * Puts the phone's own history back. The account's entries go; what the phone keeps to itself, such
-     * as On Demand, comes along as it is now. The file stays until the next time, as a second copy.
+     * as On Demand, comes along as it is now. After a failure it can be asked again.
      */
     fun bringBack(): EarlierHistoryState {
         val before = recover()
-        if (before != EarlierHistoryState.SET_ASIDE) return before
+        return if (before == EarlierHistoryState.SET_ASIDE) putBack() else before
+    }
+
+    /** Can be done any number of times. */
+    private fun remove(): EarlierHistoryState {
+        // Without the file nothing more may go.
+        if (readEarlier() == null) return unfinished("reading the earlier history")
+        val staying = splitStorage()?.staying
+        if (staying != null && save(Mark.REMOVING) && save(staying) && save(Mark.SET_ASIDE)) return EarlierHistoryState.SET_ASIDE
+        // The app goes on running, so the storage must not stay half changed.
+        return if (putBack() == EarlierHistoryState.PHONE) notStarted("removing it") else unfinished("undoing the change")
+    }
+
+    /** Can be done any number of times. */
+    private fun putBack(): EarlierHistoryState {
         val staying = splitStorage()?.staying ?: return unfinished("reading the storage")
         val together = joinedWithEarlier(staying) ?: return unfinished("reading the earlier history")
-        val journal = Journal(JournalStep.RETURNING, together)
-        if (!writeAndCheck(journalPath, historyJson.encodeToString(journal))) {
-            files.write(journalPath, historyJson.encodeToString(Journal(JournalStep.SET_ASIDE, emptyMap())))
-            return unfinished("writing the journal")
-        }
-        return finishReturning(journal)
-    }
-
-    private fun finishRemoving(journal: Journal): EarlierHistoryState {
-        val done = historyJson.encodeToString(Journal(JournalStep.SET_ASIDE, emptyMap()))
-        return if (apply(journal) && files.write(journalPath, done)) EarlierHistoryState.SET_ASIDE else undoRemoving(journal)
-    }
-
-    /**
-     * The phone may be full. The app goes on running, so the storage must not stay half changed: what is
-     * saved from now on would be lost when the next start finishes the journal.
-     */
-    private fun undoRemoving(journal: Journal): EarlierHistoryState {
-        val before = joinedWithEarlier(journal.payloads) ?: return unfinished("undoing the change")
-        if (!apply(Journal(JournalStep.RETURNING, before))) return unfinished("undoing the change")
-        files.delete(journalPath)
-        return if (JOURNAL in files.list(folder)) unfinished("undoing the change") else notStarted("removing it")
+        val isBack = save(Mark.RETURNING) && save(together) && save(Mark.PHONE)
+        return if (isBack) EarlierHistoryState.PHONE else unfinished("bringing the earlier history back")
     }
 
     private fun joinedWithEarlier(staying: Map<HistoryKind, String>): Map<HistoryKind, String>? {
-        val earlier = files.read(earlierPath)?.let { decode<Map<HistoryKind, String>>(it) } ?: return null
+        val earlier = readEarlier() ?: return null
         return runCatching {
             buildMap<HistoryKind, String> {
                 HistoryKind.entries.forEach { kind ->
@@ -141,19 +166,19 @@ internal class EarlierHistory(
         }.getOrNull()
     }
 
-    private fun finishReturning(journal: Journal): EarlierHistoryState {
-        if (!apply(journal)) return unfinished("bringing the earlier history back")
-        files.delete(journalPath)
-        return if (JOURNAL in files.list(folder)) unfinished("closing the journal") else EarlierHistoryState.PHONE
+    private fun save(mark: Mark): Boolean {
+        payloads.saveMark(mark.name)
+        return payloads.loadMark() == mark.name && payloads.flush()
     }
 
-    /** Can be done any number of times. */
-    private fun apply(journal: Journal): Boolean = journal.payloads.all { (kind, text) ->
+    private fun save(texts: Map<HistoryKind, String>): Boolean = texts.all { (kind, text) ->
         payloads.save(kind, text)
         payloads.load(kind) == text
-    }
+    } && payloads.flush()
 
-    private class Split(val moving: Map<HistoryKind, String>, val staying: Map<HistoryKind, String>)
+    private class Split(val moving: Map<HistoryKind, String>, val staying: Map<HistoryKind, String>) {
+        fun sizeOf(kind: HistoryKind): Long = storedBytes(moving[kind].orEmpty() + staying[kind].orEmpty())
+    }
 
     /** Null when a text in the storage can't be read: then nothing may be touched. */
     private fun splitStorage(): Split? = runCatching {
@@ -170,10 +195,9 @@ internal class EarlierHistory(
         null
     }
 
-    private fun readJournal(): Journal? = files.read(journalPath)?.let { decode<Journal>(it) }
-
-    private inline fun <reified T> decode(text: String): T? =
-        runCatching { historyJson.decodeFromString<T>(text) }.getOrNull()
+    private fun readEarlier(): Map<HistoryKind, String>? = files.read(earlierPath)?.let { text ->
+        runCatching { storedJson.decodeFromString<Map<HistoryKind, String>>(text) }.getOrNull()
+    }
 
     private fun writeAndCheck(path: String, text: String): Boolean = files.write(path, text) && files.read(path) == text
 
@@ -187,18 +211,26 @@ internal class EarlierHistory(
         return EarlierHistoryState.UNFINISHED
     }
 
-    @Serializable
-    private enum class JournalStep { REMOVING, SET_ASIDE, RETURNING }
-
-    /** [payloads] is what belongs in the storage once this step is done. */
-    @Serializable
-    private data class Journal(val step: JournalStep, val payloads: Map<HistoryKind, String>)
+    /** Kept by its name. */
+    private enum class Mark { REMOVING, SET_ASIDE, RETURNING, PHONE }
 
     private companion object {
-        const val EARLIER = "earlier.json"
-        const val JOURNAL = "journal.json"
+        /** iOS takes no value of 4 MiB or more; the rest is room for what the phone adds before it all comes back. */
+        const val MAX_STORED_BYTES = 4L * 1024 * 1024 - 256 * 1024
     }
 }
+
+/**
+ * The form in which the texts go back into the storage: fields that have their usual value are left out, as
+ * the watched marks' own form does, and the other two leave them in. So no text gets longer by this.
+ */
+private val storedJson = Json {
+    ignoreUnknownKeys = true
+    encodeDefaults = false
+}
+
+/** What [text] takes up in the storage of iOS: two bytes for each character as soon as one is not plain ASCII. */
+internal fun storedBytes(text: String): Long = if (text.all { it.code < 128 }) text.length.toLong() else text.length * 2L
 
 /**
  * One text of the storage as two: what could go to the account, and what stays on the phone. The second
@@ -206,19 +238,19 @@ internal class EarlierHistory(
  */
 internal fun splitPayload(kind: HistoryKind, text: String): Pair<String, String> = when (kind) {
     HistoryKind.PROGRESS -> {
-        val all = historyJson.decodeFromString<StoredWatchProgressPayload>(text)
+        val all = storedJson.decodeFromString<StoredWatchProgressPayload>(text)
         val (staying, moving) = all.entries.partition(WatchProgressEntry::staysOnPhone)
-        historyJson.encodeToString(all.copy(entries = moving)) to
-            historyJson.encodeToString(StoredWatchProgressPayload(entries = staying))
+        storedJson.encodeToString(all.copy(entries = moving)) to
+            storedJson.encodeToString(StoredWatchProgressPayload(entries = staying))
     }
     HistoryKind.WATCHED -> {
-        val all = historyJson.decodeFromString<StoredWatchedPayload>(text)
+        val all = storedJson.decodeFromString<StoredWatchedPayload>(text)
         val (staying, moving) = all.items.partition(WatchedItem::staysOnPhone)
         val (seriesStaying, seriesMoving) = all.fullyWatchedSeriesKeys.partition(::seriesStaysOnPhone)
         // The lists of other trackers are not the account's; they stay as they are.
-        historyJson.encodeToString(
+        storedJson.encodeToString(
             all.copy(items = moving, fullyWatchedSeriesKeys = seriesMoving.toSet(), providerPayloads = emptyMap()),
-        ) to historyJson.encodeToString(
+        ) to storedJson.encodeToString(
             StoredWatchedPayload(
                 items = staying,
                 fullyWatchedSeriesKeys = seriesStaying.toSet(),
@@ -227,10 +259,10 @@ internal fun splitPayload(kind: HistoryKind, text: String): Pair<String, String>
         )
     }
     HistoryKind.LIBRARY -> {
-        val all = historyJson.decodeFromString<StoredLibraryPayload>(text)
+        val all = storedJson.decodeFromString<StoredLibraryPayload>(text)
         val (staying, moving) = all.items.partition(LibraryItem::staysOnPhone)
-        historyJson.encodeToString(all.copy(items = moving)) to
-            historyJson.encodeToString(StoredLibraryPayload(items = staying))
+        storedJson.encodeToString(all.copy(items = moving)) to
+            storedJson.encodeToString(StoredLibraryPayload(items = staying))
     }
 }
 
@@ -240,16 +272,16 @@ internal fun joinPayloads(kind: HistoryKind, earlier: String?, staying: String?)
     if (earlier == null || staying == null) return earlier ?: staying
     return when (kind) {
         HistoryKind.PROGRESS -> {
-            val own = historyJson.decodeFromString<StoredWatchProgressPayload>(earlier)
-            val kept = historyJson.decodeFromString<StoredWatchProgressPayload>(staying)
-            historyJson.encodeToString(
+            val own = storedJson.decodeFromString<StoredWatchProgressPayload>(earlier)
+            val kept = storedJson.decodeFromString<StoredWatchProgressPayload>(staying)
+            storedJson.encodeToString(
                 own.copy(entries = (own.entries + kept.entries).distinctBy { it.resolvedProgressKey() }),
             )
         }
         HistoryKind.WATCHED -> {
-            val own = historyJson.decodeFromString<StoredWatchedPayload>(earlier)
-            val kept = historyJson.decodeFromString<StoredWatchedPayload>(staying)
-            historyJson.encodeToString(
+            val own = storedJson.decodeFromString<StoredWatchedPayload>(earlier)
+            val kept = storedJson.decodeFromString<StoredWatchedPayload>(staying)
+            storedJson.encodeToString(
                 own.copy(
                     items = (own.items + kept.items).distinctBy { watchedItemKey(it.type, it.id, it.season, it.episode) },
                     fullyWatchedSeriesKeys = own.fullyWatchedSeriesKeys + kept.fullyWatchedSeriesKeys,
@@ -258,9 +290,9 @@ internal fun joinPayloads(kind: HistoryKind, earlier: String?, staying: String?)
             )
         }
         HistoryKind.LIBRARY -> {
-            val own = historyJson.decodeFromString<StoredLibraryPayload>(earlier)
-            val kept = historyJson.decodeFromString<StoredLibraryPayload>(staying)
-            historyJson.encodeToString(own.copy(items = (own.items + kept.items).distinctBy { it.type to it.id }))
+            val own = storedJson.decodeFromString<StoredLibraryPayload>(earlier)
+            val kept = storedJson.decodeFromString<StoredLibraryPayload>(staying)
+            storedJson.encodeToString(own.copy(items = (own.items + kept.items).distinctBy { it.type to it.id }))
         }
     }
 }

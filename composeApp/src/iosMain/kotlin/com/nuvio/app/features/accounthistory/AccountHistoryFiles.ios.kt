@@ -8,11 +8,29 @@ import platform.Foundation.NSString
 import platform.Foundation.NSURL
 import platform.Foundation.NSURLIsExcludedFromBackupKey
 import platform.Foundation.NSUTF8StringEncoding
+import platform.Foundation.NSUserDefaults
 import platform.Foundation.create
 import platform.Foundation.stringWithContentsOfFile
 import platform.Foundation.writeToFile
 
 internal actual fun accountHistoryFiles(): AccountHistoryFiles = IosAccountHistoryFiles
+
+internal actual fun historyMarks(): HistoryMarks = IosHistoryMarks
+
+/** In the same defaults as the three histories. A value there is in memory at once and stored some time later. */
+private object IosHistoryMarks : HistoryMarks {
+    private fun key(phoneProfileId: Int) = "account_history_mark_$phoneProfileId"
+
+    override fun load(phoneProfileId: Int): String? =
+        NSUserDefaults.standardUserDefaults.stringForKey(key(phoneProfileId))
+
+    override fun save(phoneProfileId: Int, mark: String) {
+        NSUserDefaults.standardUserDefaults.setObject(mark, forKey = key(phoneProfileId))
+    }
+
+    /** Waits until all values set so far are handed to the system, which keeps them when the app is killed. */
+    override fun flush(): Boolean = NSUserDefaults.standardUserDefaults.synchronize()
+}
 
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 private object IosAccountHistoryFiles : AccountHistoryFiles {

@@ -9,25 +9,34 @@ import com.nuvio.app.isIphone
 /**
  * On an iPhone a film or episode the viewer paused stays paused, in the new design and the old ones: when they come back
  * to the app, and when the app opens its stream again or another source for it. Only the viewer starts it again.
- * Everything else plays as ever, and in a Watch Party the party decides.
+ * Everything else plays as ever, and a Watch Party decides over the film it watches, [partyPlays], not over another one.
  */
-internal fun keepsViewerPause(kind: PlayerKind, inParty: Boolean, iphone: Boolean = isIphone): Boolean =
-    iphone && kind == PlayerKind.FILM_OR_EPISODE && !inParty
+internal fun keepsViewerPause(kind: PlayerKind, plays: String, partyPlays: String?, iphone: Boolean = isIphone): Boolean =
+    iphone && kind == PlayerKind.FILM_OR_EPISODE && partyPlays != plays
 
 /** [keepsViewerPause] for what this player plays now. */
 internal val PlayerScreenRuntime.keepsPause: Boolean
-    get() = keepsPauseOutsideParty && PartyRepository.state.value.party == null
-
-/** The same where no party decides over this film: there is none, or it watches something else. */
-internal val PlayerScreenRuntime.keepsPauseOutsideParty: Boolean
     get() = keepsViewerPause(
         kind = playerKindOf(isContinuousLivePlayback, isLiveTv, args.contentType, parentMetaType),
-        inParty = false,
+        plays = partyKey,
+        partyPlays = PartyRepository.state.value.party?.media?.key,
     )
 
-/** After a party the viewer's pause counts again; a film that plays by then goes on. */
-internal fun staysPausedAfterParty(keepsPause: Boolean, viewerPaused: Boolean, isPlaying: Boolean): Boolean =
-    keepsPause && viewerPaused && !isPlaying
+/**
+ * The same for a source that is about to open. The next episode of what the party watches is still the party's: that is
+ * told to it only once the episode is on screen.
+ */
+internal val PlayerScreenRuntime.keepsPauseWhenOpening: Boolean
+    get() = keepsPause && !isNextInParty(partyPreviousKey, PartyRepository.state.value.party?.media?.key)
+
+internal fun isNextInParty(playedBefore: String?, partyPlays: String?): Boolean = partyPlays != null && partyPlays == playedBefore
+
+/**
+ * After a party the viewer's pause counts again, unless another member has started the film since: then it goes on, also
+ * when it still buffers.
+ */
+internal fun staysPausedAfterParty(keepsPause: Boolean, viewerPaused: Boolean, shouldPlay: Boolean): Boolean =
+    viewerPaused && !(keepsPause && shouldPlay)
 
 /** Whether a source that opens now plays. The sleep timer's pause counts like the viewer's. */
 internal fun playsWhenOpened(keepsPause: Boolean, viewerPaused: Boolean, timerPaused: Boolean): Boolean =
@@ -44,8 +53,11 @@ internal fun PlayerScreenRuntime.opensAnother(automatic: Boolean = false) {
 /** Tells the engine. On iPhone it knows best who paused: only it knows its own pause when the app goes away. */
 @Composable
 internal fun PlayerScreenRuntime.BindViewerPause() {
-    val inParty = PartyRepository.state.collectAsStateWithLifecycle().value.party != null
-    LaunchedEffect(playerController, inParty) {
-        playerController?.keepViewerPause(keepsPause)
+    // Read anew with every change of the party.
+    val keeps = PartyRepository.state.collectAsStateWithLifecycle().value.let { keepsPause }
+    LaunchedEffect(playerController, keeps) {
+        playerController?.keepViewerPause(keeps)
+        // The place outlasts a reload by the app too, except where a party says where the film is.
+        playerController?.keepPlaceOnReload(keeps)
     }
 }

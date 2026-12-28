@@ -137,6 +137,7 @@ import com.nuvio.app.features.home.ContinueWatchingRewatchMarks
 import com.nuvio.app.features.home.HomeCatalogSection
 import com.nuvio.app.features.home.MetaPreview
 import com.nuvio.app.features.home.HomeCatalogSettingsRepository
+import com.nuvio.app.features.home.HomeContinueWatchingMaxRecentProgressItems
 import com.nuvio.app.features.home.HomeRepository
 import com.nuvio.app.features.home.buildAddonCatalogRefreshSignature
 import com.nuvio.app.features.home.buildHomeCatalogDefinitions
@@ -219,6 +220,7 @@ import com.nuvio.app.features.livetv.record.LiveTvRecording
 import com.nuvio.app.features.player.PlayerLaunch
 import com.nuvio.app.features.player.PlayerLaunchStore
 import com.nuvio.app.features.player.PlayerSettingsRepository
+import com.nuvio.app.features.player.PlayerStartOver
 import com.nuvio.app.features.player.SubtitleLanguageOption
 import com.nuvio.app.features.player.prepareExternalPlayerLaunch
 import com.nuvio.app.features.player.LockPlayerToLandscape
@@ -262,6 +264,7 @@ import com.nuvio.app.features.watchprogress.ResumePromptRepository
 import com.nuvio.app.features.watchprogress.WatchProgressRepository
 import com.nuvio.app.features.watchprogress.WatchProgressSourceCoordinator
 import com.nuvio.app.features.watchprogress.continueWatchingItemKey
+import com.nuvio.app.features.watchprogress.continueWatchingPlaces
 import com.nuvio.app.features.watchprogress.nextUpDismissKey
 import com.nuvio.app.features.watchprogress.toContinueWatchingItem
 import com.nuvio.app.features.watching.domain.isSeriesLikeWatchingContentType
@@ -1668,6 +1671,7 @@ internal fun MainAppContent(
 
         val onPlayFromBeginning: ContentPlayAction =
             { type, videoId, parentMetaId, parentMetaType, title, logo, poster, background, seasonNumber, episodeNumber, episodeTitle, episodeThumbnail, pauseDescription, _ ->
+                PlayerStartOver.choose(parentMetaId, seasonNumber, episodeNumber)
                 launchPlaybackWithDownloadPreference(
                     type = type,
                     videoId = videoId,
@@ -1918,6 +1922,7 @@ internal fun MainAppContent(
         }
 
         val onContinueWatchingStartFromBeginning: (ContinueWatchingItem) -> Unit = { item ->
+            PlayerStartOver.choose(item.parentMetaId, item.seasonNumber, item.episodeNumber)
             openContinueWatching(item, false, true)
         }
 
@@ -1975,8 +1980,13 @@ internal fun MainAppContent(
             } else {
                 // Live TV fork: the same title's other copies (provider / addons) go with it.
                 WatchingActions.removeFromContinueWatching(
-                    listOf(item.parentMetaId) +
-                        com.nuvio.app.features.livetv.ondemand.VodContinueTwins.twinsOf(item.parentMetaId),
+                    contentId = item.parentMetaId,
+                    twins = com.nuvio.app.features.livetv.ondemand.VodContinueTwins.twinsOf(
+                        item.parentMetaId,
+                        // The list that Home's cards come from.
+                        WatchProgressRepository.uiState.value.entries
+                            .continueWatchingPlaces(limit = HomeContinueWatchingMaxRecentProgressItems),
+                    ),
                 )
             }
         }

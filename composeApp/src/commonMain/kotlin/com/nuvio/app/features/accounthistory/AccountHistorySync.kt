@@ -34,8 +34,6 @@ internal interface PhoneHistory {
      */
     fun show(phoneProfileId: Int, rows: (HistoryKind) -> List<HistoryRow>?)
 
-    fun progressEntries(phoneProfileId: Int): List<WatchProgressEntry>
-
     /** False while a tracker is the chosen source: then nothing is deleted in the account. */
     fun usesOwnSource(): Boolean
 
@@ -52,8 +50,11 @@ internal interface HistoryAccount {
 }
 
 internal enum class HistoryOccasion {
-    /** The app's start, the return to it, another phone profile, every 15 minutes, a sign-in. */
+    /** The app's start, the return to it, another phone profile, every 15 minutes. */
     NORMAL,
+
+    /** The viewer signed in or chose to send first: reads at once, however short ago the last try was. */
+    VIEWER,
 
     /** Something was watched or tapped. */
     EVENT,
@@ -120,6 +121,7 @@ internal class AccountHistorySync(
         var stored: StoredLink? = null
         var isOn = false
         var isUnfinished = false
+        val isTurningOff get() = stored?.stopped == HistoryStop.TURNING_OFF
 
         /** The viewer turned the sync off, and an occasion may still be running. */
         @Volatile
@@ -159,6 +161,7 @@ internal class AccountHistorySync(
         }
         if (state == EarlierHistoryState.SET_ASIDE) state = profile.earlier.bringBack()
         profile.isUnfinished = state != EarlierHistoryState.PHONE
+        if (profile.isTurningOff) finishTurningOff(id, profile)
         return profile
     }
 
@@ -175,6 +178,30 @@ internal class AccountHistorySync(
 
     private fun bringBack(profile: PhoneProfile) {
         profile.isUnfinished = profile.earlier.bringBack() != EarlierHistoryState.PHONE
+    }
+
+    /** False: not saved, and everything is as before. */
+    private fun startTurningOff(id: Int, profile: PhoneProfile): Boolean {
+        val marked = profile.stored?.copy(stopped = HistoryStop.TURNING_OFF) ?: return false
+        if (!links.write(id, marked)) {
+            profile.stored?.let { links.write(id, it) }
+            return false
+        }
+        profile.stored = marked
+        profile.isOn = false
+        return true
+    }
+
+    /**
+     * Only with the phone's history back is off certain: then what waits is discarded, and the link goes last. A
+     * crash before that leaves a link that says so, and the next start comes here again.
+     */
+    private fun finishTurningOff(id: Int, profile: PhoneProfile): Boolean {
+        if (profile.isUnfinished) return false
+        profile.stored?.let { queue.discard(it.link) }
+        if (!links.remove(id)) return false
+        profile.stored = null
+        return true
     }
 
     /** When it can't be saved, the next start finds the reason again by itself. */
@@ -218,6 +245,9 @@ internal class AccountHistorySync(
     /** The phone profiles whose sync is on: those that [signOut] turns off. */
     fun turnedOn(): List<Int> = links.all().keys.filter { linkWhenOn(it) != null }.sorted()
 
+    /** Those and the ones whose sync stopped by itself, all that [leaveForGood] removes. */
+    fun linked(): List<Int> = links.all().keys.sorted()
+
     /** The signed-in account, for choosing one of its profiles. Null without a session. */
     suspend fun signedInServer(): AccountHistoryServer? = account.server()
 
@@ -231,6 +261,8 @@ internal class AccountHistorySync(
     suspend fun turnOn(id: Int, accountId: String, profileId: String, profileIndex: Int): Boolean = work.withLock {
         if (account.server()?.accountId != accountId) return@withLock false
         if (linkWhenOn(id) != null || isTaken(id, accountId, profileId)) return@withLock false
+        // Turning off comes to its end first: the history in the file is still to come back.
+        if (status(id).stopped == HistoryStop.TURNING_OFF) return@withLock false
         val new = runCatching { AccountProfileLink(accountId, profileId, profileIndex, nowMs()) }.getOrNull()
             ?: return@withLock false
         // The same account profile again: what waits since the last time is still to be sent.
@@ -255,8 +287,10 @@ internal class AccountHistorySync(
     }
 
     /**
-     * The viewer's own choice: brings the phone's history back and forgets the link. What still waits is
-     * discarded, so ask before. False: this could not be saved, and the sync is still on.
+     * The viewer's own choice: brings the phone's history back, discards what still waits, so ask before, and
+     * forgets the link. False: either nothing could be saved and the sync is still on, or the history isn't
+     * back; then the link stays as [HistoryStop.TURNING_OFF], nothing is read or sent, and this can be asked
+     * again, as the next start does by itself.
      */
     suspend fun turnOff(id: Int): Boolean {
         val profile = profile(id)
@@ -265,19 +299,15 @@ internal class AccountHistorySync(
         profile.gate.reset()
         try {
             return work.withLock {
-                val link = storedLink(id) ?: return@withLock true
+                if (storedLink(id) == null) return@withLock true
                 var isOff = false
                 exchange(id) {
-                    // The link goes first, so a crash in between ends in "off".
-                    isOff = links.remove(id)
-                    if (isOff) {
-                        it.stored = null
-                        it.isOn = false
+                    if (startTurningOff(id, it)) {
                         bringBack(it)
+                        isOff = finishTurningOff(id, it)
                     }
                 }
                 profile.gate.reset()
-                if (isOff) queue.discard(link)
                 isOff
             }
         } finally {
@@ -286,12 +316,12 @@ internal class AccountHistorySync(
     }
 
     /**
-     * One normal occasion before the viewer turns the sync off. False: something still waits, or was refused
+     * One occasion before the viewer turns the sync off. False: something still waits, or was refused
      * just now, which the viewer doesn't know yet.
      */
     suspend fun sendFirst(id: Int): Boolean {
         val refusedBefore = status(id).refused
-        occasion(id, HistoryOccasion.NORMAL)
+        occasion(id, HistoryOccasion.VIEWER)
         return status(id).run { waiting == 0 && refused <= refusedBefore }
     }
 
@@ -307,13 +337,32 @@ internal class AccountHistorySync(
         sendSoon(id)
     }
 
-    /** Ask before, as for [turnOff]. False: one profile could not be turned off, and nobody was signed out. */
+    /**
+     * Ask before, as for [turnOff]. False: one profile is still on, and nobody was signed out. One whose history
+     * isn't back yet is no obstacle: it sends nothing any more, and its way back needs no session.
+     */
     suspend fun signOut(): Boolean {
-        val stayedOn = turnedOn().filterNot { turnOff(it) }
-        if (stayedOn.isNotEmpty()) return false
+        turnedOn().forEach { turnOff(it) }
+        if (turnedOn().isNotEmpty()) return false
+        endSession()
+        return true
+    }
+
+    /**
+     * Before this phone's profiles are emptied: the stopped links go too, with what waits for them. False: one
+     * link is still there, also when only its history isn't back, which would otherwise return into the emptied
+     * phone. Then nobody was signed out.
+     */
+    suspend fun leaveForGood(): Boolean {
+        linked().forEach { turnOff(it) }
+        if (linked().isNotEmpty()) return false
+        endSession()
+        return true
+    }
+
+    private suspend fun endSession() {
         account.signOut()
         sessionLost()
-        return true
     }
 
     /** The links and what waits stay, for the same account after its next sign-in. */
@@ -341,13 +390,18 @@ internal class AccountHistorySync(
         if (profile.isStopping) return
         val gate = profile.gate
         val before = gate.state.value
-        if (before == HistoryGateState.Ready) {
+        // An open gate whose complete read is too old goes the way of a closed one. It closes for the read, and
+        // stays closed when that fails, so nothing is sent on the old state.
+        if (before == HistoryGateState.Ready && !gate.needsCompleteRead()) {
             if (!isRecent(profile.lastReadMs)) {
                 profile.lastReadMs = nowMs()
                 gate.readChanges(server, link)
             }
-        } else {
-            if (why == HistoryOccasion.EVENT && !mayReadForEvent(before, profile.lastReadMs)) return
+        } else if (why == HistoryOccasion.EVENT && !mayReadForEvent(before, profile.lastReadMs)) {
+            return
+        } else if (why != HistoryOccasion.NORMAL || before !is HistoryGateState.ReadOnly || !isRecent(profile.lastReadMs)) {
+            // A complete read is many requests, and iOS reports a return after Control Center too. The first
+            // read of a run, after turning on or after a lost session finds the gate off and doesn't wait.
             profile.lastReadMs = nowMs()
             val now = gate.read(server, link)
             if (now is HistoryGateState.Off) {
@@ -386,21 +440,33 @@ internal class AccountHistorySync(
     // Events. Each belongs to the phone profile it happened in, whichever is active now, and takes that
     // profile's link of this moment. False: the sync is off there, and the repository goes on as without it.
 
-    /** [send] is false for the places that the player saves while it plays: they wait for the next event. */
-    fun played(id: Int, entry: WatchProgressEntry, send: Boolean): Boolean {
+    /**
+     * [send] is false for the places that the player saves while it plays: they wait for the next event. Without
+     * [mayLower] a place far before the account's is held back: it doesn't wait either, and once the playback has
+     * ended the account's place shows again.
+     */
+    fun played(id: Int, entry: WatchProgressEntry, mayLower: Boolean, send: Boolean): Boolean {
         val link = linkWhenOn(id) ?: return false
-        val push = HistoryPush.progress(entry, phone.progressEntries(id)) ?: return true
-        queue.push(link, push, nowMs())
-        if (send) sendSoon(id)
+        val push = HistoryPush.progress(entry, mayLower) ?: return true
+        val waits = queue.push(link, push, nowMs(), profile(id).gate.rows(HistoryKind.PROGRESS).orEmpty())
+        if (send && waits) sendSoon(id)
+        if (send && !waits) {
+            // The repository puts the place in its list right after this; only then can the account's replace it.
+            scope.launch {
+                delay(HELD_BACK_MS)
+                occasion(id, HistoryOccasion.EVENT)
+            }
+        }
         return true
     }
 
     /** [playback] is the entry whose end made the marks, null for a tap. */
     fun marked(id: Int, items: Collection<WatchedItem>, playback: WatchProgressEntry?, send: Boolean): Boolean {
         val link = linkWhenOn(id) ?: return false
-        val known = phone.progressEntries(id)
-        val pushes = items.mapNotNull { HistoryPush.watched(it, playback, known) }
+        val pushes = items.mapNotNull { HistoryPush.watched(it, playback) }
         pushes.forEach { queue.push(link, it, nowMs()) }
+        // Where the account has the mark already, its own one stays and has to show, also after a clean-up here.
+        hidden.showAgain(link, pushes.filter { it.rule == WaitingRule.ONLY_NEW }.map { it.key.identity }.toSet())
         if (send && pushes.isNotEmpty()) sendSoon(id)
         return true
     }
@@ -428,11 +494,7 @@ internal class AccountHistorySync(
     /** Places that left the phone, by a tap or by a clean-up. Never deletes anything in the account. */
     fun progressLeft(id: Int, entries: Collection<WatchProgressEntry>): Boolean {
         if (linkWhenOn(id) == null) return false
-        val known = phone.progressEntries(id) + entries
-        return left(
-            id,
-            entries.flatMap { entry -> entry.placeKeys(known).map { it to entry.lastUpdatedEpochMs } },
-        )
+        return left(id, entries.flatMap { entry -> entry.placeKeys().map { it to entry.lastUpdatedEpochMs } })
     }
 
     /** As [progressLeft], for watched marks. */
@@ -511,6 +573,7 @@ internal class AccountHistorySync(
     private companion object {
         const val RECENT_MS = 2 * 60_000L
         const val STATUS_EVERY_MS = 1_000L
+        const val HELD_BACK_MS = 1_000L
     }
 }
 

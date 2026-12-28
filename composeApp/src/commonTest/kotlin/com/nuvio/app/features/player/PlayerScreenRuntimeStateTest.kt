@@ -7,8 +7,12 @@ import com.nuvio.app.features.player.skip.NextEpisodeInfo
 import com.nuvio.app.features.streams.StreamItem
 import com.nuvio.app.features.streams.StreamsUiState
 import com.nuvio.app.features.watchprogress.WatchProgressRepository
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -255,6 +259,68 @@ class PlayerScreenRuntimeStateTest {
         assertTrue(notOut.nextEpisodeAutoPlayAutomatic)
         assertTrue(notOut.opensNextByItself(automatic = true))
         job.cancel()
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun theNextEpisodeStaysOnItsWayWhileItsSourceIsPrepared() = runTest {
+        val search = Job()
+        val runtime = runtimeWithNextEpisodeOnItsWay(search).apply { scope = backgroundScope }
+        val episode = MetaVideo(id = "next", title = "Next", season = 1, episode = 2)
+        val stream = StreamItem(url = "https://example.com/next.mp4", addonName = "Addon", addonId = "addon")
+        val ready = CompletableDeferred<Unit>()
+        runtime.launchPreparation(nextEpisode = true) {
+            ready.await()
+            runtime.switchToEpisodeStream(stream, episode, isAutoPlay = true, autoSelection = PlayerSourceFallbackTried.None)
+        }
+        runCurrent()
+        assertTrue(runtime.isNextEpisodeOnItsWay)
+        // The old episode ends: no second search. A tap makes it the viewer's choice.
+        runtime.playNextEpisode(automatic = true)
+        assertSame(search, runtime.nextEpisodeAutoPlayJob)
+        runtime.playNextEpisode()
+        assertSame(search, runtime.nextEpisodeAutoPlayJob)
+        assertFalse(runtime.nextEpisodeAutoPlayAutomatic)
+
+        ready.complete(Unit)
+        runCurrent()
+        assertEquals("https://example.com/next.mp4", runtime.activeSourceUrl)
+        assertFalse(runtime.isNextEpisodeOnItsWay)
+        assertFalse(runtime.viewerPaused)
+        search.cancel()
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun aPreparationThatFailsIsCancelledOrNeverEndsIsNotOnItsWayForGood() = runTest {
+        val runtime = PlayerScreenRuntime(testPlayerScreenArgs()).apply { scope = backgroundScope }
+        // Failed: the message has been shown.
+        runtime.launchPreparation(nextEpisode = true) {}
+        runCurrent()
+        assertFalse(runtime.isNextEpisodeOnItsWay)
+
+        val dismissed = runtime.launchPreparation(nextEpisode = true) { awaitCancellation() }
+        runtime.cancelNextEpisodeAutoPlay()
+        assertTrue(dismissed.isCancelled)
+        assertFalse(runtime.isNextEpisodeOnItsWay)
+
+        // The viewer picks another one in the list. The end of the first doesn't end what came after it.
+        val replaced = runtime.launchPreparation(nextEpisode = true) { awaitCancellation() }
+        val episode = MetaVideo(id = "tt1234567:1:3", title = "Episode 3", season = 1, episode = 3)
+        runtime.switchToEpisodeStream(StreamItem(url = "https://example.com/3.mp4", addonName = "Addon", addonId = "addon"), episode)
+        assertTrue(replaced.isCancelled)
+        val never = runtime.launchPreparation(nextEpisode = true) { awaitCancellation() }
+        runCurrent()
+        assertSame(never, runtime.nextEpisodePreparation)
+
+        advanceTimeBy(NEXT_EPISODE_PREPARATION_LIMIT_MS + 1L)
+        assertTrue(never.isCancelled)
+        assertFalse(runtime.isNextEpisodeOnItsWay)
+
+        // Another source for the film on screen is none.
+        val other = runtime.launchPreparation(nextEpisode = false) { awaitCancellation() }
+        assertFalse(runtime.isNextEpisodeOnItsWay)
+        other.cancel()
     }
 
     @Test

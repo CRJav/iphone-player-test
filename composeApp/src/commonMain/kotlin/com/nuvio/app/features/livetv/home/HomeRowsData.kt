@@ -303,12 +303,13 @@ internal object HomeLiveRowsData {
      */
     fun removeFromHome(row: HomeLiveRow, item: VodItem) {
         if (row.source == HomeLiveRow.VOD_CONTINUE) {
-            WatchingActions.removeFromContinueWatching(
-                WatchProgressRepository.uiState.value.entries
-                    .filter { continueUid(it) == item.uid }
-                    .map { it.parentMetaId }
-                    .distinct(),
-            )
+            // The newest place is the card's own; under another id the title was saved before it was matched anew.
+            val ids = WatchProgressRepository.uiState.value.entries
+                .filter { continueUid(it) == item.uid }
+                .sortedByDescending { it.lastUpdatedEpochMs }
+                .map { it.parentMetaId }
+                .distinct()
+            if (ids.isNotEmpty()) WatchingActions.removeFromContinueWatching(ids.first(), twins = ids.drop(1))
         } else {
             LiveTvPreferences.hideVodOnHome(item.uid)
         }

@@ -60,8 +60,8 @@ internal fun accountPage(signIn: PartySignIn, status: AccountHistoryStatus?): Ac
             else -> AccountForm.SWITCH_IS_OFF
         },
         hasAccount = isSignedIn,
-        // It can be turned off without a sign-in, but not on.
-        switchIsOn = status?.isOn?.takeIf { it || isSignedIn },
+        // It can be turned off without a sign-in, but not on. Until it is off completely it can be turned off again.
+        switchIsOn = status?.run { isOn || stopped == HistoryStop.TURNING_OFF }?.takeIf { it || isSignedIn },
         lines = lines,
         waiting = status?.waiting ?: 0,
         refused = status?.refused ?: 0,
@@ -91,8 +91,10 @@ private fun HistoryGateState.line(waiting: Int): AccountLine = when (this) {
     }
 }
 
-private fun HistoryStop.line(): AccountLine = when (this) {
+/** Null: the line about the earlier history says it. */
+private fun HistoryStop.line(): AccountLine? = when (this) {
     HistoryStop.OTHER_ACCOUNT -> AccountLine.STOPPED_OTHER_ACCOUNT
     HistoryStop.PROFILE_CHANGED -> AccountLine.STOPPED_PROFILE_CHANGED
     HistoryStop.HISTORY_UNFINISHED -> AccountLine.STOPPED_HISTORY_UNFINISHED
+    HistoryStop.TURNING_OFF -> null
 }

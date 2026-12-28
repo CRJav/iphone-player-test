@@ -15,6 +15,12 @@ internal enum class HistoryStop {
 
     /** The phone's own earlier history could not be set aside completely. */
     HISTORY_UNFINISHED,
+
+    /**
+     * The viewer turned the sync off, and the phone's own history isn't back yet. Written before anything is
+     * moved, so no start of the app turns the sync on again; the link goes last.
+     */
+    TURNING_OFF,
 }
 
 /**
@@ -24,7 +30,7 @@ internal enum class HistoryStop {
 @Serializable
 internal data class StoredLink(val link: AccountProfileLink, val stopped: HistoryStop?)
 
-/** One file per phone profile. The viewer's own switching off removes it. */
+/** One file per phone profile. The viewer's own switching off removes it, once the phone's history is back. */
 internal class AccountHistoryLinks(private val files: AccountHistoryFiles) {
 
     /** Null when there is none or it can't be read: then the sync is off. */
@@ -37,7 +43,7 @@ internal class AccountHistoryLinks(private val files: AccountHistoryFiles) {
         return files.write(path(phoneProfileId), text) && files.read(path(phoneProfileId)) == text
     }
 
-    /** True only when the file is gone: one that stayed would turn the sync on again at the next start. */
+    /** True only when the file is gone. */
     fun remove(phoneProfileId: Int): Boolean {
         files.delete(path(phoneProfileId))
         return "$phoneProfileId$ENDING" !in files.list(LINKS_FOLDER) && files.read(path(phoneProfileId)) == null

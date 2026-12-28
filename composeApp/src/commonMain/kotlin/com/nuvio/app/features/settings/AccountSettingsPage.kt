@@ -34,7 +34,11 @@ import com.nuvio.app.core.ui.NuvioSurfaceCard
 import com.nuvio.app.core.ui.NuvioTokens
 import com.nuvio.app.core.ui.nuvio
 import com.nuvio.app.features.accounthistory.AccountHistory
+import com.nuvio.app.features.accounthistory.AccountSignOutDialog
+import com.nuvio.app.features.accounthistory.whyNotOff
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.action_cancel
 import nuvio.composeapp.generated.resources.compose_settings_page_account
@@ -51,6 +55,7 @@ import nuvio.composeapp.generated.resources.settings_account_sign_out_confirm_ti
 import nuvio.composeapp.generated.resources.settings_account_status
 import nuvio.composeapp.generated.resources.settings_account_status_anonymous
 import nuvio.composeapp.generated.resources.settings_account_status_signed_in
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 internal fun LazyListScope.accountSettingsContent(
@@ -68,6 +73,8 @@ private fun AccountSettingsBody(
     val authState by AuthRepository.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     var showSignOutConfirm by remember { mutableStateOf(false) }
+    var askAboutChanges by remember { mutableStateOf(false) }
+    var syncProblem by remember { mutableStateOf<StringResource?>(null) }
     var showDeleteConfirm by remember { mutableStateOf(false) }
     var isDeletingAccount by remember { mutableStateOf(false) }
     var deleteErrorMessage by remember { mutableStateOf<String?>(null) }
@@ -120,8 +127,18 @@ private fun AccountSettingsBody(
         NuvioPrimaryButton(
             modifier = Modifier.settingsSearchRow(stringResource(Res.string.settings_account_sign_out)),
             text = stringResource(Res.string.settings_account_sign_out),
-            onClick = { showSignOutConfirm = true },
+            onClick = {
+                syncProblem = null
+                showSignOutConfirm = true
+            },
         )
+        syncProblem?.let { problem ->
+            Text(
+                text = stringResource(problem),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.nuvio.colors.danger,
+            )
+        }
 
         if (canDeleteAccount) {
             DeleteAccountCard(
@@ -143,13 +160,37 @@ private fun AccountSettingsBody(
         onConfirm = {
             showSignOutConfirm = false
             scope.launch {
-                // It empties this phone's profiles, so their links to the Nuvio account go first. Deletes nothing there.
-                AccountHistory.sync?.takeIf { it.turnedOn().isNotEmpty() }?.signOut()
+                // It empties this phone's profiles, so their links to the Nuvio account go first, also those whose
+                // sync stopped by itself. Deletes nothing there.
+                val sync = AccountHistory.sync
+                val profiles = sync?.linked().orEmpty()
+                if (sync != null && profiles.isNotEmpty()) {
+                    // Changes that wait or were refused: the viewer chooses first, and the dialog goes on from there.
+                    if (profiles.map { sync.status(it) }.any { it.waiting + it.refused > 0 }) {
+                        askAboutChanges = true
+                        return@launch
+                    }
+                    if (!sync.leaveForGood()) {
+                        syncProblem = sync.whyNotOff(profiles)
+                        return@launch
+                    }
+                }
                 AuthRepository.signOut()
             }
         },
         onDismiss = { showSignOutConfirm = false },
     )
+
+    val sync = AccountHistory.sync
+    if (sync != null && askAboutChanges) {
+        AccountSignOutDialog(
+            sync = sync,
+            onClose = { askAboutChanges = false },
+            forGood = true,
+            // Empties this phone's profiles, on the main thread as without the dialog.
+            afterwards = { withContext(Dispatchers.Main) { AuthRepository.signOut() } },
+        )
+    }
 
     NuvioStatusModal(
         title = stringResource(Res.string.settings_account_delete_confirm_title),

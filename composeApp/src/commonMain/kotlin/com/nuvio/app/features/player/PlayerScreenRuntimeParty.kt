@@ -249,7 +249,7 @@ internal fun PlayerScreenRuntime.BindPartyEffects() {
                 if (!isPartySynced) {
                     // The engine does it by itself. shouldPlay follows for films only: the next load by the app reads it.
                     // Also while a party watches something else.
-                    if (keepsPauseOutsideParty) {
+                    if (keepsPause) {
                         shouldPlay = playing
                         if (playing) sleepTimer.viewerChose()
                     }
@@ -260,6 +260,7 @@ internal fun PlayerScreenRuntime.BindPartyEffects() {
             }
 
             override fun handleSeekTo(positionMs: Long): Boolean {
+                placeRelease.viewerSeeks()
                 if (!isPartySynced) return false
                 val targetMs = if (isPartyControlLocked) ownSeekTarget(positionMs) else positionMs
                 if (targetMs != null) {
@@ -271,6 +272,7 @@ internal fun PlayerScreenRuntime.BindPartyEffects() {
             }
 
             override fun handleSeekBy(offsetMs: Long): Boolean {
+                placeRelease.viewerSeeks()
                 if (!isPartySynced) return false
                 this@BindPartyEffects.seekBy(offsetMs)
                 return true
@@ -304,8 +306,8 @@ internal fun PlayerScreenRuntime.BindPartyEffects() {
     LaunchedEffect(partyId) {
         if (partyId == null) {
             clearPartyNudge()
-            // Else the next load by the app would start the paused film.
-            if (staysPausedAfterParty(keepsPause, viewerPaused, playbackSnapshot.isPlaying)) shouldPlay = false
+            // Else a film that buffers just now would be paused at the next load by the app.
+            viewerPaused = staysPausedAfterParty(keepsPause, viewerPaused, shouldPlay)
             return@LaunchedEffect
         }
         val clock = TimeSource.Monotonic

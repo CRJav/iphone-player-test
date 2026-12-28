@@ -7,7 +7,6 @@ import com.nuvio.app.features.library.sync.toLibraryItem
 import com.nuvio.app.features.watched.WatchedItem
 import com.nuvio.app.features.watched.normalizeWatchedMarkedAtEpochMs
 import com.nuvio.app.features.watchprogress.WatchProgressEntry
-import com.nuvio.app.features.watchprogress.buildWatchProgressKey
 import com.nuvio.app.features.watchprogress.isWatchProgressComplete
 import com.nuvio.app.features.watchprogress.newestByProgressKey
 import kotlinx.atomicfu.locks.SynchronizedObject
@@ -44,6 +43,12 @@ internal class HiddenHistory(private val files: AccountHistoryFiles) {
         if (back.isNotEmpty()) store(link, hidden - back.map { it.key.identity }.toSet())
     }
 
+    /** The viewer set them again: they show, whatever the account's time says. */
+    fun showAgain(link: AccountProfileLink, identities: Set<String>) = synchronized(lock) {
+        val hidden = load(link)
+        if (identities.any(hidden::containsKey)) store(link, hidden - identities)
+    }
+
     private fun path(link: AccountProfileLink) = "$HIDDEN_FOLDER/${link.fileKey}.json"
 
     private fun load(link: AccountProfileLink): Map<String, Long> = loaded.getOrPut(link.fileKey) {
@@ -59,6 +64,22 @@ internal class HiddenHistory(private val files: AccountHistoryFiles) {
     }
 }
 
+private const val LOWER_BY_MS = 5 * 60_000L
+
+/** Whether the place in [value] is more than five minutes before the newest one that [rows] have of the same film or episode. */
+internal fun lowersPlace(value: JsonObject, rows: Collection<HistoryRow>): Boolean {
+    val place = historyRow(HistoryKind.PROGRESS, value)
+    val known = rows.filter { row ->
+        // An older row of the account may have a key of its own.
+        row.key.identity == place.key.identity || row.key.kind == HistoryKind.PROGRESS &&
+            row.contentId == place.contentId && row.season == place.season && row.episode == place.episode
+    }.maxByOrNull { it.timeMs } ?: return false
+    return known.json.long("position") - value.long("position") > LOWER_BY_MS
+}
+
+internal fun WaitingWrite.isHeldBack(rows: Collection<HistoryRow>): Boolean =
+    rule == WaitingRule.NOT_LOWER && value != null && lowersPlace(value, rows)
+
 /** The account's entries as the phone shows them: [rows] with the [waiting] changes already in place. */
 internal fun rowsWithWaiting(
     kind: HistoryKind,
@@ -70,6 +91,7 @@ internal fun rowsWithWaiting(
         val account = shown[write.key.identity]
         // The newest wins here as it does in the account.
         if (account != null && account.timeMs > write.timeMs) return@forEach
+        if (write.isHeldBack(shown.values)) return@forEach
         if (write.value == null) shown.remove(write.key.identity) else shown[write.key.identity] = historyRow(kind, write.value)
     }
     return shown.values.filterNot { it.key.staysOnPhone() }
@@ -77,18 +99,12 @@ internal fun rowsWithWaiting(
 
 /**
  * What stays on the phone, and the account's [rows] instead of the rest. The phone's own entry goes on
- * being used where it is the same one: it knows the title, the pictures and the source.
+ * being used where it is the same one, by its key or id and never by its title: it knows the title, the
+ * pictures and the source.
  */
 internal fun progressToShow(phone: Collection<WatchProgressEntry>, rows: Collection<HistoryRow>): List<WatchProgressEntry> {
     val (staying, own) = phone.partition(WatchProgressEntry::staysOnPhone)
-    val ownByKey = own.map { entry ->
-        val sent = entry.withKnownImdbId(own)
-        if (sent === entry) {
-            entry
-        } else {
-            sent.copy(progressKey = buildWatchProgressKey(sent.parentMetaId, sent.seasonNumber, sent.episodeNumber))
-        }
-    }.newestByProgressKey()
+    val ownByKey = own.newestByProgressKey()
     return staying + rows.map { row ->
         val same = ownByKey[row.key.id] ?: own.firstOrNull {
             it.parentMetaId == row.contentId && it.seasonNumber == row.season && it.episodeNumber == row.episode

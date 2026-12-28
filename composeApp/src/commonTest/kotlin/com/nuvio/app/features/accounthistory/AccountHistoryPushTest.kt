@@ -5,6 +5,7 @@ import com.nuvio.app.features.library.LibraryItem
 import com.nuvio.app.features.tracking.TrackingListStatus
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -17,18 +18,18 @@ class AccountHistoryPushTest {
 
     private fun json(text: String): JsonElement = historyJson.parseToJsonElement(text)
 
-    private fun episode(id: String, title: String = "Made up") = movie(id, time, title).copy(
+    private fun episode(id: String) = movie(id, time).copy(
         contentType = "series", parentMetaType = "series", videoId = "$id:1:3", seasonNumber = 1, episodeNumber = 3,
     )
 
-    private fun onDemand(id: String, title: String = "Made up") = movie(id, time, title).copy(
+    private fun onDemand(id: String) = movie(id, time).copy(
         videoId = "livetv-ondemand:movie:list:7", providerAddonId = "livetv-ondemand",
     )
 
     @Test
     fun progressLooksLikeTheTvs() {
         // An older key that the phone kept is not sent.
-        val movie = HistoryPush.progress(movie("tt1", time).copy(progressKey = "old key"), emptyList())
+        val movie = HistoryPush.progress(movie("tt1", time).copy(progressKey = "old key"))
         assertEquals(
             json(
                 """{"content_id":"tt1","content_type":"movie","video_id":"tt1","position":5000,"duration":90000,
@@ -41,7 +42,7 @@ class AccountHistoryPushTest {
                 """{"content_id":"tt2","content_type":"series","video_id":"tt2:1:3","season":1,"episode":3,
                 "position":5000,"duration":90000,"last_watched":$time,"progress_key":"tt2_s1e3"}""",
             ),
-            HistoryPush.progress(episode("tt2"), emptyList())?.value,
+            HistoryPush.progress(episode("tt2"))?.value,
         )
     }
 
@@ -52,7 +53,7 @@ class AccountHistoryPushTest {
                 """{"content_id":"tt1","content_type":"movie","title":"Made up","season":null,"episode":null,
                 "watched_at":$time}""",
             ),
-            HistoryPush.watched(mark("tt1", time), null, emptyList())?.value,
+            HistoryPush.watched(mark("tt1", time), null)?.value,
         )
         assertEquals(json("""{"content_id":"tt1"}"""), HistoryKey.watched("tt1", null, null).toDeleteJson())
         assertEquals(
@@ -66,16 +67,20 @@ class AccountHistoryPushTest {
         val item = LibraryItem(
             id = "tt1", type = "movie", name = "Made up", poster = "custom", rawPosterUrl = "own", logo = "logo",
             imdbRating = "7.5", genres = listOf("Drama"), posterShape = PosterShape.Landscape, savedAtEpochMs = time,
-            status = TrackingListStatus.WATCHING, statusUpdatedAt = time,
+            status = TrackingListStatus.WATCHING, statusUpdatedAt = time + 1,
         )
         assertEquals(
             json(
                 """{"content_id":"tt1","content_type":"movie","name":"Made up","poster":"own","poster_shape":"LANDSCAPE",
                 "background":null,"description":null,"release_info":null,"imdb_rating":7.5,"genres":["Drama"],
-                "addon_base_url":null,"added_at":$time}""",
+                "addon_base_url":null,"added_at":$time,"status":"watching","status_updated_at":${time + 1}}""",
             ),
             HistoryPush.library(item)?.value,
         )
+        // As the TV dates it: with the title itself, and "plan to watch" when nothing else is known.
+        val plain = assertNotNull(HistoryPush.library(item.copy(status = null, statusUpdatedAt = 0L))).value
+        assertEquals(JsonPrimitive("plantowatch"), plain["status"])
+        assertEquals(JsonPrimitive(time), plain["status_updated_at"])
         assertEquals(
             json("""{"content_id":"tt1","content_type":"movie"}"""),
             HistoryKey.library("tt1", "movie").toDeleteJson(),
@@ -94,15 +99,12 @@ class AccountHistoryPushTest {
     }
 
     @Test
-    fun aTmdbIdBecomesAKnownImdbId() {
-        val known = listOf(movie("tt1", 1, "Other"), episode("tt9", "Film"), movie("tt2", 1, " film "))
-        assertEquals("tt2", movie("tmdb:7", time, "Film").withKnownImdbId(known).parentMetaId)
-        assertEquals("tt9", episode("tmdb:7", "Film").withKnownImdbId(known).parentMetaId)
-        assertEquals("tmdb:7", movie("tmdb:7", time, "Unknown").withKnownImdbId(known).parentMetaId)
-        assertEquals("tmdb:7", movie("tmdb:7", time, "").withKnownImdbId(listOf(movie("tt3", 1, ""))).parentMetaId)
-        assertEquals("tt5", movie("tt5", time, "Film").withKnownImdbId(known).parentMetaId)
-        val mark = HistoryPush.watched(mark("tmdb:7", time), movie("tmdb:7", time, "Film"), known)
-        assertEquals(HistoryKey.watched("tt2", null, null), mark?.key)
+    fun everyEntryGoesUpUnderItsOwnId() {
+        assertEquals(HistoryKey.progress("tmdb:7"), HistoryPush.progress(movie("tmdb:7", time))?.key)
+        assertEquals(HistoryKey.progress("tmdb:7_s1e3"), HistoryPush.progress(episode("tmdb:7"))?.key)
+        val mark = HistoryPush.watched(mark("tmdb:7", time), movie("tmdb:7", time))
+        assertEquals(HistoryKey.watched("tmdb:7", null, null), mark?.key)
+        assertEquals(WaitingRule.NEWEST, mark?.rule)
     }
 
     @Test
@@ -119,17 +121,17 @@ class AccountHistoryPushTest {
             movie("two words", time),
             movie("tt1", time).copy(lastPositionMs = 1L, durationMs = 1L),
         ).forEachIndexed { index, entry ->
-            assertNull(HistoryPush.progress(entry, emptyList()), "entry $index")
+            assertNull(HistoryPush.progress(entry), "entry $index")
         }
         // The mark has lost where it came from; the playback still knows.
-        assertNull(HistoryPush.watched(mark("tmdb:7", time), onDemand("tmdb:7"), emptyList()))
-        assertNull(HistoryPush.watched(mark("tmdb:7", time).copy(videoId = "livetv-ondemand:movie:list:7"), null, emptyList()))
+        assertNull(HistoryPush.watched(mark("tmdb:7", time), onDemand("tmdb:7")))
+        assertNull(HistoryPush.watched(mark("tmdb:7", time).copy(videoId = "livetv-ondemand:movie:list:7"), null))
         assertNull(HistoryPush.library(LibraryItem(id = "srv1:home:5", type = "movie", name = "Made up", savedAtEpochMs = time)))
     }
 
     @Test
     fun onDemandWithAnImdbIdGetsTheTitlesOwnVideoId() {
-        val sent = assertNotNull(HistoryPush.progress(onDemand("tmdb:7", "Film"), listOf(movie("tt2", 1, "Film"))))
+        val sent = assertNotNull(HistoryPush.progress(onDemand("tt2")))
         assertEquals(HistoryKey.progress("tt2"), sent.key)
         assertTrue("\"video_id\":\"tt2\"" in sent.value.toString())
         assertTrue("livetv" !in sent.value.toString())

@@ -3,8 +3,10 @@ package com.nuvio.app.features.accounthistory
 import com.nuvio.app.features.watched.WatchedItem
 import com.nuvio.app.features.watchprogress.WatchProgressEntry
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
 
@@ -48,7 +50,7 @@ internal fun mark(id: String, time: Long, episode: Int? = null) = WatchedItem(
     markedAtEpochMs = time,
 )
 
-/** A made-up account: it answers from its lists and remembers what was asked and written. */
+/** A made-up account: it answers from its lists, takes writes into them and remembers what was asked and written. */
 internal class FakeAccountServer(private val now: () -> Long) : AccountHistoryServer {
     class Write(val function: AccountWrite, val profileIndex: Int, val items: JsonArray)
 
@@ -60,6 +62,9 @@ internal class FakeAccountServer(private val now: () -> Long) : AccountHistorySe
     /** Takes the place of the normal answer; it may throw. */
     val instead = mutableMapOf<AccountRead, (JsonObject) -> String>()
     var writeError: Throwable? = null
+
+    /** The write is done, and then this comes instead of the answer. */
+    var lostAnswer: Throwable? = null
 
     /** Ids of entries that the account refuses with a 400, together with everything sent beside them. */
     val badIds = mutableSetOf<String>()
@@ -85,7 +90,34 @@ internal class FakeAccountServer(private val now: () -> Long) : AccountHistorySe
         writeError?.let { throw it }
         if (badIds.any { id -> items.any { id in it.toString() } }) throw AccountServerError(400)
         writes += Write(write, ready.link.profileIndex, items)
+        items.forEach { take(write, it) }
+        lostAnswer?.let { throw it }
         return AccountAnswer("", serverTime())
+    }
+
+    private fun take(write: AccountWrite, item: JsonElement) {
+        val (kind, isPush) = when (write) {
+            AccountWrite.PUSH_PROGRESS -> HistoryKind.PROGRESS to true
+            AccountWrite.DELETE_PROGRESS -> HistoryKind.PROGRESS to false
+            AccountWrite.PUSH_WATCHED -> HistoryKind.WATCHED to true
+            AccountWrite.DELETE_WATCHED -> HistoryKind.WATCHED to false
+            AccountWrite.PUSH_LIBRARY -> HistoryKind.LIBRARY to true
+            AccountWrite.DELETE_LIBRARY -> HistoryKind.LIBRARY to false
+        }
+        val key = if (isPush) historyRow(kind, item.jsonObject).key else deletedKey(kind, item)
+        val list = rows.getValue(kind)
+        list.removeAll { row -> historyRows(kind, "[$row]").single().key.identity == key.identity }
+        if (isPush) list += item.toString()
+    }
+
+    private fun deletedKey(kind: HistoryKind, item: JsonElement): HistoryKey {
+        fun text(name: String) = item.jsonObject.getValue(name).jsonPrimitive.content
+        return when (kind) {
+            HistoryKind.PROGRESS -> HistoryKey.progress(item.jsonPrimitive.content)
+            HistoryKind.WATCHED ->
+                HistoryKey.watched(text("content_id"), item.jsonObject["season"]?.jsonPrimitive?.int, item.jsonObject["episode"]?.jsonPrimitive?.int)
+            HistoryKind.LIBRARY -> HistoryKey.library(text("content_id"), text("content_type"))
+        }
     }
 
     private fun serverTime(): Long? = phoneAheadMs?.let { now() - it }
@@ -157,7 +189,7 @@ internal class HistoryFixture {
     val queue = AccountHistoryQueue(files)
 
     fun pushMovie(id: String, time: Long = now, link: AccountProfileLink = testLink): Boolean =
-        queue.push(link, checkNotNull(HistoryPush.progress(movie(id, time), emptyList())), now)
+        queue.push(link, checkNotNull(HistoryPush.progress(movie(id, time))), now)
 
     fun deleteMovie(id: String, tappedAt: Long = now): Int =
         queue.delete(testLink, checkNotNull(DeletePermit.forTap(listOf(HistoryKey.progress(id)), tappedAt, false)), now)

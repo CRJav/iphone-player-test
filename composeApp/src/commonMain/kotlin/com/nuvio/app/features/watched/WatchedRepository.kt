@@ -881,9 +881,17 @@ object WatchedRepository {
         val timestampedItems = items.map { watchedItem ->
             watchedItem.copy(markedAtEpochMs = markedAt)
         }
+        // With the account's sync on, a tap on a season leaves the marks that are there already with their time.
+        val keepsOldMarks = playback == null && !isPhoneOnly && source.providerId == null &&
+            AccountHistory.isOn(currentProfileId)
+        val newItems = if (keepsOldMarks) {
+            timestampedItems.filterNot { isWatched(it.id, it.type, it.season, it.episode) }
+        } else {
+            timestampedItems
+        }
         // Before they are in the list: the account's sync would take out marks it doesn't know.
         val isHandedOver = !isPhoneOnly &&
-            AccountHistory.sync?.marked(currentProfileId, timestampedItems, playback, send = syncRemote) == true
+            AccountHistory.sync?.marked(currentProfileId, newItems, playback, send = syncRemote) == true
         itemsStore.update { nuvioItems, providerItems, dirtyNuvioKeys, dirtyProviderKeys ->
             val targetItems = source.providerId
                 ?.let { providerId -> providerItems.getOrPut(providerId, ::mutableMapOf) }
@@ -891,7 +899,7 @@ object WatchedRepository {
             val dirtyKeys = source.providerId
                 ?.let { providerId -> dirtyProviderKeys.getOrPut(providerId, ::mutableSetOf) }
                 ?: dirtyNuvioKeys
-            timestampedItems.forEach { watchedItem ->
+            newItems.forEach { watchedItem ->
                 val key = watchedItemKey(watchedItem.type, watchedItem.id, watchedItem.season, watchedItem.episode)
                 targetItems[key] = watchedItem
                 dirtyKeys += key

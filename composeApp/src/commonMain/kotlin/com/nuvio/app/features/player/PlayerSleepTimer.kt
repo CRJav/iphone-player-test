@@ -100,7 +100,7 @@ internal class PlayerSleepTimer {
 internal fun PlayerScreenRuntime.sleepAtItemEnd() {
     sleepTimer.startUntilItemEnd()
     if (!nextEpisodeAutoPlayAutomatic) return
-    if (nextEpisodeAutoPlayJob?.isActive == true) nextEpisodeHeld = true
+    if (nextEpisodeAutoPlayJob?.isActive == true || nextEpisodePreparation != null) nextEpisodeHeld = true
     cancelNextEpisodeAutoPlay()
 }
 
@@ -117,7 +117,7 @@ internal fun PlayerScreenRuntime.BindSleepTimer() {
     LaunchedEffect(sleepTimer.isActive) {
         while (sleepTimer.isActive) {
             // The viewer asked for the next episode and it is about to open: the timer goes on with that one. Only until
-            // it is chosen: in the background what tells of the search is not cleared then.
+            // it has opened: in the background what tells of the search is not cleared then.
             if (sleepTimer.isOn && isNextEpisodeOnItsWay && !nextEpisodeAutoPlayAutomatic &&
                 playbackSnapshotKey == activePlaybackKey
             ) {

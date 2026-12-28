@@ -29,10 +29,12 @@ class AccountHistoryShownTest {
     fun theSamePlaceKeepsWhatThePhoneKnowsAboutIt() {
         val own = movie("tt1", 100).copy(lastSourceUrl = "made-up-source", providerName = "Made up")
         assertEquals(own.copy(progressKey = "tt1"), progressToShow(listOf(own), progress(progressRow("tt1", 100))).single())
-        // Under the other id of the same film it was sent with, too.
-        val sent = progressToShow(listOf(movie("tt1", 50), own.copy(parentMetaId = "tmdb:1")), progress(progressRow("tt1", 100)))
-        assertEquals("tt1", sent.single().parentMetaId)
-        assertEquals("made-up-source", sent.single().lastSourceUrl)
+        // Another film of the same title hands nothing over.
+        val other = own.copy(parentMetaId = "tmdb:1", poster = "made-up-poster")
+        val shown = progressToShow(listOf(movie("tt1", 50), other), progress(progressRow("tt1", 100))).single()
+        assertEquals("tt1", shown.parentMetaId)
+        assertNull(shown.lastSourceUrl)
+        assertNull(shown.poster)
     }
 
     @Test

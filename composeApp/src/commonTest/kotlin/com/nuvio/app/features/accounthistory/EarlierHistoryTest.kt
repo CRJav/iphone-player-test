@@ -7,6 +7,7 @@ import com.nuvio.app.features.watched.StoredWatchedPayload
 import com.nuvio.app.features.watchprogress.StoredWatchProgressPayload
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -14,9 +15,14 @@ import kotlin.test.assertTrue
 class EarlierHistoryTest {
     private class Crash : RuntimeException()
 
-    /** The phone's storage and files. A crash falls before or after the step with the chosen number. */
+    /**
+     * The phone's storage and files. A crash falls before or after the step with the chosen number. The storage
+     * reads back at once, but until the next flush a crash can lose any of its values.
+     */
     private class Phone : HistoryPayloads {
-        val texts = mutableMapOf<HistoryKind, String>()
+        /** By the name of the kind, and the mark. */
+        private val memory = mutableMapOf<String, String>()
+        private val disk = mutableMapOf<String, String>()
         val files = FakeFiles().also { it.step = ::step }
         private var steps = 0
         private var crashAt = 0
@@ -31,9 +37,18 @@ class EarlierHistoryTest {
             this.afterwards = afterwards
         }
 
-        fun restart() {
+        /**
+         * A new run of the app. Of the values that were not flushed, those survive whose bit is set in
+         * [survivors]. False: there were none for the highest of its bits.
+         */
+        fun restart(survivors: Int = -1): Boolean {
             crashAt = 0
             dead = false
+            val pending = memory.keys.filter { memory[it] != disk[it] }.sorted()
+            pending.forEachIndexed { index, key -> if ((survivors shr index) and 1 == 1) disk[key] = memory.getValue(key) }
+            memory.clear()
+            memory += disk
+            return survivors < (1 shl pending.size)
         }
 
         /** After the crash nothing happens any more, whatever still tries. */
@@ -48,9 +63,29 @@ class EarlierHistoryTest {
             }
         }
 
-        override fun load(kind: HistoryKind): String? = texts[kind]
+        override fun load(kind: HistoryKind): String? = memory[kind.name]
+        override fun save(kind: HistoryKind, payload: String) = step { memory[kind.name] = payload }
+        override fun loadMark(): String? = memory[MARK]
+        override fun saveMark(mark: String) = step { memory[MARK] = mark }
+        override fun flush(): Boolean {
+            step { disk += memory }
+            return true
+        }
 
-        override fun save(kind: HistoryKind, payload: String) = step { texts[kind] = payload }
+        /** What was there long before. */
+        fun has(kind: HistoryKind, text: String) {
+            memory[kind.name] = text
+            disk[kind.name] = text
+        }
+
+        fun damageMark() {
+            memory[MARK] = "damaged"
+            disk[MARK] = "damaged"
+        }
+
+        fun texts(): Map<String, String> = memory.toMap()
+
+        private fun text(kind: HistoryKind) = memory.getValue(kind.name)
 
         fun ids(): Map<HistoryKind, Set<String>> = mapOf(
             HistoryKind.PROGRESS to progress().entries.map { it.parentMetaId }.toSet(),
@@ -58,9 +93,13 @@ class EarlierHistoryTest {
             HistoryKind.LIBRARY to library().items.map { it.id }.toSet(),
         )
 
-        fun progress() = historyJson.decodeFromString<StoredWatchProgressPayload>(texts.getValue(HistoryKind.PROGRESS))
-        fun watched() = historyJson.decodeFromString<StoredWatchedPayload>(texts.getValue(HistoryKind.WATCHED))
-        fun library() = historyJson.decodeFromString<StoredLibraryPayload>(texts.getValue(HistoryKind.LIBRARY))
+        fun progress() = historyJson.decodeFromString<StoredWatchProgressPayload>(text(HistoryKind.PROGRESS))
+        fun watched() = historyJson.decodeFromString<StoredWatchedPayload>(text(HistoryKind.WATCHED))
+        fun library() = historyJson.decodeFromString<StoredLibraryPayload>(text(HistoryKind.LIBRARY))
+
+        private companion object {
+            const val MARK = "mark"
+        }
     }
 
     private val onDemand = "livetv-ondemand:movie:list:7"
@@ -79,22 +118,28 @@ class EarlierHistoryTest {
     private fun saved(id: String) = LibraryItem(id = id, type = "movie", name = "Made up", savedAtEpochMs = 1L)
 
     private fun fill(phone: Phone, progress: Set<String>, watched: Set<String>, series: Set<String>, library: Set<String>) {
-        phone.texts[HistoryKind.PROGRESS] = historyJson.encodeToString(
-            StoredWatchProgressPayload(
-                entries = progress.map { movie(it, 1L) },
-                deltaInitialized = true,
-                deltaCursorEventId = 9L,
-                dirtyProgressKeys = setOf("tt1"),
+        phone.has(
+            HistoryKind.PROGRESS,
+            historyJson.encodeToString(
+                StoredWatchProgressPayload(
+                    entries = progress.map { movie(it, 1L) },
+                    deltaInitialized = true,
+                    deltaCursorEventId = 9L,
+                    dirtyProgressKeys = setOf("tt1"),
+                ),
             ),
         )
-        phone.texts[HistoryKind.WATCHED] = historyJson.encodeToString(
-            StoredWatchedPayload(
-                items = watched.map { mark(it, 1L) },
-                fullyWatchedSeriesKeys = series,
-                providerPayloads = mapOf("other" to StoredProviderWatchedPayload(dirtyWatchedKeys = setOf("kept"))),
+        phone.has(
+            HistoryKind.WATCHED,
+            historyJson.encodeToString(
+                StoredWatchedPayload(
+                    items = watched.map { mark(it, 1L) },
+                    fullyWatchedSeriesKeys = series,
+                    providerPayloads = mapOf("other" to StoredProviderWatchedPayload(dirtyWatchedKeys = setOf("kept"))),
+                ),
             ),
         )
-        phone.texts[HistoryKind.LIBRARY] = historyJson.encodeToString(StoredLibraryPayload(items = library.map(::saved)))
+        phone.has(HistoryKind.LIBRARY, historyJson.encodeToString(StoredLibraryPayload(items = library.map(::saved))))
     }
 
     private fun phoneWithHistory() = Phone().also { phone ->
@@ -173,7 +218,10 @@ class EarlierHistoryTest {
         }
     }
 
-    /** Crashes before and after step 1, 2, 3 ... until the work has no such step any more. */
+    /**
+     * Crashes before and after step 1, 2, 3 ... until the work has no such step any more, each time with every
+     * choice of the values that reached the disk without a flush.
+     */
     private fun crashEverywhere(
         start: () -> Phone,
         work: EarlierHistory.() -> EarlierHistoryState,
@@ -182,22 +230,31 @@ class EarlierHistoryTest {
         listOf(false, true).forEach { afterwards ->
             var step = 1
             while (true) {
-                val phone = start()
-                phone.crashAt(step, afterwards)
-                val crashed = try {
-                    phone.history().work()
-                    false
-                } catch (crash: Crash) {
-                    true
+                var crashed = false
+                var survivors = 0
+                while (true) {
+                    val phone = start()
+                    phone.crashAt(step, afterwards)
+                    crashed = try {
+                        phone.history().work()
+                        false
+                    } catch (crash: Crash) {
+                        true
+                    }
+                    if (!phone.restart(survivors)) break
+                    val where = "step $step, afterwards $afterwards, survivors $survivors"
+                    check(phone, phone.history().recover(), where)
+                    // What was finished is on the disk: another end of the app changes nothing.
+                    val texts = phone.texts()
+                    phone.restart(survivors = 0)
+                    assertEquals(texts, phone.texts(), where)
+                    survivors += 1
                 }
-                phone.restart()
-                val where = "step $step, afterwards $afterwards"
-                check(phone, phone.history().recover(), where)
                 if (!crashed) break
                 step += 1
             }
-            // The file, the journal, three texts and the journal again.
-            assertTrue(step > 5, "only $step steps")
+            // Three texts, two marks and the flushes between them.
+            assertTrue(step > 8, "only $step steps")
         }
     }
 
@@ -215,41 +272,102 @@ class EarlierHistoryTest {
     }
 
     @Test
-    fun aPhoneThatFillsUpHalfwayGoesBack() {
-        val phone = phoneWithHistory()
-        val normal = phone.files.step
-        var writes = 0
-        phone.files.step = { action ->
-            normal(action)
-            writes += 1
-            // The file and the journal fit, the last entry in the journal doesn't.
-            if (writes == 2) phone.files.writable = false
-        }
-        assertEquals(EarlierHistoryState.PHONE, phone.history().setAside())
+    fun afterTheFileAFullPhoneIsNoObstacle() {
+        val phone = phoneWithAccount()
+        phone.files.writable = false
+        assertEquals(EarlierHistoryState.PHONE, phone.history().bringBack())
         assertEquals(everything, phone.ids())
-        assertEquals(EarlierHistoryState.PHONE, phone.history().recover())
+    }
+
+    @Test
+    fun turningOnAgainNeverWritesOverAHistoryThatIsNotBack() {
+        val phone = phoneWithAccount()
+        val before = phone.files.texts.toMap()
+        assertEquals(EarlierHistoryState.SET_ASIDE, phone.history().setAside())
+        assertEquals(before, phone.files.texts.toMap())
+
+        // Off and on again, and the app is killed at any step of the second time.
+        crashEverywhere(::phoneWithAccount, { bringBack().also { setAside() } }) { again, state, where ->
+            if (state == EarlierHistoryState.SET_ASIDE) assertEquals(EarlierHistoryState.PHONE, again.history().bringBack(), where)
+            assertEquals(everything, again.ids(), where)
+        }
+    }
+
+    @Test
+    fun aFileThatCannotBeReadIsKeptAndNothingIsTouched() {
+        val phone = phoneWithAccount()
+        val path = phone.files.texts.keys.single()
+        phone.files.texts[path] = "{damaged"
+        val before = phone.texts()
+        repeat(2) { assertEquals(EarlierHistoryState.UNFINISHED, phone.history().bringBack()) }
+        assertEquals(EarlierHistoryState.SET_ASIDE, phone.history().setAside())
+        assertEquals("{damaged", phone.files.texts[path])
+        assertEquals(before, phone.texts())
     }
 
     @Test
     fun aStorageThatCannotBeReadIsNotTouched() {
         val phone = phoneWithHistory()
-        phone.texts[HistoryKind.WATCHED] = "{damaged"
-        val before = phone.texts.toMap()
+        phone.has(HistoryKind.WATCHED, "{damaged")
+        val before = phone.texts()
         assertEquals(EarlierHistoryState.PHONE, phone.history().setAside())
-        assertEquals(before, phone.texts.toMap())
+        assertEquals(before, phone.texts())
         assertTrue(phone.files.texts.isEmpty())
     }
 
     @Test
-    fun aJournalThatCannotBeReadIsNotTakenForNone() {
+    fun aMarkThatCannotBeReadIsNotTakenForNone() {
         val phone = phoneWithAccount()
-        val journal = phone.files.texts.keys.single { it.endsWith("journal.json") }
-        phone.files.texts[journal] = "{damaged"
-        val before = phone.texts.toMap()
+        phone.damageMark()
+        val before = phone.texts()
+        val file = phone.files.texts.toMap()
         listOf(phone.history().recover(), phone.history().setAside(), phone.history().bringBack()).forEach {
             assertEquals(EarlierHistoryState.UNFINISHED, it)
         }
-        assertEquals(before, phone.texts.toMap())
+        assertEquals(before, phone.texts())
+        assertEquals(file, phone.files.texts.toMap())
+    }
+
+    /** Films with every usual field left out, as many as fit into [bytes]. */
+    private fun films(bytes: Int): String {
+        val one = storedLength(1)
+        val text = small.encodeToString(
+            StoredWatchProgressPayload(entries = List((bytes - 100) / (storedLength(2) - one)) { movie("tt${it + 1_000_000}", 1L) }),
+        )
+        assertTrue(text.length in bytes - 1_000..bytes)
+        return text
+    }
+
+    private val small = Json { encodeDefaults = false }
+
+    private fun storedLength(count: Int): Int =
+        small.encodeToString(StoredWatchProgressPayload(entries = List(count) { movie("tt${it + 1_000_000}", 1L) })).length
+
+    @Test
+    fun aLargeHistoryGoesAndComesBackWithoutGettingLonger() {
+        val phone = phoneWithHistory()
+        val text = films(3_800_000)
+        phone.has(HistoryKind.PROGRESS, text)
+        assertEquals(EarlierHistoryState.SET_ASIDE, phone.history().setAside())
+        assertTrue(phone.progress().entries.isEmpty())
+        assertEquals(EarlierHistoryState.PHONE, phone.history().bringBack())
+        assertEquals(text, phone.texts().getValue(HistoryKind.PROGRESS.name))
+        // With all fields written out, as before, it would not have fitted any more.
+        val writtenOut = historyJson.encodeToString(historyJson.decodeFromString<StoredWatchProgressPayload>(text))
+        assertTrue(writtenOut.length > 4 * 1024 * 1024)
+    }
+
+    @Test
+    fun aHistoryThatMightNotFitBackInIsNotSetAside() {
+        val phone = phoneWithHistory()
+        phone.has(HistoryKind.PROGRESS, films(4_000_000))
+        val before = phone.texts()
+        assertEquals(EarlierHistoryState.PHONE, phone.history().setAside())
+        assertEquals(before, phone.texts())
+        assertTrue(phone.files.texts.isEmpty())
+        // One letter outside ASCII doubles the space.
+        assertEquals(3L, storedBytes("abc"))
+        assertEquals(6L, storedBytes("ab\u00e9"))
     }
 
     @Test

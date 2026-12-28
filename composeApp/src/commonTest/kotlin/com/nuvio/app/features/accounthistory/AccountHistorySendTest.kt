@@ -1,5 +1,6 @@
 package com.nuvio.app.features.accounthistory
 
+import com.nuvio.app.features.library.LibraryItem
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
@@ -208,6 +209,62 @@ class AccountHistorySendTest {
             assertEquals<HistoryGateState>(HistoryGateState.Ready, phone.read())
             assertEquals(1, phone.send().sent)
         }
+    }
+
+    @Test
+    fun aWriteThatWasDoneWithoutAnAnswerIsNotDoneAgain() = runTest {
+        val phone = HistoryFixture()
+        phone.pushMovie("tt1")
+        phone.read()
+        phone.server.lostAnswer = IllegalStateException("made up")
+        assertEquals(1, phone.send().waiting)
+        assertEquals<HistoryGateState>(HistoryGateState.ReadOnly(ReadOnlyReason.WRITE_UNANSWERED), phone.gate.state.value)
+        phone.server.lostAnswer = null
+        assertEquals<HistoryGateState>(HistoryGateState.Ready, phone.read())
+        assertEquals(1, phone.send().dropped)
+        assertEquals(1, phone.server.writeTries)
+        assertEquals(1, phone.server.rows.getValue(HistoryKind.PROGRESS).size)
+    }
+
+    @Test
+    fun whatFollowsAReleasedOrRemovedPlaceIsReleasedToo() {
+        fun place(positionMs: Long, time: Long, mayLower: Boolean = false) = assertNotNull(
+            HistoryPush.progress(movie("tt1", time).copy(lastPositionMs = positionMs), mayLower),
+        )
+        val phone = HistoryFixture()
+        val rows = historyRows(
+            HistoryKind.PROGRESS,
+            "[${progressRow("tt1", 100).replace("\"position\":5000", "\"position\":3600000")}]",
+        )
+        fun push(push: HistoryPush) = phone.queue.push(testLink, push, phone.now, rows)
+        fun rule() = phone.queue.waiting(testLink).single().rule
+
+        assertFalse(push(place(60_000L, phone.now)))
+        assertEquals(0, phone.queue.count(testLink))
+        assertTrue(push(place(60_000L, phone.now, mayLower = true)))
+        assertTrue(push(place(90_000L, phone.now + 1)))
+        assertEquals(WaitingRule.NEWEST, rule())
+
+        phone.queue.discard(testLink)
+        phone.deleteMovie("tt1")
+        assertTrue(push(place(60_000L, phone.now + 1)))
+        assertEquals(WaitingRule.NEWEST, rule())
+    }
+
+    @Test
+    fun aTitleTheAccountHasIsNotPushedAgain() = runTest {
+        val phone = HistoryFixture()
+        phone.server.rows.getValue(HistoryKind.LIBRARY) += libraryRow("tt1", 100)
+        listOf("tt1", "tt2").forEach { id ->
+            val item = LibraryItem(id = id, type = "Movie", name = "Made up", savedAtEpochMs = phone.now)
+            phone.queue.push(testLink, assertNotNull(HistoryPush.library(item)), phone.now)
+        }
+        phone.read()
+        val result = phone.send()
+        assertEquals(1, result.dropped)
+        assertEquals(1, result.sent)
+        assertEquals(listOf("tt2"), phone.server.writes.single().items.ids())
+        assertEquals(100L, phone.gate.rows(HistoryKind.LIBRARY)?.single { it.contentId == "tt1" }?.timeMs)
     }
 
     /** The next start of the app: a new gate and a new queue with the same files. */

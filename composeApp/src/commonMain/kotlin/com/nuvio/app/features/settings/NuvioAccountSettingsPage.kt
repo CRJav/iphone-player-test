@@ -71,7 +71,7 @@ internal fun LazyListScope.nuvioAccountSettingsContent(isTablet: Boolean) {
                                 if (sync != null) {
                                     scope.launch {
                                         withContext(NonCancellable + Dispatchers.Default) {
-                                            sync.occasion(phoneProfileId, HistoryOccasion.NORMAL)
+                                            sync.occasion(phoneProfileId, HistoryOccasion.VIEWER)
                                         }
                                     }
                                 }

@@ -28,7 +28,12 @@ import nuvio.composeapp.generated.resources.youtube_resolution_failed
 import org.jetbrains.compose.resources.getString
 
 /** Keeps portal commands and sessions out of the generic URL/engine path. */
-private fun PlayerScreenRuntime.resolveStalkerForPlayer(stream: StreamItem, videoId: String?, onResolved: (StreamItem) -> Unit): Boolean {
+private fun PlayerScreenRuntime.resolveStalkerForPlayer(
+    stream: StreamItem,
+    videoId: String?,
+    nextEpisode: Boolean = false,
+    onResolved: (StreamItem) -> Unit,
+): Boolean {
     if (stream.stalkerStream == null) {
         if (stream.url?.let(com.nuvio.app.features.livetv.stalker.StalkerGateway::isLocator) != true) return false
         NuvioToastController.show("This Stalker stream needs to be refreshed from its provider.")
@@ -36,7 +41,7 @@ private fun PlayerScreenRuntime.resolveStalkerForPlayer(stream: StreamItem, vide
     }
     if (stream.stalkerMediaPolicy != null) return false
     credentialRefreshJob?.cancel()
-    credentialRefreshJob = scope.launch {
+    credentialRefreshJob = launchPreparation(nextEpisode) {
         try { onResolved(com.nuvio.app.features.livetv.ondemand.OnDemandPlayback.resolveStreamForPlayback(stream, videoId)) }
         catch (cancelled: CancellationException) { throw cancelled }
         catch (failure: Exception) { NuvioToastController.show(com.nuvio.app.features.livetv.ondemand.OnDemandPlayback.resolutionError(failure)) }
@@ -48,11 +53,12 @@ internal fun PlayerScreenRuntime.resolveDebridForPlayer(
     stream: StreamItem,
     season: Int?,
     episode: Int?,
+    nextEpisode: Boolean = false,
     onResolved: (StreamItem) -> Unit,
     onStale: () -> Unit,
 ): Boolean {
     if (!DirectDebridPlaybackResolver.shouldResolveToPlayableStream(stream)) return false
-    scope.launch {
+    launchPreparation(nextEpisode) {
         val resolved = DirectDebridPlaybackResolver.resolveToPlayableStream(
             stream = stream,
             season = season,
@@ -73,10 +79,11 @@ internal fun PlayerScreenRuntime.resolveDebridForPlayer(
 
 internal fun PlayerScreenRuntime.prepareServerForPlayer(
     stream: StreamItem,
+    nextEpisode: Boolean = false,
     onPrepared: suspend (StreamItem) -> Unit,
 ): Boolean {
     if (!stream.needsServerPreparation) return false
-    scope.launch {
+    launchPreparation(nextEpisode) {
         runCatching { ServerPlayback.prepare(stream) }
             .onFailure { if (it is CancellationException) throw it }
             .onSuccess { onPrepared(it) }
@@ -94,10 +101,11 @@ internal fun PlayerScreenRuntime.prepareUsenetForPlayer(
     season: Int?,
     episode: Int?,
     shown: List<StreamItem>,
+    nextEpisode: Boolean = false,
     onPrepared: suspend (StreamItem) -> Unit,
 ): Boolean {
     if (!stream.needsUsenetPreparation) return false
-    scope.launch {
+    launchPreparation(nextEpisode) {
         val prepared = try {
             val session = UsenetPlayback.fallbackSession(stream, shown)
             UsenetPlayback.prepareWithFallback(session, stream, season, episode) { message ->
@@ -107,7 +115,7 @@ internal fun PlayerScreenRuntime.prepareUsenetForPlayer(
             throw cancelled
         } catch (error: Exception) {
             NuvioToastController.show(UsenetPlayback.failureMessage(error))
-            return@launch
+            return@launchPreparation
         }
         onPrepared(prepared)
     }
@@ -116,14 +124,15 @@ internal fun PlayerScreenRuntime.prepareUsenetForPlayer(
 
 internal fun PlayerScreenRuntime.resolveYouTubeForPlayer(
     stream: StreamItem,
+    nextEpisode: Boolean = false,
     onResolved: (StreamItem) -> Unit,
 ): Boolean {
     if (stream.youTubeIdToResolve == null) return false
-    scope.launch {
+    launchPreparation(nextEpisode) {
         val resolved = YouTubeStreamResolver.Default.resolve(stream)
         if (resolved == null) {
             NuvioToastController.show(getString(Res.string.youtube_resolution_failed))
-            return@launch
+            return@launchPreparation
         }
         onResolved(resolved)
     }
@@ -361,6 +370,7 @@ internal fun PlayerScreenRuntime.switchToSource(
     stream: StreamItem,
     saveForReuse: Boolean = true,
 ) {
+    cancelNextEpisodePreparation()
     if (stream.stalkerMediaPolicy == null) credentialRefreshJob?.cancel()
     if (resolveStalkerForPlayer(stream, activeVideoId) { switchToSource(it, saveForReuse) }) return
     // An engine link ends with its session, so it is never kept for reuse.
@@ -449,18 +459,23 @@ internal fun PlayerScreenRuntime.switchToEpisodeStream(
     isAutoPlay: Boolean = false,
     autoSelection: PlayerSourceFallbackTried? = null,
 ) {
+    // Only auto source selection for the next episode says what it tried.
+    val nextEpisode = autoSelection != null
+    if (!nextEpisode) cancelNextEpisodePreparation()
     if (stream.stalkerMediaPolicy == null) credentialRefreshJob?.cancel()
-    if (resolveStalkerForPlayer(stream, episode.id) {
+    if (resolveStalkerForPlayer(stream, episode.id, nextEpisode) {
             switchToEpisodeStream(it, episode, serverResumeMs, saveForReuse, autoSelection = autoSelection)
         }
     ) return
     if (
-        prepareUsenetForPlayer(stream, episode.season, episode.episode, PlayerStreamsRepository.episodeStreamsState.value.allStreams) { prepared ->
+        prepareUsenetForPlayer(
+            stream, episode.season, episode.episode, PlayerStreamsRepository.episodeStreamsState.value.allStreams, nextEpisode,
+        ) { prepared ->
             switchToEpisodeStream(prepared, episode, saveForReuse = false, isAutoPlay = isAutoPlay, autoSelection = autoSelection)
         }
     ) return
     if (
-        prepareServerForPlayer(stream) {
+        prepareServerForPlayer(stream, nextEpisode) {
             switchToEpisodeStream(
                 it,
                 episode,
@@ -471,7 +486,7 @@ internal fun PlayerScreenRuntime.switchToEpisodeStream(
         }
     ) return
     if (
-        resolveYouTubeForPlayer(stream) { resolved ->
+        resolveYouTubeForPlayer(stream, nextEpisode) { resolved ->
             switchToEpisodeStream(
                 resolved,
                 episode,
@@ -486,6 +501,7 @@ internal fun PlayerScreenRuntime.switchToEpisodeStream(
             stream = stream,
             season = episode.season,
             episode = episode.episode,
+            nextEpisode = nextEpisode,
             onResolved = { resolvedStream ->
                 switchToEpisodeStream(resolvedStream, episode, isAutoPlay = isAutoPlay, autoSelection = autoSelection)
             },
@@ -501,14 +517,16 @@ internal fun PlayerScreenRuntime.switchToEpisodeStream(
             },
         )
     ) return
+    // The viewer may have tapped its card while the source was prepared.
+    val byItself = opensNextByItself(isAutoPlay)
     if (isP2pStream(stream)) {
-        switchToP2pEpisodeStream(stream, episode, isAutoPlay)
+        switchToP2pEpisodeStream(stream, episode, byItself)
         return
     }
     if (openExternalSourceUrl(stream)) return
     val url = stream.playableDirectUrl ?: return
-    countEpisodeSwitch(isAutoPlay)
-    opensAnother(automatic = isAutoPlay)
+    countEpisodeSwitch(byItself)
+    opensAnother(automatic = byItself)
     resetEpisodePanelAndNextEpisodeState()
     flushWatchProgress()
     stopActiveP2pStream()

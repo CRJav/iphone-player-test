@@ -235,6 +235,8 @@ data class WatchProgressPlaybackSession(
     val lastStreamSubtitle: String? = null,
     val pauseDescription: String? = null,
     val lastSourceUrl: String? = null,
+    /** The viewer meant to be here, also when the account's place is further on; see PlayerPlaceRelease. */
+    val mayLowerPlace: Boolean = false,
 )
 
 data class ContinueWatchingItem(

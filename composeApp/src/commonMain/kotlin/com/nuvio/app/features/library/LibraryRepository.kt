@@ -372,7 +372,7 @@ object LibraryRepository {
         AccountHistory.sync?.let { sync ->
             val removed = localState.find(item.id, item.type)
             val profileId = localState.snapshot().token.profileId
-            if (removed == null) sync.saved(profileId, savedItem) else sync.libraryRemoved(profileId, listOf(removed))
+            if (removed == null) sync.saved(profileId, savedItem.copy(status = initialStatus)) else sync.libraryRemoved(profileId, listOf(removed))
         }
         val result = localState.toggle(savedItem.copy(status = initialStatus))
         if (result.isSaved) {

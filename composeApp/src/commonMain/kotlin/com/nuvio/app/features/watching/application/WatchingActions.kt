@@ -7,10 +7,9 @@ import com.nuvio.app.features.accounthistory.HistoryTap
 import com.nuvio.app.features.accounthistory.PlaybackMarks
 import com.nuvio.app.features.accounthistory.WatchedNow
 import com.nuvio.app.features.accounthistory.marksToDelete
-import com.nuvio.app.features.accounthistory.placesOfTitles
+import com.nuvio.app.features.accounthistory.placesOfCard
 import com.nuvio.app.features.accounthistory.placesToDelete
 import com.nuvio.app.features.accounthistory.staysOnPhone
-import com.nuvio.app.features.accounthistory.withKnownImdbId
 import com.nuvio.app.features.details.MetaDetails
 import com.nuvio.app.features.details.MetaDetailsRepository
 import com.nuvio.app.features.details.MetaVideo
@@ -203,13 +202,11 @@ object WatchingActions {
             markedAtEpochMs = entry.lastUpdatedEpochMs,
         )
         val now = if (isSyncOn) {
-            // The account may know the episode under the title's IMDb id.
-            val sent = entry.withKnownImdbId(WatchProgressRepository.entriesOfProfile(profileId))
             playbackMarks.marked(
                 phoneProfileId = profileId,
                 item = watchedItem,
                 playback = entry,
-                isNew = !watchedItem.isMarked() && !watchedItem.copy(id = sent.parentMetaId).isMarked(),
+                isNew = !watchedItem.isMarked(),
                 isFinal = syncRemote,
             )
         } else {
@@ -252,18 +249,22 @@ object WatchingActions {
         }
     }
 
-    /** The viewer's tap on "remove" in Continue Watching: every place of these titles goes. */
-    fun removeFromContinueWatching(contentIds: Collection<String>) {
+    /**
+     * The viewer's tap on "remove" in Continue Watching: every place of the card's title goes. Its [twins] go
+     * from this phone; the account keeps those that aren't surely the same title.
+     */
+    fun removeFromContinueWatching(contentId: String, twins: Collection<String>) {
         AccountHistory.delete(
             tap = AccountHistory.tap(),
             keys = { tap ->
-                placesOfTitles(
-                    contentIds = contentIds.map(String::trim),
+                placesOfCard(
+                    contentId = contentId.trim(),
+                    twins = twins.map(String::trim),
                     known = WatchProgressRepository.entriesOfProfile(tap.phoneProfileId),
                 )
             },
         ) {
-            contentIds.forEach { WatchProgressRepository.removeProgress(contentId = it) }
+            (listOf(contentId) + twins).forEach { WatchProgressRepository.removeProgress(contentId = it) }
         }
     }
 

@@ -1,6 +1,7 @@
 package com.nuvio.app.features.accounthistory
 
 import com.nuvio.app.features.details.MetaVideo
+import com.nuvio.app.features.livetv.ondemand.VodContinueTwins
 import com.nuvio.app.features.watchprogress.WatchProgressEntry
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -67,16 +68,57 @@ class AccountHistoryTapTest {
         val entry = movie("tmdb:7", time).copy(videoId = onDemand)
         assertTrue(marksToDelete(listOf(item)).isEmpty())
         assertTrue(placesToDelete(listOf(item), listOf(onDemand), "tmdb:7", listOf(entry)).isEmpty())
-        assertTrue(placesOfTitles(listOf("tmdb:7"), listOf(entry)).isEmpty())
+        assertTrue(placesOfCard("tmdb:7", emptyList(), listOf(entry)).isEmpty())
     }
 
     @Test
-    fun removingFromContinueWatchingNamesEveryPlaceOfTheseTitlesOnly() {
+    fun removingFromContinueWatchingNamesEveryPlaceOfThatTitleOnly() {
         val known = listOf(place("tt1", 1), place("tt1", 2), place("tt2", 1), movie("tt3", time))
         assertEquals(
-            setOf("progress|tt1_s1e1", "progress|tt1_s1e2", "progress|tt3"),
-            placesOfTitles(listOf("tt1", "tt3"), known).identities(),
+            setOf("progress|tt1_s1e1", "progress|tt1_s1e2"),
+            placesOfCard("tt1", emptyList(), known).identities(),
         )
+    }
+
+    @Test
+    fun aTwinByNameIsNotDeletedInTheAccount() {
+        val onDemand = "livetv-ondemand:movie:list:7"
+        val known = listOf(
+            movie(onDemand, time + 2, "Dune (2021)"), movie("tt2", time + 1, "Dune (2021)"), movie("tt1", time, "Dune"),
+            movie("tt3", time, "Other"),
+        )
+        assertEquals(setOf("tt1", "tt2"), VodContinueTwins.twinsOf(onDemand, known).toSet())
+        // On Demand without an IMDb id: nothing in the account is surely this film.
+        assertTrue(placesOfCard(onDemand, listOf("tt1", "tt2"), known).isEmpty())
+        assertEquals(setOf("progress|tt2"), placesOfCard("tt2", listOf("tt1", onDemand), known).identities())
+        // A tmdb: entry is one with tt2 only when it carries that id itself.
+        val byName = known + movie("tmdb:7", time, "Dune (2021)")
+        assertEquals(setOf("progress|tt2"), placesOfCard("tt2", listOf("tmdb:7"), byName).identities())
+        val byId = known + movie("tmdb:7", time, "Dune (2021)").copy(videoId = "tt2")
+        assertEquals(setOf("progress|tt2", "progress|tmdb:7"), placesOfCard("tt2", listOf("tt1", "tmdb:7"), byId).identities())
+    }
+
+    @Test
+    fun twoFilmsOfOneTitleAreNeverTakenForEachOther() {
+        val known = listOf(movie("tmdb:7", time, "Dune"), movie("tt1", time, "Dune"))
+        assertEquals(setOf("progress|tmdb:7"), placesOfCard("tmdb:7", listOf("tt1"), known).identities())
+        assertEquals(setOf("progress|tt1"), placesOfCard("tt1", listOf("tmdb:7"), known).identities())
+        listOf("tmdb:7", "tt1").forEach { id ->
+            assertEquals(setOf("progress|$id"), placesToDelete(listOf(mark(id, time)), listOf(id), id, known).identities())
+        }
+        // The same keys are hidden when a place leaves the phone.
+        assertEquals(listOf("progress|tmdb:7"), known.first().placeKeys().map { it.identity })
+    }
+
+    @Test
+    fun twinsComeFromThePlacesGivenOnly() {
+        val onDemand = "livetv-ondemand:movie:list:7"
+        val first = listOf(movie(onDemand, time, "Dune (2021)"), movie("tt1", time, "Dune"))
+        VodContinueTwins.collapse(first)
+        // Another profile has the same card without a twin.
+        assertTrue(VodContinueTwins.twinsOf(onDemand, first.take(1)).isEmpty())
+        // Without an On Demand copy two films of one name are two cards.
+        assertTrue(VodContinueTwins.twinsOf("tt1", listOf(movie("tt1", time, "Dune"), movie("tt2", time, "Dune"))).isEmpty())
     }
 
     @Test

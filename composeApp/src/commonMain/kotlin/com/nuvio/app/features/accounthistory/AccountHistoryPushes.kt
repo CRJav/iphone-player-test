@@ -21,12 +21,13 @@ import kotlinx.serialization.json.put
 /*
  * What of the phone's history may go to the account, and how it is written there. The TV app is the
  * model (core/sync and data/remote/supabase there): the same fields under the same keys, or one film
- * shows twice.
+ * shows twice. An entry goes up under the id it carries itself, never under one found by its title: two films
+ * can have the same.
  */
 
 private const val ON_DEMAND = OnDemandPlayback.PROVIDER_ID + ":"
 
-private fun isImdbId(id: String): Boolean = id.startsWith("tt")
+internal fun isImdbId(id: String): Boolean = id.startsWith("tt")
 
 /** Ids that mean something on this phone only, and ids that mean nothing at all. */
 private fun isPhoneOnlyId(id: String): Boolean =
@@ -55,33 +56,20 @@ internal fun LibraryItem.staysOnPhone(): Boolean = isPhoneOnlyType(type) || isPh
 internal fun HistoryKey.staysOnPhone(): Boolean =
     isPhoneOnlyId(id) || (kind == HistoryKind.LIBRARY && isPhoneOnlyType(type))
 
-/**
- * As the TV app does when it saves: an entry under a tmdb: id takes the IMDb id that an entry in
- * [known] already has for the same title, season and episode.
- */
-internal fun WatchProgressEntry.withKnownImdbId(known: Collection<WatchProgressEntry>): WatchProgressEntry {
-    if (!parentMetaId.startsWith("tmdb:", ignoreCase = true)) return this
-    val name = title.trim().lowercase()
-    if (name.isEmpty()) return this
-    val match = known.firstOrNull { other ->
-        isImdbId(other.parentMetaId) && other.seasonNumber == seasonNumber && other.episodeNumber == episodeNumber &&
-            other.isSeriesLike() == isSeriesLike() && other.title.trim().lowercase() == name
-    } ?: return this
-    return copy(parentMetaId = match.parentMetaId)
-}
-
-private fun WatchProgressEntry.isSeriesLike(): Boolean =
-    contentType.equals("series", ignoreCase = true) || contentType.equals("tv", ignoreCase = true)
-
 /** One new or changed entry, in the account's own form. Made only by the three functions below. */
-internal class HistoryPush private constructor(val key: HistoryKey, val value: JsonObject, val timeMs: Long) {
+internal class HistoryPush private constructor(
+    val key: HistoryKey,
+    val value: JsonObject,
+    val timeMs: Long,
+    val rule: WaitingRule,
+) {
     companion object {
-        /** Null: this entry never goes to the account. */
-        fun progress(entry: WatchProgressEntry, known: Collection<WatchProgressEntry>): HistoryPush? {
-            val sent = entry.withKnownImdbId(known)
+        /** Null: this entry never goes to the account. [mayLower]: see [WaitingRule.NOT_LOWER]. */
+        fun progress(sent: WatchProgressEntry, mayLower: Boolean = false): HistoryPush? {
             if (sent.staysOnPhone()) return null
             // The TV app's mark for "watched without playing"; it isn't a place to go on from.
             if (sent.lastPositionMs <= 1L && sent.durationMs == 1L) return null
+            val rule = if (mayLower) WaitingRule.NEWEST else WaitingRule.NOT_LOWER
             // Always the plain key, also where the phone kept another one from an older row.
             val key = buildWatchProgressKey(sent.parentMetaId, sent.seasonNumber, sent.episodeNumber)
             val value = buildJsonObject {
@@ -95,23 +83,20 @@ internal class HistoryPush private constructor(val key: HistoryKey, val value: J
                 put("last_watched", sent.lastUpdatedEpochMs)
                 put("progress_key", key)
             }
-            return HistoryPush(HistoryKey.progress(key), value, sent.lastUpdatedEpochMs)
+            return HistoryPush(HistoryKey.progress(key), value, sent.lastUpdatedEpochMs, rule)
         }
 
         /**
          * [playback] is the entry whose end made this mark, or null for a mark by hand. It must be given:
-         * the mark itself no longer shows that it came from On Demand or Live TV.
+         * the mark itself no longer shows that it came from On Demand or Live TV. Only the film or episode
+         * that was played gets a new time in the account; a tap adds the marks that aren't there yet.
          */
-        fun watched(
-            item: WatchedItem,
-            playback: WatchProgressEntry?,
-            known: Collection<WatchProgressEntry>,
-        ): HistoryPush? {
-            val played = playback?.withKnownImdbId(known)
-            if (played?.staysOnPhone() == true) return null
-            val sent = if (played == null) item else item.copy(id = played.parentMetaId)
-            if (sent.staysOnPhone()) return null
+        fun watched(sent: WatchedItem, playback: WatchProgressEntry?): HistoryPush? {
+            if (playback?.staysOnPhone() == true || sent.staysOnPhone()) return null
             val time = normalizeWatchedMarkedAtEpochMs(sent.markedAtEpochMs)
+            val wasPlayed =
+                playback != null && sent.season == playback.seasonNumber && sent.episode == playback.episodeNumber
+            val rule = if (wasPlayed) WaitingRule.NEWEST else WaitingRule.ONLY_NEW
             val value = buildJsonObject {
                 put("content_id", sent.id)
                 put("content_type", sent.type)
@@ -120,9 +105,10 @@ internal class HistoryPush private constructor(val key: HistoryKey, val value: J
                 put("episode", sent.episode)
                 put("watched_at", time)
             }
-            return HistoryPush(HistoryKey.watched(sent.id, sent.season, sent.episode), value, time)
+            return HistoryPush(HistoryKey.watched(sent.id, sent.season, sent.episode), value, time, rule)
         }
 
+        /** Only for a title the account doesn't have: one that is there keeps what a TV wrote. */
         fun library(item: LibraryItem): HistoryPush? {
             if (item.staysOnPhone()) return null
             val value = buildJsonObject {
@@ -139,8 +125,11 @@ internal class HistoryPush private constructor(val key: HistoryKey, val value: J
                 put("genres", JsonArray(item.genres.map { JsonPrimitive(it) }))
                 put("addon_base_url", item.addonBaseUrl)
                 put("added_at", item.savedAtEpochMs)
+                // The TV gives a new title a list status in its own list and sends that, dated like the title.
+                put("status", item.effectiveStatus.wireValue)
+                put("status_updated_at", item.statusUpdatedAt.takeIf { it > 0L } ?: item.savedAtEpochMs)
             }
-            return HistoryPush(HistoryKey.library(item.id, item.type), value, item.savedAtEpochMs)
+            return HistoryPush(HistoryKey.library(item.id, item.type), value, item.savedAtEpochMs, WaitingRule.ONLY_NEW)
         }
     }
 }

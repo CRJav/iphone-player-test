@@ -115,6 +115,38 @@ class AccountHistoryGateTest {
     }
 
     @Test
+    fun anAccountThatIsSuddenlyEmptyIsNoRead() = runTest {
+        // Always empty: a new profile.
+        val new = HistoryFixture()
+        repeat(2) { assertEquals<HistoryGateState>(HistoryGateState.Ready, new.read()) }
+
+        HistoryKind.entries.forEach { kind ->
+            val phone = HistoryFixture()
+            val row = when (kind) {
+                HistoryKind.PROGRESS -> progressRow("tt1", 100)
+                HistoryKind.WATCHED -> watchedRow("tt1", 100)
+                HistoryKind.LIBRARY -> libraryRow("tt1", 100)
+            }
+            phone.server.rows.getValue(kind) += row
+            phone.read()
+            phone.server.rows.getValue(kind).clear()
+            repeat(2) { assertEquals(readOnly(ReadOnlyReason.NOT_READ), phone.read(), kind.name) }
+            assertNull(phone.gate.rows(kind), kind.name)
+            phone.assertNothingGoesOut(kind.name)
+            // The copy with the entries stays the newest one.
+            assertEquals(1, phone.copies.list(testLink).size, kind.name)
+
+            // Two ways out: an entry in the account, or the switch off and on.
+            phone.server.rows.getValue(kind) += row
+            assertEquals<HistoryGateState>(HistoryGateState.Ready, phone.read(), kind.name)
+            phone.server.rows.getValue(kind).clear()
+            val again = testLink.copy(turnedOnAtMs = phone.now + 1)
+            phone.now += 1_000L
+            assertEquals<HistoryGateState>(HistoryGateState.Ready, phone.gate.read(phone.server, again), kind.name)
+        }
+    }
+
+    @Test
     fun withoutTheCopyOnThePhoneItStaysReadOnly() = runTest {
         val full = HistoryFixture()
         full.files.writable = false
@@ -196,9 +228,9 @@ class AccountHistoryGateTest {
     @Test
     fun readingAloneNeverWrites() = runTest {
         val phone = HistoryFixture()
-        phone.server.rows.getValue(HistoryKind.LIBRARY) += libraryRow("tt1", 100)
+        phone.server.rows.getValue(HistoryKind.LIBRARY) += listOf(libraryRow("tt1", 100), libraryRow("tt2", 100))
         phone.read()
-        phone.server.rows.values.forEach { it.clear() }
+        phone.server.rows.getValue(HistoryKind.LIBRARY).removeAt(0)
         assertEquals<HistoryGateState>(HistoryGateState.Ready, phone.read())
         phone.gate.readChanges(phone.server, testLink)
         assertEquals(0, phone.send().sent)

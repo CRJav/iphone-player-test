@@ -5,22 +5,45 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class PlayerViewerPauseTest {
+    private fun keeps(kind: PlayerKind, partyPlays: String?, iphone: Boolean = true) =
+        keepsViewerPause(kind, plays = "film", partyPlays = partyPlays, iphone = iphone)
+
     @Test
     fun onlyFilmsAndEpisodesStayPaused() {
-        assertTrue(keepsViewerPause(PlayerKind.FILM_OR_EPISODE, inParty = false, iphone = true))
+        assertTrue(keeps(PlayerKind.FILM_OR_EPISODE, partyPlays = null))
         PlayerKind.entries.filter { it != PlayerKind.FILM_OR_EPISODE }.forEach {
-            assertFalse(keepsViewerPause(it, inParty = false, iphone = true))
+            assertFalse(keeps(it, partyPlays = null))
         }
     }
 
     @Test
     fun inAPartyThePartyDecides() {
-        PlayerKind.entries.forEach { assertFalse(keepsViewerPause(it, inParty = true, iphone = true)) }
+        PlayerKind.entries.forEach { assertFalse(keeps(it, partyPlays = "film")) }
+    }
+
+    @Test
+    fun aFilmThePartyDoesNotWatchStaysPaused() {
+        assertTrue(keeps(PlayerKind.FILM_OR_EPISODE, partyPlays = "another"))
+        // So the next load by the app doesn't start it.
+        assertFalse(
+            playsWhenOpened(keeps(PlayerKind.FILM_OR_EPISODE, partyPlays = "another"), viewerPaused = true, timerPaused = false),
+        )
+        assertTrue(
+            playsWhenOpened(keeps(PlayerKind.FILM_OR_EPISODE, partyPlays = "film"), viewerPaused = true, timerPaused = false),
+        )
+        assertFalse(keeps(PlayerKind.LIVE, partyPlays = "another"))
+    }
+
+    @Test
+    fun theNextEpisodeOfWhatThePartyWatchesIsStillThePartys() {
+        assertTrue(isNextInParty(playedBefore = "1:1", partyPlays = "1:1"))
+        assertFalse(isNextInParty(playedBefore = "film", partyPlays = "1:1"))
+        assertFalse(isNextInParty(playedBefore = null, partyPlays = null))
     }
 
     @Test
     fun everythingElseThanAnIphonePlaysAsBefore() {
-        PlayerKind.entries.forEach { assertFalse(keepsViewerPause(it, inParty = false, iphone = false)) }
+        PlayerKind.entries.forEach { assertFalse(keeps(it, partyPlays = null, iphone = false)) }
     }
 
     /** What plays after the start of another source, when the viewer had paused. */
@@ -51,11 +74,12 @@ class PlayerViewerPauseTest {
 
     @Test
     fun aPauseOutlivesTheParty() {
-        assertTrue(staysPausedAfterParty(keepsPause = true, viewerPaused = true, isPlaying = false))
-        // Started again by another member, just before the party ended.
-        assertFalse(staysPausedAfterParty(keepsPause = true, viewerPaused = true, isPlaying = true))
-        assertFalse(staysPausedAfterParty(keepsPause = true, viewerPaused = false, isPlaying = false))
-        assertFalse(staysPausedAfterParty(keepsPause = false, viewerPaused = true, isPlaying = false))
+        assertTrue(staysPausedAfterParty(keepsPause = true, viewerPaused = true, shouldPlay = false))
+        // Started again by another member just before the party ended, whether it plays yet or buffers.
+        assertFalse(staysPausedAfterParty(keepsPause = true, viewerPaused = true, shouldPlay = true))
+        assertFalse(staysPausedAfterParty(keepsPause = true, viewerPaused = false, shouldPlay = false))
+        // Where the pause isn't kept nothing changes.
+        assertTrue(staysPausedAfterParty(keepsPause = false, viewerPaused = true, shouldPlay = true))
     }
 
     @Test

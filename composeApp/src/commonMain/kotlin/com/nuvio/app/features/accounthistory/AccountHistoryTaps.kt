@@ -31,20 +31,35 @@ internal fun placesToDelete(
     val own = items.filter { !it.staysOnPhone() && (it.isEpisode || !it.type.isEpisodicType()) }
         .map { HistoryKey.progress(buildWatchProgressKey(it.id, it.season, it.episode)) }
     val cleared = known.filter { it.parentMetaId == parentMetaId && it.videoId in videoIds }
-    return (own + cleared.flatMap { it.placeKeys(known) }).distinctBy { it.identity }
+    return (own + cleared.flatMap { it.placeKeys() }).distinctBy { it.identity }
 }
 
-/** All places of these titles, for "remove from Continue Watching". */
-internal fun placesOfTitles(contentIds: Collection<String>, known: Collection<WatchProgressEntry>): List<HistoryKey> =
-    known.filter { it.parentMetaId in contentIds }.flatMap { it.placeKeys(known) }.distinctBy { it.identity }
+/**
+ * What "remove from Continue Watching" on the card of [contentId] deletes: all places under that id, and those
+ * of its [twins] that carry the same IMDb id themselves. The other twins are alike by name only and can be
+ * another film.
+ */
+internal fun placesOfCard(
+    contentId: String,
+    twins: Collection<String>,
+    known: Collection<WatchProgressEntry>,
+): List<HistoryKey> {
+    val card = known.filter { it.parentMetaId == contentId }
+    val imdbIds = card.mapNotNull { it.ownImdbId() }.toSet()
+    val copies = known.filter { it.parentMetaId in twins && it.ownImdbId() in imdbIds }
+    return (card + copies).flatMap { it.placeKeys() }.distinctBy { it.identity }
+}
 
-/** The keys the account can have this place under. None when it stays on the phone. */
-internal fun WatchProgressEntry.placeKeys(known: Collection<WatchProgressEntry>): List<HistoryKey> {
-    val sent = withKnownImdbId(known)
-    if (sent.staysOnPhone()) return emptyList()
-    val key = buildWatchProgressKey(sent.parentMetaId, sent.seasonNumber, sent.episodeNumber)
+/** The IMDb id in the entry itself: its title's, or the one its video id starts with. Never one found by a title. */
+private fun WatchProgressEntry.ownImdbId(): String? =
+    parentMetaId.takeIf(::isImdbId) ?: videoId.substringBefore(':').takeIf(::isImdbId)
+
+/** The keys of this place in the account, by the entry's own id only. None when it stays on the phone. */
+internal fun WatchProgressEntry.placeKeys(): List<HistoryKey> {
+    if (staysOnPhone()) return emptyList()
+    val key = buildWatchProgressKey(parentMetaId, seasonNumber, episodeNumber)
     // An older row of the account may have a key of its own.
-    return setOf(key, sent.resolvedProgressKey()).map { HistoryKey.progress(it) }
+    return setOf(key, resolvedProgressKey()).map { HistoryKey.progress(it) }
 }
 
 /**
