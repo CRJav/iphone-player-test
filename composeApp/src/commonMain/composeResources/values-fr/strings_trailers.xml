@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_auto_trailers">Lire les bandes-annonces automatiquement</string>
+    <string name="settings_auto_trailers_description">Affiche la bande-annonce à la place de l’image quand il y en a une.</string>
+    <string name="settings_auto_trailers_mobile_data">Aussi en données mobiles</string>
+    <string name="settings_auto_trailers_mobile_data_description">Le mode données réduites désactive toujours ces bandes-annonces.</string>
+    <string name="trailer_sound_on">Activer le son de la bande-annonce</string>
+    <string name="trailer_sound_off">Couper le son de la bande-annonce</string>
+</resources>

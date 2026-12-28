@@ -10,6 +10,8 @@ actual fun getPlatform(): Platform = AndroidPlatform()
 
 internal actual val isIos: Boolean = false
 
+internal actual val isIphone: Boolean = false
+
 internal actual val isLowMemoryIosDevice: Boolean = false
 
 internal actual val appDeepLinkScheme: String = "nuvio"

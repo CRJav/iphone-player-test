@@ -24,6 +24,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nuvio.app.core.ui.DialogButton
 import com.nuvio.app.core.ui.DialogButtonStyle
 import com.nuvio.app.core.ui.nuvio
+import com.nuvio.app.features.accounthistory.AccountHistory
+import com.nuvio.app.features.accounthistory.AccountSignOutDialog
 import com.nuvio.app.features.party.net.PartyAccount
 import com.nuvio.app.features.party.net.PartySignIn
 import com.nuvio.app.features.party.net.PartySignInResult
@@ -44,7 +46,7 @@ import nuvio.composeapp.generated.resources.settings_account_sign_out
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
-/** Signs in for Watch Party and the copy from the account. The rest of the app never sees this account. */
+/** Signs in for Watch Party, the copy from the account and the history sync. The rest of the app never sees this account. */
 @Composable
 internal fun PartySignInForm(
     modifier: Modifier = Modifier,
@@ -137,6 +139,9 @@ internal fun PartyAccountRow(modifier: Modifier = Modifier) {
     val scope = rememberCoroutineScope()
     var name by remember { mutableStateOf(PartyRepository.ownName.value) }
     var busy by remember { mutableStateOf(false) }
+    val sync = AccountHistory.sync
+    var asking by remember { mutableStateOf(false) }
+    if (sync != null && asking) AccountSignOutDialog(sync, onClose = { asking = false })
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         OutlinedTextField(
             value = name,
@@ -162,7 +167,10 @@ internal fun PartyAccountRow(modifier: Modifier = Modifier) {
             DialogButton(
                 text = stringResource(Res.string.settings_account_sign_out),
                 onClick = {
-                    if (!busy) {
+                    if (sync != null && sync.turnedOn().isNotEmpty()) {
+                        // The session is the history sync's too: that asks first, and ends with it.
+                        asking = true
+                    } else if (!busy) {
                         busy = true
                         scope.launch {
                             try {

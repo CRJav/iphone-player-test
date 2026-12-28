@@ -1,13 +1,11 @@
 package com.nuvio.app.features.details.components
 
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -28,7 +26,7 @@ import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.CheckCircleOutline
 import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.MoreHoriz
+import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -36,12 +34,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -52,9 +46,11 @@ import androidx.compose.ui.unit.dp
 import com.nuvio.app.core.ui.AppIconResource
 import com.nuvio.app.core.ui.appIconPainter
 import com.nuvio.app.core.ui.backdropControlColor
+import com.nuvio.app.features.seerr.LocalSeerrPage
+import com.nuvio.app.features.seerr.SeerrRequestArea
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.action_play
-import nuvio.composeapp.generated.resources.details_actions_menu_label
+import nuvio.composeapp.generated.resources.cw_action_start_from_beginning
 import nuvio.composeapp.generated.resources.hero_add_to_library
 import nuvio.composeapp.generated.resources.home_download_episodes
 import nuvio.composeapp.generated.resources.home_download_movie
@@ -79,179 +75,118 @@ data class DetailSecondaryAction(
     val onLongClick: (() -> Unit)? = null,
 )
 
+/** The small buttons under Play, in the order they are shown. */
+internal enum class DetailSmallButton { START_OVER, WATCHED, SAVE, DOWNLOAD, SHUFFLE, CALENDAR_BELL }
+
+internal fun detailSmallButtons(
+    canStartOver: Boolean,
+    canDownload: Boolean,
+    canShuffle: Boolean,
+    hasCalendarBell: Boolean,
+): List<DetailSmallButton> = DetailSmallButton.entries.filter { button ->
+    when (button) {
+        DetailSmallButton.START_OVER -> canStartOver
+        DetailSmallButton.WATCHED, DetailSmallButton.SAVE -> true
+        DetailSmallButton.DOWNLOAD -> canDownload
+        DetailSmallButton.SHUFFLE -> canShuffle
+        DetailSmallButton.CALENDAR_BELL -> hasCalendarBell
+    }
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun DetailActionButtons(
     modifier: Modifier = Modifier,
     playLabel: String = stringResource(Res.string.action_play),
     playEnabled: Boolean = true,
-    pinnedAction: DetailSecondaryAction? = null,
     secondaryActions: List<DetailSecondaryAction> = emptyList(),
-    actionsMenuLabel: String = stringResource(Res.string.details_actions_menu_label),
     isTablet: Boolean = false,
     onPlayClick: () -> Unit = {},
     onPlayLongClick: (() -> Unit)? = null,
+    below: @Composable () -> Unit = {},
 ) {
     val playPainter = appIconPainter(AppIconResource.PlayerPlay)
     val buttonHeight = if (isTablet) 56.dp else 52.dp
-    val iconButtonSize = buttonHeight
-    val playShape = RoundedCornerShape(40.dp)
+    val iconButtonSize = if (isTablet) 52.dp else 46.dp
+    val playShape = RoundedCornerShape(14.dp) // was 40.dp; the approved drawing has 14
     val hapticFeedback = LocalHapticFeedback.current
-    var actionsExpanded by remember { mutableStateOf(false) }
-    val menuProgress by animateFloatAsState(
-        targetValue = if (actionsExpanded) 1f else 0f,
-        animationSpec = tween(durationMillis = 240, easing = FastOutSlowInEasing),
-        label = "detail_action_menu_progress",
-    )
-    val hasSecondaryActions = secondaryActions.isNotEmpty()
 
-    Box(
+    Column(
         modifier = modifier
             .widthIn(max = if (isTablet) 520.dp else 420.dp)
-            .fillMaxWidth()
-            .height(buttonHeight),
+            .fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Row(
+        Surface(
             modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth(),
-            horizontalArrangement = Arrangement.Start,
-            verticalAlignment = Alignment.CenterVertically,
+                .fillMaxWidth()
+                .height(buttonHeight),
+            shape = playShape,
+            color = if (playEnabled) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.surfaceVariant,
+            contentColor = if (playEnabled) MaterialTheme.colorScheme.background else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
         ) {
-            Surface(
+            Row(
                 modifier = Modifier
-                    .weight(1f)
-                    .height(buttonHeight),
-                shape = playShape,
-                color = if (playEnabled) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.surfaceVariant,
-                contentColor = if (playEnabled) MaterialTheme.colorScheme.background else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .combinedClickable(
-                            enabled = playEnabled,
-                            onClick = {
-                                onPlayClick()
-                            },
-                            onLongClick = onPlayLongClick,
-                            role = Role.Button,
-                        )
-                        .height(buttonHeight),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(
-                        painter = playPainter,
-                        contentDescription = null,
-                        modifier = Modifier.size(if (isTablet) 20.dp else 18.dp),
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = playLabel,
-                        style = if (isTablet) {
-                            MaterialTheme.typography.titleMedium
-                        } else {
-                            MaterialTheme.typography.titleSmall
+                    .fillMaxWidth()
+                    .combinedClickable(
+                        enabled = playEnabled,
+                        onClick = {
+                            onPlayClick()
                         },
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                        onLongClick = onPlayLongClick,
+                        role = Role.Button,
                     )
-                }
-            }
-
-            if (pinnedAction != null) {
-                Spacer(modifier = Modifier.width(12.dp))
-                DetailIconAction(
-                    label = pinnedAction.label,
-                    icon = pinnedAction.icon,
-                    active = pinnedAction.isActive,
-                    progress = 1f,
-                    size = iconButtonSize,
-                    onClick = {
-                        hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
-                        pinnedAction.onClick()
+                    .height(buttonHeight),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    painter = playPainter,
+                    contentDescription = null,
+                    modifier = Modifier.size(if (isTablet) 20.dp else 18.dp),
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = playLabel,
+                    style = if (isTablet) {
+                        MaterialTheme.typography.titleMedium
+                    } else {
+                        MaterialTheme.typography.titleSmall
                     },
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
+        }
 
-            if (hasSecondaryActions) {
-                Spacer(modifier = Modifier.width(12.dp))
-                secondaryActions.forEachIndexed { index, action ->
-                    Box(
-                        modifier = Modifier
-                            .width(iconButtonSize * menuProgress)
-                            .height(iconButtonSize)
-                            .graphicsLayer {
-                                clip = true
-                            },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        if (actionsExpanded || menuProgress > 0.01f) {
-                            DetailIconAction(
-                                label = action.label,
-                                icon = action.icon,
-                                active = action.isActive,
-                                progress = menuProgress,
-                                size = iconButtonSize,
-                                onClick = {
-                                    hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    action.onClick()
-                                },
-                                onLongClick = action.onLongClick?.let { longClick ->
-                                    {
-                                        hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
-                                        longClick()
-                                    }
-                                },
-                            )
-                        }
-                    }
-
-                    if (index != secondaryActions.lastIndex) {
-                        Spacer(modifier = Modifier.width(12.dp * menuProgress))
-                    }
-                }
-                Spacer(modifier = Modifier.width(12.dp * menuProgress))
-            }
-
-            if (hasSecondaryActions) {
-                Surface(
-                    modifier = Modifier.size(iconButtonSize),
-                    shape = CircleShape,
-                    color = if (actionsExpanded) {
-                        MaterialTheme.colorScheme.onBackground
-                    } else {
-                        backdropControlColor(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.82f))
-                    },
-                    contentColor = if (actionsExpanded) {
-                        MaterialTheme.colorScheme.background
-                    } else {
-                        MaterialTheme.colorScheme.onSurface
-                    },
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(iconButtonSize)
-                            .clickable(role = Role.Button) {
-                                hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                actionsExpanded = !actionsExpanded
-                            },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.MoreHoriz,
-                            contentDescription = actionsMenuLabel,
-                            modifier = Modifier
-                                .size(24.dp)
-                                .graphicsLayer {
-                                    rotationZ = 90f * menuProgress
-                                },
-                        )
-                    }
+        if (secondaryActions.isNotEmpty()) {
+            // Wraps on a narrow phone, so no button is cut off.
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                secondaryActions.forEach { action ->
+                    DetailIconAction(
+                        label = action.label,
+                        icon = action.icon,
+                        active = action.isActive,
+                        size = iconButtonSize,
+                        onClick = {
+                            hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
+                            action.onClick()
+                        },
+                        onLongClick = action.onLongClick?.let { longClick ->
+                            {
+                                hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
+                                longClick()
+                            }
+                        },
+                    )
                 }
             }
         }
+        below()
     }
 }
 
@@ -266,72 +201,79 @@ fun DetailActions(
     shuffleEnabled: Boolean,
     onPlayClick: () -> Unit,
     onPlayLongClick: (() -> Unit)?,
+    onStartOverClick: (() -> Unit)?,
     onShuffleClick: (() -> Unit)?,
     onWatchedClick: () -> Unit,
     onSaveClick: () -> Unit,
     onSaveLongClick: (() -> Unit)?,
 ) {
-    val shuffleAction = onShuffleClick?.let { onClick ->
-        DetailSecondaryAction(
-            label = stringResource(if (shuffleEnabled) Res.string.shuffle_stop else Res.string.random_episode_title),
-            icon = Icons.Default.Shuffle,
-            isActive = shuffleEnabled,
-            onClick = onClick,
-        )
-    }
     // The Calendar bell (Live TV): on = the show's new episodes are on your Calendar.
     val bellTarget by CalendarBellHost.target.collectAsState()
     val bellFollows by CalendarRepository.follows.collectAsState()
     val downloadAction = LocalDetailDownloadAction.current
+    val seerrPage = LocalSeerrPage.current
     val bellOn = bellTarget?.let { t -> bellFollows.any { it.id == t.id || it.imdbId == t.id || (t.imdb != null && (it.id == t.imdb || it.imdbId == t.imdb)) } } == true
     DetailActionButtons(
         playLabel = if (playEnabled) playLabel else stringResource(Res.string.playback_unavailable),
         playEnabled = playEnabled,
-        pinnedAction = shuffleAction?.takeIf { shuffleEnabled },
-        secondaryActions = buildList {
-            if (!shuffleEnabled) shuffleAction?.let(::add)
-            add(
-                DetailSecondaryAction(
+        secondaryActions = detailSmallButtons(
+            canStartOver = playEnabled && onStartOverClick != null,
+            canDownload = downloadAction != null,
+            canShuffle = onShuffleClick != null,
+            hasCalendarBell = bellTarget != null,
+        ).mapNotNull { button ->
+            when (button) {
+                DetailSmallButton.START_OVER -> onStartOverClick?.let { onClick ->
+                    DetailSecondaryAction(
+                        label = stringResource(Res.string.cw_action_start_from_beginning),
+                        icon = Icons.Default.Replay,
+                        onClick = onClick,
+                    )
+                }
+                DetailSmallButton.WATCHED -> DetailSecondaryAction(
                     label = stringResource(if (isWatched) Res.string.hero_mark_unwatched else Res.string.hero_mark_watched),
                     icon = if (isWatched) Icons.Default.CheckCircle else Icons.Default.CheckCircleOutline,
                     isActive = isWatched,
                     onClick = onWatchedClick,
-                ),
-            )
-            add(
-                DetailSecondaryAction(
+                )
+                DetailSmallButton.SAVE -> DetailSecondaryAction(
                     label = stringResource(if (isSaved) Res.string.hero_remove_from_library else Res.string.hero_add_to_library),
                     icon = if (isSaved) Icons.Default.Bookmark else Icons.Default.Add,
                     isActive = isSaved,
                     onClick = onSaveClick,
                     onLongClick = onSaveLongClick,
-                ),
-            )
-            downloadAction?.let { download ->
-                add(
+                )
+                DetailSmallButton.DOWNLOAD -> downloadAction?.let { download ->
                     DetailSecondaryAction(
                         label = stringResource(
                             if (download.isSeries) Res.string.home_download_episodes else Res.string.home_download_movie,
                         ),
                         icon = Icons.Default.Download,
                         onClick = download.onClick,
-                    ),
-                )
-            }
-            bellTarget?.let { t ->
-                add(
+                    )
+                }
+                DetailSmallButton.SHUFFLE -> onShuffleClick?.let { onClick ->
+                    DetailSecondaryAction(
+                        label = stringResource(if (shuffleEnabled) Res.string.shuffle_stop else Res.string.random_episode_title),
+                        icon = Icons.Default.Shuffle,
+                        isActive = shuffleEnabled,
+                        onClick = onClick,
+                    )
+                }
+                DetailSmallButton.CALENDAR_BELL -> bellTarget?.let { t ->
                     DetailSecondaryAction(
                         label = if (bellOn) "Stop following on Calendar" else "Follow on Calendar",
                         icon = Icons.Default.Notifications,
                         isActive = bellOn,
                         onClick = { CalendarRepository.toggleBell(t.id, t.type, t.name, t.poster, t.background, t.imdb) },
-                    ),
-                )
+                    )
+                }
             }
         },
         isTablet = isTablet,
         onPlayClick = onPlayClick,
         onPlayLongClick = onPlayLongClick,
+        below = { seerrPage?.let { SeerrRequestArea(it) } },
     )
 }
 
@@ -340,18 +282,13 @@ private fun DetailIconAction(
     label: String,
     icon: ImageVector,
     active: Boolean,
-    progress: Float,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     size: Dp,
     onLongClick: (() -> Unit)? = null,
 ) {
     Surface(
-        modifier = modifier.graphicsLayer {
-            alpha = progress
-            scaleX = 0.86f + (0.14f * progress)
-            scaleY = 0.86f + (0.14f * progress)
-        },
+        modifier = modifier,
         shape = CircleShape,
         color = if (active) {
             MaterialTheme.colorScheme.onBackground

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="details_where_to_watch">Xem ở đâu</string>
+    <string name="details_where_to_watch_description">Dịch vụ xem trực tuyến, thuê và mua tại khu vực của bạn</string>
+    <string name="details_where_to_watch_source">JustWatch qua TMDB · %1$s</string>
+    <string name="details_reviews">Đánh giá</string>
+    <string name="details_reviews_description">Đánh giá của người xem kèm điểm số từ TMDB</string>
+    <string name="details_reviews_source">từ TMDB</string>
+    <string name="watch_provider_stream">Trực tuyến</string>
+    <string name="watch_provider_free">Miễn phí</string>
+    <string name="watch_provider_rent">Thuê</string>
+    <string name="watch_provider_buy">Mua</string>
+</resources>

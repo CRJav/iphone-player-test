@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="menu_bar_small">স্ক্রল করার সময় ছোট মেনু</string>
+    <string name="menu_bar_small_description">নিচে স্ক্রল করলে মেনু একটি ছোট বোতামে পরিণত হয়। বন্ধ থাকলে পুরো মেনু স্ক্রিনে থাকে।</string>
+    <string name="menu_bar_hint">পেজগুলো এই ক্রমে থাকে। সার্চ সবসময় ডানদিকের গোল বোতাম। যে পেজগুলো ধরে না, সেগুলোর জন্য মেনু পাশে সরান।</string>
+    <string name="menu_bar_whole">%1$s, পুরো মেনু দেখায়</string>
+</resources>

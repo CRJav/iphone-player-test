@@ -1,7 +1,7 @@
 <resources>
     <string name="account_copy_title">从我的 Nuvio 账号复制</string>
-    <string name="account_copy_sign_in_note">登录你的 Nuvio 账号以便从中复制。一起看使用同一登录，因此你在那里也会处于登录状态。这部手机上的任何内容都不会发送到你的账号。</string>
-    <string name="account_copy_signed_in_note">你已通过一起看登录。复制使用同一登录，这部手机上的任何内容都不会发送到你的账号。</string>
+    <string name="account_copy_sign_in_note">登录你的 Nuvio 账号以便从中复制。一起看使用同一登录，因此你在那里也会处于登录状态。复制不会将这部手机上的任何内容发送到你的账号。</string>
+    <string name="account_copy_signed_in_note">你已登录 Nuvio 账号。复制不会将这部手机上的任何内容发送到你的账号。</string>
     <string name="account_copy_reading">正在读取你的账号…</string>
     <string name="account_copy_pick_profile">你想从哪个个人资料复制？</string>
     <string name="account_copy_choose">选择要复制到这部手机当前所用个人资料的内容。</string>

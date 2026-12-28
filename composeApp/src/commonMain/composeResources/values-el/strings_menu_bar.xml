@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="menu_bar_small">Μικρό μενού κατά την κύλιση</string>
+    <string name="menu_bar_small_description">Με κύλιση προς τα κάτω το μενού γίνεται ένα μικρό κουμπί. Ανενεργό: όλο το μενού μένει στην οθόνη.</string>
+    <string name="menu_bar_hint">Οι σελίδες ακολουθούν αυτή τη σειρά. Η Αναζήτηση είναι πάντα το στρογγυλό κουμπί δεξιά. Σύρετε το μενού στο πλάι για τις σελίδες που δεν χωρούν.</string>
+    <string name="menu_bar_whole">%1$s, εμφανίζει όλο το μενού</string>
+</resources>

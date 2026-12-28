@@ -1028,8 +1028,6 @@
     <string name="settings_meta_none">無</string>
     <string name="settings_meta_overview">概覽</string>
     <string name="settings_meta_overview_description">劇情簡介、評分、類型與主要工作人員。</string>
-    <string name="settings_meta_production">製作</string>
-    <string name="settings_meta_production_description">製片公司與串流媒體。</string>
     <string name="settings_meta_section_appearance">外觀</string>
     <string name="settings_meta_section_sections">區段</string>
     <string name="settings_meta_tab_group_format">標籤群組 %1$d</string>
@@ -1677,7 +1675,6 @@
     <string name="meta_section_more_like_this_title">更多類似內容</string>
     <string name="meta_section_overview_description">劇情簡介、評分、類型與主要工作人員。</string>
     <string name="meta_section_overview_title">概覽</string>
-    <string name="meta_section_production_description">製片公司與串流媒體。</string>
     <string name="meta_section_production_title">製作</string>
     <string name="meta_section_trailers_description">預告片列與播放捷徑。</string>
     <string name="network_back_online">已重新連線</string>
@@ -1837,7 +1834,6 @@
     <string name="detail_logo_content_description">%1$s 標誌</string>
     <string name="details_comments_load_failed">無法載入評論</string>
     <string name="details_load_failed_all_addons">無法從任何附加元件載入詳細資料。</string>
-    <string name="details_networks">串流媒體</string>
     <string name="details_no_addon_meta">沒有附加元件為此內容提供中繼資料。</string>
     <string name="download_failed">下載失敗</string>
     <string name="downloads_channel_description">顯示即時下載進度與控制項。</string>

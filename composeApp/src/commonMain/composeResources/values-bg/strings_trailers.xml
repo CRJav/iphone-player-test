@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_auto_trailers">Автоматично пускане на трейлъри</string>
+    <string name="settings_auto_trailers_description">Показва трейлъра вместо снимката, когато има такъв.</string>
+    <string name="settings_auto_trailers_mobile_data">И през мобилни данни</string>
+    <string name="settings_auto_trailers_mobile_data_description">Режимът с ниска консумация на данни винаги изключва тези трейлъри.</string>
+    <string name="trailer_sound_on">Включване на звука на трейлъра</string>
+    <string name="trailer_sound_off">Изключване на звука на трейлъра</string>
+</resources>

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="compose_settings_page_seerr">Seerr</string>
+    <string name="settings_content_discovery_seerr_description">Minta film dan serial dari halamannya.</string>
+    <string name="seerr_account_title">Masuk dengan</string>
+    <string name="seerr_account_description">Gunakan pengguna Jellyfin atau pengguna Seerr lokal. Kata sandi hanya dipakai untuk masuk.</string>
+    <string name="seerr_account_local">Pengguna Seerr</string>
+    <string name="seerr_address">Alamat server</string>
+    <string name="seerr_address_help">Awali dengan http:// atau https://.</string>
+    <string name="seerr_signed_in_as">Masuk sebagai %1$s</string>
+    <string name="seerr_session_ended">Seerr tidak lagi menerima sesi ini. Masuk lagi.</string>
+    <string name="seerr_error_address">Masukkan alamat server yang valid.</string>
+    <string name="seerr_error_unreachable">Tidak dapat menghubungi Seerr.</string>
+    <string name="seerr_error_redirect">Alamat ini mengalihkan ke alamat lain. Masukkan alamat itu.</string>
+    <string name="seerr_error_email">Masukkan alamat email pengguna Seerr Anda.</string>
+    <string name="seerr_error_wrong">Pengguna atau kata sandi salah.</string>
+    <string name="seerr_error_no_access">Pengguna ini tidak punya akses ke Seerr.</string>
+    <string name="seerr_error_disabled">Cara masuk ini dinonaktifkan di Seerr.</string>
+    <string name="seerr_error_jellyfin">Seerr tidak dapat menghubungi Jellyfin.</string>
+    <string name="seerr_error_other">Tidak dapat masuk ke Seerr.</string>
+    <string name="seerr_request">Minta</string>
+    <string name="seerr_request_rest">Minta sisanya</string>
+    <string name="seerr_checking">Memeriksa…</string>
+    <string name="seerr_requested">Diminta</string>
+    <string name="seerr_waiting">menunggu</string>
+    <string name="seerr_minutes_left">sisa %1$s mnt</string>
+    <string name="seerr_in_jellyfin">Di Jellyfin</string>
+    <string name="seerr_season">Musim %1$s</string>
+    <string name="seerr_seasons">Musim %1$s</string>
+    <string name="seerr_unreachable">Seerr tidak terjangkau</string>
+    <string name="seerr_try_again">Coba lagi</string>
+    <string name="seerr_refused">Seerr menolak permintaan ini.</string>
+    <string name="seerr_sign_in_again">Masuk lagi ke Seerr di Pengaturan.</string>
+    <string name="seerr_jellyfin_none">Tidak ada server Jellyfin yang terhubung di Pengaturan, di bawah Server media.</string>
+    <string name="seerr_jellyfin_unreachable">Jellyfin tidak terjangkau.</string>
+    <string name="seerr_jellyfin_not_found">Judul ini tidak ditemukan di Jellyfin.</string>
+</resources>

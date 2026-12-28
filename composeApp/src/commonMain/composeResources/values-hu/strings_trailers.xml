@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_auto_trailers">Előzetesek automatikus lejátszása</string>
+    <string name="settings_auto_trailers_description">Ha van előzetes, a kép helyett azt mutatja.</string>
+    <string name="settings_auto_trailers_mobile_data">Mobiladat-kapcsolaton is</string>
+    <string name="settings_auto_trailers_mobile_data_description">Az Alacsony adatforgalmú mód mindig kikapcsolja ezeket az előzeteseket.</string>
+    <string name="trailer_sound_on">Előzetes hangjának bekapcsolása</string>
+    <string name="trailer_sound_off">Előzetes hangjának kikapcsolása</string>
+</resources>

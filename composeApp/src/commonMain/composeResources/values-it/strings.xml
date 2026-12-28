@@ -441,8 +441,6 @@
     <string name="settings_meta_none">Nessuno</string>
     <string name="settings_meta_overview">Panoramica</string>
     <string name="settings_meta_overview_description">Sinossi, valutazioni, generi e crediti principali.</string>
-    <string name="settings_meta_production">Produzione</string>
-    <string name="settings_meta_production_description">Studi e network.</string>
     <string name="settings_meta_section_appearance">ASPETTO</string>
     <string name="settings_meta_section_sections">SEZIONI</string>
     <string name="settings_meta_tab_group_format">Gruppo schede %1$d</string>
@@ -864,7 +862,6 @@
     <string name="meta_section_more_like_this_title">Altri titoli simili</string>
     <string name="meta_section_overview_description">Sinossi, valutazioni, generi e crediti principali.</string>
     <string name="meta_section_overview_title">Panoramica</string>
-    <string name="meta_section_production_description">Studi e network.</string>
     <string name="meta_section_production_title">Produzione</string>
     <string name="meta_section_trailers_description">Riga dei trailer e scorciatoie di riproduzione.</string>
     <string name="network_back_online">Di nuovo online</string>
@@ -975,7 +972,6 @@
     <string name="detail_logo_content_description">Logo di %1$s</string>
     <string name="details_comments_load_failed">Impossibile caricare i commenti</string>
     <string name="details_load_failed_all_addons">Impossibile caricare i dettagli da alcun addon.</string>
-    <string name="details_networks">Network</string>
     <string name="details_no_addon_meta">Nessun addon fornisce metadati per questo contenuto.</string>
     <string name="download_failed">Download fallito</string>
     <string name="downloads_channel_description">Mostra i progressi e i controlli dei download in corso.</string>

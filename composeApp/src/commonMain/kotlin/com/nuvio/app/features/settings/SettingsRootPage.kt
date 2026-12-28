@@ -27,6 +27,15 @@ internal fun LazyListScope.settingsRootContent(
                             isTablet = isTablet,
                             onPageClick = onPageClick,
                         )
+                        if (nuvioAccountPageAvailable) {
+                            SettingsGroupDivider(isTablet = isTablet)
+                            SettingsPageRow(
+                                page = SettingsPage.NuvioAccount,
+                                description = Res.string.compose_settings_root_nuvio_account_description,
+                                isTablet = isTablet,
+                                onPageClick = onPageClick,
+                            )
+                        }
                         if(com.nuvio.app.features.sharing.SharingPlatform.available) {
                             SettingsGroupDivider(isTablet=isTablet)
                             SettingsPageRow(page=SettingsPage.Sharing,description=Res.string.settings_sharing_description,isTablet=isTablet,onPageClick=onPageClick)

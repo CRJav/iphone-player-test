@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="details_where_to_watch">Hol nézhető</string>
+    <string name="details_where_to_watch_description">Streaming-, kölcsönzési és vásárlási szolgáltatások a régiódban.</string>
+    <string name="details_where_to_watch_source">JustWatch a TMDB-n keresztül · %1$s</string>
+    <string name="details_reviews">Kritikák</string>
+    <string name="details_reviews_description">Nézői kritikák pontszámokkal a TMDB-ről.</string>
+    <string name="details_reviews_source">a TMDB-ről</string>
+    <string name="watch_provider_stream">Streaming</string>
+    <string name="watch_provider_free">Ingyenes</string>
+    <string name="watch_provider_rent">Kölcsönzés</string>
+    <string name="watch_provider_buy">Vásárlás</string>
+</resources>

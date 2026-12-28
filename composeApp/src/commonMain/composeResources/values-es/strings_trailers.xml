@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_auto_trailers">Reproducir tráilers automáticamente</string>
+    <string name="settings_auto_trailers_description">Muestra el tráiler en lugar de la imagen cuando hay uno.</string>
+    <string name="settings_auto_trailers_mobile_data">También con datos móviles</string>
+    <string name="settings_auto_trailers_mobile_data_description">El modo de datos reducidos siempre desactiva estos tráilers.</string>
+    <string name="trailer_sound_on">Activar el sonido del tráiler</string>
+    <string name="trailer_sound_off">Desactivar el sonido del tráiler</string>
+</resources>

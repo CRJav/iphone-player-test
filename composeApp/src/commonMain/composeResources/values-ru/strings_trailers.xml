@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_auto_trailers">Автоматически воспроизводить трейлеры</string>
+    <string name="settings_auto_trailers_description">Показывает трейлер вместо изображения, если он есть.</string>
+    <string name="settings_auto_trailers_mobile_data">Также через мобильную сеть</string>
+    <string name="settings_auto_trailers_mobile_data_description">Режим экономии данных всегда отключает эти трейлеры.</string>
+    <string name="trailer_sound_on">Включить звук трейлера</string>
+    <string name="trailer_sound_off">Выключить звук трейлера</string>
+</resources>

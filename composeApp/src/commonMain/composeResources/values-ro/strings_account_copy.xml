@@ -1,7 +1,7 @@
 <resources>
     <string name="account_copy_title">Copiază din contul meu Nuvio</string>
-    <string name="account_copy_sign_in_note">Conectează-te cu contul tău Nuvio pentru a copia din el. Vizionarea în grup folosește aceeași conectare, așa că vei fi conectat și acolo. Nimic de pe acest telefon nu este trimis în contul tău.</string>
-    <string name="account_copy_signed_in_note">Ești conectat prin vizionarea în grup. Copierea folosește aceeași conectare și nimic de pe acest telefon nu este trimis în contul tău.</string>
+    <string name="account_copy_sign_in_note">Conectează-te cu contul tău Nuvio pentru a copia din el. Vizionarea în grup folosește aceeași conectare, așa că vei fi conectat și acolo. Copierea nu trimite nimic de pe acest telefon în contul tău.</string>
+    <string name="account_copy_signed_in_note">Ești deja conectat la contul tău Nuvio. Copierea nu trimite nimic de pe acest telefon în contul tău.</string>
     <string name="account_copy_reading">Se citește contul tău…</string>
     <string name="account_copy_pick_profile">Din ce profil vrei să copiezi?</string>
     <string name="account_copy_choose">Alege ce să fie copiat în profilul folosit pe acest telefon.</string>

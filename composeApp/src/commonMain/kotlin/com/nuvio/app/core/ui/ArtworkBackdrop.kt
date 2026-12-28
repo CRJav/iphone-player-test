@@ -107,15 +107,7 @@ internal fun Modifier.featherArtwork(
 ): Modifier = graphicsLayer {
     compositingStrategy = CompositingStrategy.Offscreen
 }.drawWithCache {
-    val fade = Brush.verticalGradient(
-        colorStops = Array(17) { index ->
-            val t = index / 16f
-            val progress = t * t * t * (t * (t * 6f - 15f) + 10f)
-            t to Color.Black.copy(alpha = 1f - progress)
-        },
-        startY = size.height * 0.58f,
-        endY = size.height,
-    )
+    val fade = featherFade(size.height) { progress -> 1f - progress }
     val extraFade = edgeMask?.invoke(this)
     onDrawWithContent {
         drawContent()
@@ -123,6 +115,27 @@ internal fun Modifier.featherArtwork(
         if (extraFade != null) drawRect(extraFade, blendMode = BlendMode.DstIn)
     }
 }
+
+/** The counterpart of [featherArtwork], for a backdrop drawn over the artwork's lower edge. */
+internal fun Modifier.featherArtworkEdge(): Modifier = graphicsLayer {
+    compositingStrategy = CompositingStrategy.Offscreen
+}.drawWithCache {
+    val fade = featherFade(size.height) { progress -> progress }
+    onDrawWithContent {
+        drawContent()
+        drawRect(fade, blendMode = BlendMode.DstIn)
+    }
+}
+
+private fun featherFade(height: Float, alphaAt: (progress: Float) -> Float): Brush = Brush.verticalGradient(
+    colorStops = Array(17) { index ->
+        val t = index / 16f
+        val progress = t * t * t * (t * (t * 6f - 15f) + 10f)
+        t to Color.Black.copy(alpha = alphaAt(progress))
+    },
+    startY = height * 0.58f,
+    endY = height,
+)
 
 internal expect fun prepareArtworkBackdrop(image: coil3.Image): ImageBitmap
 

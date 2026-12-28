@@ -224,6 +224,14 @@ actual fun PlatformPlayerSurface(
                 bridge.pause()
             }
 
+            override fun stayPausedOnReturn() {
+                bridge.stayPausedOnReturn()
+            }
+
+            override fun keepViewerPause(keep: Boolean) {
+                bridge.keepViewerPause(keep)
+            }
+
             override fun seekTo(positionMs: Long) {
                 bridge.seekTo(positionMs)
             }

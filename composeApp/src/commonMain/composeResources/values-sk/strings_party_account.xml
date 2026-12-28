@@ -1,5 +1,5 @@
 <resources>
-    <string name="party_account_note">Prihláste sa svojím účtom Nuvio. Používa sa na spoločné sledovanie a na kopírovanie z účtu, keď o to požiadate: knižnica, história a nastavenia zostávajú v tomto telefóne.</string>
+    <string name="party_account_note">Prihláste sa svojím účtom Nuvio. Používa sa na spoločné sledovanie a na kopírovanie z účtu, keď o to požiadate. Knižnica a história zostávajú v tomto telefóne, kým nezapnete synchronizáciu s účtom.</string>
     <string name="party_account_expired">Platnosť prihlásenia vypršala. Prihláste sa znova.</string>
     <string name="party_account_refused">Nesprávny e-mail alebo heslo.</string>
     <string name="party_account_unreachable">Prihlásenie zlyhalo. Skontrolujte pripojenie a skúste to znova.</string>

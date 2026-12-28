@@ -1,7 +1,7 @@
 <resources>
     <string name="account_copy_title">Aus meinem Nuvio-Konto kopieren</string>
-    <string name="account_copy_sign_in_note">Melde dich mit deinem Nuvio-Konto an, um daraus zu kopieren. Watch Party nutzt dieselbe Anmeldung, du bist dann also auch dort angemeldet. Von diesem Handy wird nichts an dein Konto gesendet.</string>
-    <string name="account_copy_signed_in_note">Du bist über Watch Party angemeldet. Das Kopieren nutzt dieselbe Anmeldung, und von diesem Handy wird nichts an dein Konto gesendet.</string>
+    <string name="account_copy_sign_in_note">Melde dich mit deinem Nuvio-Konto an, um daraus zu kopieren. Watch Party nutzt dieselbe Anmeldung, du bist dann also auch dort angemeldet. Beim Kopieren wird nichts von diesem Handy an dein Konto gesendet.</string>
+    <string name="account_copy_signed_in_note">Du bist bereits bei deinem Nuvio-Konto angemeldet. Beim Kopieren wird nichts von diesem Handy an dein Konto gesendet.</string>
     <string name="account_copy_reading">Dein Konto wird gelesen…</string>
     <string name="account_copy_pick_profile">Aus welchem Profil möchtest du kopieren?</string>
     <string name="account_copy_choose">Wähle aus, was in das Profil kopiert werden soll, das du auf diesem Handy verwendest.</string>

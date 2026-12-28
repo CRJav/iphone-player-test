@@ -10,7 +10,6 @@ import com.nuvio.app.features.addons.AddonRepository
 import com.nuvio.app.features.addons.buildAddonResourceUrl
 import com.nuvio.app.features.addons.enabledAddons
 import com.nuvio.app.features.addons.fetchAddonResponseText
-import com.nuvio.app.features.addons.messageWithoutAddresses
 import com.nuvio.app.core.poster.withCustomPosterUrls
 import com.nuvio.app.features.addons.supportsResource
 import com.nuvio.app.features.home.HomeCatalogSettingsRepository
@@ -81,7 +80,7 @@ object MetaDetailsRepository {
     internal fun trimInactiveMetadata() = MetadataCache.clear()
 
     fun load(type: String, id: String) {
-        log.d { "load() called — type=$type id=$id" }
+        log.d { "load() called — type=$type" }
         val requestKey = "$type:$id"
         ServerItemRef.parse(id)?.let { ref ->
             loadServerMeta(requestKey, ref)
@@ -108,7 +107,7 @@ object MetaDetailsRepository {
             }
 
             if (currentState.isLoading && activeRequestKey == requestKey) {
-                log.d { "Meta screen enrichment already in flight — type=$type id=$id" }
+                log.d { "Meta screen enrichment already in flight — type=$type" }
                 return
             }
 
@@ -136,13 +135,13 @@ object MetaDetailsRepository {
         }
 
         if (currentState.meta?.type == type && currentState.meta.id == id && !currentState.isLoading) {
-            log.d { "Skipping reload for cached meta — type=$type id=$id" }
+            log.d { "Skipping reload for cached meta — type=$type" }
             activeRequestKey = requestKey
             return
         }
 
         if (currentState.isLoading && activeRequestKey == requestKey) {
-            log.d { "Request already in flight — type=$type id=$id" }
+            log.d { "Request already in flight — type=$type" }
             return
         }
 
@@ -167,7 +166,7 @@ object MetaDetailsRepository {
                     return@launch
                 }
 
-                log.w { "No addon provides meta for type=$type id=$id" }
+                log.w { "No addon provides meta for type=$type" }
                 _uiState.value = MetaDetailsUiState(
                     errorMessage = getString(Res.string.details_no_addon_meta),
                 )
@@ -316,7 +315,7 @@ object MetaDetailsRepository {
             TmdbSettingsRepository.ensureLoaded()
             log.d { "Fetching meta from ${manifest.id}" }
             val payload = fetchAddonResponseText(url)
-            log.d { "Raw payload length=${payload.length}, first 500 chars: ${payload.take(500)}" }
+            log.d { "Raw payload length=${payload.length}" }
             val result = MetaDetailsParser.parse(payload)
             val tmdbEnriched = withTimeoutOrNull(TMDB_ENRICH_TIMEOUT_MS) {
                 TmdbMetadataService.enrichMeta(
@@ -337,15 +336,15 @@ object MetaDetailsRepository {
             } else {
                 tmdbEnriched
             }
-            log.d { "Parsed meta: type=${enriched.type}, name=${enriched.name}, videos=${enriched.videos.size}" }
+            log.d { "Parsed meta: type=${enriched.type}, videos=${enriched.videos.size}" }
             if (enriched.videos.isNotEmpty()) {
                 val first = enriched.videos.first()
-                log.d { "First video: id=${first.id} title=${first.title} s=${first.season} e=${first.episode} embeddedStreams=${first.streams.size}" }
+                log.d { "First video: s=${first.season} e=${first.episode} embeddedStreams=${first.streams.size}" }
             }
             enriched
         } catch (e: Throwable) {
             if (e is CancellationException) throw e
-            log.e { "Failed to fetch/parse meta from ${manifest.id}: ${e.messageWithoutAddresses().orEmpty()}" }
+            log.e { "Failed to fetch/parse meta from ${manifest.id}: ${e::class.simpleName}" }
             null
         }
     }
@@ -499,7 +498,7 @@ object MetaDetailsRepository {
                     fallbackItemType = fallbackItemType,
                 )
             }.onFailure { error ->
-                log.w { "Failed to load Simkl related titles for ${meta.id}: ${error.message}" }
+                log.w { "Failed to load Simkl related titles: ${error::class.simpleName}" }
             }.getOrDefault(emptyList())
 
             return meta.copy(
@@ -522,7 +521,7 @@ object MetaDetailsRepository {
                     fallbackItemType = fallbackItemType,
                 )
             }.onFailure { error ->
-                log.w { "Failed to load Trakt related titles for ${meta.id}: ${error.message}" }
+                log.w { "Failed to load Trakt related titles: ${error::class.simpleName}" }
             }.getOrDefault(emptyList())
 
             return meta.copy(

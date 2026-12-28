@@ -1,7 +1,7 @@
 <resources>
     <string name="account_copy_title">從我的 Nuvio 帳號複製</string>
-    <string name="account_copy_sign_in_note">登入您的 Nuvio 帳號以便複製。同樂派對使用相同的登入，因此您也會在那裡登入。這支手機上的任何資料都不會傳送到您的帳號。</string>
-    <string name="account_copy_signed_in_note">您已透過同樂派對登入。複製會使用相同的登入，這支手機上的任何資料都不會傳送到您的帳號。</string>
+    <string name="account_copy_sign_in_note">登入您的 Nuvio 帳號以便複製。同樂派對使用相同的登入，因此您也會在那裡登入。複製不會將這支手機上的任何資料傳送到您的帳號。</string>
+    <string name="account_copy_signed_in_note">您已登入 Nuvio 帳號。複製不會將這支手機上的任何資料傳送到您的帳號。</string>
     <string name="account_copy_reading">正在讀取您的帳號…</string>
     <string name="account_copy_pick_profile">您要從哪個設定檔複製？</string>
     <string name="account_copy_choose">選擇要複製到這支手機目前使用之設定檔的內容。</string>

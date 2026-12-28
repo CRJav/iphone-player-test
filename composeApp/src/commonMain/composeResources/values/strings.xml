@@ -1058,8 +1058,6 @@
     <string name="settings_meta_none">None</string>
     <string name="settings_meta_overview">Overview</string>
     <string name="settings_meta_overview_description">Synopsis, ratings, genres, and core credits.</string>
-    <string name="settings_meta_production">Production</string>
-    <string name="settings_meta_production_description">Studios and networks.</string>
     <string name="settings_meta_section_appearance">APPEARANCE</string>
     <string name="settings_meta_section_sections">SECTIONS</string>
     <string name="settings_meta_tab_group_format">Tab Group %1$d</string>
@@ -1721,7 +1719,6 @@
     <string name="meta_section_more_like_this_title">More Like This</string>
     <string name="meta_section_overview_description">Synopsis, ratings, genres, and core credits.</string>
     <string name="meta_section_overview_title">Overview</string>
-    <string name="meta_section_production_description">Studios and networks.</string>
     <string name="meta_section_production_title">Production</string>
     <string name="meta_section_trailers_description">Trailer rail and playback shortcuts.</string>
     <string name="network_back_online">Back online</string>
@@ -1884,7 +1881,6 @@
     <string name="detail_logo_content_description">%1$s logo</string>
     <string name="details_comments_load_failed">Failed to load comments</string>
     <string name="details_load_failed_all_addons">Could not load details from any addon.</string>
-    <string name="details_networks">Networks</string>
     <string name="details_no_addon_meta">No addon provides meta for this content.</string>
     <string name="download_failed">Download failed</string>
     <string name="downloads_channel_description">Shows live download progress and controls.</string>

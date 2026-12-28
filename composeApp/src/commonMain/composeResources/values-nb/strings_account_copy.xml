@@ -1,7 +1,7 @@
 <resources>
     <string name="account_copy_title">Kopier fra Nuvio-kontoen min</string>
-    <string name="account_copy_sign_in_note">Logg inn med Nuvio-kontoen din for å kopiere fra den. Felles visning bruker samme innlogging, så du blir logget inn der også. Ingenting fra denne telefonen sendes til kontoen din.</string>
-    <string name="account_copy_signed_in_note">Du er logget inn via felles visning. Kopieringen bruker samme innlogging, og ingenting fra denne telefonen sendes til kontoen din.</string>
+    <string name="account_copy_sign_in_note">Logg inn med Nuvio-kontoen din for å kopiere fra den. Felles visning bruker samme innlogging, så du blir logget inn der også. Kopieringen sender ingenting fra denne telefonen til kontoen din.</string>
+    <string name="account_copy_signed_in_note">Du er allerede logget inn på Nuvio-kontoen din. Kopieringen sender ingenting fra denne telefonen til kontoen din.</string>
     <string name="account_copy_reading">Leser kontoen din…</string>
     <string name="account_copy_pick_profile">Hvilken profil vil du kopiere fra?</string>
     <string name="account_copy_choose">Velg hva som skal kopieres til profilen du bruker på denne telefonen.</string>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_menu_settings">Pengaturan</string>
+    <string name="player_menu_speed">Kecepatan</string>
+    <string name="player_menu_speed_normal">Normal</string>
+    <string name="player_menu_sleep_timer">Timer tidur</string>
+    <string name="player_menu_minutes">%1$d mnt</string>
+    <string name="player_menu_end_of_film">Akhir film ini</string>
+    <string name="player_menu_end_of_episode">Akhir episode ini</string>
+    <string name="player_menu_more">Opsi lainnya</string>
+    <string name="player_menu_next">Berikutnya</string>
+    <string name="player_menu_fill_screen">Penuhi layar</string>
+    <string name="player_menu_toggle_subtitles">Aktifkan atau nonaktifkan subtitle</string>
+</resources>

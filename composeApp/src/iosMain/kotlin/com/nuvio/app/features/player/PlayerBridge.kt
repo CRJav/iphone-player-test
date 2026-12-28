@@ -33,6 +33,10 @@ interface NuvioPlayerBridge {
     fun closeWindow()
     fun play()
     fun pause()
+    /** Coming back to the app does not play again by itself; the next [play], also one of the system's, ends it. */
+    fun stayPausedOnReturn()
+    /** Whether a pause by the viewer outlasts leaving the app. Off until told; the app's own pause never counts as one. */
+    fun keepViewerPause(keep: Boolean)
     fun seekTo(positionMs: Long)
     fun seekBy(offsetMs: Long)
     fun setSystemControlHandler(handler: PlayerSystemControlHandler?)

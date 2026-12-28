@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="compose_settings_page_seerr">Seerr</string>
+    <string name="settings_content_discovery_seerr_description">在影片和影集頁面直接提出請求。</string>
+    <string name="seerr_account_title">登入方式</string>
+    <string name="seerr_account_description">使用你的 Jellyfin 使用者或本機 Seerr 使用者。密碼僅用於登入。</string>
+    <string name="seerr_account_local">Seerr 使用者</string>
+    <string name="seerr_address">伺服器位址</string>
+    <string name="seerr_address_help">以 http:// 或 https:// 開頭。</string>
+    <string name="seerr_signed_in_as">已登入為 %1$s</string>
+    <string name="seerr_session_ended">Seerr 不再接受此登入。請重新登入。</string>
+    <string name="seerr_error_address">請輸入有效的伺服器位址。</string>
+    <string name="seerr_error_unreachable">無法連線至 Seerr。</string>
+    <string name="seerr_error_redirect">此位址會轉到另一個位址。請輸入那個位址。</string>
+    <string name="seerr_error_email">請輸入你的 Seerr 使用者的電子郵件地址。</string>
+    <string name="seerr_error_wrong">使用者或密碼錯誤。</string>
+    <string name="seerr_error_no_access">此使用者無權存取 Seerr。</string>
+    <string name="seerr_error_disabled">Seerr 已關閉此登入方式。</string>
+    <string name="seerr_error_jellyfin">Seerr 無法連線至 Jellyfin。</string>
+    <string name="seerr_error_other">無法登入 Seerr。</string>
+    <string name="seerr_request">請求</string>
+    <string name="seerr_request_rest">請求其餘</string>
+    <string name="seerr_checking">正在檢查…</string>
+    <string name="seerr_requested">已請求</string>
+    <string name="seerr_waiting">等待中</string>
+    <string name="seerr_minutes_left">剩餘 %1$s 分鐘</string>
+    <string name="seerr_in_jellyfin">已在 Jellyfin</string>
+    <string name="seerr_season">第 %1$s 季</string>
+    <string name="seerr_seasons">第 %1$s 季</string>
+    <string name="seerr_unreachable">無法連線至 Seerr</string>
+    <string name="seerr_try_again">重試</string>
+    <string name="seerr_refused">Seerr 拒絕了該請求。</string>
+    <string name="seerr_sign_in_again">請在設定中重新登入 Seerr。</string>
+    <string name="seerr_jellyfin_none">設定的「媒體伺服器」中沒有已連線的 Jellyfin 伺服器。</string>
+    <string name="seerr_jellyfin_unreachable">無法連線至 Jellyfin。</string>
+    <string name="seerr_jellyfin_not_found">在 Jellyfin 中找不到此內容。</string>
+</resources>

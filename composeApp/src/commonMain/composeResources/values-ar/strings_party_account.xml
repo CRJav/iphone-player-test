@@ -1,5 +1,5 @@
 <resources>
-    <string name="party_account_note">سجّل الدخول بحسابك في Nuvio. يُستخدم لحفلات المشاهدة وللنسخ من حسابك عندما تطلب ذلك: تبقى مكتبتك وسجلك وإعداداتك على هذا الهاتف.</string>
+    <string name="party_account_note">سجّل الدخول بحسابك في Nuvio. يُستخدم لحفلات المشاهدة وللنسخ من حسابك عندما تطلب ذلك. تبقى مكتبتك وسجلك على هذا الهاتف ما لم تشغّل المزامنة مع حسابك.</string>
     <string name="party_account_expired">انتهت صلاحية تسجيل الدخول. سجّل الدخول مرة أخرى.</string>
     <string name="party_account_refused">البريد الإلكتروني أو كلمة المرور غير صحيحة.</string>
     <string name="party_account_unreachable">تعذر تسجيل الدخول. تحقق من اتصالك وحاول مرة أخرى.</string>

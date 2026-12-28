@@ -31,6 +31,7 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -47,11 +48,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.dismiss
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
@@ -81,6 +84,9 @@ fun NextEpisodeCard(
     onPlayNext: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    /** False where there is no room for it; [onStatusLineHidden] tells how much height that saves, 0 when none. */
+    showStatusLine: Boolean = true,
+    onStatusLineHidden: (Dp) -> Unit = {},
 ) {
     if (nextEpisode == null) return
 
@@ -224,13 +230,23 @@ fun NextEpisodeCard(
                     else -> null
                 }
                 if (autoPlayStatus != null) {
-                    Spacer(modifier = Modifier.height(2.dp))
+                    val currentOnStatusLineHidden by rememberUpdatedState(onStatusLineHidden)
+                    DisposableEffect(Unit) { onDispose { currentOnStatusLineHidden(0.dp) } }
                     Text(
                         text = autoPlayStatus,
                         color = Color.White.copy(alpha = 0.78f),
                         fontSize = 10.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier
+                            .layout { measurable, constraints ->
+                                val line = measurable.measure(constraints)
+                                currentOnStatusLineHidden(if (showStatusLine) 0.dp else line.height.toDp())
+                                layout(line.width, if (showStatusLine) line.height else 0) {
+                                    if (showStatusLine) line.place(0, 0)
+                                }
+                            }
+                            .padding(top = 2.dp),
                     )
                 }
             }

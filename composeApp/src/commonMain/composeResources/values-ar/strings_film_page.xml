@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="details_where_to_watch">أين تشاهد</string>
+    <string name="details_where_to_watch_description">خدمات البث والاستئجار والشراء في منطقتك.</string>
+    <string name="details_where_to_watch_source">JustWatch عبر TMDB · %1$s</string>
+    <string name="details_reviews">المراجعات</string>
+    <string name="details_reviews_description">مراجعات المشاهدين مع التقييمات من TMDB.</string>
+    <string name="details_reviews_source">من TMDB</string>
+    <string name="watch_provider_stream">بث</string>
+    <string name="watch_provider_free">مجاني</string>
+    <string name="watch_provider_rent">استئجار</string>
+    <string name="watch_provider_buy">شراء</string>
+</resources>

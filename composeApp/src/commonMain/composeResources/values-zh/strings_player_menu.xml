@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_menu_settings">设置</string>
+    <string name="player_menu_speed">速度</string>
+    <string name="player_menu_speed_normal">正常</string>
+    <string name="player_menu_sleep_timer">睡眠定时器</string>
+    <string name="player_menu_minutes">%1$d 分钟</string>
+    <string name="player_menu_end_of_film">本片结束时</string>
+    <string name="player_menu_end_of_episode">本集结束时</string>
+    <string name="player_menu_more">更多选项</string>
+    <string name="player_menu_next">下一集</string>
+    <string name="player_menu_fill_screen">填满屏幕</string>
+    <string name="player_menu_toggle_subtitles">开启或关闭字幕</string>
+</resources>

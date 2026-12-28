@@ -40,7 +40,9 @@ import com.nuvio.app.features.p2p.P2pSettingsRepository
 import com.nuvio.app.features.player.PlayerSettingsRepository
 import com.nuvio.app.features.usenet.UsenetRepository
 import com.nuvio.app.isIos
+import com.nuvio.app.isIphone
 import com.nuvio.app.supportsPosterNavigationMotion
+import com.nuvio.app.features.trailer.AutoTrailers
 import nuvio.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
@@ -213,6 +215,15 @@ internal fun settingsSearchEntries(
         description = stringResource(Res.string.compose_settings_root_account_description),
         category = accountCategory,
     )
+    if (nuvioAccountPageAvailable) {
+        addPage(
+            page = SettingsPage.NuvioAccount,
+            key = "nuvio-account",
+            title = stringResource(Res.string.compose_settings_page_nuvio_account),
+            description = stringResource(Res.string.compose_settings_root_nuvio_account_description),
+            category = accountCategory,
+        )
+    }
     addPage(
         page = SettingsPage.TraktAuthentication,
         key = "tracking",
@@ -419,6 +430,16 @@ internal fun settingsSearchEntries(
         pageLabel = appearancePage,
         section = stringResource(Res.string.settings_appearance_section_display),
     )
+    if (isIphone) {
+        addRow(
+            page = SettingsPage.PhoneMenu,
+            key = "menu-bar-small",
+            title = stringResource(Res.string.menu_bar_small),
+            description = stringResource(Res.string.menu_bar_small_description),
+            pageLabel = pageTitles.getValue(SettingsPage.PhoneMenu),
+            section = stringResource(Res.string.phone_menu_pages),
+        )
+    }
     if (!isIos) {
         addRow(
             page = SettingsPage.Layout,
@@ -494,6 +515,12 @@ internal fun settingsSearchEntries(
         key = "media-servers",
         title = stringResource(Res.string.compose_settings_page_media_servers),
         description = stringResource(Res.string.settings_content_discovery_media_servers_description),
+    )
+    addPage(
+        page = SettingsPage.Seerr,
+        key = "seerr",
+        title = stringResource(Res.string.compose_settings_page_seerr),
+        description = stringResource(Res.string.settings_content_discovery_seerr_description),
     )
     if (pluginsEnabled) {
         addPage(
@@ -587,6 +614,13 @@ internal fun settingsSearchEntries(
         section = playbackPlayer,
         page = SettingsPage.PlaybackInterface,
         rows = listOfNotNull(
+            if (isIphone) {
+                PlaybackSearchRow(
+                    "new-player-design",
+                    stringResource(Res.string.player_new_design),
+                    stringResource(Res.string.player_new_design_description),
+                )
+            } else null,
             PlaybackSearchRow(
                 "legacy-player-layout",
                 stringResource(Res.string.settings_playback_legacy_layout),
@@ -840,7 +874,15 @@ internal fun settingsSearchEntries(
             section = detailAppearanceSection,
         )
     }
-    listOf(
+    val autoTrailerRows = if (AutoTrailers.available) {
+        listOf(
+            PlaybackSearchRow("meta-auto-trailers", stringResource(Res.string.settings_auto_trailers), stringResource(Res.string.settings_auto_trailers_description)),
+            PlaybackSearchRow("meta-auto-trailers-mobile", stringResource(Res.string.settings_auto_trailers_mobile_data), stringResource(Res.string.settings_auto_trailers_mobile_data_description)),
+        )
+    } else {
+        emptyList()
+    }
+    (autoTrailerRows + listOf(
         PlaybackSearchRow("meta-background-mode", stringResource(Res.string.settings_meta_background_mode), stringResource(Res.string.settings_meta_background_mode_description)),
         PlaybackSearchRow("meta-tabs", stringResource(Res.string.settings_meta_tab_layout), stringResource(Res.string.settings_meta_tab_layout_description)),
         PlaybackSearchRow(
@@ -862,7 +904,7 @@ internal fun settingsSearchEntries(
         PlaybackSearchRow("meta-episode-cards", stringResource(Res.string.settings_meta_episode_cards), stringResource(Res.string.settings_meta_episode_cards_description)),
         PlaybackSearchRow("meta-shuffle", stringResource(Res.string.random_episode_title), stringResource(Res.string.layout_random_episode_sub)),
         PlaybackSearchRow("meta-blur-episodes", stringResource(Res.string.settings_meta_blur_unwatched_episodes), stringResource(Res.string.settings_meta_blur_unwatched_episodes_description)),
-    ).forEach { row ->
+    )).forEach { row ->
         addRow(
             page = SettingsPage.MetaScreen,
             key = row.key,
@@ -880,7 +922,8 @@ internal fun settingsSearchEntries(
         PlaybackSearchRow("meta-trailers", stringResource(Res.string.settings_meta_trailers), stringResource(Res.string.settings_meta_trailers_description)),
         PlaybackSearchRow("meta-cast", stringResource(Res.string.settings_meta_cast), stringResource(Res.string.settings_meta_cast_description)),
         PlaybackSearchRow("meta-episodes", stringResource(Res.string.settings_meta_episodes), stringResource(Res.string.settings_meta_episodes_description)),
-        PlaybackSearchRow("meta-production", stringResource(Res.string.settings_meta_production), stringResource(Res.string.settings_meta_production_description)),
+        PlaybackSearchRow("meta-where-to-watch", stringResource(Res.string.details_where_to_watch), stringResource(Res.string.details_where_to_watch_description)),
+        PlaybackSearchRow("meta-reviews", stringResource(Res.string.details_reviews), stringResource(Res.string.details_reviews_description)),
         PlaybackSearchRow("meta-more-like-this", stringResource(Res.string.settings_meta_more_like_this), stringResource(Res.string.settings_meta_more_like_this_description)),
         PlaybackSearchRow("meta-collection", stringResource(Res.string.settings_meta_collection), stringResource(Res.string.settings_meta_collection_description)),
         PlaybackSearchRow("meta-comments", stringResource(Res.string.settings_meta_comments), stringResource(Res.string.settings_meta_comments_description)),

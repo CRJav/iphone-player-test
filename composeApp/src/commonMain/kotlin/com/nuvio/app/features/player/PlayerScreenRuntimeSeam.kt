@@ -243,6 +243,8 @@ internal fun PlayerScreenRuntime.BindPlayerSeam() {
         if (shouldPlay && errorMessage == null) {
             shouldPlay = false
             playerController?.pause()
+            // It was the viewer who left it paused.
+            if (keepsPause) viewerPaused = true
         }
         pauseWhenStarted = false
     }

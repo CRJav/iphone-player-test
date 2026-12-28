@@ -10,8 +10,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -20,6 +23,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -32,7 +37,9 @@ import com.nuvio.app.core.auth.AuthState
 import com.nuvio.app.core.network.NetworkCondition
 import com.nuvio.app.core.network.NetworkStatusRepository
 import com.nuvio.app.core.ui.LocalNuvioBottomNavigationOverlayPadding
+import com.nuvio.app.core.ui.LocalShelfTitleArrow
 import com.nuvio.app.core.ui.LocalVerticalBarPadding
+import com.nuvio.app.core.ui.nuvio
 import com.nuvio.app.core.ui.nuvioHorizontalScrollBleed
 import com.nuvio.app.core.ui.ScreenActivityEffect
 import com.nuvio.app.core.ui.NuvioScreen
@@ -62,6 +69,9 @@ import com.nuvio.app.features.home.components.HomeContinueWatchingSection
 import com.nuvio.app.features.home.components.HomeEmptyStateCard
 import com.nuvio.app.features.home.components.HomeHeroReservedSpace
 import com.nuvio.app.features.home.components.HomeHeroSection
+import com.nuvio.app.features.home.components.HomePageColor
+import com.nuvio.app.features.home.components.animateHomePageColor
+import com.nuvio.app.features.home.components.usesPhoneHomeDesign
 import com.nuvio.app.features.home.components.HomeSkeletonHero
 import com.nuvio.app.features.home.components.HomeSkeletonRow
 import com.nuvio.app.features.home.components.HomeContinueWatchingSectionBottomPadding
@@ -143,6 +153,8 @@ fun HomeScreen(
     continueWatchingDisintegrationRequest: DisintegrationRequest<String>? = null,
     onFolderClick: ((collectionId: String, folderId: String) -> Unit)? = null,
     onInitialContentRendered: (() -> Unit)? = null,
+    /** A sheet or dialog of the app lies over Home. */
+    covered: Boolean = false,
 ) {
     LaunchedEffect(Unit) {
         AddonRepository.initialize()
@@ -166,6 +178,9 @@ fun HomeScreen(
         HomeCatalogSettingsRepository.uiState
     }.collectAsStateWithLifecycle()
     val homeListState = rememberLazyListState()
+    // Here and not in the hero: that one is gone while it is scrolled out.
+    val playedHeroTrailers = remember { mutableMapOf<String, MutableState<Boolean>>() }
+    val homePageColor = remember { HomePageColor() }
     val continueWatchingListState = rememberLazyListState()
     val upcomingListState = rememberLazyListState()
     ScreenActivityEffect(homeListState, continueWatchingListState, upcomingListState) { active ->
@@ -1133,6 +1148,19 @@ fun HomeScreen(
     }
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        val phoneDesign = usesPhoneHomeDesign(maxWidth.value)
+        val paintedPageColor = animateHomePageColor(
+            pageColor = homePageColor,
+            background = MaterialTheme.colorScheme.background,
+            enabled = phoneDesign && showHeroSlot && homeUiState.heroItems.isNotEmpty(),
+        )
+        val continueWatchingYears: Map<String, String> = remember(phoneDesign, continueWatchingItems, upcomingItems, homeUiState) {
+            if (!phoneDesign) return@remember emptyMap()
+            knownYears(
+                films = continueWatchingItems + upcomingItems,
+                previews = homeUiState.heroItems.asSequence() + homeUiState.sections.asSequence().flatMap { it.items },
+            )
+        }
         val homeSectionPadding = homeSectionHorizontalPaddingForWidth(maxWidth.value)
         val posterCardStyle = rememberPosterCardStyleUiState()
         val continueWatchingLayout = rememberContinueWatchingLayout(maxWidth.value, posterCardStyle)
@@ -1173,11 +1201,12 @@ fun HomeScreen(
             Modifier
         }
 
-        NuvioScreen(
+        HomeList(
             modifier = Modifier.fillMaxSize().then(heroStretchModifier),
-            horizontalPadding = 0.dp,
             topPadding = if (showHeroSlot) 0.dp else null,
             listState = homeListState,
+            phoneDesign = phoneDesign,
+            pageColor = { paintedPageColor.value },
         ) {
             if (showHeroSlot) {
                 item(key = "home_hero", contentType = "hero") {
@@ -1193,6 +1222,7 @@ fun HomeScreen(
                                 modifier = Modifier,
                                 viewportHeight = maxHeight,
                                 mobileBelowSectionHeightHint = mobileHeroBelowSectionHeightHint,
+                                phoneDesign = phoneDesign,
                             )
 
                             homeUiState.heroItems.isNotEmpty() -> HomeHeroSection(
@@ -1200,11 +1230,17 @@ fun HomeScreen(
                                 modifier = Modifier,
                                 viewportHeight = maxHeight,
                                 mobileBelowSectionHeightHint = mobileHeroBelowSectionHeightHint,
+                                phoneDesign = phoneDesign,
+                                pageColor = homePageColor,
+                                paintedPageColor = { paintedPageColor.value },
                                 listState = homeListState,
                                 stretchPx = { heroStretchState.stretchPx },
                                 showImdbRating = homeHeroState.showImdbRating,
                                 showMdbListRatings = homeHeroState.showMdbListRatings,
                                 ratingOrder = homeHeroState.ratingOrder,
+                                trailers = homeHeroState.trailers,
+                                playedTrailers = playedHeroTrailers,
+                                covered = covered,
                                 onItemClick = onPosterClick,
                             )
 
@@ -1212,6 +1248,7 @@ fun HomeScreen(
                                 modifier = Modifier,
                                 viewportHeight = maxHeight,
                                 mobileBelowSectionHeightHint = mobileHeroBelowSectionHeightHint,
+                                phoneDesign = phoneDesign,
                             )
                         }
                     }
@@ -1229,6 +1266,8 @@ fun HomeScreen(
                         layout = continueWatchingLayout,
                         continueWatchingListState = continueWatchingListState,
                         upcomingListState = upcomingListState,
+                        phoneDesign = phoneDesign,
+                        years = continueWatchingYears,
                         onItemClick = onContinueWatchingClick,
                         onItemLongPress = onContinueWatchingLongPress,
                         disintegrationRequest = continueWatchingDisintegrationRequest,
@@ -1254,6 +1293,8 @@ fun HomeScreen(
                         layout = continueWatchingLayout,
                         continueWatchingListState = continueWatchingListState,
                         upcomingListState = upcomingListState,
+                        phoneDesign = phoneDesign,
+                        years = continueWatchingYears,
                         onItemClick = onContinueWatchingClick,
                         onItemLongPress = onContinueWatchingLongPress,
                         disintegrationRequest = continueWatchingDisintegrationRequest,
@@ -1345,6 +1386,8 @@ fun HomeScreen(
                         layout = continueWatchingLayout,
                         continueWatchingListState = continueWatchingListState,
                         upcomingListState = upcomingListState,
+                        phoneDesign = phoneDesign,
+                        years = continueWatchingYears,
                         onItemClick = onContinueWatchingClick,
                         onItemLongPress = onContinueWatchingLongPress,
                         disintegrationRequest = continueWatchingDisintegrationRequest,
@@ -1404,6 +1447,46 @@ fun HomeScreen(
     }
 }
 
+/** Only what is known already: nothing is fetched for a year under a card. */
+private fun knownYears(films: List<ContinueWatchingItem>, previews: Sequence<MetaPreview>): Map<String, String> {
+    val missing = films.filter { it.seasonNumber == null }.associateBy { it.parentMetaId }.toMutableMap()
+    val years = mutableMapOf<String, String>()
+    for (preview in previews) {
+        if (missing.isEmpty()) break
+        if (preview.id !in missing) continue
+        val year = releaseYear(preview.releaseInfo) ?: releaseYear(preview.rawReleaseDate) ?: continue
+        years[preview.id] = year
+        missing.remove(preview.id)
+    }
+    missing.values.forEach { film ->
+        releaseYear(MetaDetailsRepository.peek(film.parentMetaType, film.parentMetaId)?.releaseInfo)
+            ?.let { years[film.parentMetaId] = it }
+    }
+    return years
+}
+
+/** Home's list. In the [phoneDesign] the page's colour lies behind it and the row titles carry their arrow. */
+@Composable
+private fun HomeList(
+    listState: LazyListState,
+    modifier: Modifier,
+    topPadding: Dp?,
+    phoneDesign: Boolean,
+    pageColor: () -> Color,
+    content: LazyListScope.() -> Unit,
+) {
+    CompositionLocalProvider(LocalShelfTitleArrow provides phoneDesign) {
+        NuvioScreen(
+            modifier = if (phoneDesign) modifier.drawBehind { drawRect(pageColor()) } else modifier,
+            horizontalPadding = 0.dp,
+            topPadding = topPadding,
+            listState = listState,
+            containerColor = if (phoneDesign) Color.Transparent else MaterialTheme.nuvio.colors.background,
+            content = content,
+        )
+    }
+}
+
 private fun LazyListScope.homeContinueWatchingSections(
     preferences: ContinueWatchingPreferencesUiState,
     continueWatchingItems: List<ContinueWatchingItem>,
@@ -1413,6 +1496,8 @@ private fun LazyListScope.homeContinueWatchingSections(
     layout: ContinueWatchingLayout,
     continueWatchingListState: LazyListState,
     upcomingListState: LazyListState,
+    phoneDesign: Boolean,
+    years: Map<String, String>,
     onItemClick: ((ContinueWatchingItem) -> Unit)?,
     onItemLongPress: ((ContinueWatchingItem) -> Unit)?,
     disintegrationRequest: DisintegrationRequest<String>?,
@@ -1431,6 +1516,8 @@ private fun LazyListScope.homeContinueWatchingSections(
                 sectionPadding = sectionPadding,
                 layout = layout,
                 listState = continueWatchingListState,
+                phoneDesign = phoneDesign,
+                years = years,
                 onItemClick = onItemClick,
                 onItemLongPress = onItemLongPress,
                 disintegrationRequest = disintegrationRequest,
@@ -1451,6 +1538,8 @@ private fun LazyListScope.homeContinueWatchingSections(
                 sectionPadding = sectionPadding,
                 layout = layout,
                 listState = upcomingListState,
+                phoneDesign = phoneDesign,
+                years = years,
                 onItemClick = onItemClick,
                 onItemLongPress = onItemLongPress,
                 disintegrationRequest = disintegrationRequest,

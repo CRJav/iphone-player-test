@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_menu_settings">Postavke</string>
+    <string name="player_menu_speed">Brzina</string>
+    <string name="player_menu_speed_normal">Normalna</string>
+    <string name="player_menu_sleep_timer">Mjerač za spavanje</string>
+    <string name="player_menu_minutes">%1$d min</string>
+    <string name="player_menu_end_of_film">Kraj ovog filma</string>
+    <string name="player_menu_end_of_episode">Kraj ove epizode</string>
+    <string name="player_menu_more">Više opcija</string>
+    <string name="player_menu_next">Sljedeća</string>
+    <string name="player_menu_fill_screen">Ispuni zaslon</string>
+    <string name="player_menu_toggle_subtitles">Uključi ili isključi titlove</string>
+</resources>

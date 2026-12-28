@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_menu_settings">Instellingen</string>
+    <string name="player_menu_speed">Snelheid</string>
+    <string name="player_menu_speed_normal">Normaal</string>
+    <string name="player_menu_sleep_timer">Slaaptimer</string>
+    <string name="player_menu_minutes">%1$d min</string>
+    <string name="player_menu_end_of_film">Einde van deze film</string>
+    <string name="player_menu_end_of_episode">Einde van deze aflevering</string>
+    <string name="player_menu_more">Meer opties</string>
+    <string name="player_menu_next">Volgende</string>
+    <string name="player_menu_fill_screen">Scherm vullen</string>
+    <string name="player_menu_toggle_subtitles">Ondertitels in- of uitschakelen</string>
+</resources>

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="compose_settings_page_seerr">Seerr</string>
+    <string name="settings_content_discovery_seerr_description">Ζητήστε ταινίες και σειρές από τη σελίδα τους.</string>
+    <string name="seerr_account_title">Σύνδεση με</string>
+    <string name="seerr_account_description">Χρησιμοποιήστε τον χρήστη σας στο Jellyfin ή έναν τοπικό χρήστη του Seerr. Ο κωδικός χρησιμοποιείται μόνο για τη σύνδεση.</string>
+    <string name="seerr_account_local">Χρήστης Seerr</string>
+    <string name="seerr_address">Διεύθυνση διακομιστή</string>
+    <string name="seerr_address_help">Ξεκινήστε με http:// ή https://.</string>
+    <string name="seerr_signed_in_as">Συνδεδεμένος ως %1$s</string>
+    <string name="seerr_session_ended">Το Seerr δεν δέχεται πλέον αυτή τη σύνδεση. Συνδεθείτε ξανά.</string>
+    <string name="seerr_error_address">Εισαγάγετε μια έγκυρη διεύθυνση διακομιστή.</string>
+    <string name="seerr_error_unreachable">Δεν ήταν δυνατή η επικοινωνία με το Seerr.</string>
+    <string name="seerr_error_redirect">Αυτή η διεύθυνση ανακατευθύνει σε άλλη. Εισαγάγετε εκείνη.</string>
+    <string name="seerr_error_email">Εισαγάγετε το email του χρήστη σας στο Seerr.</string>
+    <string name="seerr_error_wrong">Λάθος χρήστης ή κωδικός.</string>
+    <string name="seerr_error_no_access">Αυτός ο χρήστης δεν έχει πρόσβαση στο Seerr.</string>
+    <string name="seerr_error_disabled">Αυτός ο τρόπος σύνδεσης είναι απενεργοποιημένος στο Seerr.</string>
+    <string name="seerr_error_jellyfin">Το Seerr δεν μπόρεσε να επικοινωνήσει με το Jellyfin.</string>
+    <string name="seerr_error_other">Δεν ήταν δυνατή η σύνδεση στο Seerr.</string>
+    <string name="seerr_request">Αίτημα</string>
+    <string name="seerr_request_rest">Αίτημα για τα υπόλοιπα</string>
+    <string name="seerr_checking">Έλεγχος…</string>
+    <string name="seerr_requested">Ζητήθηκε</string>
+    <string name="seerr_waiting">σε αναμονή</string>
+    <string name="seerr_minutes_left">απομένουν %1$s λ.</string>
+    <string name="seerr_in_jellyfin">Στο Jellyfin</string>
+    <string name="seerr_season">Σεζόν %1$s</string>
+    <string name="seerr_seasons">Σεζόν %1$s</string>
+    <string name="seerr_unreachable">Το Seerr δεν είναι διαθέσιμο</string>
+    <string name="seerr_try_again">Δοκιμή ξανά</string>
+    <string name="seerr_refused">Το Seerr απέρριψε το αίτημα.</string>
+    <string name="seerr_sign_in_again">Συνδεθείτε ξανά στο Seerr από τις Ρυθμίσεις.</string>
+    <string name="seerr_jellyfin_none">Δεν υπάρχει συνδεδεμένος διακομιστής Jellyfin στις Ρυθμίσεις, στους διακομιστές πολυμέσων.</string>
+    <string name="seerr_jellyfin_unreachable">Το Jellyfin δεν είναι διαθέσιμο.</string>
+    <string name="seerr_jellyfin_not_found">Αυτός ο τίτλος δεν βρέθηκε στο Jellyfin.</string>
+</resources>

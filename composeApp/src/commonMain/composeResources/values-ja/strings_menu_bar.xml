@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="menu_bar_small">スクロール中はメニューを小さくする</string>
+    <string name="menu_bar_small_description">下にスクロールすると、メニューが小さなボタン1つになります。オフにすると、常にメニュー全体を表示します。</string>
+    <string name="menu_bar_hint">ページはこの順番で並びます。検索は常に右側の丸いボタンです。入りきらないページは、メニューを横にスライドすると表示されます。</string>
+    <string name="menu_bar_whole">%1$s、メニュー全体を表示</string>
+</resources>

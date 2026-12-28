@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="compose_settings_page_seerr">Seerr</string>
+    <string name="settings_content_discovery_seerr_description">Yêu cầu phim và loạt phim ngay trên trang của chúng.</string>
+    <string name="seerr_account_title">Đăng nhập bằng</string>
+    <string name="seerr_account_description">Dùng người dùng Jellyfin hoặc người dùng Seerr cục bộ. Mật khẩu chỉ được dùng để đăng nhập.</string>
+    <string name="seerr_account_local">Người dùng Seerr</string>
+    <string name="seerr_address">Địa chỉ máy chủ</string>
+    <string name="seerr_address_help">Bắt đầu bằng http:// hoặc https://.</string>
+    <string name="seerr_signed_in_as">Đã đăng nhập với tên %1$s</string>
+    <string name="seerr_session_ended">Seerr không còn chấp nhận phiên đăng nhập này. Hãy đăng nhập lại.</string>
+    <string name="seerr_error_address">Nhập địa chỉ máy chủ hợp lệ.</string>
+    <string name="seerr_error_unreachable">Không thể kết nối tới Seerr.</string>
+    <string name="seerr_error_redirect">Địa chỉ này chuyển hướng tới địa chỉ khác. Hãy nhập địa chỉ đó.</string>
+    <string name="seerr_error_email">Nhập địa chỉ email của người dùng Seerr.</string>
+    <string name="seerr_error_wrong">Sai người dùng hoặc mật khẩu.</string>
+    <string name="seerr_error_no_access">Người dùng này không có quyền truy cập Seerr.</string>
+    <string name="seerr_error_disabled">Kiểu đăng nhập này đã bị tắt trong Seerr.</string>
+    <string name="seerr_error_jellyfin">Seerr không thể kết nối tới Jellyfin.</string>
+    <string name="seerr_error_other">Không thể đăng nhập vào Seerr.</string>
+    <string name="seerr_request">Yêu cầu</string>
+    <string name="seerr_request_rest">Yêu cầu phần còn lại</string>
+    <string name="seerr_checking">Đang kiểm tra…</string>
+    <string name="seerr_requested">Đã yêu cầu</string>
+    <string name="seerr_waiting">đang chờ</string>
+    <string name="seerr_minutes_left">còn %1$s phút</string>
+    <string name="seerr_in_jellyfin">Có trong Jellyfin</string>
+    <string name="seerr_season">Mùa %1$s</string>
+    <string name="seerr_seasons">Mùa %1$s</string>
+    <string name="seerr_unreachable">Không kết nối được Seerr</string>
+    <string name="seerr_try_again">Thử lại</string>
+    <string name="seerr_refused">Seerr đã từ chối yêu cầu.</string>
+    <string name="seerr_sign_in_again">Hãy đăng nhập lại Seerr trong Cài đặt.</string>
+    <string name="seerr_jellyfin_none">Chưa có máy chủ Jellyfin nào được kết nối trong Cài đặt, mục Máy chủ phương tiện.</string>
+    <string name="seerr_jellyfin_unreachable">Không kết nối được Jellyfin.</string>
+    <string name="seerr_jellyfin_not_found">Không tìm thấy nội dung này trong Jellyfin.</string>
+</resources>

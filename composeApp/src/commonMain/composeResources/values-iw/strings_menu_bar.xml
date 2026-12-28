@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="menu_bar_small">תפריט קטן בזמן גלילה</string>
+    <string name="menu_bar_small_description">בגלילה למטה התפריט הופך לכפתור קטן אחד. כבוי: התפריט המלא נשאר על המסך.</string>
+    <string name="menu_bar_hint">העמודים מופיעים בסדר הזה. החיפוש הוא תמיד הכפתור העגול בצד. החליקו את התפריט הצידה כדי להגיע לעמודים שלא נכנסים.</string>
+    <string name="menu_bar_whole">%1$s, מציג את התפריט המלא</string>
+</resources>

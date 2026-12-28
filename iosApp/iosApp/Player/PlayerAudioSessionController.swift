@@ -1,5 +1,6 @@
 import AVFoundation
 import CallKit
+import ComposeApp
 
 /// Keeps normal playback eligible for Now Playing without taking audio away from calls.
 final class PlayerAudioSessionController: NSObject, CXCallObserverDelegate {
@@ -13,6 +14,8 @@ final class PlayerAudioSessionController: NSObject, CXCallObserverDelegate {
     func activate() {
         if !isActive {
             isActive = true
+            // First of all: a trailer that plays ends here and has let go of the session when this returns.
+            AutoTrailers_iosKt.iosPlayerTakesAudio()
             callObserver.setDelegate(self, queue: .main)
             interruptionObserver = NotificationCenter.default.addObserver(
                 forName: AVAudioSession.interruptionNotification,
@@ -31,6 +34,7 @@ final class PlayerAudioSessionController: NSObject, CXCallObserverDelegate {
     }
 
     func deactivate() {
+        let wasActive = isActive
         isActive = false
         isInterrupted = false
         callObserver.setDelegate(nil, queue: nil)
@@ -43,6 +47,8 @@ final class PlayerAudioSessionController: NSObject, CXCallObserverDelegate {
         } catch {
             print("[NowPlaying] Failed to deactivate audio session: \(error)")
         }
+        // Last: from here on a trailer may have the session.
+        if wasActive { AutoTrailers_iosKt.iosPlayerGaveAudioBack() }
     }
 
     func callObserver(_ callObserver: CXCallObserver, callChanged call: CXCall) {
@@ -76,6 +82,14 @@ final class PlayerAudioSessionController: NSObject, CXCallObserverDelegate {
     deinit {
         if let interruptionObserver {
             NotificationCenter.default.removeObserver(interruptionObserver)
+        }
+        // A late event can activate a player that was already closed; without this no trailer would play again.
+        guard isActive else { return }
+        // The last reference can go on any thread, and Kotlin counts on the main one.
+        if Thread.isMainThread {
+            AutoTrailers_iosKt.iosPlayerGaveAudioBack()
+        } else {
+            DispatchQueue.main.async { AutoTrailers_iosKt.iosPlayerGaveAudioBack() }
         }
     }
 }

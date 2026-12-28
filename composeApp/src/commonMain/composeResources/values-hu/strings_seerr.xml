@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="compose_settings_page_seerr">Seerr</string>
+    <string name="settings_content_discovery_seerr_description">Kérj filmeket és sorozatokat az oldalukról.</string>
+    <string name="seerr_account_title">Bejelentkezés módja</string>
+    <string name="seerr_account_description">Használd a Jellyfin-felhasználódat vagy egy helyi Seerr-felhasználót. A jelszó csak a bejelentkezéshez kell.</string>
+    <string name="seerr_account_local">Seerr-felhasználó</string>
+    <string name="seerr_address">Szerver címe</string>
+    <string name="seerr_address_help">Kezdd így: http:// vagy https://.</string>
+    <string name="seerr_signed_in_as">Bejelentkezve mint %1$s</string>
+    <string name="seerr_session_ended">A Seerr már nem fogadja el ezt a bejelentkezést. Jelentkezz be újra.</string>
+    <string name="seerr_error_address">Adj meg egy érvényes szervercímet.</string>
+    <string name="seerr_error_unreachable">A Seerr nem érhető el.</string>
+    <string name="seerr_error_redirect">Ez a cím egy másikra irányít át. Azt add meg.</string>
+    <string name="seerr_error_email">Add meg a Seerr-felhasználód e-mail-címét.</string>
+    <string name="seerr_error_wrong">Hibás felhasználó vagy jelszó.</string>
+    <string name="seerr_error_no_access">Ennek a felhasználónak nincs hozzáférése a Seerrhez.</string>
+    <string name="seerr_error_disabled">Ez a bejelentkezési mód ki van kapcsolva a Seerrben.</string>
+    <string name="seerr_error_jellyfin">A Seerr nem érte el a Jellyfint.</string>
+    <string name="seerr_error_other">Nem sikerült bejelentkezni a Seerrbe.</string>
+    <string name="seerr_request">Kérés</string>
+    <string name="seerr_request_rest">Többi kérése</string>
+    <string name="seerr_checking">Ellenőrzés…</string>
+    <string name="seerr_requested">Kérve</string>
+    <string name="seerr_waiting">várakozik</string>
+    <string name="seerr_minutes_left">még %1$s perc</string>
+    <string name="seerr_in_jellyfin">A Jellyfinben</string>
+    <string name="seerr_season">%1$s. évad</string>
+    <string name="seerr_seasons">Évadok: %1$s</string>
+    <string name="seerr_unreachable">A Seerr nem érhető el</string>
+    <string name="seerr_try_again">Újra</string>
+    <string name="seerr_refused">A Seerr elutasította a kérést.</string>
+    <string name="seerr_sign_in_again">Jelentkezz be újra a Seerrbe a Beállításokban.</string>
+    <string name="seerr_jellyfin_none">A Beállításokban, a Médiaszerverek alatt nincs csatlakoztatva Jellyfin-szerver.</string>
+    <string name="seerr_jellyfin_unreachable">A Jellyfin nem érhető el.</string>
+    <string name="seerr_jellyfin_not_found">Ez a cím nem található a Jellyfinben.</string>
+</resources>

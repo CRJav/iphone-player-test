@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="menu_bar_small">Klein menu tijdens scrollen</string>
+    <string name="menu_bar_small_description">Als je omlaag scrolt, wordt het menu één kleine knop. Uit: het hele menu blijft in beeld.</string>
+    <string name="menu_bar_hint">Pagina’s staan in deze volgorde. Zoeken is altijd de ronde knop rechts. Schuif het menu opzij voor pagina’s die niet passen.</string>
+    <string name="menu_bar_whole">%1$s, toont het hele menu</string>
+</resources>

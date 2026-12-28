@@ -1,7 +1,7 @@
 <resources>
     <string name="account_copy_title">Copier depuis mon compte Nuvio</string>
-    <string name="account_copy_sign_in_note">Connectez-vous avec votre compte Nuvio pour copier son contenu. Les watch parties utilisent la même connexion : vous y serez donc connecté aussi. Rien de ce téléphone n'est envoyé à votre compte.</string>
-    <string name="account_copy_signed_in_note">Vous êtes connecté via les watch parties. La copie utilise la même connexion, et rien de ce téléphone n'est envoyé à votre compte.</string>
+    <string name="account_copy_sign_in_note">Connectez-vous avec votre compte Nuvio pour copier son contenu. Les watch parties utilisent la même connexion : vous y serez donc connecté aussi. La copie n'envoie rien de ce téléphone à votre compte.</string>
+    <string name="account_copy_signed_in_note">Vous êtes déjà connecté à votre compte Nuvio. La copie n'envoie rien de ce téléphone à votre compte.</string>
     <string name="account_copy_reading">Lecture de votre compte…</string>
     <string name="account_copy_pick_profile">Depuis quel profil voulez-vous copier ?</string>
     <string name="account_copy_choose">Choisissez ce qu'il faut copier dans le profil utilisé sur ce téléphone.</string>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_auto_trailers">ٹریلر خودکار طور پر چلائیں</string>
+    <string name="settings_auto_trailers_description">ٹریلر موجود ہو تو تصویر کی جگہ اسے دکھاتا ہے۔</string>
+    <string name="settings_auto_trailers_mobile_data">موبائل ڈیٹا پر بھی</string>
+    <string name="settings_auto_trailers_mobile_data_description">لو ڈیٹا موڈ ان ٹریلرز کو ہمیشہ بند رکھتا ہے۔</string>
+    <string name="trailer_sound_on">ٹریلر کی آواز چلائیں</string>
+    <string name="trailer_sound_off">ٹریلر کی آواز بند کریں</string>
+</resources>

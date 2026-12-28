@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="menu_bar_small">Liten meny ved rulling</string>
+    <string name="menu_bar_small_description">Når du ruller ned, blir menyen én liten knapp. Av: hele menyen blir stående på skjermen.</string>
+    <string name="menu_bar_hint">Sidene følger denne rekkefølgen. Søk er alltid den runde knappen til høyre. Dra menyen sidelengs for sider som ikke får plass.</string>
+    <string name="menu_bar_whole">%1$s, viser hele menyen</string>
+</resources>

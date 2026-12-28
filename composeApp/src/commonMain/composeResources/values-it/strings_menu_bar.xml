@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="menu_bar_small">Menu piccolo durante lo scorrimento</string>
+    <string name="menu_bar_small_description">Scorrendo verso il basso il menu diventa un piccolo pulsante. Disattivato: il menu intero resta sullo schermo.</string>
+    <string name="menu_bar_hint">Le pagine seguono questo ordine. Cerca è sempre il pulsante rotondo a destra. Scorri il menu di lato per le pagine che non ci stanno.</string>
+    <string name="menu_bar_whole">%1$s, mostra il menu intero</string>
+</resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="menu_bar_small">اسکرول کرتے وقت چھوٹا مینو</string>
+    <string name="menu_bar_small_description">نیچے اسکرول کرنے پر مینو ایک چھوٹا بٹن بن جاتا ہے۔ بند ہو تو پورا مینو اسکرین پر رہتا ہے۔</string>
+    <string name="menu_bar_hint">صفحات اسی ترتیب میں آتے ہیں۔ تلاش ہمیشہ کنارے کا گول بٹن ہے۔ جو صفحات نہ سمائیں ان کے لیے مینو کو ایک طرف سرکائیں۔</string>
+    <string name="menu_bar_whole">%1$s، پورا مینو دکھاتا ہے</string>
+</resources>

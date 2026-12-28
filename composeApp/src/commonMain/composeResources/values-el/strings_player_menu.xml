@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_menu_settings">Ρυθμίσεις</string>
+    <string name="player_menu_speed">Ταχύτητα</string>
+    <string name="player_menu_speed_normal">Κανονική</string>
+    <string name="player_menu_sleep_timer">Χρονοδιακόπτης ύπνου</string>
+    <string name="player_menu_minutes">%1$d λεπτά</string>
+    <string name="player_menu_end_of_film">Τέλος αυτής της ταινίας</string>
+    <string name="player_menu_end_of_episode">Τέλος αυτού του επεισοδίου</string>
+    <string name="player_menu_more">Περισσότερες επιλογές</string>
+    <string name="player_menu_next">Επόμενο</string>
+    <string name="player_menu_fill_screen">Γέμισμα οθόνης</string>
+    <string name="player_menu_toggle_subtitles">Ενεργοποίηση ή απενεργοποίηση υποτίτλων</string>
+</resources>

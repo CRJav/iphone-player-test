@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="compose_settings_page_seerr">Seerr</string>
+    <string name="settings_content_discovery_seerr_description">Žádejte o filmy a seriály přímo na jejich stránce.</string>
+    <string name="seerr_account_title">Přihlásit se přes</string>
+    <string name="seerr_account_description">Použijte uživatele Jellyfin nebo místního uživatele Seerr. Heslo slouží pouze k přihlášení.</string>
+    <string name="seerr_account_local">Uživatel Seerr</string>
+    <string name="seerr_address">Adresa serveru</string>
+    <string name="seerr_address_help">Začněte http:// nebo https://.</string>
+    <string name="seerr_signed_in_as">Přihlášen jako %1$s</string>
+    <string name="seerr_session_ended">Seerr už toto přihlášení nepřijímá. Přihlaste se znovu.</string>
+    <string name="seerr_error_address">Zadejte platnou adresu serveru.</string>
+    <string name="seerr_error_unreachable">Seerr se nepodařilo kontaktovat.</string>
+    <string name="seerr_error_redirect">Tato adresa přesměrovává na jinou. Zadejte tu druhou.</string>
+    <string name="seerr_error_email">Zadejte e-mail svého uživatele Seerr.</string>
+    <string name="seerr_error_wrong">Nesprávný uživatel nebo heslo.</string>
+    <string name="seerr_error_no_access">Tento uživatel nemá přístup k Seerr.</string>
+    <string name="seerr_error_disabled">Tento způsob přihlášení je v Seerr vypnutý.</string>
+    <string name="seerr_error_jellyfin">Seerr se nepodařilo spojit s Jellyfin.</string>
+    <string name="seerr_error_other">K Seerr se nepodařilo přihlásit.</string>
+    <string name="seerr_request">Požádat</string>
+    <string name="seerr_request_rest">Požádat o zbytek</string>
+    <string name="seerr_checking">Kontroluje se…</string>
+    <string name="seerr_requested">Vyžádáno</string>
+    <string name="seerr_waiting">čeká</string>
+    <string name="seerr_minutes_left">zbývá %1$s min</string>
+    <string name="seerr_in_jellyfin">V Jellyfin</string>
+    <string name="seerr_season">Řada %1$s</string>
+    <string name="seerr_seasons">Řady %1$s</string>
+    <string name="seerr_unreachable">Seerr není dostupný</string>
+    <string name="seerr_try_again">Zkusit znovu</string>
+    <string name="seerr_refused">Seerr žádost odmítl.</string>
+    <string name="seerr_sign_in_again">Přihlaste se k Seerr znovu v Nastavení.</string>
+    <string name="seerr_jellyfin_none">V Nastavení není v části Mediální servery připojen žádný server Jellyfin.</string>
+    <string name="seerr_jellyfin_unreachable">Jellyfin není dostupný.</string>
+    <string name="seerr_jellyfin_not_found">Tento titul nebyl v Jellyfin nalezen.</string>
+</resources>

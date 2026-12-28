@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_new_design">Novo design do leitor</string>
+    <string name="player_new_design_description">Novo ecrã de carregamento, botões e página de informações para filmes e séries. Desative para voltar ao leitor anterior.</string>
+    <string name="player_loading_other_source">A tentar outra fonte…</string>
+    <string name="player_info_title">Informações</string>
+</resources>

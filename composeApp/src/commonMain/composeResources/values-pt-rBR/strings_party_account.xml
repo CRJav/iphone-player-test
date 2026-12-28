@@ -1,5 +1,5 @@
 <resources>
-    <string name="party_account_note">Entre com sua conta Nuvio. Ela é usada nas sessões em grupo e para copiar da sua conta quando você pedir: sua biblioteca, seu histórico e suas configurações ficam neste celular.</string>
+    <string name="party_account_note">Entre com sua conta Nuvio. Ela é usada nas sessões em grupo e para copiar da sua conta quando você pedir. Sua biblioteca e seu histórico ficam neste celular enquanto você não ativar a sincronização com sua conta.</string>
     <string name="party_account_expired">Seu login expirou. Entre novamente.</string>
     <string name="party_account_refused">E-mail ou senha incorretos.</string>
     <string name="party_account_unreachable">Não foi possível entrar. Verifique sua conexão e tente novamente.</string>

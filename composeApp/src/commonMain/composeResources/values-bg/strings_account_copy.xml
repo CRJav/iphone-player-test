@@ -1,7 +1,7 @@
 <resources>
     <string name="account_copy_title">Копиране от моя профил в Nuvio</string>
-    <string name="account_copy_sign_in_note">Влезте с профила си в Nuvio, за да копирате от него. Гледането в група използва същото влизане, така че ще сте влезли и там. Нищо от този телефон не се изпраща към профила ви.</string>
-    <string name="account_copy_signed_in_note">Влезли сте чрез гледането в група. Копирането използва същото влизане и нищо от този телефон не се изпраща към профила ви.</string>
+    <string name="account_copy_sign_in_note">Влезте с профила си в Nuvio, за да копирате от него. Гледането в група използва същото влизане, така че ще сте влезли и там. Копирането не изпраща нищо от този телефон към профила ви.</string>
+    <string name="account_copy_signed_in_note">Вече сте влезли в профила си в Nuvio. Копирането не изпраща нищо от този телефон към профила ви.</string>
     <string name="account_copy_reading">Четене на профила ви…</string>
     <string name="account_copy_pick_profile">От кой потребителски профил искате да копирате?</string>
     <string name="account_copy_choose">Изберете какво да се копира в потребителския профил, който използвате на този телефон.</string>

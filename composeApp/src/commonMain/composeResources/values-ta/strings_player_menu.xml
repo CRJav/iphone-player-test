@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_menu_settings">அமைப்புகள்</string>
+    <string name="player_menu_speed">வேகம்</string>
+    <string name="player_menu_speed_normal">இயல்பு</string>
+    <string name="player_menu_sleep_timer">உறக்க டைமர்</string>
+    <string name="player_menu_minutes">%1$d நிமி</string>
+    <string name="player_menu_end_of_film">இந்தத் திரைப்படத்தின் முடிவு</string>
+    <string name="player_menu_end_of_episode">இந்த எபிசோடின் முடிவு</string>
+    <string name="player_menu_more">மேலும் விருப்பங்கள்</string>
+    <string name="player_menu_next">அடுத்து</string>
+    <string name="player_menu_fill_screen">திரையை நிரப்பு</string>
+    <string name="player_menu_toggle_subtitles">வசன வரிகளை இயக்கு அல்லது முடக்கு</string>
+</resources>

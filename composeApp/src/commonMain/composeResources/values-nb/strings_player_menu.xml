@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_menu_settings">Innstillinger</string>
+    <string name="player_menu_speed">Hastighet</string>
+    <string name="player_menu_speed_normal">Normal</string>
+    <string name="player_menu_sleep_timer">Innsovningstimer</string>
+    <string name="player_menu_minutes">%1$d min</string>
+    <string name="player_menu_end_of_film">Slutten av denne filmen</string>
+    <string name="player_menu_end_of_episode">Slutten av denne episoden</string>
+    <string name="player_menu_more">Flere valg</string>
+    <string name="player_menu_next">Neste</string>
+    <string name="player_menu_fill_screen">Fyll skjermen</string>
+    <string name="player_menu_toggle_subtitles">Slå undertekster på eller av</string>
+</resources>

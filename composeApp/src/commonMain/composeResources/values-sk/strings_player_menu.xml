@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_menu_settings">Nastavenia</string>
+    <string name="player_menu_speed">Rýchlosť</string>
+    <string name="player_menu_speed_normal">Normálna</string>
+    <string name="player_menu_sleep_timer">Časovač vypnutia</string>
+    <string name="player_menu_minutes">%1$d min</string>
+    <string name="player_menu_end_of_film">Koniec tohto filmu</string>
+    <string name="player_menu_end_of_episode">Koniec tejto epizódy</string>
+    <string name="player_menu_more">Ďalšie možnosti</string>
+    <string name="player_menu_next">Ďalšia</string>
+    <string name="player_menu_fill_screen">Vyplniť obrazovku</string>
+    <string name="player_menu_toggle_subtitles">Zapnúť alebo vypnúť titulky</string>
+</resources>

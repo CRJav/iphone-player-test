@@ -1019,8 +1019,6 @@ Therefore, duplicate the values-he directory as values-iw. Keep both directories
     <string name="settings_meta_none">ללא</string>
     <string name="settings_meta_overview">סקירה</string>
     <string name="settings_meta_overview_description">תקציר, דירוגים, ז׳אנרים וקרדיטים עיקריים.</string>
-    <string name="settings_meta_production">הפקה</string>
-    <string name="settings_meta_production_description">אולפנים ורשתות.</string>
     <string name="settings_meta_section_appearance">מראה</string>
     <string name="settings_meta_section_sections">אזורים</string>
     <string name="settings_meta_tab_group_format">קבוצת לשוניות %1$d</string>
@@ -1660,7 +1658,6 @@ Therefore, duplicate the values-he directory as values-iw. Keep both directories
     <string name="meta_section_more_like_this_title">עוד כמו זה</string>
     <string name="meta_section_overview_description">תקציר, דירוגים, ז׳אנרים וקרדיטים עיקריים.</string>
     <string name="meta_section_overview_title">סקירה</string>
-    <string name="meta_section_production_description">אולפנים ורשתות.</string>
     <string name="meta_section_production_title">הפקה</string>
     <string name="meta_section_trailers_description">שורת טריילרים וקיצורי הפעלה.</string>
     <string name="network_back_online">החיבור חזר</string>
@@ -1820,7 +1817,6 @@ Therefore, duplicate the values-he directory as values-iw. Keep both directories
     <string name="detail_logo_content_description">הלוגו של %1$s</string>
     <string name="details_comments_load_failed">טעינת התגובות נכשלה</string>
     <string name="details_load_failed_all_addons">לא ניתן לטעון פרטים מאף תוסף.</string>
-    <string name="details_networks">רשתות</string>
     <string name="details_no_addon_meta">אף תוסף אינו מספק מטא עבור תוכן זה.</string>
     <string name="download_failed">ההורדה נכשלה</string>
     <string name="downloads_channel_description">הצגת התקדמות הורדה חיה ופקדים.</string>

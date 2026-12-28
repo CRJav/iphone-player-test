@@ -245,9 +245,16 @@ internal fun PlayerScreenRuntime.BindPartyEffects() {
         // System controls follow the same party rules as the in-player controls.
         source?.setSystemControlHandler(object : PlayerSystemControlHandler {
             override fun handleSetPlaying(playing: Boolean): Boolean {
-                // Outside a party the engine pauses by itself: shouldPlay never tells of it.
                 viewerPaused = !playing
-                if (!isPartySynced) return false
+                if (!isPartySynced) {
+                    // The engine does it by itself. shouldPlay follows for films only: the next load by the app reads it.
+                    // Also while a party watches something else.
+                    if (keepsPauseOutsideParty) {
+                        shouldPlay = playing
+                        if (playing) sleepTimer.viewerChose()
+                    }
+                    return false
+                }
                 setPlaybackPlaying(playing)
                 return true
             }
@@ -297,6 +304,8 @@ internal fun PlayerScreenRuntime.BindPartyEffects() {
     LaunchedEffect(partyId) {
         if (partyId == null) {
             clearPartyNudge()
+            // Else the next load by the app would start the paused film.
+            if (staysPausedAfterParty(keepsPause, viewerPaused, playbackSnapshot.isPlaying)) shouldPlay = false
             return@LaunchedEffect
         }
         val clock = TimeSource.Monotonic
@@ -522,26 +531,35 @@ internal fun BoxScope.RenderParty(
                 emptyList()
             }
             val noticeText = notice?.text()
-            PartyStatusPill(
-                visible = (controlsVisible || waitingNames.isNotEmpty() || !party.connected || noticeText != null || (partyBehind && !shouldPlay)) &&
-                    !playerControlsLocked && !showPartyPanel,
-                members = party.members,
-                unread = unread,
-                message = when {
-                    !party.connected -> stringResource(Res.string.party_reconnecting)
-                    waitingNames.isNotEmpty() -> stringResource(Res.string.party_waiting_for, waitingNames.joinToString())
-                    playback?.waiting == true -> stringResource(Res.string.party_waiting)
-                    noticeText != null -> noticeText
-                    partyBehind && !shouldPlay -> stringResource(Res.string.party_paused_for_you)
-                    partyBehind -> partyBehindMs?.let { stringResource(Res.string.party_behind, formatPlaybackTime(it)) }
-                    else -> null
-                },
-                onClick = { openPartyPanel() },
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .windowInsetsPadding(WindowInsets.safeContent.only(WindowInsetsSides.Top))
-                    .padding(top = metrics.verticalPadding / 4 + 8.dp),
-            )
+            val hasNews = waitingNames.isNotEmpty() || !party.connected || noticeText != null || (partyBehind && !shouldPlay)
+            // Without room it is away while the buttons show, and does not appear only to fade out with them.
+            val fits = overlayRoom().partyPill || (!controlsVisible && hasNews)
+            MeasuredOverlay(
+                modifier = Modifier.align(Alignment.TopCenter),
+                onHeight = overlayHeights.takeIf { hasNewDesign }?.let { heights -> { height: Dp -> heights.partyPill = height } },
+            ) { place ->
+                PartyStatusPill(
+                    visible = (controlsVisible || hasNews) &&
+                        !playerControlsLocked && !showPartyPanel,
+                    members = party.members,
+                    unread = unread,
+                    message = when {
+                        !party.connected -> stringResource(Res.string.party_reconnecting)
+                        waitingNames.isNotEmpty() -> stringResource(Res.string.party_waiting_for, waitingNames.joinToString())
+                        playback?.waiting == true -> stringResource(Res.string.party_waiting)
+                        noticeText != null -> noticeText
+                        partyBehind && !shouldPlay -> stringResource(Res.string.party_paused_for_you)
+                        partyBehind -> partyBehindMs?.let { stringResource(Res.string.party_behind, formatPlaybackTime(it)) }
+                        else -> null
+                    },
+                    onClick = { openPartyPanel() },
+                    modifier = place
+                        .windowInsetsPadding(WindowInsets.safeContent.only(WindowInsetsSides.Top))
+                        // Under the bar of buttons in the new design.
+                        .padding(top = metrics.verticalPadding / 4 + 8.dp + if (hasNewDesign) 54.dp else 0.dp)
+                        .then(if (hasNewDesign) Modifier.placedWhen(fits) else Modifier),
+                )
+            }
         }
         PartyPanel(
             visible = panelVisible,

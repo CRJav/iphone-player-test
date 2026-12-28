@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="menu_bar_small">Menu nhỏ khi cuộn</string>
+    <string name="menu_bar_small_description">Khi cuộn xuống, menu thu lại thành một nút nhỏ. Tắt: toàn bộ menu luôn hiển thị.</string>
+    <string name="menu_bar_hint">Các trang theo thứ tự này. Tìm kiếm luôn là nút tròn bên phải. Trượt menu sang ngang để xem các trang không vừa.</string>
+    <string name="menu_bar_whole">%1$s, hiện toàn bộ menu</string>
+</resources>

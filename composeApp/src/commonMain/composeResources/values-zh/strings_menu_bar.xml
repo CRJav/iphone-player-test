@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="menu_bar_small">滚动时缩小菜单</string>
+    <string name="menu_bar_small_description">向下滚动时，菜单会缩成一个小按钮。关闭后始终显示完整菜单。</string>
+    <string name="menu_bar_hint">页面按此顺序排列。搜索始终是右侧的圆形按钮。左右滑动菜单可找到放不下的页面。</string>
+    <string name="menu_bar_whole">%1$s，显示完整菜单</string>
+</resources>

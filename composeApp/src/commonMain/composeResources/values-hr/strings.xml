@@ -980,8 +980,6 @@
     <string name="settings_meta_none">Ništa</string>
     <string name="settings_meta_overview">Pregled</string>
     <string name="settings_meta_overview_description">Sinopsis, ocjene, žanrovi i glavne zasluge.</string>
-    <string name="settings_meta_production">Produkcija</string>
-    <string name="settings_meta_production_description">Studiji i mreže.</string>
     <string name="settings_meta_section_appearance">IZGLED</string>
     <string name="settings_meta_section_sections">ODJELJCI</string>
     <string name="settings_meta_tab_group_format">Grupa kartica %1$d</string>
@@ -1594,7 +1592,6 @@
     <string name="meta_section_more_like_this_title">Sličan sadržaj</string>
     <string name="meta_section_overview_description">Sinopsis, ocjene, žanrovi i glavne zasluge.</string>
     <string name="meta_section_overview_title">Pregled</string>
-    <string name="meta_section_production_description">Studiji i mreže.</string>
     <string name="meta_section_production_title">Produkcija</string>
     <string name="meta_section_trailers_description">Traka s najavama i prečaci za reprodukciju.</string>
     <string name="network_back_online">Ponovno na mreži</string>
@@ -1753,7 +1750,6 @@
     <string name="detail_logo_content_description">%1$s logotip</string>
     <string name="details_comments_load_failed">Nije uspjelo učitavanje komentara</string>
     <string name="details_load_failed_all_addons">Nije uspjelo učitavanje pojedinosti iz bilo kojeg dodatka.</string>
-    <string name="details_networks">Mreže</string>
     <string name="details_no_addon_meta">Nijedan dodatak ne pruža metapodatke za ovaj sadržaj.</string>
     <string name="download_failed">Preuzimanje nije uspjelo</string>
     <string name="downloads_channel_description">Prikazuje napredak preuzimanja uživo i kontrole.</string>

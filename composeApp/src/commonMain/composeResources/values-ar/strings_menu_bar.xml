@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="menu_bar_small">قائمة صغيرة أثناء التمرير</string>
+    <string name="menu_bar_small_description">يؤدي التمرير لأسفل إلى تصغير القائمة إلى زر واحد. عند الإيقاف تبقى القائمة كاملة على الشاشة.</string>
+    <string name="menu_bar_hint">تتبع الصفحات هذا الترتيب. البحث هو دائمًا الزر الدائري على الجانب. مرّر القائمة أفقيًا للوصول إلى الصفحات التي لا تتسع.</string>
+    <string name="menu_bar_whole">%1$s، يعرض القائمة كاملة</string>
+</resources>

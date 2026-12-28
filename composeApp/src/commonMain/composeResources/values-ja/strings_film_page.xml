@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="details_where_to_watch">視聴方法</string>
+    <string name="details_where_to_watch_description">お住まいの地域の配信、レンタル、購入サービス</string>
+    <string name="details_where_to_watch_source">JustWatch（TMDB 経由）· %1$s</string>
+    <string name="details_reviews">レビュー</string>
+    <string name="details_reviews_description">TMDB の視聴者レビューと評価</string>
+    <string name="details_reviews_source">TMDB より</string>
+    <string name="watch_provider_stream">配信</string>
+    <string name="watch_provider_free">無料</string>
+    <string name="watch_provider_rent">レンタル</string>
+    <string name="watch_provider_buy">購入</string>
+</resources>

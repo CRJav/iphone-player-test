@@ -1001,8 +1001,6 @@
     <string name="settings_meta_none">Nenhum</string>
     <string name="settings_meta_overview">Resumo</string>
     <string name="settings_meta_overview_description">Sinopse, classificações, géneros e principais créditos.</string>
-    <string name="settings_meta_production">Produção</string>
-    <string name="settings_meta_production_description">Estúdios e canais.</string>
     <string name="settings_meta_section_appearance">APRESENTAÇÃO</string>
     <string name="settings_meta_section_sections">SECÇÕES</string>
     <string name="settings_meta_tab_group_format">Grupo de separadores %1$d</string>
@@ -1651,7 +1649,6 @@
     <string name="meta_section_more_like_this_title">Mais semelhante a isto</string>
     <string name="meta_section_overview_description">Sinopse, classificações, géneros e principais créditos.</string>
     <string name="meta_section_overview_title">Resumo</string>
-    <string name="meta_section_production_description">Estúdios e canais.</string>
     <string name="meta_section_production_title">Produção</string>
     <string name="meta_section_trailers_description">Fila de trailers e atalhos de reprodução.</string>
     <string name="network_back_online">De novo online</string>
@@ -1811,7 +1808,6 @@
     <string name="detail_logo_content_description">Logótipo de %1$s</string>
     <string name="details_comments_load_failed">Falha ao carregar comentários</string>
     <string name="details_load_failed_all_addons">Não foi possível carregar os detalhes de nenhuma extensão.</string>
-    <string name="details_networks">Canais</string>
     <string name="details_no_addon_meta">Nenhuma extensão fornece metadados para este conteúdo.</string>
     <string name="download_failed">A transferência falhou</string>
     <string name="downloads_channel_description">Mostra o progresso e os controlos de transferências em direto.</string>

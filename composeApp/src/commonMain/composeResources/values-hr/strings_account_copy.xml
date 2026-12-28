@@ -1,7 +1,7 @@
 <resources>
     <string name="account_copy_title">Kopiraj s mog Nuvio računa</string>
-    <string name="account_copy_sign_in_note">Prijavite se svojim Nuvio računom da biste kopirali s njega. Zajedničko gledanje koristi istu prijavu, pa ćete biti prijavljeni i ondje. Ništa s ovog telefona ne šalje se na vaš račun.</string>
-    <string name="account_copy_signed_in_note">Prijavljeni ste putem zajedničkog gledanja. Kopiranje koristi istu prijavu i ništa s ovog telefona ne šalje se na vaš račun.</string>
+    <string name="account_copy_sign_in_note">Prijavite se svojim Nuvio računom da biste kopirali s njega. Zajedničko gledanje koristi istu prijavu, pa ćete biti prijavljeni i ondje. Kopiranje ne šalje ništa s ovog telefona na vaš račun.</string>
+    <string name="account_copy_signed_in_note">Već ste prijavljeni na svoj Nuvio račun. Kopiranje ne šalje ništa s ovog telefona na vaš račun.</string>
     <string name="account_copy_reading">Čitanje vašeg računa…</string>
     <string name="account_copy_pick_profile">S kojeg profila želite kopirati?</string>
     <string name="account_copy_choose">Odaberite što kopirati u profil koji koristite na ovom telefonu.</string>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="details_where_to_watch">Gdje gledati</string>
+    <string name="details_where_to_watch_description">Usluge za streaming, najam i kupnju u vašoj regiji.</string>
+    <string name="details_where_to_watch_source">JustWatch putem TMDB-a · %1$s</string>
+    <string name="details_reviews">Recenzije</string>
+    <string name="details_reviews_description">Recenzije gledatelja s ocjenama s TMDB-a.</string>
+    <string name="details_reviews_source">s TMDB-a</string>
+    <string name="watch_provider_stream">Streaming</string>
+    <string name="watch_provider_free">Besplatno</string>
+    <string name="watch_provider_rent">Najam</string>
+    <string name="watch_provider_buy">Kupnja</string>
+</resources>

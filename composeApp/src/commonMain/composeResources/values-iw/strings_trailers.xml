@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_auto_trailers">הפעלת טריילרים אוטומטית</string>
+    <string name="settings_auto_trailers_description">מציג את הטריילר במקום התמונה כשיש כזה.</string>
+    <string name="settings_auto_trailers_mobile_data">גם בנתונים סלולריים</string>
+    <string name="settings_auto_trailers_mobile_data_description">מצב צריכת נתונים נמוכה תמיד מכבה את הטריילרים האלה.</string>
+    <string name="trailer_sound_on">הפעלת צליל הטריילר</string>
+    <string name="trailer_sound_off">השתקת צליל הטריילר</string>
+</resources>

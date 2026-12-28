@@ -25,6 +25,7 @@ import com.nuvio.app.features.player.SubtitleRepository
 import com.nuvio.app.features.profiles.ProfileRepository
 import com.nuvio.app.features.profiles.MAX_PROFILES
 import com.nuvio.app.features.search.SearchRepository
+import com.nuvio.app.features.seerr.SeerrRepository
 import com.nuvio.app.features.servers.ServerRepository
 import com.nuvio.app.features.settings.ThemeSettingsRepository
 import com.nuvio.app.features.streams.StreamContextStore
@@ -61,6 +62,7 @@ internal object LocalAccountDataCleaner {
         MemberAccessRepository.clearLocalState()
         AddonRepository.clearLocalState()
         ServerRepository.clearLocalState()
+        SeerrRepository.clearLocalState()
         if (AppFeaturePolicy.pluginsEnabled) {
             PluginRepository.clearLocalState()
         }

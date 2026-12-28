@@ -1,7 +1,7 @@
 <resources>
     <string name="account_copy_title">النسخ من حسابي في Nuvio</string>
-    <string name="account_copy_sign_in_note">سجّل الدخول بحسابك في Nuvio للنسخ منه. تستخدم حفلات المشاهدة تسجيل الدخول نفسه، لذا ستكون مسجلاً هناك أيضًا. لا يُرسل أي شيء من هذا الهاتف إلى حسابك.</string>
-    <string name="account_copy_signed_in_note">أنت مسجّل الدخول عبر حفلات المشاهدة. يستخدم النسخ تسجيل الدخول نفسه، ولا يُرسل أي شيء من هذا الهاتف إلى حسابك.</string>
+    <string name="account_copy_sign_in_note">سجّل الدخول بحسابك في Nuvio للنسخ منه. تستخدم حفلات المشاهدة تسجيل الدخول نفسه، لذا ستكون مسجلاً هناك أيضًا. لا يرسل النسخ أي شيء من هذا الهاتف إلى حسابك.</string>
+    <string name="account_copy_signed_in_note">أنت مسجّل الدخول بالفعل إلى حسابك في Nuvio. لا يرسل النسخ أي شيء من هذا الهاتف إلى حسابك.</string>
     <string name="account_copy_reading">جارٍ قراءة حسابك…</string>
     <string name="account_copy_pick_profile">من أي ملف شخصي تريد النسخ؟</string>
     <string name="account_copy_choose">اختر ما تريد نسخه إلى الملف الشخصي المستخدم على هذا الهاتف.</string>

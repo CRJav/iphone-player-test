@@ -154,6 +154,8 @@ fun NuvioPosterZoomActionOverlay(
     hazeState: HazeState,
     onDismissed: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Room at the bottom that a menu bar covers. */
+    bottomSpace: Dp = 0.dp,
 ) {
     val tokens = MaterialTheme.nuvio
     val previewShape = RoundedCornerShape(PosterZoomFinalCornerRadius)
@@ -247,7 +249,7 @@ fun NuvioPosterZoomActionOverlay(
             ?: 0.675f
         val aspect = anchorAspect.coerceIn(0.35f, 2.4f)
         val maxPosterWidth = if (aspect >= 1f) maxWidth * 0.8f else maxWidth * 0.6f
-        val posterHeight = min(maxPosterWidth / aspect, maxHeight * 0.44f)
+        val posterHeight = min(maxPosterWidth / aspect, (maxHeight - bottomSpace) * 0.44f)
         val posterWidth = posterHeight * aspect
         val menuWidth = min(280.dp, maxWidth - NuvioTokens.Space.s48)
         val columnWidth = max(posterWidth, menuWidth)
@@ -276,6 +278,7 @@ fun NuvioPosterZoomActionOverlay(
         Column(
             modifier = Modifier
                 .align(Alignment.Center)
+                .padding(bottom = bottomSpace)
                 .width(columnWidth),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {

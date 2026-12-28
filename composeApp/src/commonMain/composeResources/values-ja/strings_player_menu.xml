@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_menu_settings">設定</string>
+    <string name="player_menu_speed">速度</string>
+    <string name="player_menu_speed_normal">標準</string>
+    <string name="player_menu_sleep_timer">スリープタイマー</string>
+    <string name="player_menu_minutes">%1$d分</string>
+    <string name="player_menu_end_of_film">この映画の終わり</string>
+    <string name="player_menu_end_of_episode">このエピソードの終わり</string>
+    <string name="player_menu_more">その他のオプション</string>
+    <string name="player_menu_next">次へ</string>
+    <string name="player_menu_fill_screen">画面いっぱいに表示</string>
+    <string name="player_menu_toggle_subtitles">字幕のオン/オフを切り替える</string>
+</resources>

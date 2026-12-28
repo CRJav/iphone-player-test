@@ -569,8 +569,6 @@
     <string name="settings_meta_none">Keine</string>
     <string name="settings_meta_overview">Übersicht</string>
     <string name="settings_meta_overview_description">Synopsis, Bewertungen, Genres und wichtigste Credits.</string>
-    <string name="settings_meta_production">Produktion</string>
-    <string name="settings_meta_production_description">Studios und Sender.</string>
     <string name="settings_meta_section_appearance">ERSCHEINUNGSBILD</string>
     <string name="settings_meta_section_sections">ABSCHNITTE</string>
     <string name="settings_meta_tab_group_format">Tab-Gruppe %1$d</string>
@@ -960,7 +958,6 @@
     <string name="meta_section_more_like_this_title">Mehr davon</string>
     <string name="meta_section_overview_description">Synopsis, Bewertungen, Genres und wichtigste Credits.</string>
     <string name="meta_section_overview_title">Übersicht</string>
-    <string name="meta_section_production_description">Studios und Sender.</string>
     <string name="meta_section_production_title">Produktion</string>
     <string name="meta_section_trailers_description">Trailer-Reihe und Wiedergabe-Verknüpfungen.</string>
     <string name="network_back_online">Wieder online</string>
@@ -1071,7 +1068,6 @@
     <string name="detail_logo_content_description">%1$s-Logo</string>
     <string name="details_comments_load_failed">Kommentare konnten nicht geladen werden</string>
     <string name="details_load_failed_all_addons">Details konnten von keinem Addon geladen werden.</string>
-    <string name="details_networks">Sender</string>
     <string name="details_no_addon_meta">Kein Addon liefert Metadaten für diesen Inhalt.</string>
     <string name="download_failed">Download fehlgeschlagen</string>
     <string name="downloads_channel_description">Zeigt Live-Download-Fortschritt und -Steuerung an.</string>

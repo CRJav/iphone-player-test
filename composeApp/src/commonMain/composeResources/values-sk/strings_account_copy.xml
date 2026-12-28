@@ -1,7 +1,7 @@
 <resources>
     <string name="account_copy_title">Kopírovať z môjho účtu Nuvio</string>
-    <string name="account_copy_sign_in_note">Prihláste sa svojím účtom Nuvio, z ktorého chcete kopírovať. Spoločné sledovanie používa rovnaké prihlásenie, takže budete prihlásení aj tam. Z tohto telefónu sa do vášho účtu nič neposiela.</string>
-    <string name="account_copy_signed_in_note">Ste prihlásení cez spoločné sledovanie. Kopírovanie používa rovnaké prihlásenie a z tohto telefónu sa do vášho účtu nič neposiela.</string>
+    <string name="account_copy_sign_in_note">Prihláste sa svojím účtom Nuvio, z ktorého chcete kopírovať. Spoločné sledovanie používa rovnaké prihlásenie, takže budete prihlásení aj tam. Kopírovanie z tohto telefónu do vášho účtu nič neposiela.</string>
+    <string name="account_copy_signed_in_note">Do účtu Nuvio ste už prihlásení. Kopírovanie z tohto telefónu do vášho účtu nič neposiela.</string>
     <string name="account_copy_reading">Načítava sa váš účet…</string>
     <string name="account_copy_pick_profile">Z ktorého profilu chcete kopírovať?</string>
     <string name="account_copy_choose">Vyberte, čo sa má skopírovať do profilu, ktorý používate v tomto telefóne.</string>

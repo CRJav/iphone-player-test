@@ -65,10 +65,38 @@ internal fun PlayerScreenRuntime.isAtNextEpisodeThreshold(): Boolean {
     )
 }
 
+/** Its source is searched for, or its countdown runs. */
+internal val PlayerScreenRuntime.isNextEpisodeOnItsWay: Boolean
+    get() = nextEpisodeAutoPlaySearching || nextEpisodeAutoPlayCountdown != null
+
+/**
+ * A tap on the card while the next episode is on its way already: the same search goes on, as the viewer's choice. So the
+ * episode plays also when they had paused, and nothing that holds back an automatic start drops it.
+ */
+internal fun PlayerScreenRuntime.viewerTakesNextEpisode() {
+    if (nextEpisodeInfo?.hasAired != true) return
+    sleepTimer.viewerChose()
+    nextEpisodeAskedByViewer = true
+    nextEpisodeAutoPlayAutomatic = false
+}
+
+/** Whether a next episode requested [automatic]ally still opens by itself, not because the viewer tapped its card since. */
+internal fun PlayerScreenRuntime.opensNextByItself(automatic: Boolean): Boolean = automatic && !nextEpisodeAskedByViewer
+
+/** Whether the next episode requested during [playbackKey] may still open. */
+internal fun PlayerScreenRuntime.stillWantsNextEpisode(playbackKey: PlaybackKey, nextVideoId: String, automatic: Boolean): Boolean =
+    playbackKey == activePlaybackKey &&
+        nextEpisodeInfo?.videoId == nextVideoId &&
+        (!opensNextByItself(automatic) || (
+            playerSettingsUiState.streamAutoPlayNextEpisodeEnabled &&
+                !nextEpisodeCardDismissed && isAtNextEpisodeThreshold()
+            ))
+
 internal fun PlayerScreenRuntime.cancelNextEpisodeAutoPlay() {
     nextEpisodeAutoPlayJob?.cancel()
     nextEpisodeAutoPlayJob = null
     nextEpisodeAutoPlayAutomatic = false
+    nextEpisodeAskedByViewer = false
     nextEpisodeAutoPlaySearching = false
     nextEpisodeAutoPlaySourceName = null
     nextEpisodeAutoPlayCountdown = null

@@ -764,8 +764,6 @@
     <string name="settings_meta_none">Žádný</string>
     <string name="settings_meta_overview">Přehled</string>
     <string name="settings_meta_overview_description">Synopse, hodnocení, žánry a hlavní tvůrci.</string>
-    <string name="settings_meta_production">Produkce</string>
-    <string name="settings_meta_production_description">Studia a sítě.</string>
     <string name="settings_meta_section_appearance">VZHLED</string>
     <string name="settings_meta_section_sections">SEKCE</string>
     <string name="settings_meta_tab_group_format">Skupina karet %1$d</string>
@@ -1228,7 +1226,6 @@
     <string name="meta_section_more_like_this_title">Podobné tituly</string>
     <string name="meta_section_overview_description">Synopse, hodnocení, žánry a hlavní tvůrci.</string>
     <string name="meta_section_overview_title">Přehled</string>
-    <string name="meta_section_production_description">Studia a sítě.</string>
     <string name="meta_section_production_title">Produkce</string>
     <string name="meta_section_trailers_description">Pruh s trailery a zástupci pro přehrávání.</string>
     <string name="network_back_online">Zpět online</string>
@@ -1360,7 +1357,6 @@
     <string name="detail_logo_content_description">Logo %1$s</string>
     <string name="details_comments_load_failed">Nepodařilo se načíst komentáře</string>
     <string name="details_load_failed_all_addons">Nepodařilo se načíst podrobnosti z žádného doplňku.</string>
-    <string name="details_networks">Sítě</string>
     <string name="details_no_addon_meta">Žádný doplněk neposkytuje metadata pro tento obsah.</string>
     <string name="download_failed">Stahování selhalo</string>
     <string name="downloads_channel_description">Zobrazuje živý průběh a ovládání stahování.</string>

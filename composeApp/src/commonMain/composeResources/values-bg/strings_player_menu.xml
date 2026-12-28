@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_menu_settings">Настройки</string>
+    <string name="player_menu_speed">Скорост</string>
+    <string name="player_menu_speed_normal">Нормална</string>
+    <string name="player_menu_sleep_timer">Таймер за заспиване</string>
+    <string name="player_menu_minutes">%1$d мин</string>
+    <string name="player_menu_end_of_film">Край на този филм</string>
+    <string name="player_menu_end_of_episode">Край на този епизод</string>
+    <string name="player_menu_more">Още опции</string>
+    <string name="player_menu_next">Следващ</string>
+    <string name="player_menu_fill_screen">Запълване на екрана</string>
+    <string name="player_menu_toggle_subtitles">Включване или изключване на субтитрите</string>
+</resources>

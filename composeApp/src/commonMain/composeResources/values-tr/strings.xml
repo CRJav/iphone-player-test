@@ -893,8 +893,6 @@
     <string name="settings_meta_none">Yok</string>
     <string name="settings_meta_overview">Özet</string>
     <string name="settings_meta_overview_description">Konu, puanlar, türler ve ana ekip bilgileri.</string>
-    <string name="settings_meta_production">Yapım</string>
-    <string name="settings_meta_production_description">Stüdyolar ve kanallar.</string>
     <string name="settings_meta_section_appearance">GÖRÜNÜM</string>
     <string name="settings_meta_section_sections">BÖLÜMLER</string>
     <string name="settings_meta_tab_group_format">Sekme grubu %1$d</string>
@@ -1453,7 +1451,6 @@
     <string name="meta_section_more_like_this_title">Buna benzerler</string>
     <string name="meta_section_overview_description">Konu, puanlar, türler ve ana ekip bilgileri.</string>
     <string name="meta_section_overview_title">Özet</string>
-    <string name="meta_section_production_description">Stüdyolar ve kanallar.</string>
     <string name="meta_section_production_title">Yapım</string>
     <string name="meta_section_trailers_description">Fragman alanı ve oynatma kısayolları.</string>
     <string name="network_back_online">Tekrar çevrimiçi</string>
@@ -1596,7 +1593,6 @@
     <string name="detail_logo_content_description">%1$s logosu</string>
     <string name="details_comments_load_failed">Yorumlar yüklenemedi</string>
     <string name="details_load_failed_all_addons">Detaylar hiçbir eklentiden yüklenemedi.</string>
-    <string name="details_networks">Kanallar</string>
     <string name="details_no_addon_meta">Bu içerik için meta sağlayan eklenti yok.</string>
     <string name="download_failed">İndirme başarısız oldu</string>
     <string name="downloads_channel_description">Canlı indirme ilerlemesini ve kontrolleri gösterir.</string>

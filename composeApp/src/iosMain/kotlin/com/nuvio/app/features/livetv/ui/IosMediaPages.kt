@@ -90,6 +90,7 @@ import com.nuvio.app.features.downloads.IosDownloadNetworkSettings
 import com.nuvio.app.features.downloads.DownloadStatus
 import com.nuvio.app.features.downloads.DownloadsRepository
 import com.nuvio.app.features.livetv.data.LiveTvPreferences
+import com.nuvio.app.core.ui.LocalNuvioBottomNavigationOverlayPadding
 import com.nuvio.app.core.ui.LocalVerticalBarPadding
 import com.nuvio.app.core.ui.LocalVerticalBarWidth
 import com.nuvio.app.features.streams.StreamItem
@@ -1513,6 +1514,7 @@ internal fun installIosMediaPages() {
         val hasVerticalRail = LocalVerticalBarWidth.current > 0.dp
         val externalInsets = if (inline == null) {
             Modifier.padding(LocalVerticalBarPadding.current).padding(WindowInsets.safeDrawing.asPaddingValues())
+                .padding(bottom = LocalNuvioBottomNavigationOverlayPadding.current)
         } else Modifier
         val nativeProfileControlSpace = if (inline == null && !nativeTabDestination && !hasVerticalRail) Modifier.padding(top = 48.dp) else Modifier
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {

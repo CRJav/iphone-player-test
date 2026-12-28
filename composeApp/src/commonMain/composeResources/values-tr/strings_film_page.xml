@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="details_where_to_watch">Nereden izlenir</string>
+    <string name="details_where_to_watch_description">Bölgenizdeki yayın, kiralama ve satın alma hizmetleri.</string>
+    <string name="details_where_to_watch_source">TMDB üzerinden JustWatch · %1$s</string>
+    <string name="details_reviews">İncelemeler</string>
+    <string name="details_reviews_description">TMDB'den puanlı izleyici incelemeleri.</string>
+    <string name="details_reviews_source">TMDB'den</string>
+    <string name="watch_provider_stream">Yayın</string>
+    <string name="watch_provider_free">Ücretsiz</string>
+    <string name="watch_provider_rent">Kirala</string>
+    <string name="watch_provider_buy">Satın al</string>
+</resources>

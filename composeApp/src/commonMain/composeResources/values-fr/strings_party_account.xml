@@ -1,5 +1,5 @@
 <resources>
-    <string name="party_account_note">Connectez-vous avec votre compte Nuvio. Il sert aux watch parties et à copier depuis votre compte lorsque vous le demandez : votre bibliothèque, votre historique et vos réglages restent sur ce téléphone.</string>
+    <string name="party_account_note">Connectez-vous avec votre compte Nuvio. Il sert aux watch parties et à copier depuis votre compte lorsque vous le demandez. Votre bibliothèque et votre historique restent sur ce téléphone tant que vous n'activez pas la synchronisation avec votre compte.</string>
     <string name="party_account_expired">Votre connexion a expiré. Connectez-vous à nouveau.</string>
     <string name="party_account_refused">E-mail ou mot de passe incorrect.</string>
     <string name="party_account_unreachable">Connexion impossible. Vérifiez votre réseau et réessayez.</string>

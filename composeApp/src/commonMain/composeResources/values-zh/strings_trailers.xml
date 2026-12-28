@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_auto_trailers">自动播放预告片</string>
+    <string name="settings_auto_trailers_description">有预告片时，用预告片代替图片。</string>
+    <string name="settings_auto_trailers_mobile_data">使用移动数据时也播放</string>
+    <string name="settings_auto_trailers_mobile_data_description">低数据模式始终会关闭这些预告片。</string>
+    <string name="trailer_sound_on">打开预告片声音</string>
+    <string name="trailer_sound_off">关闭预告片声音</string>
+</resources>

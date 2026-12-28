@@ -1,7 +1,7 @@
 <resources>
     <string name="account_copy_title">Copy from my Nuvio account</string>
-    <string name="account_copy_sign_in_note">Sign in with your Nuvio account to copy from it. Watch Party uses the same sign-in, so you'll be signed in there too. Nothing from this phone is sent to your account.</string>
-    <string name="account_copy_signed_in_note">You're signed in through Watch Party. The copy uses the same sign-in, and nothing from this phone is sent to your account.</string>
+    <string name="account_copy_sign_in_note">Sign in with your Nuvio account to copy from it. Watch Party uses the same sign-in, so you'll be signed in there too. Copying sends nothing from this phone to your account.</string>
+    <string name="account_copy_signed_in_note">You're already signed in to your Nuvio account. Copying sends nothing from this phone to your account.</string>
     <string name="account_copy_reading">Reading your account…</string>
     <string name="account_copy_pick_profile">Which profile do you want to copy from?</string>
     <string name="account_copy_choose">Choose what to copy into the profile you're using on this phone.</string>

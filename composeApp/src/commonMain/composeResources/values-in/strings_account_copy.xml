@@ -1,7 +1,7 @@
 <resources>
     <string name="account_copy_title">Salin dari akun Nuvio saya</string>
-    <string name="account_copy_sign_in_note">Masuk dengan akun Nuvio Anda untuk menyalin darinya. Nonton bareng memakai login yang sama, jadi Anda juga akan masuk di sana. Tidak ada apa pun dari ponsel ini yang dikirim ke akun Anda.</string>
-    <string name="account_copy_signed_in_note">Anda sudah masuk melalui nonton bareng. Penyalinan memakai login yang sama, dan tidak ada apa pun dari ponsel ini yang dikirim ke akun Anda.</string>
+    <string name="account_copy_sign_in_note">Masuk dengan akun Nuvio Anda untuk menyalin darinya. Nonton bareng memakai login yang sama, jadi Anda juga akan masuk di sana. Penyalinan tidak mengirim apa pun dari ponsel ini ke akun Anda.</string>
+    <string name="account_copy_signed_in_note">Anda sudah masuk ke akun Nuvio. Penyalinan tidak mengirim apa pun dari ponsel ini ke akun Anda.</string>
     <string name="account_copy_reading">Membaca akun Anda…</string>
     <string name="account_copy_pick_profile">Anda ingin menyalin dari profil mana?</string>
     <string name="account_copy_choose">Pilih yang akan disalin ke profil yang Anda gunakan di ponsel ini.</string>

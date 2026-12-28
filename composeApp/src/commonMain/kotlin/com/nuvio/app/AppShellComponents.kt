@@ -64,6 +64,8 @@ internal data class AppTabState(
     val libraryDisintegrationRequest: DisintegrationRequest<String>? = null,
     val continueWatchingDisintegrationRequest: DisintegrationRequest<String>? = null,
     val requestedSettingsPageName: String? = null,
+    /** A sheet or dialog of the app lies over the tabs. */
+    val covered: Boolean = false,
 )
 
 internal data class AppTabRequests(
@@ -160,6 +162,7 @@ internal fun AppTabHost(
                             continueWatchingDisintegrationRequest = state.continueWatchingDisintegrationRequest,
                             onFolderClick = actions.onFolderClick,
                             onInitialContentRendered = actions.onInitialHomeContentRendered,
+                            covered = state.covered,
                         )
                     }
                 }

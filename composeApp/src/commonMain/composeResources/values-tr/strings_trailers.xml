@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_auto_trailers">Fragmanları otomatik oynat</string>
+    <string name="settings_auto_trailers_description">Fragman varsa resmin yerine onu gösterir.</string>
+    <string name="settings_auto_trailers_mobile_data">Mobil veride de</string>
+    <string name="settings_auto_trailers_mobile_data_description">Düşük Veri Modu bu fragmanları her zaman kapatır.</string>
+    <string name="trailer_sound_on">Fragman sesini aç</string>
+    <string name="trailer_sound_off">Fragman sesini kapat</string>
+</resources>

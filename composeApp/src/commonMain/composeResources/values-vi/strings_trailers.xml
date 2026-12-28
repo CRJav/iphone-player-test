@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_auto_trailers">Tự động phát trailer</string>
+    <string name="settings_auto_trailers_description">Hiển thị trailer thay cho hình ảnh khi có.</string>
+    <string name="settings_auto_trailers_mobile_data">Cả khi dùng dữ liệu di động</string>
+    <string name="settings_auto_trailers_mobile_data_description">Chế độ dữ liệu thấp luôn tắt các trailer này.</string>
+    <string name="trailer_sound_on">Bật âm thanh trailer</string>
+    <string name="trailer_sound_off">Tắt âm thanh trailer</string>
+</resources>

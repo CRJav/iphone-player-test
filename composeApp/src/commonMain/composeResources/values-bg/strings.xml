@@ -1004,8 +1004,6 @@
     <string name="settings_meta_none">Нищо</string>
     <string name="settings_meta_overview">Преглед</string>
     <string name="settings_meta_overview_description">Синопсис, оценки, жанрове и основни кредити.</string>
-    <string name="settings_meta_production">Продукция</string>
-    <string name="settings_meta_production_description">Студия и мрежи.</string>
     <string name="settings_meta_section_appearance">ВЪНШЕН ВИД</string>
     <string name="settings_meta_section_sections">СЕКЦИИ</string>
     <string name="settings_meta_tab_group_format">Група раздели %1$d</string>
@@ -1611,7 +1609,6 @@
     <string name="meta_section_more_like_this_title">Подобни</string>
     <string name="meta_section_overview_description">Синопсис, оценки, жанрове и основни кредити.</string>
     <string name="meta_section_overview_title">Преглед</string>
-    <string name="meta_section_production_description">Студия и мрежи.</string>
     <string name="meta_section_production_title">Продукция</string>
     <string name="meta_section_trailers_description">Ред с трейлъри и преки пътища за възпроизвеждане.</string>
     <string name="network_back_online">Отново онлайн</string>
@@ -1756,7 +1753,6 @@
     <string name="detail_logo_content_description">Лого на %1$s</string>
     <string name="details_comments_load_failed">Коментарите не можаха да се заредят</string>
     <string name="details_load_failed_all_addons">Детайлите не можаха да се заредят от нито една добавка.</string>
-    <string name="details_networks">Мрежи</string>
     <string name="details_no_addon_meta">Никоя добавка не предоставя метаданни за това съдържание.</string>
     <string name="download_failed">Изтеглянето не бе успешно</string>
     <string name="downloads_channel_description">Показва напредъка и контролите на изтеглянето на живо.</string>

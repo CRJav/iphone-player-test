@@ -71,6 +71,7 @@ import com.nuvio.app.features.watchprogress.continueWatchingItemKey
 import com.nuvio.app.features.watchprogress.CurrentDateProvider
 import com.nuvio.app.features.watchprogress.computeAirDateBadgeText
 import com.nuvio.app.features.watchprogress.computePremiereBadgeText
+import com.nuvio.app.isIphone
 import kotlin.math.roundToInt
 import nuvio.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
@@ -281,6 +282,9 @@ internal fun HomeContinueWatchingSection(
     sectionPadding: Dp? = null,
     layout: ContinueWatchingLayout? = null,
     listState: LazyListState = rememberLazyListState(),
+    phoneDesign: Boolean = false,
+    /** Of the films, by their id; only shown in the [phoneDesign]. */
+    years: Map<String, String> = emptyMap(),
     onItemClick: ((ContinueWatchingItem) -> Unit)? = null,
     onItemLongPress: ((ContinueWatchingItem) -> Unit)? = null,
     disintegrationRequest: DisintegrationRequest<String>? = null,
@@ -299,6 +303,8 @@ internal fun HomeContinueWatchingSection(
             sectionPadding = sectionPadding,
             layout = layout,
             listState = listState,
+            phoneDesign = phoneDesign,
+            years = years,
             onItemClick = onItemClick,
             onItemLongPress = onItemLongPress,
             disintegrationRequest = disintegrationRequest,
@@ -316,6 +322,8 @@ internal fun HomeContinueWatchingSection(
                 sectionPadding = homeSectionHorizontalPaddingForWidth(maxWidth.value),
                 layout = rememberContinueWatchingLayout(maxWidth.value, rememberPosterCardStyleUiState()),
                 listState = listState,
+                phoneDesign = phoneDesign,
+                years = years,
                 onItemClick = onItemClick,
                 onItemLongPress = onItemLongPress,
                 disintegrationRequest = disintegrationRequest,
@@ -336,6 +344,8 @@ private fun HomeContinueWatchingSectionContent(
     sectionPadding: Dp,
     layout: ContinueWatchingLayout,
     listState: LazyListState,
+    phoneDesign: Boolean,
+    years: Map<String, String>,
     onItemClick: ((ContinueWatchingItem) -> Unit)?,
     onItemLongPress: ((ContinueWatchingItem) -> Unit)?,
     disintegrationRequest: DisintegrationRequest<String>?,
@@ -366,7 +376,16 @@ private fun HomeContinueWatchingSectionContent(
                 disintegrating = entry.exiting,
                 onDisintegrated = { disintegration.onDisintegrated(entry.key) },
             ) {
-                when (style) {
+                if (showsPhoneContinueWatchingCard(style, phoneDesign)) {
+                    ContinueWatchingPhoneCard(
+                        item = item,
+                        year = years[item.parentMetaId],
+                        useEpisodeThumbnails = useEpisodeThumbnails,
+                        blurNextUp = blurNextUp,
+                        onClick = onClick,
+                        onLongClick = onLongClick,
+                    )
+                } else when (style) {
                     ContinueWatchingSectionStyle.Card -> ContinueWatchingCard(
                         item = item,
                         useEpisodeThumbnails = useEpisodeThumbnails,
@@ -417,10 +436,67 @@ fun ContinueWatchingStylePreview(
         verticalArrangement = Arrangement.Center,
     ) {
         when (style) {
-            ContinueWatchingSectionStyle.Card -> CardStylePreview()
+            ContinueWatchingSectionStyle.Card -> if (isIphone) PhoneCardStylePreview() else CardStylePreview()
             ContinueWatchingSectionStyle.Wide -> WideCardPreview()
             ContinueWatchingSectionStyle.Poster -> PosterCardPreview()
         }
+    }
+}
+
+/** [ContinueWatchingPhoneCard] in small: picture with time left and progress, two lines of text under it. */
+@Composable
+private fun PhoneCardStylePreview() {
+    Column(
+        modifier = Modifier
+            .width(76.dp)
+            .height(60.dp),
+        verticalArrangement = Arrangement.spacedBy(3.dp),
+    ) {
+        // Takes what the two lines leave: the settings page gives less height than asked for here.
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f)
+                .clip(RoundedCornerShape(5.dp))
+                .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)),
+        ) {
+            Column(
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .fillMaxWidth()
+                    .padding(4.dp),
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = Arrangement.spacedBy(3.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .width(24.dp)
+                        .height(7.dp)
+                        .clip(RoundedCornerShape(3.dp))
+                        .background(MaterialTheme.colorScheme.background.copy(alpha = 0.80f)),
+                )
+                NuvioProgressBar(
+                    progress = 0.55f,
+                    modifier = Modifier.fillMaxWidth(),
+                    height = 2.dp,
+                    trackColor = Color.Black.copy(alpha = 0.30f),
+                )
+            }
+        }
+        Box(
+            modifier = Modifier
+                .width(48.dp)
+                .height(4.dp)
+                .clip(RoundedCornerShape(2.dp))
+                .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f)),
+        )
+        Box(
+            modifier = Modifier
+                .width(28.dp)
+                .height(3.dp)
+                .clip(RoundedCornerShape(2.dp))
+                .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.25f)),
+        )
     }
 }
 
@@ -854,6 +930,160 @@ private fun ContinueWatchingCard(
     }
 }
 
+/**
+ * The card with its texts under the picture is how [ContinueWatchingSectionStyle.Card] looks on iPhone. That style is the
+ * default and is stored as soon as any other setting changes, so a stored one says nothing about a choice; the other two
+ * styles are only ever stored because the user picked them, and stay.
+ */
+internal fun showsPhoneContinueWatchingCard(style: ContinueWatchingSectionStyle, phoneDesign: Boolean): Boolean =
+    phoneDesign && style == ContinueWatchingSectionStyle.Card
+
+internal data class ContinueWatchingTimeLeft(val hours: Long, val minutes: Long)
+
+/** Null when it is not begun or its length is not known. */
+internal fun continueWatchingTimeLeft(item: ContinueWatchingItem): ContinueWatchingTimeLeft? {
+    if (item.progressFraction <= 0f || item.durationMs <= 0L) return null
+    val effectivePositionMs = when {
+        item.resumePositionMs > 0L -> item.resumePositionMs
+        else -> (item.durationMs * item.progressFraction.coerceIn(0f, 1f)).toLong()
+    }
+    val remainingMinutes = ((item.durationMs - effectivePositionMs).coerceAtLeast(0L) / 60_000L)
+        .coerceAtLeast(1L)
+    return ContinueWatchingTimeLeft(hours = remainingMinutes / 60L, minutes = remainingMinutes % 60L)
+}
+
+@Composable
+private fun continueWatchingTimeLeftText(left: ContinueWatchingTimeLeft): String =
+    if (left.hours > 0L) {
+        stringResource(Res.string.home_continue_watching_hours_minutes_left, left.hours, left.minutes)
+    } else {
+        stringResource(Res.string.home_continue_watching_minutes_left, left.minutes)
+    }
+
+/** Picture with time left and progress; under it the title, then the episode or the film's [year]. */
+@Composable
+private fun ContinueWatchingPhoneCard(
+    item: ContinueWatchingItem,
+    year: String?,
+    useEpisodeThumbnails: Boolean,
+    blurNextUp: Boolean,
+    onClick: (() -> Unit)?,
+    onLongClick: (() -> Unit)?,
+) {
+    val posterCardStyle = rememberPosterCardStyleUiState()
+    val width = continueWatchingLandscapeCardWidth(posterCardStyle.widthDp)
+    val cornerRadius = posterCardStyle.cornerRadiusDp.dp
+    val shape = RoundedCornerShape(cornerRadius)
+    val todayIsoDate = CurrentDateProvider.todayIsoDate()
+    val airDateText = when {
+        item.isPremiere -> computePremiereBadgeText(item.released, todayIsoDate)
+        item.progressFraction <= 0f && item.seasonNumber != null && item.episodeNumber != null ->
+            computeAirDateBadgeText(item.released, todayIsoDate)
+        else -> null
+    }
+    val imageUrl = item.continueWatchingCardArtworkUrl(
+        useEpisodeThumbnails = useEpisodeThumbnails,
+        preferBackdropForNextUp = item.isNextUp && airDateText != null && !item.isReleaseAlert,
+    )
+    val blurred = item.shouldBlurContinueWatchingArtwork(
+        blurUnwatchedEpisodes = blurNextUp,
+        useEpisodeThumbnails = useEpisodeThumbnails,
+        artworkUrl = imageUrl,
+    )
+    // Not begun: only what is news about it, never a plain "Next Up".
+    val label = when {
+        item.progressFraction > 0f -> continueWatchingTimeLeft(item)?.let { continueWatchingTimeLeftText(it) }
+        item.isPremiere || item.isReleaseAlert || airDateText != null ->
+            continueWatchingCardBadgeText(item = item, airDateText = airDateText)
+        else -> null
+    }
+    val detailLine = when {
+        item.seasonNumber != null && item.episodeNumber != null ->
+            stringResource(Res.string.streams_episode_badge, item.seasonNumber, item.episodeNumber)
+        item.isCloudLibraryItem() -> stringResource(Res.string.library_source_cloud)
+        else -> year
+    }
+
+    Column(modifier = Modifier.width(width)) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(PosterLandscapeAspectRatio)
+                .clip(shape)
+                .background(MaterialTheme.colorScheme.surfaceVariant)
+                .nuvioCardDepth(shape = shape, surface = NuvioCardDepthSurface.ContinueWatching)
+                .posterCardClickable(
+                    onClick = onClick,
+                    onLongClick = onLongClick,
+                    zoomImageUrl = imageUrl,
+                    zoomCornerRadius = cornerRadius,
+                ),
+        ) {
+            if (imageUrl != null) {
+                AsyncImage(
+                    model = continuewatchingImageModel(
+                        imageUrl = cloudLibraryDisplayArtworkUrl(imageUrl),
+                        fallbackUrl = item.fallbackUrlForArtwork(imageUrl),
+                    ),
+                    contentDescription = item.title,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .then(if (blurred) Modifier.blur(18.dp) else Modifier),
+                    contentScale = ContentScale.Crop,
+                )
+            }
+            if (item.shufflePlayback) ShuffleBadge(Modifier.align(Alignment.TopStart).padding(8.dp))
+            Column(
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp, vertical = 7.dp),
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                label?.let {
+                    Text(
+                        text = it,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(continueWatchingBadgeBackground(item))
+                            .padding(horizontal = 8.dp, vertical = 3.dp),
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                        color = Color.White,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                if (item.progressFraction > 0f) {
+                    NuvioProgressBar(
+                        progress = item.progressFraction.coerceIn(0f, 1f),
+                        modifier = Modifier.fillMaxWidth(),
+                        height = 3.dp,
+                        trackColor = Color.Black.copy(alpha = 0.45f),
+                    )
+                }
+            }
+        }
+        Text(
+            text = item.title,
+            modifier = Modifier.padding(top = 7.dp),
+            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+            color = MaterialTheme.colorScheme.onBackground,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        detailLine?.let {
+            Text(
+                text = it,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
 @Composable
 private fun continueWatchingCardBadgeText(
     item: ContinueWatchingItem,
@@ -866,19 +1096,7 @@ private fun continueWatchingCardBadgeText(
                 "${continueWatchingProgressPercent(item.progressFraction)}%",
             )
         }
-        val effectivePositionMs = when {
-            item.resumePositionMs > 0L -> item.resumePositionMs
-            else -> (item.durationMs * item.progressFraction.coerceIn(0f, 1f)).toLong()
-        }
-        val remainingMinutes = ((item.durationMs - effectivePositionMs).coerceAtLeast(0L) / 60_000L)
-            .coerceAtLeast(1L)
-        val hours = remainingMinutes / 60L
-        val minutes = remainingMinutes % 60L
-        return if (hours > 0L) {
-            stringResource(Res.string.home_continue_watching_hours_minutes_left, hours, minutes)
-        } else {
-            stringResource(Res.string.home_continue_watching_minutes_left, remainingMinutes)
-        }
+        return continueWatchingTimeLeft(item)?.let { continueWatchingTimeLeftText(it) }.orEmpty()
     }
 
     return when {

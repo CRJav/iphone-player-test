@@ -1,7 +1,7 @@
 <resources>
     <string name="account_copy_title">میرے Nuvio اکاؤنٹ سے کاپی کریں</string>
-    <string name="account_copy_sign_in_note">کاپی کرنے کے لیے اپنے Nuvio اکاؤنٹ سے سائن اِن کریں۔ واچ پارٹی یہی سائن اِن استعمال کرتی ہے، اس لیے آپ وہاں بھی سائن اِن ہو جائیں گے۔ اس فون سے آپ کے اکاؤنٹ میں کچھ نہیں بھیجا جاتا۔</string>
-    <string name="account_copy_signed_in_note">آپ واچ پارٹی کے ذریعے سائن اِن ہیں۔ کاپی یہی سائن اِن استعمال کرتی ہے، اور اس فون سے آپ کے اکاؤنٹ میں کچھ نہیں بھیجا جاتا۔</string>
+    <string name="account_copy_sign_in_note">کاپی کرنے کے لیے اپنے Nuvio اکاؤنٹ سے سائن اِن کریں۔ واچ پارٹی یہی سائن اِن استعمال کرتی ہے، اس لیے آپ وہاں بھی سائن اِن ہو جائیں گے۔ کاپی کرنے سے اس فون سے آپ کے اکاؤنٹ میں کچھ نہیں بھیجا جاتا۔</string>
+    <string name="account_copy_signed_in_note">آپ پہلے ہی اپنے Nuvio اکاؤنٹ میں سائن اِن ہیں۔ کاپی کرنے سے اس فون سے آپ کے اکاؤنٹ میں کچھ نہیں بھیجا جاتا۔</string>
     <string name="account_copy_reading">آپ کا اکاؤنٹ پڑھا جا رہا ہے…</string>
     <string name="account_copy_pick_profile">آپ کس پروفائل سے کاپی کرنا چاہتے ہیں؟</string>
     <string name="account_copy_choose">منتخب کریں کہ اس فون پر زیرِ استعمال پروفائل میں کیا کاپی کرنا ہے۔</string>

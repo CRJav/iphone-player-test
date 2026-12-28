@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="compose_settings_page_seerr">Seerr</string>
+    <string name="settings_content_discovery_seerr_description">Žiadajte o filmy a seriály priamo na ich stránke.</string>
+    <string name="seerr_account_title">Prihlásiť sa cez</string>
+    <string name="seerr_account_description">Použite používateľa Jellyfin alebo miestneho používateľa Seerr. Heslo slúži iba na prihlásenie.</string>
+    <string name="seerr_account_local">Používateľ Seerr</string>
+    <string name="seerr_address">Adresa servera</string>
+    <string name="seerr_address_help">Začnite http:// alebo https://.</string>
+    <string name="seerr_signed_in_as">Prihlásený ako %1$s</string>
+    <string name="seerr_session_ended">Seerr už toto prihlásenie neprijíma. Prihláste sa znova.</string>
+    <string name="seerr_error_address">Zadajte platnú adresu servera.</string>
+    <string name="seerr_error_unreachable">Seerr sa nepodarilo kontaktovať.</string>
+    <string name="seerr_error_redirect">Táto adresa presmerúva na inú. Zadajte tú druhú.</string>
+    <string name="seerr_error_email">Zadajte e-mail svojho používateľa Seerr.</string>
+    <string name="seerr_error_wrong">Nesprávny používateľ alebo heslo.</string>
+    <string name="seerr_error_no_access">Tento používateľ nemá prístup k Seerr.</string>
+    <string name="seerr_error_disabled">Tento spôsob prihlásenia je v Seerr vypnutý.</string>
+    <string name="seerr_error_jellyfin">Seerr sa nepodarilo spojiť s Jellyfin.</string>
+    <string name="seerr_error_other">Do Seerr sa nepodarilo prihlásiť.</string>
+    <string name="seerr_request">Požiadať</string>
+    <string name="seerr_request_rest">Požiadať o zvyšok</string>
+    <string name="seerr_checking">Kontroluje sa…</string>
+    <string name="seerr_requested">Vyžiadané</string>
+    <string name="seerr_waiting">čaká</string>
+    <string name="seerr_minutes_left">zostáva %1$s min</string>
+    <string name="seerr_in_jellyfin">V Jellyfin</string>
+    <string name="seerr_season">Séria %1$s</string>
+    <string name="seerr_seasons">Série %1$s</string>
+    <string name="seerr_unreachable">Seerr nie je dostupný</string>
+    <string name="seerr_try_again">Skúsiť znova</string>
+    <string name="seerr_refused">Seerr žiadosť odmietol.</string>
+    <string name="seerr_sign_in_again">Prihláste sa do Seerr znova v Nastaveniach.</string>
+    <string name="seerr_jellyfin_none">V Nastaveniach nie je v časti Mediálne servery pripojený žiadny server Jellyfin.</string>
+    <string name="seerr_jellyfin_unreachable">Jellyfin nie je dostupný.</string>
+    <string name="seerr_jellyfin_not_found">Tento titul sa v Jellyfin nenašiel.</string>
+</resources>

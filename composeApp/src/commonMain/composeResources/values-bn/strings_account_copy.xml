@@ -1,7 +1,7 @@
 <resources>
     <string name="account_copy_title">আমার Nuvio অ্যাকাউন্ট থেকে কপি করুন</string>
-    <string name="account_copy_sign_in_note">কপি করতে আপনার Nuvio অ্যাকাউন্ট দিয়ে সাইন ইন করুন। ওয়াচ পার্টি একই সাইন-ইন ব্যবহার করে, তাই সেখানেও আপনি সাইন ইন থাকবেন। এই ফোন থেকে আপনার অ্যাকাউন্টে কিছুই পাঠানো হয় না।</string>
-    <string name="account_copy_signed_in_note">আপনি ওয়াচ পার্টির মাধ্যমে সাইন ইন করা আছেন। কপি একই সাইন-ইন ব্যবহার করে, আর এই ফোন থেকে আপনার অ্যাকাউন্টে কিছুই পাঠানো হয় না।</string>
+    <string name="account_copy_sign_in_note">কপি করতে আপনার Nuvio অ্যাকাউন্ট দিয়ে সাইন ইন করুন। ওয়াচ পার্টি একই সাইন-ইন ব্যবহার করে, তাই সেখানেও আপনি সাইন ইন থাকবেন। কপি করলে এই ফোন থেকে আপনার অ্যাকাউন্টে কিছুই পাঠানো হয় না।</string>
+    <string name="account_copy_signed_in_note">আপনি ইতিমধ্যে আপনার Nuvio অ্যাকাউন্টে সাইন ইন করা আছেন। কপি করলে এই ফোন থেকে আপনার অ্যাকাউন্টে কিছুই পাঠানো হয় না।</string>
     <string name="account_copy_reading">আপনার অ্যাকাউন্ট পড়া হচ্ছে…</string>
     <string name="account_copy_pick_profile">কোন প্রোফাইল থেকে কপি করতে চান?</string>
     <string name="account_copy_choose">এই ফোনে ব্যবহৃত প্রোফাইলে কী কপি করবেন তা বেছে নিন।</string>

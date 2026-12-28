@@ -35,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -97,31 +98,28 @@ fun DetailMetaInfo(
             ?.let(::formatOneDecimal)
         val ratingMedia = remember(meta) { meta.ratingReference() }
         val ratingState by rememberRatingState(ratingMedia)
-        val hasMetaRow = releaseLine != null ||
-            runtimeText != null ||
+        val infoText = listOfNotNull(
+            releaseLine,
+            runtimeText?.takeIf { it.isNotBlank() },
+            meta.genres.filter { it.isNotBlank() }.take(2).joinToString(", ").takeIf { it.isNotEmpty() },
+        ).joinToString(" · ")
+        val hasMetaRow = infoText.isNotEmpty() ||
             ageBadge != null ||
             validImdbRating != null ||
             ratingState.isAvailable
         if (hasMetaRow) {
             FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 itemVerticalAlignment = Alignment.CenterVertically,
             ) {
-                releaseLine?.let { line ->
+                if (infoText.isNotEmpty()) {
                     Text(
-                        text = line,
-                        style = MaterialTheme.typography.titleMedium,
+                        text = if (ageBadge != null) "$infoText ·" else infoText,
+                        style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.onBackground,
-                        fontWeight = FontWeight.Bold,
-                    )
-                }
-                runtimeText?.let { rt ->
-                    Text(
-                        text = rt,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onBackground,
-                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center,
                     )
                 }
                 ageBadge?.let { badge ->
@@ -163,20 +161,6 @@ fun DetailMetaInfo(
                 ratings = meta.externalRatings,
                 horizontalScrollPadding = horizontalScrollPadding,
                 ratingOrder = ratingOrder,
-            )
-        }
-
-        if (meta.director.isNotEmpty()) {
-            MetaLabelValueRow(
-                label = stringResource(Res.string.details_director),
-                value = meta.director.joinToString(", "),
-            )
-        }
-
-        if (meta.writer.isNotEmpty()) {
-            MetaLabelValueRow(
-                label = stringResource(Res.string.details_writer),
-                value = meta.writer.joinToString(", "),
             )
         }
 

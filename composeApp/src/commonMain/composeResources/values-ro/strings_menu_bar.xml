@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="menu_bar_small">Meniu mic la derulare</string>
+    <string name="menu_bar_small_description">La derularea în jos, meniul devine un singur buton mic. Dezactivat: tot meniul rămâne pe ecran.</string>
+    <string name="menu_bar_hint">Paginile urmează această ordine. Căutarea este mereu butonul rotund din dreapta. Glisați meniul lateral pentru paginile care nu încap.</string>
+    <string name="menu_bar_whole">%1$s, afișează tot meniul</string>
+</resources>

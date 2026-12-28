@@ -17,6 +17,9 @@ import com.nuvio.app.features.details.MetaDetailsScreen
 import com.nuvio.app.features.details.PersonDetailScreen
 import com.nuvio.app.features.details.TmdbEntityBrowseScreen
 import com.nuvio.app.features.home.MetaPreview
+import com.nuvio.app.features.player.PlayerLaunchStore
+import com.nuvio.app.features.seerr.LocalSeerrPage
+import com.nuvio.app.features.seerr.rememberSeerrPage
 import com.nuvio.app.features.tmdb.TmdbEntityKind
 import com.nuvio.app.features.tmdb.TmdbService
 import com.nuvio.app.features.watching.domain.isSeriesLikeWatchingContentType
@@ -25,6 +28,7 @@ import com.nuvio.app.navigation.DetailRoute
 import com.nuvio.app.navigation.EntityBrowseRoute
 import com.nuvio.app.navigation.NuvioNavigator
 import com.nuvio.app.navigation.PersonDetailRoute
+import com.nuvio.app.navigation.PlayerRoute
 import kotlinx.coroutines.launch
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.person_role_creator
@@ -84,6 +88,7 @@ internal fun DetailsDestination(
     sharedTransitionScope: SharedTransitionScope,
     animatedVisibilityScope: AnimatedVisibilityScope,
     onDownloadEpisode: ContentPlayAction? = null,
+    onPlayFromBeginning: ContentPlayAction? = null,
 ) {
     val onBack = rememberGuardedPopBackStack(navController, route)
     if (route.chooseDownloadEpisode && onDownloadEpisode != null) {
@@ -109,7 +114,7 @@ internal fun DetailsDestination(
     val directorRole = stringResource(Res.string.person_role_director)
     val writerRole = stringResource(Res.string.person_role_writer)
     val creatorRole = stringResource(Res.string.person_role_creator)
-    // Download in the ⋮ menu next to Play: a movie opens its downloadable sources, a series the
+    // Download among the small buttons under Play: a movie opens its downloadable sources, a series the
     // episode picker (the same as Download on a Home poster).
     val isSeries = route.type.isSeriesLikeWatchingContentType()
     val downloadAction = remember(route.type, route.id, onDownloadEpisode) {
@@ -140,7 +145,15 @@ internal fun DetailsDestination(
             }
         }
     }
-    CompositionLocalProvider(LocalDetailDownloadAction provides downloadAction) {
+    val seerrPage = rememberSeerrPage(
+        type = route.type,
+        id = route.id,
+        onOpenMeta = onOpenMeta,
+        onPlay = { launch ->
+            navController.navigate(PlayerRoute(launchId = PlayerLaunchStore.put(launch), title = launch.title))
+        },
+    )
+    CompositionLocalProvider(LocalDetailDownloadAction provides downloadAction, LocalSeerrPage provides seerrPage) {
         MetaDetailsScreen(
             type = route.type,
             id = route.id,
@@ -148,6 +161,7 @@ internal fun DetailsDestination(
             onBack = onBack,
             onPlay = onPlay,
             onPlayManually = onPlayManually,
+            onPlayFromBeginning = onPlayFromBeginning,
             onOpenMeta = onOpenMeta,
             onCastClick = { person, avatarTransitionKey ->
                 val tmdbId = person.tmdbId

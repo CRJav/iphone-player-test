@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_auto_trailers">Odtwarzaj zwiastuny automatycznie</string>
+    <string name="settings_auto_trailers_description">Pokazuje zwiastun zamiast obrazu, jeśli jest dostępny.</string>
+    <string name="settings_auto_trailers_mobile_data">Także przez dane komórkowe</string>
+    <string name="settings_auto_trailers_mobile_data_description">Tryb niskiego zużycia danych zawsze wyłącza te zwiastuny.</string>
+    <string name="trailer_sound_on">Włącz dźwięk zwiastuna</string>
+    <string name="trailer_sound_off">Wyłącz dźwięk zwiastuna</string>
+</resources>

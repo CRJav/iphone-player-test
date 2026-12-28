@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_new_design">Nytt spillerdesign</string>
+    <string name="player_new_design_description">Ny lasteskjerm, knapper og infoside for filmer og serier. Slå av for å få tilbake den forrige spilleren.</string>
+    <string name="player_loading_other_source">Prøver en annen kilde…</string>
+    <string name="player_info_title">Info</string>
+</resources>

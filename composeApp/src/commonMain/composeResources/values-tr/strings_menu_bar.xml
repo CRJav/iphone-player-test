@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="menu_bar_small">Kaydırırken küçük menü</string>
+    <string name="menu_bar_small_description">Aşağı kaydırınca menü tek bir küçük düğmeye dönüşür. Kapalıyken menünün tamamı ekranda kalır.</string>
+    <string name="menu_bar_hint">Sayfalar bu sırayı izler. Arama her zaman sağdaki yuvarlak düğmedir. Sığmayan sayfalar için menüyü yana kaydırın.</string>
+    <string name="menu_bar_whole">%1$s, menünün tamamını gösterir</string>
+</resources>

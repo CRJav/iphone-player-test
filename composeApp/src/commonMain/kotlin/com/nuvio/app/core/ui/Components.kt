@@ -84,6 +84,8 @@ fun NuvioScreen(
     listState: LazyListState = rememberLazyListState(),
     onReorder: ((fromKey: Any, toKey: Any) -> Boolean)? = null,
     titleAddsStatusBar: Boolean = false,
+    /** Transparent for a page that paints its own background behind the list. */
+    containerColor: Color = MaterialTheme.nuvio.colors.background,
     content: LazyListScope.() -> Unit,
 ) {
     val tokens = MaterialTheme.nuvio
@@ -98,7 +100,7 @@ fun NuvioScreen(
         itemSpacing = tokens.spacing.listGap,
         modifier = modifier
             .fillMaxSize()
-            .background(tokens.colors.background),
+            .background(containerColor),
         contentPadding = PaddingValues(
             start = horizontalPadding,
             top = topPadding ?: tokens.spacing.screenTop + listStatusBarTop + nuvioPlatformExtraTopPadding,
@@ -307,6 +309,7 @@ fun NuvioBackButton(
     buttonSize: Dp = NuvioTokens.Space.s40,
     iconSize: Dp = NuvioTokens.Icon.md,
     contentDescription: String = stringResource(Res.string.action_back),
+    icon: ImageVector = Icons.AutoMirrored.Rounded.ArrowBack,
 ) {
     if (LocalUseNativeNavigation.current && !LocalNativeNavigationBarHidden.current) return
 
@@ -319,7 +322,7 @@ fun NuvioBackButton(
         contentAlignment = Alignment.Center,
     ) {
         Icon(
-            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+            imageVector = icon,
             contentDescription = contentDescription,
             tint = contentColor,
             modifier = Modifier.size(iconSize),

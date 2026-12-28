@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="compose_settings_page_seerr">Seerr</string>
+    <string name="settings_content_discovery_seerr_description">Film ve dizileri kendi sayfalarından iste.</string>
+    <string name="seerr_account_title">Şununla giriş yap</string>
+    <string name="seerr_account_description">Jellyfin kullanıcını veya yerel bir Seerr kullanıcısını kullan. Parolan yalnızca giriş için kullanılır.</string>
+    <string name="seerr_account_local">Seerr kullanıcısı</string>
+    <string name="seerr_address">Sunucu adresi</string>
+    <string name="seerr_address_help">http:// veya https:// ile başla.</string>
+    <string name="seerr_signed_in_as">%1$s olarak giriş yapıldı</string>
+    <string name="seerr_session_ended">Seerr bu girişi artık kabul etmiyor. Yeniden giriş yap.</string>
+    <string name="seerr_error_address">Geçerli bir sunucu adresi gir.</string>
+    <string name="seerr_error_unreachable">Seerr’e ulaşılamadı.</string>
+    <string name="seerr_error_redirect">Bu adres başka bir adrese yönlendiriyor. O adresi gir.</string>
+    <string name="seerr_error_email">Seerr kullanıcının e-posta adresini gir.</string>
+    <string name="seerr_error_wrong">Kullanıcı veya parola yanlış.</string>
+    <string name="seerr_error_no_access">Bu kullanıcının Seerr erişimi yok.</string>
+    <string name="seerr_error_disabled">Bu giriş türü Seerr’de kapalı.</string>
+    <string name="seerr_error_jellyfin">Seerr, Jellyfin’e ulaşamadı.</string>
+    <string name="seerr_error_other">Seerr’e giriş yapılamadı.</string>
+    <string name="seerr_request">İste</string>
+    <string name="seerr_request_rest">Kalanını iste</string>
+    <string name="seerr_checking">Kontrol ediliyor…</string>
+    <string name="seerr_requested">İstendi</string>
+    <string name="seerr_waiting">bekliyor</string>
+    <string name="seerr_minutes_left">%1$s dk kaldı</string>
+    <string name="seerr_in_jellyfin">Jellyfin’de</string>
+    <string name="seerr_season">%1$s. sezon</string>
+    <string name="seerr_seasons">Sezonlar %1$s</string>
+    <string name="seerr_unreachable">Seerr’e ulaşılamıyor</string>
+    <string name="seerr_try_again">Tekrar dene</string>
+    <string name="seerr_refused">Seerr isteği reddetti.</string>
+    <string name="seerr_sign_in_again">Ayarlar’dan Seerr’e yeniden giriş yap.</string>
+    <string name="seerr_jellyfin_none">Ayarlar’da Medya sunucuları altında bağlı bir Jellyfin sunucusu yok.</string>
+    <string name="seerr_jellyfin_unreachable">Jellyfin’e ulaşılamıyor.</string>
+    <string name="seerr_jellyfin_not_found">Bu yapım Jellyfin’de bulunamadı.</string>
+</resources>

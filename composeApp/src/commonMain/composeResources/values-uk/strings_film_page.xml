@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="details_where_to_watch">Де подивитися</string>
+    <string name="details_where_to_watch_description">Сервіси для перегляду, оренди та купівлі у вашому регіоні.</string>
+    <string name="details_where_to_watch_source">JustWatch через TMDB · %1$s</string>
+    <string name="details_reviews">Рецензії</string>
+    <string name="details_reviews_description">Рецензії глядачів з оцінками з TMDB.</string>
+    <string name="details_reviews_source">з TMDB</string>
+    <string name="watch_provider_stream">Онлайн</string>
+    <string name="watch_provider_free">Безкоштовно</string>
+    <string name="watch_provider_rent">Оренда</string>
+    <string name="watch_provider_buy">Купівля</string>
+</resources>

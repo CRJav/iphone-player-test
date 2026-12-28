@@ -1,7 +1,7 @@
 <resources>
     <string name="account_copy_title">Copiar da minha conta Nuvio</string>
-    <string name="account_copy_sign_in_note">Inicia sessão com a tua conta Nuvio para copiar a partir dela. As sessões de visualização usam o mesmo início de sessão, por isso também ficas com sessão iniciada aí. Nada deste telemóvel é enviado para a tua conta.</string>
-    <string name="account_copy_signed_in_note">Tens sessão iniciada através das sessões de visualização. A cópia usa o mesmo início de sessão e nada deste telemóvel é enviado para a tua conta.</string>
+    <string name="account_copy_sign_in_note">Inicia sessão com a tua conta Nuvio para copiar a partir dela. As sessões de visualização usam o mesmo início de sessão, por isso também ficas com sessão iniciada aí. A cópia não envia nada deste telemóvel para a tua conta.</string>
+    <string name="account_copy_signed_in_note">Já tens sessão iniciada na tua conta Nuvio. A cópia não envia nada deste telemóvel para a tua conta.</string>
     <string name="account_copy_reading">A ler a tua conta…</string>
     <string name="account_copy_pick_profile">De que perfil queres copiar?</string>
     <string name="account_copy_choose">Escolhe o que copiar para o perfil que estás a usar neste telemóvel.</string>

@@ -92,7 +92,7 @@ object TmdbService {
                 tmdbToImdbCache["$resultId:$normalizedType"] = imdbId
             }
         } else {
-            log.d { "No TMDB ID found for $imdbId ($normalizedType)" }
+            log.d { "No TMDB ID found ($normalizedType)" }
         }
 
         return resultId
@@ -107,7 +107,7 @@ object TmdbService {
         return runCatching {
             json.decodeFromString<T>(httpGetText(url))
         }.onFailure { error ->
-            log.w { "TMDB request failed for $endpoint: ${error.messageWithoutAddresses() ?: error::class.simpleName}" }
+            log.w { "TMDB request failed for ${endpoint.substringBefore('/')}: ${error.messageWithoutAddresses() ?: error::class.simpleName}" }
         }.getOrNull()
     }
 

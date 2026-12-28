@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_menu_settings">הגדרות</string>
+    <string name="player_menu_speed">מהירות</string>
+    <string name="player_menu_speed_normal">רגילה</string>
+    <string name="player_menu_sleep_timer">טיימר שינה</string>
+    <string name="player_menu_minutes">%1$d דק׳</string>
+    <string name="player_menu_end_of_film">סוף הסרט הזה</string>
+    <string name="player_menu_end_of_episode">סוף הפרק הזה</string>
+    <string name="player_menu_more">אפשרויות נוספות</string>
+    <string name="player_menu_next">הבא</string>
+    <string name="player_menu_fill_screen">מילוי המסך</string>
+    <string name="player_menu_toggle_subtitles">הפעלה או כיבוי של כתוביות</string>
+</resources>

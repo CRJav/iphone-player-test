@@ -1,6 +1,7 @@
 package com.nuvio.app.features.livetv.ui.sports
 
 import com.nuvio.app.isIos
+import com.nuvio.app.isIphone
 import com.nuvio.app.features.livetv.ui.liveTvSideInsets
 import com.nuvio.app.core.ui.LocalScreenActive
 import com.nuvio.app.core.ui.ScreenActivityEffect
@@ -390,8 +391,8 @@ internal fun SportsHubHeader(
     actions: @Composable RowScope.() -> Unit,
 ) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        // NativeNavContentView overlays a 40 pt Profile button 14 pt from the trailing edge.
-        val profileSpace = if (showsNativeProfileControl) 56.dp else 0.dp
+        // NativeNavContentView overlays a 44 pt Settings button 16 pt from the trailing edge.
+        val profileSpace = if (showsNativeProfileControl) 60.dp else 0.dp
         val inlineClock = maxWidth - profileSpace >= 540.dp
         Column {
             NuvioScreenHeader(
@@ -543,7 +544,8 @@ private fun MySportsTab(
     val page = ready ?: emptyMySportsPage
     if (follows.isEmpty) {
         // A list, so it can be pulled down too.
-        LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(top = NuvioTokens.Space.s8)) {
+        val bottomSpace = if (isIphone) nuvioSafeBottomPadding(NuvioTokens.Space.s16) else 0.dp
+        LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(top = NuvioTokens.Space.s8, bottom = bottomSpace)) {
             item { FollowingRow(onFollowing) }
             item { EmptyNote(stringResource(Res.string.livetv_sports_nothing_followed), stringResource(Res.string.livetv_sports_pick_teams), onPick) }
         }

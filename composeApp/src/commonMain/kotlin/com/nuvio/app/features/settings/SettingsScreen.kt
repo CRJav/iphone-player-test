@@ -707,6 +707,7 @@ private fun MobileSettingsScreen(
                 SettingsPage.Account -> accountSettingsContent(
                     isTablet = false,
                 )
+                SettingsPage.NuvioAccount -> nuvioAccountSettingsContent(isTablet = false)
                 SettingsPage.SupportersContributors -> {
                     if (AppFeaturePolicy.supportersContributorsPageEnabled) {
                         supportersContributorsContent(isTablet = false)
@@ -795,6 +796,7 @@ private fun MobileSettingsScreen(
                     onAddonsClick = onAddonsClick,
                     onPluginsClick = onPluginsClick,
                     onMediaServersClick = { onPageChange(SettingsPage.MediaServers) },
+                    onSeerrClick = { onPageChange(SettingsPage.Seerr) },
                     onCatalogsClick = onCatalogsClick,
                     onCollectionsClick = onCollectionsClick,
                 )
@@ -816,6 +818,7 @@ private fun MobileSettingsScreen(
                     isTablet = false,
                     onBack = onNavigateBack,
                 )
+                SettingsPage.Seerr -> seerrSettingsContent(isTablet = false)
                 SettingsPage.Plugins -> if (AppFeaturePolicy.pluginsEnabled) pluginsSettingsContent() else addonsSettingsContent(addonListRows)
                 SettingsPage.Homescreen -> homescreenSettingsContent(
                     isTablet = false,
@@ -1162,6 +1165,7 @@ private fun TabletSettingsScreen(
                     SettingsPage.Account -> accountSettingsContent(
                         isTablet = true,
                     )
+                    SettingsPage.NuvioAccount -> nuvioAccountSettingsContent(isTablet = true)
                     SettingsPage.SupportersContributors -> {
                         if (AppFeaturePolicy.supportersContributorsPageEnabled) {
                             supportersContributorsContent(isTablet = true)
@@ -1250,6 +1254,7 @@ private fun TabletSettingsScreen(
                         onAddonsClick = { openInlinePage(SettingsPage.Addons) },
                         onPluginsClick = { openInlinePage(SettingsPage.Plugins) },
                         onMediaServersClick = { openInlinePage(SettingsPage.MediaServers) },
+                        onSeerrClick = { openInlinePage(SettingsPage.Seerr) },
                         onCatalogsClick = { openInlinePage(SettingsPage.Catalogs) },
                         onCollectionsClick = onCollectionsClick,
                     )
@@ -1271,6 +1276,7 @@ private fun TabletSettingsScreen(
                         isTablet = true,
                         onBack = onNavigateBack,
                     )
+                    SettingsPage.Seerr -> seerrSettingsContent(isTablet = true)
                     SettingsPage.Plugins -> if (AppFeaturePolicy.pluginsEnabled) pluginsSettingsContent() else addonsSettingsContent(addonListRows)
                     SettingsPage.Homescreen -> homescreenSettingsContent(
                         isTablet = true,

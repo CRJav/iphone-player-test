@@ -1145,7 +1145,7 @@ object TmdbMetadataService {
                 }
             }
         }.getOrElse { error ->
-            log.w(error) { "Failed to fetch English credits fallback for $numericId" }
+            log.w(error) { "Failed to fetch English credits fallback" }
             emptyMap()
         }
     }
@@ -1235,7 +1235,7 @@ object TmdbMetadataService {
         return runCatching {
             json.decodeFromString<T>(httpGetText(url))
         }.onFailure { error ->
-            log.w { "TMDB request failed for $endpoint: ${error.messageWithoutAddresses() ?: error::class.simpleName}" }
+            log.w { "TMDB request failed for ${endpoint.substringBefore('/')}: ${error.messageWithoutAddresses() ?: error::class.simpleName}" }
         }.getOrNull()
     }
 
@@ -1819,7 +1819,7 @@ private fun List<MetaPerson>.dedupePeople(): List<MetaPerson> {
     return merged.values.toList()
 }
 
-private fun buildImageUrl(path: String?, size: String): String? {
+internal fun buildImageUrl(path: String?, size: String): String? {
     val clean = path?.trim()?.takeIf(String::isNotBlank) ?: return null
     return "https://image.tmdb.org/t/p/$size$clean"
 }

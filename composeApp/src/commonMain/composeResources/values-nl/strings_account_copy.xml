@@ -1,7 +1,7 @@
 <resources>
     <string name="account_copy_title">Kopiëren uit mijn Nuvio-account</string>
-    <string name="account_copy_sign_in_note">Log in met je Nuvio-account om eruit te kopiëren. Samen kijken gebruikt dezelfde aanmelding, dus daar ben je dan ook ingelogd. Er gaat niets van deze telefoon naar je account.</string>
-    <string name="account_copy_signed_in_note">Je bent ingelogd via samen kijken. Het kopiëren gebruikt dezelfde aanmelding en er gaat niets van deze telefoon naar je account.</string>
+    <string name="account_copy_sign_in_note">Log in met je Nuvio-account om eruit te kopiëren. Samen kijken gebruikt dezelfde aanmelding, dus daar ben je dan ook ingelogd. Bij het kopiëren gaat er niets van deze telefoon naar je account.</string>
+    <string name="account_copy_signed_in_note">Je bent al ingelogd bij je Nuvio-account. Bij het kopiëren gaat er niets van deze telefoon naar je account.</string>
     <string name="account_copy_reading">Je account wordt gelezen…</string>
     <string name="account_copy_pick_profile">Uit welk profiel wil je kopiëren?</string>
     <string name="account_copy_choose">Kies wat er moet worden gekopieerd naar het profiel dat je op deze telefoon gebruikt.</string>

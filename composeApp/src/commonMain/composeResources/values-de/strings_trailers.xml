@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_auto_trailers">Trailer automatisch abspielen</string>
+    <string name="settings_auto_trailers_description">Zeigt den Trailer anstelle des Bildes, wenn es einen gibt.</string>
+    <string name="settings_auto_trailers_mobile_data">Auch über mobile Daten</string>
+    <string name="settings_auto_trailers_mobile_data_description">Der Datensparmodus schaltet diese Trailer immer aus.</string>
+    <string name="trailer_sound_on">Trailerton einschalten</string>
+    <string name="trailer_sound_off">Trailerton ausschalten</string>
+</resources>

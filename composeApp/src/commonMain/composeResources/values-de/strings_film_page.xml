@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="details_where_to_watch">Verfügbar bei</string>
+    <string name="details_where_to_watch_description">Streaming-, Leih- und Kaufdienste in deiner Region.</string>
+    <string name="details_where_to_watch_source">JustWatch über TMDB · %1$s</string>
+    <string name="details_reviews">Rezensionen</string>
+    <string name="details_reviews_description">Zuschauerrezensionen mit Wertungen von TMDB.</string>
+    <string name="details_reviews_source">von TMDB</string>
+    <string name="watch_provider_stream">Stream</string>
+    <string name="watch_provider_free">Kostenlos</string>
+    <string name="watch_provider_rent">Leihen</string>
+    <string name="watch_provider_buy">Kaufen</string>
+</resources>

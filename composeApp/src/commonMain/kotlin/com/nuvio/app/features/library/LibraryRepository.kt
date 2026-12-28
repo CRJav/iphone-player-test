@@ -4,6 +4,9 @@ import co.touchlab.kermit.Logger
 import com.nuvio.app.core.auth.AuthRepository
 import com.nuvio.app.core.auth.AuthState
 import com.nuvio.app.core.tracking.ensureTrackingProvidersRegistered
+import com.nuvio.app.features.accounthistory.AccountHistory
+import com.nuvio.app.features.accounthistory.HistoryRow
+import com.nuvio.app.features.accounthistory.libraryToShow
 import com.nuvio.app.features.addons.ADDON_LIBRARY_RESOURCE
 import com.nuvio.app.features.addons.AddonEventDispatcher
 import com.nuvio.app.features.addons.AddonLibraryAction
@@ -69,6 +72,12 @@ object LibraryRepository {
     private val nuvioSyncMutex = Mutex()
     private val persistenceLock = SynchronizedObject()
     private val lastPersistedRevisionByProfile = mutableMapOf<Int, Long>()
+
+    /**
+     * Which history the titles in memory belong to; saves name it (see AccountHistory). Written before the
+     * local state completes a load, and read inside its lock for a snapshot of that load.
+     */
+    private var storageEpoch = 0L
     internal var syncAdapter: LibrarySyncAdapter = SupabaseLibrarySyncAdapter
 
     init {
@@ -183,7 +192,29 @@ object LibraryRepository {
         return loaded
     }
 
+    /** After the profile's history was exchanged. */
+    internal fun loadAgain(profileId: Int) {
+        val loaded = synchronized(loadLock) {
+            val current = localState.snapshot()
+            if (!current.hasLoaded || current.token.profileId != profileId) return@synchronized false
+            val transition = localState.beginProfileLoad(profileId)
+            transition.detachedPushJob?.cancel()
+            completeLoadFromDisk(transition.snapshot.token)
+        }
+        if (loaded) publish()
+    }
+
+    /** Puts the account's [rows] in the place of the titles that aren't the phone's alone; null: leave them. */
+    internal fun showAccountHistory(profileId: Int, rows: () -> List<HistoryRow>?) {
+        val snapshot = localState.replaceItems(profileId) { items ->
+            rows()?.let { libraryToShow(items, it) }
+        } ?: return
+        persist(snapshot)
+        publish()
+    }
+
     private fun completeLoadFromDisk(token: LibraryProfileToken): Boolean {
+        val epoch = AccountHistory.epoch(token.profileId)
         val payload = LibraryStorage.loadPayload(token.profileId).orEmpty().trim()
         val storedPayload = if (payload.isNotEmpty()) {
             LibraryStoragePayloadCodec.decode(payload)
@@ -191,6 +222,7 @@ object LibraryRepository {
             StoredLibraryPayload()
         }
 
+        storageEpoch = epoch
         return localState.completeProfileLoad(
             token = token,
             activeProfileId = ProfileRepository.activeProfileId,
@@ -319,7 +351,7 @@ object LibraryRepository {
             val desiredMembership = provider.toggledDefaultMembership(providerMembership)
             log.i {
                 "toggleSaved routed to ${provider.providerId.storageId} library source " +
-                    "item=${item.id} type=${item.type} profile=${localState.snapshot().token.profileId}"
+                    "type=${item.type} profile=${localState.snapshot().token.profileId}"
             }
             return applyMembershipChanges(
                 item = item,
@@ -336,15 +368,21 @@ object LibraryRepository {
     private fun toggleLocalSavedInternal(item: LibraryItem): TrackingMembershipApplyResult {
         val savedItem = item.copy(savedAtEpochMs = LibraryClock.nowEpochMs(), statusUpdatedAt = 0L)
         val initialStatus = initialStatus(savedItem)
+        // Before the list changes: the account's sync would undo what it doesn't know.
+        AccountHistory.sync?.let { sync ->
+            val removed = localState.find(item.id, item.type)
+            val profileId = localState.snapshot().token.profileId
+            if (removed == null) sync.saved(profileId, savedItem) else sync.libraryRemoved(profileId, listOf(removed))
+        }
         val result = localState.toggle(savedItem.copy(status = initialStatus))
         if (result.isSaved) {
             log.i {
-                "Saving local library item item=${item.id} type=${item.type} " +
+                "Saving local library item type=${item.type} " +
                     "profile=${result.snapshot.token.profileId}"
             }
         } else {
             log.i {
-                "Removing local library item id=${item.id} type=${item.type} " +
+                "Removing local library item type=${item.type} " +
                     "profile=${result.snapshot.token.profileId}"
             }
         }
@@ -364,25 +402,34 @@ object LibraryRepository {
 
     fun save(item: LibraryItem) {
         ensureLoaded()
-        val snapshot = localState.upsert(item.copy(savedAtEpochMs = LibraryClock.nowEpochMs()))
+        val savedItem = item.copy(savedAtEpochMs = LibraryClock.nowEpochMs())
+        if (!localState.contains(item.id, item.type)) {
+            AccountHistory.sync?.saved(localState.snapshot().token.profileId, savedItem)
+        }
+        val snapshot = localState.upsert(savedItem)
         log.i {
-            "Saving local library item item=${item.id} type=${item.type} profile=${snapshot.token.profileId}"
+            "Saving local library item type=${item.type} profile=${snapshot.token.profileId}"
         }
         persist(snapshot)
         publish()
         pushToServer(snapshot)
     }
 
+    /** Only for the viewer's own tap: with the account's sync on, the title leaves the account too. */
     fun remove(id: String) {
         ensureLoaded()
         val removedType = if (AddonEventDispatcher.hasEnabledAddonFor(ADDON_LIBRARY_RESOURCE)) savedItem(id)?.type else null
+        AccountHistory.sync?.let { sync ->
+            val now = localState.snapshot()
+            sync.libraryRemoved(now.token.profileId, now.items.filter { it.id == id })
+        }
         val result = localState.removeById(id)
         if (result.affectedCount > 0) {
             removedType?.let { type ->
                 AddonEventDispatcher.library(type = type, id = id, action = AddonLibraryAction.LIBRARY_REMOVE)
             }
             log.i {
-                "Removing local library item id=$id profile=${result.snapshot.token.profileId} " +
+                "Removing local library item profile=${result.snapshot.token.profileId} " +
                     "removed=${result.affectedCount}"
             }
             persist(result.snapshot)
@@ -391,12 +438,16 @@ object LibraryRepository {
         }
     }
 
+    /** As the other one: only for the viewer's own tap. */
     private fun remove(id: String, type: String) {
         ensureLoaded()
+        AccountHistory.sync?.let { sync ->
+            localState.find(id, type)?.let { sync.libraryRemoved(localState.snapshot().token.profileId, listOf(it)) }
+        }
         val result = localState.remove(id, type)
         if (result.affectedCount > 0) {
             log.i {
-                "Removing local library item id=$id type=$type profile=${result.snapshot.token.profileId}"
+                "Removing local library item type=$type profile=${result.snapshot.token.profileId}"
             }
             persist(result.snapshot)
             publish()
@@ -524,7 +575,7 @@ object LibraryRepository {
                 ?.takeUnless { confirmation -> confirmation.providerId in confirmedRemovalProviders }
         }
         log.i {
-            "Applying library membership item=${item.id} type=${item.type} profile=$profileId " +
+            "Applying library membership type=${item.type} profile=$profileId " +
                 "localDesired=$localDesired currentLocal=$currentLocalStatus " +
                 "connectedProviders=${TrackingProviderRegistry.connectedProviderIdsSnapshot()}"
         }
@@ -636,14 +687,16 @@ object LibraryRepository {
         delayMs: Long = pushDebounceMs,
     ) {
         if (!snapshot.hasPendingPush) return
-        val authState = AuthRepository.state.value
         val profileId = snapshot.token.profileId
+        // The account's sync has the title already; a status stays on this phone, as on the TV.
+        if (AccountHistory.isOn(profileId)) return
+        val authState = AuthRepository.state.value
         if (authState !is AuthState.Authenticated) {
             log.w { "Skipping library push: auth state is ${authState::class.simpleName} profile=$profileId" }
             return
         }
         if (authState.isAnonymous) {
-            log.w { "Skipping library push: anonymous auth user=${authState.userId} profile=$profileId" }
+            log.w { "Skipping library push: anonymous auth profile=$profileId" }
             return
         }
         val pushJob = syncScope.launch(start = CoroutineStart.LAZY) {
@@ -742,7 +795,7 @@ object LibraryRepository {
             val lastPersistedRevision = lastPersistedRevisionByProfile[profileId] ?: Long.MIN_VALUE
             if (snapshot.revision <= lastPersistedRevision) return@synchronized
             localState.runIfCurrent(snapshot) {
-                LibraryStorage.savePayload(profileId, payload)
+                AccountHistory.store(profileId, storageEpoch) { LibraryStorage.savePayload(profileId, payload) }
                 lastPersistedRevisionByProfile[profileId] = snapshot.revision
             }
         }

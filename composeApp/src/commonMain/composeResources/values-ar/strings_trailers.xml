@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_auto_trailers">تشغيل الإعلانات تلقائيًا</string>
+    <string name="settings_auto_trailers_description">يعرض الإعلان بدلًا من الصورة عند توفره.</string>
+    <string name="settings_auto_trailers_mobile_data">أيضًا عبر بيانات الجوال</string>
+    <string name="settings_auto_trailers_mobile_data_description">يوقف نمط البيانات المنخفضة هذه الإعلانات دائمًا.</string>
+    <string name="trailer_sound_on">تشغيل صوت الإعلان</string>
+    <string name="trailer_sound_off">إيقاف صوت الإعلان</string>
+</resources>

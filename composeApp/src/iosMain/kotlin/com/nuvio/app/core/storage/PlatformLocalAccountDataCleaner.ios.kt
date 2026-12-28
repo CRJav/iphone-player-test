@@ -29,6 +29,9 @@ internal actual object PlatformLocalAccountDataCleaner {
     )
     private val profileScopedBaseKeys = listOf(
         "episode_shuffle",
+        "auto_trailers_enabled",
+        "auto_trailers_mobile_data",
+        "auto_trailers_sound_off",
         "catalog_settings_payload",
         "discover_catalog_key",
         "continue_watching_preferences_payload",

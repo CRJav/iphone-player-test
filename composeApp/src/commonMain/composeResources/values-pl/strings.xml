@@ -743,8 +743,6 @@
     <string name="settings_meta_none">Brak</string>
     <string name="settings_meta_overview">Przegląd</string>
     <string name="settings_meta_overview_description">Opis, oceny, gatunki i główna obsada.</string>
-    <string name="settings_meta_production">Produkcja</string>
-    <string name="settings_meta_production_description">Studia i stacje.</string>
     <string name="settings_meta_section_appearance">WYGLĄD</string>
     <string name="settings_meta_section_sections">SEKCJE</string>
     <string name="settings_meta_tab_group_format">Grupa kart %1$d</string>
@@ -1197,7 +1195,6 @@
     <string name="meta_section_more_like_this_title">Podobne</string>
     <string name="meta_section_overview_description">Opis, oceny, gatunki i główna obsada.</string>
     <string name="meta_section_overview_title">Przegląd</string>
-    <string name="meta_section_production_description">Studia i stacje.</string>
     <string name="meta_section_production_title">Produkcja</string>
     <string name="meta_section_trailers_description">Wiersz zwiastunów i skróty odtwarzania.</string>
     <string name="network_back_online">Ponownie online</string>
@@ -1324,7 +1321,6 @@
     <string name="detail_logo_content_description">Logo %1$s</string>
     <string name="details_comments_load_failed">Nie udało się załadować komentarzy</string>
     <string name="details_load_failed_all_addons">Nie można załadować szczegółów z żadnego dodatku.</string>
-    <string name="details_networks">Stacje</string>
     <string name="details_no_addon_meta">Żaden dodatek nie dostarcza metadanych dla tej treści.</string>
     <string name="download_failed">Pobieranie nie powiodło się</string>
     <string name="downloads_channel_description">Pokazuje postęp pobierania na żywo i kontrolki.</string>

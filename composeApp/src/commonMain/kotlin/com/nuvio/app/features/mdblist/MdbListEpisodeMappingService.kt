@@ -80,7 +80,7 @@ class MdbListEpisodeMappingService internal constructor(
             deferred.complete(null)
             throw error
         } catch (error: Exception) {
-            log.w { "episode mapping failed for $key: ${error.message}" }
+            log.w { "episode mapping failed: ${error::class.simpleName}" }
             deferred.complete(null)
             null
         } finally {
@@ -153,7 +153,7 @@ class MdbListEpisodeMappingService internal constructor(
             }.awaitAll().flatten()
         }
         if (tmdbEpisodes.isEmpty()) return null
-        log.d { "remapping $contentId: addon=${addon.seasonCounts()} tmdb=${tmdbEpisodes.seasonCounts()}" }
+        log.d { "remapping episodes: addon=${addon.seasonCounts()} tmdb=${tmdbEpisodes.seasonCounts()}" }
         return MdbListEpisodeMapping.between(addon, tmdbEpisodes)
     }
 

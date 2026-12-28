@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_auto_trailers">Automatski reproduciraj najave</string>
+    <string name="settings_auto_trailers_description">Prikazuje najavu umjesto slike kad postoji.</string>
+    <string name="settings_auto_trailers_mobile_data">I putem mobilnih podataka</string>
+    <string name="settings_auto_trailers_mobile_data_description">Način male potrošnje podataka uvijek isključuje ove najave.</string>
+    <string name="trailer_sound_on">Uključi zvuk najave</string>
+    <string name="trailer_sound_off">Isključi zvuk najave</string>
+</resources>

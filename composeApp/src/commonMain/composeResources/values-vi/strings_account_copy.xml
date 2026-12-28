@@ -1,7 +1,7 @@
 <resources>
     <string name="account_copy_title">Sao chép từ tài khoản Nuvio của tôi</string>
-    <string name="account_copy_sign_in_note">Đăng nhập bằng tài khoản Nuvio để sao chép từ đó. Xem chung dùng cùng thông tin đăng nhập này nên bạn cũng sẽ được đăng nhập ở đó. Không có gì trên điện thoại này được gửi đến tài khoản của bạn.</string>
-    <string name="account_copy_signed_in_note">Bạn đã đăng nhập qua tính năng xem chung. Việc sao chép dùng cùng thông tin đăng nhập, và không có gì trên điện thoại này được gửi đến tài khoản của bạn.</string>
+    <string name="account_copy_sign_in_note">Đăng nhập bằng tài khoản Nuvio để sao chép từ đó. Xem chung dùng cùng thông tin đăng nhập này nên bạn cũng sẽ được đăng nhập ở đó. Việc sao chép không gửi gì từ điện thoại này đến tài khoản của bạn.</string>
+    <string name="account_copy_signed_in_note">Bạn đã đăng nhập vào tài khoản Nuvio. Việc sao chép không gửi gì từ điện thoại này đến tài khoản của bạn.</string>
     <string name="account_copy_reading">Đang đọc tài khoản của bạn…</string>
     <string name="account_copy_pick_profile">Bạn muốn sao chép từ hồ sơ nào?</string>
     <string name="account_copy_choose">Chọn nội dung cần sao chép vào hồ sơ đang dùng trên điện thoại này.</string>

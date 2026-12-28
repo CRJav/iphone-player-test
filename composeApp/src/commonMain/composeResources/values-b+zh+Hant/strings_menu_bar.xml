@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="menu_bar_small">捲動時縮小選單</string>
+    <string name="menu_bar_small_description">向下捲動時，選單會縮成一個小按鈕。關閉後會一直顯示完整選單。</string>
+    <string name="menu_bar_hint">頁面依此順序排列。搜尋固定是右側的圓形按鈕。左右滑動選單即可找到放不下的頁面。</string>
+    <string name="menu_bar_whole">%1$s，顯示完整選單</string>
+</resources>

@@ -56,13 +56,14 @@ internal object ServerWatched {
                 connections.filter { ServerMatcher.shared.supports(it, request.kind) }.flatMap { connection ->
                     try {
                         ServerMatcher.shared.match(connection, request, forceRefresh = false)
-                            .also { if (it.isEmpty()) log.i { "No ${connection.providerId} match for ${item.label()}" } }
+                            .also { if (it.isEmpty()) log.i { "No ${connection.providerId} match for a ${request.kind.contentType}" } }
                             .map { it to item }
                     } catch (error: CancellationException) {
                         throw error
                     } catch (error: Throwable) {
                         lookupFailures++
-                        log.w(error) { "Looking up ${item.label()} on ${connection.providerId} failed" }
+                        // Its message can hold the address asked for, and with it the title's id.
+                        log.w { "Looking up a ${request.kind.contentType} on ${connection.providerId} failed: ${error::class.simpleName}" }
                         emptyList()
                     }
                 }
@@ -133,8 +134,6 @@ internal object ServerWatched {
     }
 
     private fun ServerItemRef.label(): String = "${ServerRepository.connection(connectionId)?.providerId ?: connectionId} item $itemId"
-
-    private fun WatchedItem.label(): String = "$type ${videoId ?: id}"
 
     private suspend fun reportFailure() {
         NuvioToastController.show(getString(Res.string.servers_watched_failed))

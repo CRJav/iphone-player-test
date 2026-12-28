@@ -1,24 +1,30 @@
 package com.nuvio.app.features.home.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.nuvio.app.core.format.formatReleaseDateForDisplay
 import com.nuvio.app.core.i18n.localizedMediaStatusLabel
 import com.nuvio.app.features.details.components.DetailHeroMetaBadge
@@ -28,7 +34,10 @@ import com.nuvio.app.features.details.components.RatingsRow
 import com.nuvio.app.features.details.components.formatOneDecimal
 import com.nuvio.app.features.details.formatRuntimeForDisplay
 import com.nuvio.app.features.home.MetaPreview
+import com.nuvio.app.features.home.releaseYear
 import nuvio.composeapp.generated.resources.Res
+import nuvio.composeapp.generated.resources.home_top_label_movie
+import nuvio.composeapp.generated.resources.home_top_label_series
 import nuvio.composeapp.generated.resources.media_movie
 import nuvio.composeapp.generated.resources.media_series
 import org.jetbrains.compose.resources.stringResource
@@ -58,11 +67,7 @@ internal fun HomeHeroMetaRows(
     val badges = listOfNotNull(item.ageRating?.trim()?.takeIf { it.isNotBlank() }, status)
     val language = item.language?.trim()?.takeIf { it.isNotBlank() }?.uppercase()
     val ratings = if (showMdbListRatings) item.externalRatings else emptyList()
-    val imdbRating = item.imdbRating?.trim()
-        ?.takeIf { showImdbRating && ratings.isEmpty() }
-        ?.toDoubleOrNull()
-        ?.takeIf { it > 0.0 }
-        ?.let(::formatOneDecimal)
+    val imdbRating = item.heroImdbRating()?.takeIf { showImdbRating && ratings.isEmpty() }
     val primaryImdbRating = imdbRating?.takeIf { !isSeries && badges.isEmpty() }
     val secondaryImdbRating = imdbRating?.takeIf { primaryImdbRating == null }
     val horizontalAlignment = if (isTablet) Alignment.Start else Alignment.CenterHorizontally
@@ -130,6 +135,108 @@ internal fun HomeHeroMetaRows(
         }
     }
 }
+
+/** What the iPhone's info line shows besides the kind of title; a missing part is null. */
+internal data class HomeHeroInfo(val year: String?, val genres: String?, val ageRating: String?)
+
+internal fun homeHeroInfo(item: MetaPreview): HomeHeroInfo = HomeHeroInfo(
+    year = releaseYear(item.releaseInfo) ?: releaseYear(item.rawReleaseDate),
+    genres = item.genres.map(String::trim).filter(String::isNotEmpty).take(2).joinToString(", ").ifEmpty { null },
+    ageRating = item.ageRating?.trim()?.ifEmpty { null },
+)
+
+/** Under the title art on iPhone: info line, every rating that is switched on, description. */
+@Composable
+internal fun HomeHeroPhoneRows(
+    item: MetaPreview,
+    showImdbRating: Boolean,
+    showMdbListRatings: Boolean,
+    ratingOrder: List<String>,
+    ratingsRow: HeroRatingsRow,
+) {
+    val info = homeHeroInfo(item)
+    val kind = when (val type = item.type.trim().lowercase()) {
+        "movie" -> stringResource(Res.string.home_top_label_movie)
+        "series", "tv" -> stringResource(Res.string.home_top_label_series)
+        else -> type.replaceFirstChar(Char::uppercase)
+    }
+    val ratings = if (showMdbListRatings) item.externalRatings else emptyList()
+    val imdbRating = item.heroImdbRating()?.takeIf { showImdbRating && ratings.isEmpty() }
+    val description = item.description?.trim()?.replace(whitespace, " ")?.ifEmpty { null }
+
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            info.year?.let {
+                HeroMetaText(text = it)
+                HeroMetaDot()
+            }
+            info.genres?.let {
+                // Only this part gives way when the line gets too long.
+                HeroMetaText(text = it, modifier = Modifier.weight(1f, fill = false))
+                HeroMetaDot()
+            }
+            info.ageRating?.let {
+                DetailHeroMetaBadge(text = it, contentColor = MaterialTheme.colorScheme.onBackground)
+            }
+            Text(
+                text = kind,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(MaterialTheme.colorScheme.onBackground.copy(alpha = 0.18f))
+                    .padding(horizontal = 9.dp, vertical = 3.dp),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onBackground,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+            )
+        }
+
+        if (ratings.isNotEmpty()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .onGloballyPositioned { ratingsRow.coordinates = it },
+                contentAlignment = Alignment.Center,
+            ) {
+                // As wide as its content, so that no rating breaks; it scrolls when that is wider than the page.
+                RatingsRow(
+                    ratings = ratings,
+                    modifier = Modifier.horizontalScroll(ratingsRow.scroll),
+                    order = ratingOrder,
+                )
+            }
+        } else if (imdbRating != null) {
+            HeroImdbRating(rating = imdbRating)
+        }
+
+        description?.let {
+            Text(
+                text = it,
+                modifier = Modifier.fillMaxWidth(),
+                style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 20.sp),
+                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.86f),
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+private val whitespace = Regex("\\s+")
+
+private fun MetaPreview.heroImdbRating(): String? = imdbRating?.trim()
+    ?.toDoubleOrNull()
+    ?.takeIf { it > 0.0 }
+    ?.let(::formatOneDecimal)
 
 @Composable
 private fun HeroImdbRating(rating: String) {

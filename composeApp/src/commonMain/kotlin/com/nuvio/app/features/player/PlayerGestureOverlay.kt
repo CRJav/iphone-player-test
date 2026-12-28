@@ -60,6 +60,8 @@ internal fun PlayerGestureOverlay(
     useLegacyLayout: Boolean,
     horizontalSafePadding: Dp,
     horizontalPadding: Dp,
+    /** Where the texts about seeking and speed start; the older layout keeps its own place. */
+    textTop: Dp = 40.dp,
 ) {
     AnimatedVisibility(
         visible = currentFeedback != null,
@@ -84,6 +86,7 @@ internal fun PlayerGestureOverlay(
                         feedback = feedback,
                         horizontalSafePadding = horizontalSafePadding,
                         horizontalPadding = horizontalPadding,
+                        textTop = textTop,
                     )
                 }
             }
@@ -96,6 +99,7 @@ private fun PlayerGestureFeedback(
     feedback: GestureFeedbackState,
     horizontalSafePadding: Dp,
     horizontalPadding: Dp,
+    textTop: Dp,
 ) {
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -163,7 +167,7 @@ private fun PlayerGestureFeedback(
                             .align(Alignment.TopCenter)
                             .windowInsetsPadding(WindowInsets.safeContent.only(WindowInsetsSides.Top))
                             .padding(horizontal = horizontalSafePadding + horizontalPadding)
-                            .padding(top = 40.dp),
+                            .padding(top = textTop),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {

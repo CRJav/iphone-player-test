@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_menu_settings">Cài đặt</string>
+    <string name="player_menu_speed">Tốc độ</string>
+    <string name="player_menu_speed_normal">Bình thường</string>
+    <string name="player_menu_sleep_timer">Hẹn giờ ngủ</string>
+    <string name="player_menu_minutes">%1$d phút</string>
+    <string name="player_menu_end_of_film">Hết phim này</string>
+    <string name="player_menu_end_of_episode">Hết tập này</string>
+    <string name="player_menu_more">Tùy chọn khác</string>
+    <string name="player_menu_next">Tiếp</string>
+    <string name="player_menu_fill_screen">Lấp đầy màn hình</string>
+    <string name="player_menu_toggle_subtitles">Bật hoặc tắt phụ đề</string>
+</resources>

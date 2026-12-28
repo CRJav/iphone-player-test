@@ -32,6 +32,8 @@ import com.nuvio.app.features.p2p.P2pSettingsRepository
 import com.nuvio.app.features.player.PlayerLaunch
 import com.nuvio.app.features.player.PlayerLaunchStore
 import com.nuvio.app.features.player.PlayerSettingsRepository
+import com.nuvio.app.features.player.playerKindOf
+import com.nuvio.app.features.player.usesNewPlayerDesign
 import com.nuvio.app.features.player.SubtitleRequestExtras
 import com.nuvio.app.features.player.resolveContentLanguage
 import com.nuvio.app.features.player.sanitizePlaybackHeaders
@@ -210,6 +212,15 @@ internal fun StreamDestination(
         PlayerSettingsRepository.ensureLoaded()
         PlayerSettingsRepository.uiState
     }.collectAsStateWithLifecycle()
+    val newPlayerDesign = usesNewPlayerDesign(
+        enabled = playerSettings.newPlayerDesign,
+        kind = playerKindOf(
+            continuousLive = false,
+            ownedByLiveTv = false,
+            contentType = launch.type,
+            parentMetaType = launch.parentMetaType ?: launch.type,
+        ),
+    )
 
     fun p2pSentinelUrl(infoHash: String, fileIdx: Int?): String =
         "torrent://$infoHash${fileIdx?.let { "?index=$it" }.orEmpty()}"
@@ -782,6 +793,7 @@ internal fun StreamDestination(
                 launch = launch,
                 state = StreamsUiState(),
                 showStatus = playerSettings.showPlayerLoadingStatus,
+                newPlayerDesign = newPlayerDesign,
                 resolvingDebridStream = false,
                 onBack = onBack,
             )
@@ -1133,6 +1145,7 @@ internal fun StreamDestination(
                 launch = launch,
                 state = streamsUiState.takeIf { it.requestToken == expectedStreamsRequestToken } ?: StreamsUiState(),
                 showStatus = playerSettings.showPlayerLoadingStatus,
+                newPlayerDesign = newPlayerDesign,
                 resolvingDebridStream = resolvingDebridStream,
                 resolvingYouTubeStream = resolvingYouTubeStream,
                 onBack = onBack,

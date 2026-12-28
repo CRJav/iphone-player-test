@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_auto_trailers">Reproduzir trailers automaticamente</string>
+    <string name="settings_auto_trailers_description">Mostra o trailer no lugar da imagem quando há um.</string>
+    <string name="settings_auto_trailers_mobile_data">Também com dados móveis</string>
+    <string name="settings_auto_trailers_mobile_data_description">O Modo de Dados Reduzidos sempre desativa esses trailers.</string>
+    <string name="trailer_sound_on">Ativar o som do trailer</string>
+    <string name="trailer_sound_off">Desativar o som do trailer</string>
+</resources>

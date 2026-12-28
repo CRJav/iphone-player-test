@@ -1,0 +1,822 @@
+package com.nuvio.app.features.accounthistory
+
+import com.nuvio.app.features.library.LibraryItem
+import com.nuvio.app.features.watchprogress.StoredWatchProgressPayload
+import com.nuvio.app.features.watchprogress.WatchProgressEntry
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.take
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.decodeFromString
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+private class Crash : RuntimeException()
+
+/** A phone that keeps its places in memory and writes them back, as the repositories do. */
+private class SyncPhone(private val scope: CoroutineScope) : PhoneHistory, HistoryAccount {
+    var now = TURNED_ON
+    val server = FakeAccountServer { now }
+
+    /** Who is signed in; null: nobody. */
+    var session: FakeAccountServer? = server
+    var sessionAsked = 0
+    var signedOut = false
+
+    val files = FakeFiles().also { it.step = ::step }
+    val storage = mutableMapOf<Pair<Int, HistoryKind>, String>()
+    private val memory = mutableMapOf<Int, List<WatchProgressEntry>>()
+    private val epochs = mutableMapOf<Int, Long>()
+    var active = 1
+        private set
+    var ownSource = true
+
+    private var steps = 0
+    private var crashAt = 0
+    private var afterwards = false
+    var isDead = false
+        private set
+
+    lateinit var sync: AccountHistorySync
+        private set
+
+    init {
+        storage[1 to HistoryKind.PROGRESS] = text(listOf(movie("tt1", 5L), onDemand))
+        storage[2 to HistoryKind.PROGRESS] = text(listOf(movie("tt2", 5L)))
+        start()
+    }
+
+    /** A new run of the app: only files and storage are left. */
+    fun start() {
+        crashAt = 0
+        isDead = false
+        memory.clear()
+        epochs.clear()
+        sync = AccountHistorySync(files, ::payloads, this, this, { active }, { now }, scope)
+        load(active)
+    }
+
+    fun activate(id: Int) {
+        active = id
+        load(id)
+    }
+
+    fun crashAt(step: Int, afterwards: Boolean) {
+        steps = 0
+        crashAt = step
+        this.afterwards = afterwards
+    }
+
+    private fun step(action: () -> Unit) {
+        if (isDead) throw Crash()
+        steps += 1
+        val now = steps == crashAt
+        if (!now || afterwards) action()
+        if (now) {
+            isDead = true
+            throw Crash()
+        }
+    }
+
+    private fun payloads(id: Int): HistoryPayloads = object : HistoryPayloads {
+        override fun load(kind: HistoryKind): String? = storage[id to kind]
+        override fun save(kind: HistoryKind, payload: String) = step { storage[id to kind] = payload }
+    }
+
+    private fun text(entries: List<WatchProgressEntry>) =
+        historyJson.encodeToString(StoredWatchProgressPayload(entries = entries))
+
+    private fun stored(id: Int): List<WatchProgressEntry> =
+        historyJson.decodeFromString<StoredWatchProgressPayload>(storage.getValue(id to HistoryKind.PROGRESS)).entries
+
+    private fun load(id: Int) {
+        epochs[id] = sync.epoch(id)
+        memory[id] = stored(id)
+    }
+
+    private fun change(id: Int, entries: List<WatchProgressEntry>) {
+        if (id == active) memory[id] = entries
+        save(id, epochs[id] ?: sync.epoch(id), entries)
+    }
+
+    fun save(id: Int, epoch: Long, entries: List<WatchProgressEntry>): Boolean =
+        sync.store(id, epoch) { step { storage[id to HistoryKind.PROGRESS] = text(entries) } }
+
+    fun watch(title: String, id: Int = active, send: Boolean = true): Boolean {
+        val entry = movie(title, now)
+        val isOn = sync.played(id, entry, send)
+        change(id, progressEntries(id).filterNot { it.parentMetaId == title } + entry)
+        return isOn
+    }
+
+    /** What a clean-up does, and a tap inside its delete. */
+    fun leave(title: String) {
+        val (gone, others) = progressEntries(active).partition { it.parentMetaId == title }
+        change(active, others)
+        sync.progressLeft(active, gone)
+    }
+
+    fun titles(id: Int = active): Set<String> = stored(id).map { it.parentMetaId }.toSet()
+
+    /** The titles that went up, each with the account profile's place. */
+    fun sent(): List<Pair<Int, String>> = server.writes.filter { it.function == AccountWrite.PUSH_PROGRESS }.flatMap { write ->
+        write.items.map { write.profileIndex to it.jsonObject.getValue("content_id").jsonPrimitive.content }
+    }
+
+    suspend fun turnOn(id: Int = active): Boolean = sync.turnOn(id, "account-one", "profile-two", 2)
+
+    override fun finishWriting(phoneProfileId: Int) = Unit
+
+    override fun loadAgain(phoneProfileId: Int) {
+        if (phoneProfileId == active) load(phoneProfileId)
+    }
+
+    override fun show(phoneProfileId: Int, rows: (HistoryKind) -> List<HistoryRow>?) {
+        if (phoneProfileId != active) return
+        rows(HistoryKind.PROGRESS)?.let { change(active, progressToShow(progressEntries(active), it)) }
+    }
+
+    override fun progressEntries(phoneProfileId: Int): List<WatchProgressEntry> =
+        memory[phoneProfileId]?.takeIf { phoneProfileId == active } ?: stored(phoneProfileId)
+
+    override fun usesOwnSource(): Boolean = ownSource
+    override fun posterPattern(): String = ""
+
+    override suspend fun server(): AccountHistoryServer? {
+        sessionAsked += 1
+        return session
+    }
+
+    override suspend fun signOut() {
+        signedOut = true
+        session = null
+    }
+
+    companion object {
+        const val ON_DEMAND = "livetv-ondemand:movie:list:7"
+        val onDemand = movie(ON_DEMAND, 5L)
+        val own = setOf("tt1", ON_DEMAND)
+    }
+}
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class AccountHistorySyncTest {
+    private val own = SyncPhone.own
+    private val onDemand = SyncPhone.ON_DEMAND
+
+    private fun FakeAccountServer.has(vararg titles: String) {
+        rows.getValue(HistoryKind.PROGRESS) += titles.map { progressRow(it, 100L) }
+    }
+
+    private fun saved(id: String) = LibraryItem(id = id, type = "movie", name = "Made up", savedAtEpochMs = TURNED_ON)
+
+    @Test
+    fun neverTurnedOnAsksNothingAndMovesNothing() = runTest {
+        val phone = SyncPhone(this)
+        val before = phone.storage.toMap()
+        var changed = 0
+        HistoryOccasion.entries.forEach { phone.sync.occasion(1, it) }
+        assertFalse(phone.sync.played(1, movie("tt5", phone.now), send = true))
+        assertFalse(phone.sync.marked(1, listOf(mark("tt5", phone.now)), playback = null, send = true))
+        assertFalse(phone.sync.saved(1, saved("tt5")))
+        assertFalse(phone.sync.libraryRemoved(1, listOf(saved("tt5"))))
+        assertFalse(phone.sync.progressLeft(1, listOf(movie("tt1", 5L))))
+        assertFalse(phone.sync.marksLeft(1, listOf(mark("tt1", 5L))))
+        phone.sync.delete(phone.sync.tap(), List(60) { HistoryKey.progress("tt$it") }) { changed += 1 }
+        runCurrent()
+        assertEquals(1, changed)
+        assertNull(phone.sync.question.value)
+        assertEquals(0, phone.sessionAsked)
+        assertTrue(phone.server.reads.isEmpty())
+        assertEquals(0, phone.server.writeTries)
+        assertTrue(phone.files.texts.isEmpty())
+        assertEquals(before, phone.storage.toMap())
+        assertEquals(0L, phone.sync.epoch(1))
+        assertTrue(phone.save(1, 0L, listOf(movie("tt6", 5L))))
+        assertEquals(setOf("tt6"), phone.titles())
+    }
+
+    @Test
+    fun turningOnShowsTheAccountAndTurningOffBringsThePhonesOwnBack() = runTest {
+        val phone = SyncPhone(this)
+        phone.server.has("tt100")
+        assertTrue(phone.turnOn())
+        assertEquals(setOf(onDemand, "tt100"), phone.titles())
+        assertEquals(0, phone.server.writeTries)
+        phone.start()
+        assertEquals(setOf(onDemand, "tt100"), phone.titles())
+        assertTrue(phone.sync.status(1).isOn)
+
+        assertTrue(phone.sync.turnOff(1))
+        assertEquals(own, phone.titles())
+        assertNull(phone.sync.storedLink(1))
+        phone.server.reads.clear()
+        phone.sync.occasion(1, HistoryOccasion.NORMAL)
+        assertTrue(phone.server.reads.isEmpty())
+        phone.start()
+        assertEquals(own, phone.titles())
+        assertFalse(phone.sync.status(1).isOn)
+    }
+
+    @Test
+    fun aCrashBetweenAnyTwoStepsLosesNothing() = runTest {
+        listOf(false, true).forEach { afterwards ->
+            listOf(false, true).forEach { turningOff ->
+                var step = 1
+                while (true) {
+                    val phone = SyncPhone(this)
+                    phone.server.has("tt100")
+                    if (turningOff) assertTrue(phone.turnOn())
+                    phone.crashAt(step, afterwards)
+                    try {
+                        if (turningOff) phone.sync.turnOff(1) else phone.turnOn()
+                    } catch (_: Crash) {
+                    }
+                    val crashed = phone.isDead
+                    phone.start()
+                    val where = "off $turningOff, step $step, afterwards $afterwards"
+                    if (phone.sync.status(1).isOn) {
+                        assertEquals(setOf(onDemand), phone.titles() - "tt100", where)
+                        assertTrue(phone.sync.turnOff(1), where)
+                    }
+                    assertEquals(own, phone.titles(), where)
+                    assertFalse(phone.sync.status(1).isUnfinished, where)
+                    phone.start()
+                    assertEquals(own, phone.titles(), where)
+                    if (!crashed) break
+                    step += 1
+                }
+                assertTrue(step > 4, "only $step steps")
+            }
+        }
+    }
+
+    @Test
+    fun aFullPhoneStaysOff() = runTest {
+        val phone = SyncPhone(this)
+        phone.files.writable = false
+        assertFalse(phone.turnOn())
+        assertEquals(own, phone.titles())
+        assertTrue(phone.server.reads.isEmpty())
+    }
+
+    @Test
+    fun aSaveFromBeforeTheExchangeIsDropped() = runTest {
+        val phone = SyncPhone(this)
+        val before = phone.sync.epoch(1)
+        phone.turnOn()
+        assertFalse(phone.save(1, before, listOf(movie("tt1", 5L))))
+        assertEquals(setOf(onDemand), phone.titles())
+        val during = phone.sync.epoch(1)
+        phone.sync.turnOff(1)
+        assertFalse(phone.save(1, during, emptyList()))
+        assertEquals(own, phone.titles())
+    }
+
+    @Test
+    fun anotherAccountTurnsItOffAndKeepsWhatWaits() = runTest {
+        val phone = SyncPhone(this)
+        phone.turnOn()
+        phone.server.writeError = IllegalStateException("made up")
+        phone.now += 1_000L
+        phone.watch("tt5")
+        runCurrent()
+        assertEquals(1, phone.sync.status(1).waiting)
+
+        val other = FakeAccountServer { phone.now }.also { it.accountId = "account-two" }
+        phone.session = other
+        phone.sync.occasion(1, HistoryOccasion.NORMAL)
+        phone.start()
+        val status = phone.sync.status(1)
+        assertFalse(status.isOn)
+        assertEquals(HistoryStop.OTHER_ACCOUNT, status.stopped)
+        assertEquals(1, status.waiting)
+        assertEquals(own, phone.titles())
+        assertTrue(other.reads.isEmpty())
+        assertEquals(0, other.writeTries)
+        assertFalse(phone.watch("tt6"))
+
+        // The old account again: only what was watched with it goes up.
+        phone.session = phone.server
+        phone.server.writeError = null
+        phone.now += 1_000L
+        assertTrue(phone.turnOn())
+        assertEquals(listOf(2 to "tt5"), phone.sent())
+        assertNull(phone.sync.status(1).stopped)
+    }
+
+    @Test
+    fun aProfileThatIsGoneOrReplacedTurnsItOff() = runTest {
+        listOf(
+            """[{"id":"profile-one","profile_index":1}]""",
+            """[{"id":"profile-one","profile_index":1},{"id":"profile-new","profile_index":2}]""",
+        ).forEach { profiles ->
+            val phone = SyncPhone(this)
+            phone.turnOn()
+            phone.server.profiles = profiles
+            phone.start()
+            phone.now += 1_000L
+            phone.watch("tt5")
+            runCurrent()
+            assertEquals(HistoryStop.PROFILE_CHANGED, phone.sync.status(1).stopped)
+            assertEquals(1, phone.sync.status(1).waiting)
+            assertEquals(0, phone.server.writeTries)
+            assertEquals(own, phone.titles())
+        }
+    }
+
+    @Test
+    fun anEarlierHistoryThatCannotBeReadTurnsItOffAndSaysSo() = runTest {
+        val phone = SyncPhone(this)
+        phone.turnOn()
+        val journal = phone.files.texts.keys.single { it.endsWith("journal.json") }
+        phone.files.texts[journal] = "{damaged"
+        repeat(2) {
+            phone.start()
+            val status = phone.sync.status(1)
+            assertFalse(status.isOn)
+            assertTrue(status.isUnfinished)
+            assertEquals(HistoryStop.HISTORY_UNFINISHED, status.stopped)
+        }
+    }
+
+    @Test
+    fun twoPhoneProfilesHaveTheirOwnAccountProfiles() = runTest {
+        val phone = SyncPhone(this)
+        assertTrue(phone.turnOn())
+        phone.activate(2)
+        assertTrue(phone.sync.isTaken(2, "account-one", "profile-two"))
+        assertFalse(phone.turnOn())
+        assertEquals(setOf("tt2"), phone.titles())
+        assertTrue(phone.sync.turnOn(2, "account-one", "profile-one", 1))
+        phone.now += 1_000L
+        phone.watch("tt5")
+        runCurrent()
+        phone.activate(1)
+        phone.watch("tt6")
+        runCurrent()
+        assertEquals(listOf(1 to "tt5", 2 to "tt6"), phone.sent())
+        phone.sync.turnOff(1)
+        assertEquals(own, phone.titles(1))
+        assertTrue(phone.sync.status(2).isOn)
+        assertEquals(setOf("tt5"), phone.titles(2))
+    }
+
+    @Test
+    fun anEventBelongsToTheProfileItHappenedIn() = runTest {
+        val phone = SyncPhone(this)
+        phone.turnOn()
+        phone.activate(2)
+        phone.now += 1_000L
+        assertTrue(phone.watch("tt5", id = 1))
+        assertFalse(phone.watch("tt6", id = 2))
+        runCurrent()
+        assertEquals(listOf(2 to "tt5"), phone.sent())
+        assertEquals(setOf("tt2", "tt6"), phone.titles(2))
+        assertEquals(setOf(onDemand, "tt5"), phone.titles(1))
+    }
+
+    @Test
+    fun whatHappensOfflineGoesUpLater() = runTest {
+        val phone = SyncPhone(this)
+        phone.server.has("tt100")
+        phone.turnOn()
+        phone.server.beforeRead = { throw IllegalStateException("made up") }
+        phone.start()
+        phone.now += 1_000L
+        phone.watch("tt5")
+        runCurrent()
+        assertEquals(1, phone.sync.status(1).waiting)
+        assertEquals(setOf(onDemand, "tt100", "tt5"), phone.titles())
+        phone.server.beforeRead = {}
+        phone.sync.occasion(1, HistoryOccasion.NORMAL)
+        assertEquals(listOf(2 to "tt5"), phone.sent())
+        assertEquals(0, phone.sync.status(1).waiting)
+        assertEquals(setOf(onDemand, "tt100", "tt5"), phone.titles())
+    }
+
+    @Test
+    fun aPlaceSavedWhilePlayingWaitsForTheNextEvent() = runTest {
+        val phone = SyncPhone(this)
+        phone.turnOn()
+        phone.now += 1_000L
+        phone.watch("tt5", send = false)
+        runCurrent()
+        assertEquals(0, phone.server.writeTries)
+        phone.start()
+        phone.sync.occasion(1, HistoryOccasion.NORMAL)
+        assertEquals(listOf(2 to "tt5"), phone.sent())
+    }
+
+    @Test
+    fun aLostSessionKeepsTheLinkAndWhatWaits() = runTest {
+        val phone = SyncPhone(this)
+        phone.turnOn()
+        val link = phone.sync.linkWhenOn(1)
+        phone.session = null
+        phone.now += 1_000L
+        phone.sync.occasion(1, HistoryOccasion.NORMAL)
+        phone.watch("tt5")
+        runCurrent()
+        assertTrue(phone.sync.status(1).isOn)
+        assertEquals(1, phone.sync.status(1).waiting)
+        assertEquals(0, phone.server.writeTries)
+        phone.session = phone.server
+        phone.sync.occasion(1, HistoryOccasion.NORMAL)
+        assertEquals(listOf(2 to "tt5"), phone.sent())
+        assertEquals(link, phone.sync.linkWhenOn(1))
+    }
+
+    @Test
+    fun signingOutBringsEveryHistoryBackFirst() = runTest {
+        val phone = SyncPhone(this)
+        phone.turnOn()
+        phone.start()
+        assertTrue(phone.sync.signOut())
+        assertTrue(phone.signedOut)
+        assertEquals(own, phone.titles())
+        assertNull(phone.sync.storedLink(1))
+    }
+
+    @Test
+    fun signingOutCountsTheProfilesThatAreOn() = runTest {
+        val phone = SyncPhone(this)
+        assertTrue(phone.sync.turnedOn().isEmpty())
+        phone.turnOn()
+        phone.sync.turnOn(2, "account-one", "profile-one", 1)
+        assertEquals(listOf(1, 2), phone.sync.turnedOn())
+        phone.sync.turnOff(1)
+        assertEquals(listOf(2), phone.sync.turnedOn())
+    }
+
+    @Test
+    fun sendingFirstSaysWhetherAnythingStillWaits() = runTest {
+        val phone = SyncPhone(this)
+        phone.turnOn()
+        phone.now += 1_000L
+        phone.watch("tt5", send = false)
+        phone.session = null
+        assertFalse(phone.sync.sendFirst(1))
+        assertTrue(phone.sync.status(1).isOn)
+        assertEquals(1, phone.sync.status(1).waiting)
+        phone.session = phone.server
+        assertTrue(phone.sync.sendFirst(1))
+        assertEquals(listOf(2 to "tt5"), phone.sent())
+    }
+
+    @Test
+    fun aNewRefusalIsNotTakenForSent() = runTest {
+        val phone = SyncPhone(this)
+        phone.turnOn()
+        phone.now += 1_000L
+        phone.watch("bad1", send = false)
+        phone.server.badIds += "bad1"
+        // Refused as a group first; after the next start by itself, and then nothing waits any more.
+        assertFalse(phone.sync.sendFirst(1))
+        phone.start()
+        assertFalse(phone.sync.sendFirst(1))
+        assertEquals(0, phone.sync.status(1).waiting)
+        assertEquals(1, phone.sync.status(1).refused)
+        // Now the viewer has seen it.
+        assertTrue(phone.sync.sendFirst(1))
+    }
+
+    @Test
+    fun whatWaitsAndWhatWasRefusedAreDiscardedApart() = runTest {
+        val phone = SyncPhone(this)
+        phone.turnOn()
+        phone.now += 1_000L
+        phone.watch("bad1", send = false)
+        phone.server.badIds += "bad1"
+        phone.sync.sendFirst(1)
+        phone.start()
+        phone.sync.sendFirst(1)
+        phone.session = null
+        phone.watch("tt5", send = false)
+        phone.sync.discardWaiting(1)
+        runCurrent()
+        assertEquals(0, phone.sync.status(1).waiting)
+        assertEquals(1, phone.sync.status(1).refused)
+        phone.watch("tt6", send = false)
+        phone.sync.discardRefused(1)
+        runCurrent()
+        assertEquals(1, phone.sync.status(1).waiting)
+        assertEquals(0, phone.sync.status(1).refused)
+        assertTrue(phone.sent().isEmpty())
+    }
+
+    @Test
+    fun whatWasDiscardedLeavesThePhoneToo() = runTest {
+        val phone = SyncPhone(this)
+        phone.server.has("tt100")
+        phone.turnOn()
+        phone.now += 1_000L
+        phone.watch("tt5", send = false)
+        phone.sync.discardWaiting(1)
+        runCurrent()
+        assertEquals(setOf(onDemand, "tt100"), phone.titles())
+        assertEquals(0, phone.server.writeTries)
+    }
+
+    @Test
+    fun theStatusIsGivenOnOnlyWhenItChanges() = runTest {
+        val phone = SyncPhone(this)
+        val seen = mutableListOf<AccountHistoryStatus>()
+        val watching = launch { seen += phone.sync.statusUpdates(1).take(2).toList() }
+        advanceTimeBy(10_000L)
+        assertTrue(seen.isEmpty())
+        phone.turnOn()
+        advanceTimeBy(1_001L)
+        assertEquals(listOf(false, true), seen.map { it.isOn })
+        assertTrue(watching.isCompleted)
+    }
+
+    @Test
+    fun nothingIsReadAgainWithinTwoMinutes() = runTest {
+        val phone = SyncPhone(this)
+        phone.turnOn()
+        phone.server.reads.clear()
+        phone.now += 120_000L
+        HistoryOccasion.entries.forEach { phone.sync.occasion(1, it) }
+        assertTrue(phone.server.reads.isEmpty())
+        phone.now += 1L
+        phone.sync.occasion(1, HistoryOccasion.EVENT)
+        assertEquals(
+            listOf(AccountRead.PROGRESS_CHANGES, AccountRead.WATCHED_CHANGES, AccountRead.LIBRARY_CHANGES),
+            phone.server.reads,
+        )
+    }
+
+    @Test
+    fun anEventDoesNotRetryAtOnceButANormalOccasionDoes() = runTest {
+        val phone = SyncPhone(this)
+        phone.turnOn()
+        phone.start()
+        phone.server.beforeRead = { throw IllegalStateException("made up") }
+        phone.sync.occasion(1, HistoryOccasion.EVENT)
+        phone.server.beforeRead = {}
+        phone.server.reads.clear()
+        phone.now += 120_000L
+        phone.sync.occasion(1, HistoryOccasion.EVENT)
+        assertTrue(phone.server.reads.isEmpty())
+        phone.sync.occasion(1, HistoryOccasion.NORMAL)
+        assertTrue(AccountRead.PROGRESS in phone.server.reads)
+        assertEquals<HistoryGateState>(HistoryGateState.Ready, phone.sync.status(1).gate)
+    }
+
+    @Test
+    fun aRefusalIsNotRetriedByEvents() = runTest {
+        val refused = SyncPhone(this)
+        refused.turnOn()
+        refused.server.writeError = AccountServerError(403)
+        refused.now += 1_000L
+        refused.watch("tt5")
+        runCurrent()
+        assertEquals<HistoryGateState>(HistoryGateState.ReadOnly(ReadOnlyReason.WRITE_REFUSED), refused.sync.status(1).gate)
+
+        val signedOut = SyncPhone(this)
+        signedOut.turnOn()
+        signedOut.server.beforeRead = { throw AccountServerError(401) }
+        signedOut.now += 121_000L
+        signedOut.sync.occasion(1, HistoryOccasion.NORMAL)
+        signedOut.server.beforeRead = {}
+        assertEquals<HistoryGateState>(HistoryGateState.ReadOnly(ReadOnlyReason.SIGN_IN_AGAIN), signedOut.sync.status(1).gate)
+
+        listOf(refused, signedOut).forEach { phone ->
+            phone.server.reads.clear()
+            phone.now += 600_000L
+            phone.sync.occasion(1, HistoryOccasion.EVENT)
+            assertTrue(phone.server.reads.isEmpty())
+        }
+        // Read again, but the refusal stays and nothing more is written.
+        refused.sync.occasion(1, HistoryOccasion.NORMAL)
+        assertEquals<HistoryGateState>(HistoryGateState.ReadOnly(ReadOnlyReason.WRITE_REFUSED), refused.sync.status(1).gate)
+        assertEquals(1, refused.server.writeTries)
+    }
+
+    @Test
+    fun showingAndCleaningUpNeverWrite() = runTest {
+        val phone = SyncPhone(this)
+        phone.server.has("tt100", "tt101")
+        phone.turnOn()
+        phone.leave("tt100")
+        runCurrent()
+        phone.now += 121_000L
+        phone.sync.occasion(1, HistoryOccasion.NORMAL)
+        assertEquals(setOf(onDemand, "tt101"), phone.titles())
+        assertEquals(0, phone.sync.status(1).waiting)
+
+        // Played on a TV since: it shows again.
+        phone.server.changes.getValue(HistoryKind.PROGRESS) += change(11, "upsert", progressRow("tt100", 200L))
+        phone.now += 121_000L
+        phone.sync.occasion(1, HistoryOccasion.NORMAL)
+        assertEquals(setOf(onDemand, "tt100", "tt101"), phone.titles())
+        assertEquals(0, phone.server.writeTries)
+    }
+
+    @Test
+    fun aCleanUpHidesWhatStillWaitsToo() = runTest {
+        val phone = SyncPhone(this)
+        phone.turnOn()
+        phone.now += 1_000L
+        phone.watch("tt5", send = false)
+        phone.leave("tt5")
+        phone.sync.occasion(1, HistoryOccasion.NORMAL)
+        assertEquals(listOf(2 to "tt5"), phone.sent())
+        assertEquals(setOf(onDemand), phone.titles())
+    }
+
+    @Test
+    fun aTapDeletesOnlyWhatIsThere() = runTest {
+        val phone = SyncPhone(this)
+        phone.server.has("tt100", "tt101")
+        phone.turnOn()
+        phone.now += 1_000L
+        phone.sync.delete(phone.sync.tap(), listOf("tt100", "tt999").map(HistoryKey::progress)) { phone.leave("tt100") }
+        runCurrent()
+        val write = phone.server.writes.single()
+        assertEquals(AccountWrite.DELETE_PROGRESS, write.function)
+        assertEquals(listOf(JsonPrimitive("tt100")), write.items.toList())
+        assertEquals(setOf(onDemand, "tt101"), phone.titles())
+        assertTrue(phone.files.list(HIDDEN_FOLDER).isEmpty())
+    }
+
+    @Test
+    fun aTapMeansNothingAfterAChangeOfProfileOrLink() = runTest {
+        val phone = SyncPhone(this)
+        phone.server.has("tt100")
+        phone.turnOn()
+        var changed = 0
+        val tap = phone.sync.tap()
+        phone.activate(2)
+        phone.sync.delete(tap, listOf(HistoryKey.progress("tt100"))) { changed += 1 }
+        phone.activate(1)
+        phone.sync.turnOff(1)
+        phone.sync.delete(tap, listOf(HistoryKey.progress("tt100"))) { changed += 1 }
+        runCurrent()
+        assertEquals(0, changed)
+        assertEquals(0, phone.server.writeTries)
+    }
+
+    @Test
+    fun aTrackerAsSourceDeletesNothingInTheAccount() = runTest {
+        val phone = SyncPhone(this)
+        phone.server.has("tt100")
+        phone.turnOn()
+        phone.ownSource = false
+        var changed = 0
+        phone.sync.delete(phone.sync.tap(), listOf(HistoryKey.progress("tt100"))) { changed += 1 }
+        assertTrue(phone.sync.libraryRemoved(1, listOf(saved("tt100"))))
+        runCurrent()
+        assertEquals(1, changed)
+        assertEquals(0, phone.server.writeTries)
+    }
+
+    @Test
+    fun moreThanFiftyWaitForTheAnswer() = runTest {
+        val phone = SyncPhone(this)
+        val titles = List(51) { "tt${100 + it}" }
+        phone.server.has(*titles.toTypedArray())
+        phone.turnOn()
+        phone.now += 1_000L
+        var changed = 0
+        fun ask(): HistoryQuestion {
+            phone.sync.delete(phone.sync.tap(), titles.map(HistoryKey::progress)) { changed += 1 }
+            return assertNotNull(phone.sync.question.value)
+        }
+        phone.sync.answer(ask(), confirmed = false)
+        runCurrent()
+        assertEquals(0, changed)
+        assertEquals(0, phone.server.writeTries)
+        val question = ask()
+        assertEquals(51, question.keys.size)
+        repeat(2) { phone.sync.answer(question, confirmed = true) }
+        runCurrent()
+        assertEquals(1, changed)
+        assertEquals(51, phone.server.writes.sumOf { it.items.size })
+        assertNull(phone.sync.question.value)
+    }
+
+    @Test
+    fun withoutALinkNoOccasionAsksForTheSession() = runTest {
+        val phone = SyncPhone(this)
+        val before = phone.storage.toMap()
+        val inFront = MutableStateFlow(true)
+        val signedIn = MutableStateFlow(true)
+        backgroundScope.launch { phone.sync.keepUpToDate(1, inFront, signedIn) }
+        runCurrent()
+        phone.now += OCCASION_EVERY_MS
+        advanceTimeBy(OCCASION_EVERY_MS + 1L)
+        listOf(inFront, signedIn).forEach { state ->
+            listOf(false, true).forEach {
+                state.value = it
+                runCurrent()
+            }
+        }
+        assertEquals(0, phone.sessionAsked)
+        assertTrue(phone.server.reads.isEmpty())
+        assertEquals(before, phone.storage.toMap())
+        assertTrue(phone.files.texts.isEmpty())
+    }
+
+    @Test
+    fun theAccountIsAskedAtTheStartTheReturnAndEveryFifteenMinutesInFront() = runTest {
+        val phone = SyncPhone(this)
+        phone.turnOn()
+        phone.start()
+        phone.server.reads.clear()
+        val inFront = MutableStateFlow(true)
+        val signedIn = MutableStateFlow(true)
+        fun changesRead() = phone.server.reads.count { it == AccountRead.PROGRESS_CHANGES }
+        backgroundScope.launch { phone.sync.keepUpToDate(1, inFront, signedIn) }
+        runCurrent()
+        assertEquals(1, phone.server.reads.count { it == AccountRead.PROGRESS })
+        assertEquals(0, changesRead())
+
+        phone.now += OCCASION_EVERY_MS
+        advanceTimeBy(OCCASION_EVERY_MS)
+        runCurrent()
+        assertEquals(1, changesRead())
+
+        inFront.value = false
+        runCurrent()
+        phone.now += OCCASION_EVERY_MS
+        advanceTimeBy(OCCASION_EVERY_MS)
+        runCurrent()
+        assertEquals(1, changesRead())
+
+        inFront.value = true
+        runCurrent()
+        assertEquals(2, changesRead())
+        assertEquals(1, phone.server.reads.count { it == AccountRead.PROGRESS })
+    }
+
+    @Test
+    fun aLostSessionClosesTheGateAndASignInReadsAgain() = runTest {
+        val phone = SyncPhone(this)
+        phone.turnOn()
+        val signedIn = MutableStateFlow(true)
+        backgroundScope.launch { phone.sync.keepUpToDate(1, MutableStateFlow(true), signedIn) }
+        runCurrent()
+        phone.server.reads.clear()
+        signedIn.value = false
+        runCurrent()
+        assertEquals<HistoryGateState>(HistoryGateState.Off(), phone.sync.status(1).gate)
+        assertTrue(phone.sync.status(1).isOn)
+        assertTrue(phone.server.reads.isEmpty())
+        signedIn.value = true
+        runCurrent()
+        assertEquals<HistoryGateState>(HistoryGateState.Ready, phone.sync.status(1).gate)
+        assertTrue(AccountRead.PROGRESS in phone.server.reads)
+    }
+
+    @Test
+    fun aChangeOfProfileDuringAnOccasionLeavesItWithItsOwnProfile() = runTest {
+        val phone = SyncPhone(this)
+        phone.server.has("tt100")
+        phone.turnOn()
+        phone.start()
+        phone.now += 1_000L
+        phone.watch("tt5", send = false)
+        val before = phone.titles(1)
+        var occasions: Job? = null
+        phone.server.beforeRead = { read ->
+            if (read == AccountRead.LIBRARY) {
+                occasions?.cancel()
+                phone.activate(2)
+            }
+        }
+        occasions = backgroundScope.launch {
+            phone.sync.keepUpToDate(1, MutableStateFlow(true), MutableStateFlow(true))
+        }
+        runCurrent()
+        // It ran to its end, into the account profile of the event and nothing else.
+        assertEquals(listOf(2 to "tt5"), phone.sent())
+        assertEquals(1, phone.server.writeTries)
+        assertEquals(setOf("tt2"), phone.titles(2))
+        assertEquals(before, phone.titles(1))
+        assertNull(phone.sync.linkWhenOn(2))
+    }
+
+    @Test
+    fun aPosterServicesAddressStaysHere() {
+        val service = "made-up-service/key-1/"
+        val item = saved("tt1").copy(poster = service + "tt1.jpg", rawPosterUrl = "own.jpg", banner = "banner.jpg")
+        assertEquals(item.copy(poster = null), item.withoutPosterOf("$service{id}.jpg"))
+        assertEquals(item, item.withoutPosterOf(""))
+    }
+}

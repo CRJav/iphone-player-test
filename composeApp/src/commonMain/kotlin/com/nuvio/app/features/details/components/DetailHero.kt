@@ -38,6 +38,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -53,9 +54,12 @@ import com.nuvio.app.core.ui.focusedAlignment
 import com.nuvio.app.core.ui.rememberBackdropFocusState
 import com.nuvio.app.core.ui.revealAlpha
 import com.nuvio.app.core.ui.featherArtwork
+import com.nuvio.app.core.ui.featherArtworkEdge
 import com.nuvio.app.core.ui.heroStretchHeight
 import com.nuvio.app.core.ui.heroStretchZoom
 import com.nuvio.app.features.details.MetaDetails
+import com.nuvio.app.features.trailer.AutoTrailers
+import com.nuvio.app.features.trailer.TrailerSoundButton
 import nuvio.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 import com.nuvio.app.core.ui.LocalVerticalBarPadding
@@ -76,6 +80,8 @@ fun DetailHero(
     heroTrailerMuted: Boolean = true,
     heroGradientColor: Color? = null,
     cinematicBackground: Boolean = false,
+    /** The page's backdrop, drawn over the lower edge of a trailer that can't be feathered itself. */
+    trailerEdgeBackdrop: (@Composable () -> Unit)? = null,
     onBackdropLoaded: (Painter, ImageBitmap?) -> Unit = { _, _ -> },
     onHeroTrailerMuteToggle: () -> Unit = {},
     onHeroTrailerReady: () -> Unit = {},
@@ -92,6 +98,10 @@ fun DetailHero(
             animationSpec = tween(durationMillis = 300),
             label = "detail_hero_trailer_alpha",
         )
+        // On iOS the video lies behind the canvas and shows through a hole. A layer with its own alpha or feather would
+        // close that hole, so there the still picture lies on top and fades out instead.
+        val trailerBehind = AutoTrailers.available && heroTrailerSourceUrl != null
+        val stillAlpha = { if (trailerBehind) 1f - trailerAlpha else 1f }
         val muteIconSize = if (isTablet) 20.dp else 22.dp
         val heroChromeTopPadding = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() +
             8.dp +
@@ -121,8 +131,20 @@ fun DetailHero(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .then(if (cinematicBackground) Modifier.featherArtwork() else Modifier),
+                        .then(if (cinematicBackground && !trailerBehind) Modifier.featherArtwork() else Modifier),
                 ) {
+                    if (trailerBehind && heroTrailerSourceUrl != null) {
+                        HeroTrailerPlayerSurface(
+                            sourceUrl = heroTrailerSourceUrl,
+                            sourceAudioUrl = heroTrailerSourceAudioUrl,
+                            playWhenReady = heroTrailerPlayWhenReady(),
+                            muted = heroTrailerMuted,
+                            modifier = Modifier.fillMaxSize(),
+                            onReady = onHeroTrailerReady,
+                            onEnded = onHeroTrailerEnded,
+                            onError = onHeroTrailerError,
+                        )
+                    }
                     val imageUrl = meta.background ?: meta.poster
                     if (imageUrl != null) {
                         val backdropFocus = rememberBackdropFocusState(imageUrl)
@@ -135,7 +157,7 @@ fun DetailHero(
                                 .height(heroHeight)
                                 .heroStretchZoom(stretchPx)
                                 .graphicsLayer {
-                                    alpha = backdropFocus.revealAlpha
+                                    alpha = backdropFocus.revealAlpha * stillAlpha()
                                     translationY = scrollOffset() * 0.5f
                                     scaleX = 1.08f
                                     scaleY = 1.08f
@@ -157,10 +179,11 @@ fun DetailHero(
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
+                                .graphicsLayer { alpha = stillAlpha() }
                                 .background(MaterialTheme.colorScheme.surface),
                         )
                     }
-                    if (heroTrailerSourceUrl != null) {
+                    if (heroTrailerSourceUrl != null && !trailerBehind) {
                         HeroTrailerPlayerSurface(
                             sourceUrl = heroTrailerSourceUrl,
                             sourceAudioUrl = heroTrailerSourceAudioUrl,
@@ -182,8 +205,32 @@ fun DetailHero(
                             onError = onHeroTrailerError,
                         )
                     }
+                    if (trailerBehind && cinematicBackground && trailerEdgeBackdrop != null) {
+                        Box(Modifier.fillMaxSize().clipToBounds().featherArtworkEdge()) {
+                            Box(Modifier.graphicsLayer { translationY = scrollOffset().toFloat() }) {
+                                trailerEdgeBackdrop()
+                            }
+                        }
+                    }
                 }
-                if (heroTrailerSourceUrl != null) {
+                if (AutoTrailers.available) {
+                    // Only the button: a tap beside it would save "sound off" by accident.
+                    if (heroTrailerSourceUrl != null && heroTrailerReady) {
+                        TrailerSoundButton(
+                            muted = heroTrailerMuted,
+                            onClick = onHeroTrailerMuteToggle,
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .padding(LocalVerticalBarPadding.current)
+                                .padding(
+                                    // Level with the middle of the 40 dp back button.
+                                    top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 6.dp,
+                                    end = 16.dp,
+                                )
+                                .graphicsLayer { alpha = trailerAlpha },
+                        )
+                    }
+                } else if (heroTrailerSourceUrl != null) {
                     Box(
                         modifier = Modifier
                             .fillMaxSize()

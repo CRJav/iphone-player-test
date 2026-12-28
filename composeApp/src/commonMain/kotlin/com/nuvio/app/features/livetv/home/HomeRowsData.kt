@@ -1,6 +1,7 @@
 package com.nuvio.app.features.livetv.home
 
 import com.nuvio.app.features.livetv.ondemand.OnDemandPlayback
+import com.nuvio.app.features.watching.application.WatchingActions
 import com.nuvio.app.features.watchprogress.WatchProgressEntry
 import com.nuvio.app.features.watchprogress.WatchProgressRepository
 import com.nuvio.app.features.livetv.ondemand.vodHidden
@@ -302,11 +303,12 @@ internal object HomeLiveRowsData {
      */
     fun removeFromHome(row: HomeLiveRow, item: VodItem) {
         if (row.source == HomeLiveRow.VOD_CONTINUE) {
-            WatchProgressRepository.uiState.value.entries
-                .filter { continueUid(it) == item.uid }
-                .map { it.parentMetaId }
-                .distinct()
-                .forEach { WatchProgressRepository.removeProgress(it) }
+            WatchingActions.removeFromContinueWatching(
+                WatchProgressRepository.uiState.value.entries
+                    .filter { continueUid(it) == item.uid }
+                    .map { it.parentMetaId }
+                    .distinct(),
+            )
         } else {
             LiveTvPreferences.hideVodOnHome(item.uid)
         }

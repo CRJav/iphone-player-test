@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="compose_settings_page_seerr">Seerr</string>
+    <string name="settings_content_discovery_seerr_description">Vraag films en series aan vanaf hun pagina.</string>
+    <string name="seerr_account_title">Inloggen met</string>
+    <string name="seerr_account_description">Gebruik je Jellyfin-gebruiker of een lokale Seerr-gebruiker. Je wachtwoord wordt alleen gebruikt om in te loggen.</string>
+    <string name="seerr_account_local">Seerr-gebruiker</string>
+    <string name="seerr_address">Serveradres</string>
+    <string name="seerr_address_help">Begin met http:// of https://.</string>
+    <string name="seerr_signed_in_as">Ingelogd als %1$s</string>
+    <string name="seerr_session_ended">Seerr accepteert deze aanmelding niet meer. Log opnieuw in.</string>
+    <string name="seerr_error_address">Voer een geldig serveradres in.</string>
+    <string name="seerr_error_unreachable">Kan Seerr niet bereiken.</string>
+    <string name="seerr_error_redirect">Dit adres verwijst door naar een ander adres. Voer dat in.</string>
+    <string name="seerr_error_email">Voer het e-mailadres van je Seerr-gebruiker in.</string>
+    <string name="seerr_error_wrong">Gebruiker of wachtwoord onjuist.</string>
+    <string name="seerr_error_no_access">Deze gebruiker heeft geen toegang tot Seerr.</string>
+    <string name="seerr_error_disabled">Deze manier van inloggen is uitgeschakeld in Seerr.</string>
+    <string name="seerr_error_jellyfin">Seerr kon Jellyfin niet bereiken.</string>
+    <string name="seerr_error_other">Kan niet inloggen bij Seerr.</string>
+    <string name="seerr_request">Aanvragen</string>
+    <string name="seerr_request_rest">Rest aanvragen</string>
+    <string name="seerr_checking">Controleren…</string>
+    <string name="seerr_requested">Aangevraagd</string>
+    <string name="seerr_waiting">in de wacht</string>
+    <string name="seerr_minutes_left">nog %1$s min</string>
+    <string name="seerr_in_jellyfin">In Jellyfin</string>
+    <string name="seerr_season">Seizoen %1$s</string>
+    <string name="seerr_seasons">Seizoenen %1$s</string>
+    <string name="seerr_unreachable">Seerr niet bereikbaar</string>
+    <string name="seerr_try_again">Opnieuw proberen</string>
+    <string name="seerr_refused">Seerr heeft de aanvraag geweigerd.</string>
+    <string name="seerr_sign_in_again">Log opnieuw in bij Seerr via Instellingen.</string>
+    <string name="seerr_jellyfin_none">Er is geen Jellyfin-server verbonden in Instellingen, onder Mediaservers.</string>
+    <string name="seerr_jellyfin_unreachable">Jellyfin is niet bereikbaar.</string>
+    <string name="seerr_jellyfin_not_found">Deze titel is niet gevonden in Jellyfin.</string>
+</resources>

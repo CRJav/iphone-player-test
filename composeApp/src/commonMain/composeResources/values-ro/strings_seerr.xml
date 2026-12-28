@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="compose_settings_page_seerr">Seerr</string>
+    <string name="settings_content_discovery_seerr_description">Solicită filme și seriale din pagina lor.</string>
+    <string name="seerr_account_title">Conectare cu</string>
+    <string name="seerr_account_description">Folosește utilizatorul Jellyfin sau un utilizator Seerr local. Parola este folosită doar la conectare.</string>
+    <string name="seerr_account_local">Utilizator Seerr</string>
+    <string name="seerr_address">Adresa serverului</string>
+    <string name="seerr_address_help">Începe cu http:// sau https://.</string>
+    <string name="seerr_signed_in_as">Conectat ca %1$s</string>
+    <string name="seerr_session_ended">Seerr nu mai acceptă această conectare. Conectează-te din nou.</string>
+    <string name="seerr_error_address">Introdu o adresă de server validă.</string>
+    <string name="seerr_error_unreachable">Seerr nu a putut fi contactat.</string>
+    <string name="seerr_error_redirect">Această adresă redirecționează către alta. Introdu-o pe aceea.</string>
+    <string name="seerr_error_email">Introdu adresa de e-mail a utilizatorului Seerr.</string>
+    <string name="seerr_error_wrong">Utilizator sau parolă incorectă.</string>
+    <string name="seerr_error_no_access">Acest utilizator nu are acces la Seerr.</string>
+    <string name="seerr_error_disabled">Acest tip de conectare este dezactivat în Seerr.</string>
+    <string name="seerr_error_jellyfin">Seerr nu a putut contacta Jellyfin.</string>
+    <string name="seerr_error_other">Conectarea la Seerr nu a reușit.</string>
+    <string name="seerr_request">Solicită</string>
+    <string name="seerr_request_rest">Solicită restul</string>
+    <string name="seerr_checking">Se verifică…</string>
+    <string name="seerr_requested">Solicitat</string>
+    <string name="seerr_waiting">în așteptare</string>
+    <string name="seerr_minutes_left">încă %1$s min</string>
+    <string name="seerr_in_jellyfin">În Jellyfin</string>
+    <string name="seerr_season">Sezonul %1$s</string>
+    <string name="seerr_seasons">Sezoanele %1$s</string>
+    <string name="seerr_unreachable">Seerr nu este disponibil</string>
+    <string name="seerr_try_again">Încearcă din nou</string>
+    <string name="seerr_refused">Seerr a refuzat solicitarea.</string>
+    <string name="seerr_sign_in_again">Conectează-te din nou la Seerr în Setări.</string>
+    <string name="seerr_jellyfin_none">Niciun server Jellyfin nu este conectat în Setări, la Servere media.</string>
+    <string name="seerr_jellyfin_unreachable">Jellyfin nu este disponibil.</string>
+    <string name="seerr_jellyfin_not_found">Acest titlu nu a fost găsit în Jellyfin.</string>
+</resources>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_auto_trailers">Putar trailer secara otomatis</string>
+    <string name="settings_auto_trailers_description">Menampilkan trailer sebagai pengganti gambar jika tersedia.</string>
+    <string name="settings_auto_trailers_mobile_data">Juga dengan data seluler</string>
+    <string name="settings_auto_trailers_mobile_data_description">Mode Data Rendah selalu mematikan trailer ini.</string>
+    <string name="trailer_sound_on">Nyalakan suara trailer</string>
+    <string name="trailer_sound_off">Matikan suara trailer</string>
+</resources>

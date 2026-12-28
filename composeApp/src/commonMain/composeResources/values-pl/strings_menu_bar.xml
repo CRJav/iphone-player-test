@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="menu_bar_small">Małe menu podczas przewijania</string>
+    <string name="menu_bar_small_description">Przewijanie w dół zmienia menu w jeden mały przycisk. Wyłączone: całe menu pozostaje na ekranie.</string>
+    <string name="menu_bar_hint">Strony są w tej kolejności. Szukaj to zawsze okrągły przycisk po prawej. Przesuń menu w bok, aby zobaczyć strony, które się nie mieszczą.</string>
+    <string name="menu_bar_whole">%1$s, pokazuje całe menu</string>
+</resources>

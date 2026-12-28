@@ -7,10 +7,12 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -26,6 +28,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import com.nuvio.app.core.ui.NuvioLoadingIndicator
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -50,11 +54,13 @@ import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.nuvio.app.core.ui.NuvioBackButton
 import com.nuvio.app.core.ui.nuvioTypeScale
+import com.nuvio.app.core.ui.prefersReducedMotion
 import com.nuvio.app.core.ui.LocalVerticalBarPadding
 import com.nuvio.app.core.ui.centeredVerticalBarPadding
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.compose_player_close
 import org.jetbrains.compose.resources.stringResource
+import kotlin.math.roundToInt
 
 @Composable
 internal fun OpeningOverlay(
@@ -270,5 +276,138 @@ internal fun OpeningOverlay(
                 statusContent.placeRelative((constraints.maxWidth - statusContent.width) / 2, statusTop)
             }
         }
+    }
+}
+
+/** [OpeningOverlay] in the player's new design: a bar with the step at the left and the percent at the right. */
+@Composable
+internal fun PlayerLoadingOverlay(
+    artwork: String?,
+    logo: String?,
+    title: String?,
+    onBack: () -> Unit,
+    progress: Float,
+    message: String?,
+    modifier: Modifier = Modifier,
+) {
+    var logoLoadError by remember(logo) { mutableStateOf(false) }
+    val logoUrl = logo?.takeIf { it.isNotBlank() }
+    val shownProgress by animateFloatAsState(
+        targetValue = progress,
+        animationSpec = if (prefersReducedMotion()) snap() else tween(durationMillis = 400, easing = LinearEasing),
+        label = "playerLoadingProgress",
+    )
+
+    BoxWithConstraints(
+        modifier = modifier
+            .fillMaxSize()
+            .background(Color.Black),
+    ) {
+        val logoWidth = minOf(320.dp, maxWidth - 48.dp)
+        val logoHeight = minOf(180.dp, maxHeight * 0.4f)
+        val titleFontSize = if (maxWidth < 600.dp) 30.sp else 42.sp
+        val barWidth = minOf(480.dp, maxWidth - 48.dp)
+        if (artwork != null) {
+            AsyncImage(
+                model = artwork,
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop,
+                alignment = Alignment.TopCenter,
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            colorStops = arrayOf(
+                                0f to Color.Black.copy(alpha = 0.3f),
+                                0.35f to Color.Black.copy(alpha = 0.6f),
+                                0.7f to Color.Black.copy(alpha = 0.8f),
+                                1f to Color.Black.copy(alpha = 0.9f),
+                            ),
+                        ),
+                    ),
+            )
+        }
+
+        Column(
+            modifier = Modifier
+                .align(Alignment.Center)
+                .padding(centeredVerticalBarPadding(24.dp)),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            if (logoUrl != null && !logoLoadError) {
+                AsyncImage(
+                    model = logoUrl,
+                    contentDescription = title,
+                    modifier = Modifier
+                        .width(logoWidth)
+                        .height(logoHeight),
+                    contentScale = ContentScale.Fit,
+                    onError = { logoLoadError = true },
+                )
+            } else if (!title.isNullOrBlank()) {
+                Text(
+                    text = title,
+                    color = Color.White,
+                    textAlign = TextAlign.Center,
+                    maxLines = 2,
+                    style = MaterialTheme.nuvioTypeScale.displayMd.copy(
+                        fontSize = titleFontSize,
+                        fontWeight = FontWeight.ExtraBold,
+                    ),
+                    modifier = Modifier.padding(horizontal = 24.dp),
+                )
+            } else {
+                NuvioLoadingIndicator(modifier = Modifier.size(54.dp))
+            }
+            Spacer(modifier = Modifier.height(28.dp))
+            Box(
+                modifier = Modifier
+                    .width(barWidth)
+                    .height(5.dp)
+                    .background(color = Color.White.copy(alpha = 0.2f), shape = RoundedCornerShape(3.dp)),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(shownProgress)
+                        .height(5.dp)
+                        .background(color = Color.White.copy(alpha = 0.95f), shape = RoundedCornerShape(3.dp)),
+                )
+            }
+            Spacer(modifier = Modifier.height(12.dp))
+            Row(modifier = Modifier.width(barWidth)) {
+                Text(
+                    text = message.orEmpty(),
+                    color = Color.White.copy(alpha = 0.85f),
+                    maxLines = 2,
+                    style = MaterialTheme.typography.labelMedium,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    text = "${(progress * 100).roundToInt()}%",
+                    color = Color.White.copy(alpha = 0.85f),
+                    style = MaterialTheme.typography.labelMedium,
+                    modifier = Modifier.padding(start = 16.dp),
+                )
+            }
+        }
+
+        // Over the title art, so that it can always be tapped.
+        NuvioBackButton(
+            onClick = onBack,
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .padding(LocalVerticalBarPadding.current)
+                .windowInsetsPadding(WindowInsets.safeContent.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+                .padding(top = 20.dp, start = 20.dp),
+            containerColor = Color.Black.copy(alpha = 0.3f),
+            contentColor = Color.White,
+            buttonSize = 46.dp,
+            iconSize = 24.dp,
+            contentDescription = stringResource(Res.string.compose_player_close),
+            icon = Icons.Rounded.Close,
+        )
     }
 }

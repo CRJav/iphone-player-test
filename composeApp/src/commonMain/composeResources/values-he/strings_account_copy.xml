@@ -1,7 +1,7 @@
 <resources>
     <string name="account_copy_title">העתקה מחשבון Nuvio שלי</string>
-    <string name="account_copy_sign_in_note">יש להתחבר עם חשבון Nuvio כדי להעתיק ממנו. מסיבות הצפייה משתמשות באותה התחברות, ולכן תהיה מחובר גם שם. שום דבר מהטלפון הזה לא נשלח לחשבון.</string>
-    <string name="account_copy_signed_in_note">אתה מחובר דרך מסיבות הצפייה. ההעתקה משתמשת באותה התחברות, ושום דבר מהטלפון הזה לא נשלח לחשבון.</string>
+    <string name="account_copy_sign_in_note">יש להתחבר עם חשבון Nuvio כדי להעתיק ממנו. מסיבות הצפייה משתמשות באותה התחברות, ולכן תהיה מחובר גם שם. ההעתקה לא שולחת שום דבר מהטלפון הזה לחשבון.</string>
+    <string name="account_copy_signed_in_note">חשבון Nuvio כבר מחובר. ההעתקה לא שולחת שום דבר מהטלפון הזה לחשבון.</string>
     <string name="account_copy_reading">קורא את החשבון…</string>
     <string name="account_copy_pick_profile">מאיזה פרופיל להעתיק?</string>
     <string name="account_copy_choose">יש לבחור מה להעתיק לפרופיל שבשימוש בטלפון הזה.</string>

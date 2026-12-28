@@ -386,12 +386,13 @@ enum NuvioAppTab: String, CaseIterable, Hashable {
         showMusic: Bool,
         nativeTabOrder: String
     ) -> [NuvioAppTab] {
-        let fallback: [NuvioAppTab] = [.home, .search, .library] +
+        // Search and Library come with the order, unless they were switched off.
+        let fallback: [NuvioAppTab] = [.home] +
             (showLiveTv ? [.liveTv] : []) +
             (showSports ? [.sports] : []) +
             (showNuTube ? [.nuTube] : []) +
             (showMusic ? [.music] : [])
-        let available = Set(fallback)
+        let available = Set(fallback + [.search, .library])
         let requested = nativeTabOrder
             .split(separator: ",")
             .compactMap { from(kotlinName: String($0)) }
@@ -401,6 +402,9 @@ enum NuvioAppTab: String, CaseIterable, Hashable {
         }
         return ordered + [.profile]
     }
+
+    /// Switched off, these pages leave the menu but still open from elsewhere, such as Downloads in Library.
+    var opensWhenOff: Bool { self == .search || self == .library }
 
     static func selectionAfterVisibilityChange(
         _ selectedTab: NuvioAppTab,
@@ -417,7 +421,7 @@ enum NuvioAppTab: String, CaseIterable, Hashable {
             showMusic: showMusic,
             nativeTabOrder: nativeTabOrder
         )
-        guard !tabs.contains(selectedTab) else { return selectedTab }
+        guard !tabs.contains(selectedTab), !selectedTab.opensWhenOff else { return selectedTab }
         if selectedTab == .sports, showLiveTv { return .liveTv }
         if selectedTab == .liveTv, showSports { return .sports }
         return .home
@@ -465,89 +469,15 @@ private enum NuvioNativeTabIcon {
         return (UIImage(systemName: tab.fallbackSystemImage) ?? UIImage())
             .withRenderingMode(.alwaysTemplate)
     }
-
-    static func profileAvatar(
-        name: String?,
-        avatarColor: UIColor?,
-        backgroundColor: UIColor?,
-        avatarImage: UIImage?,
-        selected: Bool,
-        accent: UIColor
-    ) -> UIImage {
-        guard name != nil || avatarColor != nil || avatarImage != nil else {
-            return image(for: .profile)
-        }
-
-        let size = CGSize(width: 28, height: 28)
-        let baseColor = avatarColor
-            ?? UIColor(red: 30 / 255, green: 136 / 255, blue: 229 / 255, alpha: 1)
-        let fillColor = backgroundColor ?? baseColor.withAlphaComponent(0.15)
-        let borderColor = selected ? accent : baseColor.withAlphaComponent(0.5)
-        let initial = name?
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-            .prefix(1)
-            .uppercased() ?? ""
-
-        return UIGraphicsImageRenderer(size: size).image { _ in
-            let rect = CGRect(origin: .zero, size: size).insetBy(dx: 1, dy: 1)
-            fillColor.setFill()
-            UIBezierPath(ovalIn: rect).fill()
-
-            if let avatarImage {
-                UIBezierPath(ovalIn: rect).addClip()
-                drawAspectFill(image: avatarImage, in: rect)
-            } else if !initial.isEmpty {
-                let font = UIFont.systemFont(ofSize: size.height * 0.45, weight: .bold)
-                let attributes: [NSAttributedString.Key: Any] = [
-                    .font: font,
-                    .foregroundColor: baseColor,
-                ]
-                let textSize = initial.size(withAttributes: attributes)
-                initial.draw(
-                    at: CGPoint(
-                        x: rect.midX - textSize.width / 2,
-                        y: rect.midY - textSize.height / 2
-                    ),
-                    withAttributes: attributes
-                )
-            } else {
-                image(for: .profile)
-                    .withTintColor(baseColor, renderingMode: .alwaysOriginal)
-                    .draw(in: rect.insetBy(dx: 5.5, dy: 5.5))
-            }
-
-            borderColor.setStroke()
-            let borderPath = UIBezierPath(ovalIn: rect.insetBy(dx: 0.75, dy: 0.75))
-            borderPath.lineWidth = 1.5
-            borderPath.stroke()
-        }.withRenderingMode(.alwaysOriginal)
-    }
-
-    private static func drawAspectFill(image: UIImage, in rect: CGRect) {
-        guard image.size.width > 0, image.size.height > 0 else { return }
-        let scale = max(rect.width / image.size.width, rect.height / image.size.height)
-        let drawSize = CGSize(width: image.size.width * scale, height: image.size.height * scale)
-        image.draw(
-            in: CGRect(
-                x: rect.midX - drawSize.width / 2,
-                y: rect.midY - drawSize.height / 2,
-                width: drawSize.width,
-                height: drawSize.height
-            )
-        )
-    }
 }
 
 @available(iOS 16.0, *)
-final class NativeTabIconStore: ObservableObject {
+final class PhoneMenuStore: ObservableObject {
     private static let chromeDidChange = Notification.Name("NuvioNativeTabChromeDidChange")
     private static let accentKey = "NuvioNativeTabAccentColor"
-    private static let profileNameKey = "NuvioNativeProfileName"
-    private static let profileColorKey = "NuvioNativeProfileAvatarColor"
-    private static let profileURLKey = "NuvioNativeProfileAvatarURL"
-    private static let profileBackgroundKey = "NuvioNativeProfileAvatarBackgroundColor"
 
-    @Published private(set) var revision = 0
+    /// True while the phone's bottom menu is one small button; the rule is in PhoneMenuBar.kt.
+    @Published private(set) var isMenuSmall = false
     @Published private(set) var accentColor = UIColor(
         red: 0.96,
         green: 0.96,
@@ -556,23 +486,21 @@ final class NativeTabIconStore: ObservableObject {
     )
 
     private var observer: NSObjectProtocol?
-    private var profileAvatarURL: String?
-    private var profileAvatarImage: UIImage?
-    private var profileAvatarTask: URLSessionDataTask?
 
     init() {
-        UITabBar.appearance().unselectedItemTintColor = UIColor(
-            red: 150 / 255,
-            green: 156 / 255,
-            blue: 163 / 255,
-            alpha: 1
-        )
         observer = NotificationCenter.default.addObserver(
             forName: Self.chromeDidChange,
             object: nil,
             queue: .main
         ) { [weak self] _ in
-            self?.reload()
+            guard let self else { return }
+            // The menu changes size often: nothing else needs a redraw then.
+            let isSmall = NativeTabBridgeKt.nativeMenuBarIsSmall()
+            if isSmall != self.isMenuSmall {
+                self.isMenuSmall = isSmall
+            } else {
+                self.reload()
+            }
         }
         reload()
     }
@@ -581,52 +509,12 @@ final class NativeTabIconStore: ObservableObject {
         if let observer {
             NotificationCenter.default.removeObserver(observer)
         }
-        profileAvatarTask?.cancel()
-    }
-
-    func image(for tab: NuvioAppTab, selected: Bool) -> UIImage {
-        guard tab == .profile else {
-            return NuvioNativeTabIcon.image(for: tab)
-        }
-
-        let defaults = UserDefaults.standard
-        return NuvioNativeTabIcon.profileAvatar(
-            name: defaults.string(forKey: Self.profileNameKey),
-            avatarColor: UIColor(hexString: defaults.string(forKey: Self.profileColorKey)),
-            backgroundColor: UIColor(hexString: defaults.string(forKey: Self.profileBackgroundKey)),
-            avatarImage: profileAvatarImage,
-            selected: selected,
-            accent: accentColor
-        )
     }
 
     private func reload() {
         let defaults = UserDefaults.standard
         accentColor = UIColor(hexString: defaults.string(forKey: Self.accentKey))
             ?? UIColor(red: 0.96, green: 0.96, blue: 0.96, alpha: 1)
-
-        let nextURL = defaults.string(forKey: Self.profileURLKey)
-        guard nextURL != profileAvatarURL else {
-            revision &+= 1
-            return
-        }
-
-        profileAvatarTask?.cancel()
-        profileAvatarTask = nil
-        profileAvatarURL = nextURL
-        profileAvatarImage = nil
-        revision &+= 1
-
-        guard let nextURL, let url = URL(string: nextURL) else { return }
-        profileAvatarTask = URLSession.shared.dataTask(with: url) { [weak self] data, _, _ in
-            guard let data, let image = UIImage(data: data) else { return }
-            DispatchQueue.main.async {
-                guard let self, self.profileAvatarURL == nextURL else { return }
-                self.profileAvatarImage = image
-                self.revision &+= 1
-            }
-        }
-        profileAvatarTask?.resume()
     }
 }
 
@@ -715,7 +603,7 @@ final class AppNavigationCoordinator: ObservableObject {
 
     func activateTab(named tabName: String) {
         guard let tab = NuvioAppTab.from(kotlinName: tabName) else { return }
-        guard visibleTabs.contains(tab) else { return }
+        guard visibleTabs.contains(tab) || tab.opensWhenOff else { return }
         if tab == .home || isAppReady {
             selectTab(tab)
             NativeTabBridgeKt.nativeTabSelect(tabName: tab.rawValue)
@@ -723,7 +611,7 @@ final class AppNavigationCoordinator: ObservableObject {
     }
 
     func selectTab(_ tab: NuvioAppTab) {
-        guard visibleTabs.contains(tab) else { return }
+        guard visibleTabs.contains(tab) || tab.opensWhenOff else { return }
         if tab == .sports || tab == .profile {
             coordinator(for: tab).popToRoot()
         }
@@ -1069,7 +957,8 @@ struct TabContentView: View {
                 set: { coordinator.setPath($0) }
             )
         ) {
-            FullWidthComposeHost(verticalEdges: .top) { sideInsets in
+            // On the phone the menu floats over the page; Compose keeps its room free at the end of the lists.
+            FullWidthComposeHost(verticalEdges: usesNativeTabBar ? [.top, .bottom] : .top) { sideInsets in
                 NativeNavComposeView(
                     tab: tab,
                     usesNativeTabBar: usesNativeTabBar,
@@ -1525,13 +1414,242 @@ private struct NativeProfileSwitcherView: View {
     }
 }
 
+/// One main page of the phone, built when it is first opened.
+@available(iOS 16.0, *)
+private struct PhonePage: View {
+    let tab: NuvioAppTab
+    @ObservedObject var appCoordinator: AppNavigationCoordinator
+    @ObservedObject var menuStore: PhoneMenuStore
+
+    var body: some View {
+        TabContentView(
+            tab: tab,
+            usesNativeTabBar: true,
+            usesTabletFloatingTabBar: false,
+            coordinator: appCoordinator.coordinator(for: tab),
+            appCoordinator: appCoordinator
+        )
+        .tint(Color(uiColor: menuStore.accentColor))
+    }
+}
+
+/// Keeps the main pages that were opened and shows one of them, as a tab bar controller does: the others stay
+/// children but leave the view tree, so Compose stops them. A TabView is no choice here: UIKit moves every page after
+/// the fifth under its own "More" list, also when its bar is hidden.
+@available(iOS 16.0, *)
+private struct PhonePagesView: UIViewControllerRepresentable {
+    let selectedTab: NuvioAppTab
+    let menuTabs: [NuvioAppTab]
+    let appCoordinator: AppNavigationCoordinator
+    let menuStore: PhoneMenuStore
+
+    func makeUIViewController(context: Context) -> PhonePagesController {
+        PhonePagesController()
+    }
+
+    func updateUIViewController(_ controller: PhonePagesController, context: Context) {
+        // Settings starts anew each time, as before.
+        controller.show(selectedTab, keeping: menuTabs) { tab in
+            let page = UIHostingController(
+                rootView: PhonePage(tab: tab, appCoordinator: appCoordinator, menuStore: menuStore)
+            )
+            page.view.backgroundColor = nuvioBackgroundColor
+            return page
+        }
+    }
+}
+
+@available(iOS 16.0, *)
+private final class PhonePagesController: UIViewController {
+    private var pages: [NuvioAppTab: UIViewController] = [:]
+
+    func show(_ tab: NuvioAppTab, keeping kept: [NuvioAppTab], makePage: (NuvioAppTab) -> UIViewController) {
+        for (other, page) in pages where other != tab {
+            page.viewIfLoaded?.removeFromSuperview()
+            guard !kept.contains(other) else { continue }
+            pages[other] = nil
+            // Ending a page can publish changes, which SwiftUI doesn't allow while it updates its views.
+            DispatchQueue.main.async {
+                page.willMove(toParent: nil)
+                page.removeFromParent()
+            }
+        }
+
+        if let page = pages[tab] {
+            guard page.view.superview == nil else { return }
+            attach(page)
+        } else {
+            let page = makePage(tab)
+            pages[tab] = page
+            addChild(page)
+            attach(page)
+            page.didMove(toParent: self)
+        }
+    }
+
+    private func attach(_ page: UIViewController) {
+        page.view.frame = view.bounds
+        page.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        view.addSubview(page.view)
+    }
+}
+
+/// Shows its content while the main page itself is on screen, not a page opened from it.
+@available(iOS 16.0, *)
+private struct MainPageOnly<Content: View>: View {
+    @ObservedObject var coordinator: TabNavigationCoordinator
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        if coordinator.path.isEmpty {
+            ZStack { content() }
+        }
+    }
+}
+
+/// The phone's bottom menu. PhoneMenuBar.kt decides when it is small and knows its height for the pages' lists.
+@available(iOS 16.0, *)
+private struct PhoneMenuBar: View {
+    /// Narrower than this a page's name is hard to read; more pages than fit slide sideways.
+    private static let minimumItemWidth: CGFloat = 64
+
+    let tabs: [NuvioAppTab]
+    let showsSearch: Bool
+    let selected: NuvioAppTab
+    let isSmall: Bool
+    let accentColor: Color
+    let title: (NuvioAppTab) -> String
+    let onSelect: (NuvioAppTab) -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        HStack(spacing: 10) {
+            if isSmall {
+                roundButton(
+                    selected,
+                    label: NativeTabBridgeKt.nativeMenuBarSmallLabel(title: title(selected)),
+                    isSelected: false
+                ) {
+                    NativeTabBridgeKt.nativeMenuBarShowWhole()
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                wholeBar
+                    .frame(maxWidth: 480)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            if showsSearch {
+                roundButton(.search, label: title(.search), isSelected: selected == .search) {
+                    onSelect(.search)
+                }
+            }
+        }
+        .padding(.horizontal, isSmall ? 20 : 16)
+        .padding(.bottom, isSmall ? 26 : 22)
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.22), value: isSmall)
+    }
+
+    private var wholeBar: some View {
+        GeometryReader { space in
+            let width = max(Self.minimumItemWidth, space.size.width / CGFloat(max(tabs.count, 1)))
+            ScrollViewReader { reader in
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 0) {
+                        ForEach(tabs, id: \.self) { tab in
+                            item(tab)
+                                .frame(width: width, height: space.size.height)
+                        }
+                    }
+                }
+                .scrollDisabled(width * CGFloat(tabs.count) <= space.size.width + 1)
+                .onAppear { reader.scrollTo(selected) }
+                .onChange(of: selected) { tab in reader.scrollTo(tab) }
+            }
+        }
+        .padding(4)
+        .frame(height: 62)
+        .background(.ultraThinMaterial, in: Capsule())
+        .clipShape(Capsule())
+        .overlay {
+            Capsule()
+                .stroke(Color.white.opacity(0.18), lineWidth: 0.8)
+                .allowsHitTesting(false)
+        }
+    }
+
+    private func item(_ tab: NuvioAppTab) -> some View {
+        Button {
+            onSelect(tab)
+        } label: {
+            VStack(spacing: 3) {
+                icon(tab, size: 22)
+                // A fixed size, as in iOS's own tab bar: with larger text, holding a page shows it large.
+                Text(title(tab))
+                    .font(.system(size: 11, weight: .semibold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+            }
+            .padding(.horizontal, 4)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .foregroundStyle(tint(isSelected: tab == selected))
+            .background(Color.white.opacity(tab == selected ? 0.18 : 0), in: Capsule())
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(title(tab))
+        .accessibilityAddTraits(tab == selected ? .isSelected : [])
+        .accessibilityShowsLargeContentViewer {
+            icon(tab, size: 22)
+            Text(title(tab))
+        }
+    }
+
+    private func roundButton(
+        _ tab: NuvioAppTab,
+        label: String,
+        isSelected: Bool,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            icon(tab, size: 25)
+                .foregroundStyle(tint(isSelected: isSelected))
+                .frame(width: isSmall ? 56 : 62, height: isSmall ? 56 : 62)
+                .background(.ultraThinMaterial, in: Circle())
+                .overlay {
+                    Circle().stroke(Color.white.opacity(0.18), lineWidth: 0.8)
+                }
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .accessibilityShowsLargeContentViewer {
+            icon(tab, size: 25)
+            Text(title(tab))
+        }
+    }
+
+    private func icon(_ tab: NuvioAppTab, size: CGFloat) -> some View {
+        Image(uiImage: tab == .profile
+            ? (UIImage(systemName: "gearshape") ?? UIImage())
+            : NuvioNativeTabIcon.image(for: tab))
+            .renderingMode(.template)
+            .resizable()
+            .scaledToFit()
+            .frame(width: size, height: size)
+    }
+
+    private func tint(isSelected: Bool) -> Color {
+        isSelected ? accentColor : Color.white.opacity(0.92)
+    }
+}
+
 @available(iOS 16.0, *)
 struct NativeNavContentView: View {
     @StateObject private var appCoordinator = AppNavigationCoordinator()
     @ObservedObject private var systemUI = SystemUI.shared
-    @StateObject private var iconStore = NativeTabIconStore()
+    @StateObject private var menuStore = PhoneMenuStore()
     @State private var suppressProfileTabSelection = false
-    @State private var lastSelectedNativeTab: NuvioAppTab = .home
 
     private var usesNativeTabBar: Bool {
         UIDevice.current.userInterfaceIdiom == .phone
@@ -1541,93 +1659,48 @@ struct NativeNavContentView: View {
         UIDevice.current.userInterfaceIdiom == .pad
     }
 
-    private var nativeTabs: [NuvioAppTab] {
-        appCoordinator.visibleTabs.filter { $0 != .profile }
-    }
+    private var phonePages: some View {
+        ZStack {
+            PhonePagesView(
+                selectedTab: appCoordinator.selectedTab,
+                menuTabs: appCoordinator.visibleTabs.filter { $0 != .profile },
+                appCoordinator: appCoordinator,
+                menuStore: menuStore
+            )
+            .ignoresSafeArea()
 
-    private var nativeTabSelection: Binding<NuvioAppTab> {
-        Binding(
-            get: {
-                let selected = appCoordinator.selectedTab
-                if nativeTabs.contains(selected) { return selected }
-                if nativeTabs.contains(lastSelectedNativeTab) { return lastSelectedNativeTab }
-                return nativeTabs.first ?? .home
-            },
-            set: { newTab in
-                guard nativeTabs.contains(newTab) else { return }
-                lastSelectedNativeTab = newTab
-                if newTab == appCoordinator.selectedTab {
-                    appCoordinator.selectTab(newTab)
-                    NativeTabBridgeKt.nativeTabSelect(tabName: newTab.rawValue)
-                    return
-                }
-                if appCoordinator.isAppReady || newTab == .home {
-                    appCoordinator.selectTab(newTab)
-                    NativeTabBridgeKt.nativeTabSelect(tabName: newTab.rawValue)
-                }
-            }
-        )
-    }
-
-    private var shouldShowProfileControl: Bool {
-        usesNativeTabBar &&
-            appCoordinator.isAppReady &&
-            appCoordinator.isMainContentVisible &&
-            appCoordinator.coordinator(for: appCoordinator.selectedTab).path.isEmpty
-    }
-
-    private var phoneTabView: some View {
-        TabView(selection: nativeTabSelection) {
-            ForEach(nativeTabs, id: \.self) { tab in
-                let isShowingSettings = appCoordinator.selectedTab == .profile &&
-                    nativeTabSelection.wrappedValue == tab
-                ZStack {
-                    TabContentView(
-                        tab: tab,
-                        usesNativeTabBar: true,
-                        usesTabletFloatingTabBar: false,
-                        coordinator: appCoordinator.coordinator(for: tab),
-                        appCoordinator: appCoordinator
+            if appCoordinator.isAppReady && appCoordinator.isMainContentVisible {
+                MainPageOnly(coordinator: appCoordinator.coordinator(for: appCoordinator.selectedTab)) {
+                    PhoneMenuBar(
+                        tabs: appCoordinator.visibleTabs.filter { $0 != .profile && $0 != .search },
+                        showsSearch: appCoordinator.visibleTabs.contains(.search),
+                        selected: appCoordinator.selectedTab,
+                        isSmall: menuStore.isMenuSmall,
+                        accentColor: Color(uiColor: menuStore.accentColor),
+                        title: { tab in
+                            tab == .profile ? NativeTabBridgeKt.nativeSettingsTitle() : appCoordinator.title(for: tab)
+                        },
+                        onSelect: { tab in appCoordinator.activateTab(named: tab.rawValue) }
                     )
-                    .allowsHitTesting(!isShowingSettings)
-                    .accessibilityHidden(isShowingSettings)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                    // Measured from the edge of the screen, and it stays there behind the keyboard.
+                    .ignoresSafeArea(edges: .bottom)
 
-                    if isShowingSettings {
-                        TabContentView(
-                            tab: .profile,
-                            usesNativeTabBar: true,
-                            usesTabletFloatingTabBar: false,
-                            coordinator: appCoordinator.settingsCoordinator,
-                            appCoordinator: appCoordinator
-                        )
-                        .transition(.opacity)
-                        .zIndex(1)
-                    }
+                    settingsControl
+                        // Level with the trailer's speaker button that Home draws at the left.
+                        .padding(.top, 6)
+                        .padding(.trailing, 16)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
                 }
-                .tabItem {
-                    Image(uiImage: iconStore.image(for: tab, selected: false))
-                        .renderingMode(.template)
-                    Text(appCoordinator.title(for: tab))
-                }
-                .tag(tab)
+                .zIndex(2)
             }
         }
-        .tint(Color(uiColor: iconStore.accentColor))
-        .toolbar(
-            appCoordinator.isAppReady && appCoordinator.isMainContentVisible ? .visible : .hidden,
-            for: .tabBar
-        )
-        .overlay(alignment: .topTrailing) {
-            if shouldShowProfileControl {
-                profileControl
-                    .padding(.top, 8)
-                    .padding(.trailing, 14)
-                    .zIndex(2)
-            }
-        }
+        .onAppear { NativeTabBridgeKt.nativeMenuBarShowWhole() }
+        .onChange(of: appCoordinator.selectedTab) { _ in NativeTabBridgeKt.nativeMenuBarShowWhole() }
     }
 
-    private var profileControl: some View {
+    /// Settings; holding it opens the profile switcher.
+    private var settingsControl: some View {
         Button {
             if suppressProfileTabSelection {
                 suppressProfileTabSelection = false
@@ -1636,14 +1709,10 @@ struct NativeNavContentView: View {
             appCoordinator.selectTab(.profile)
             NativeTabBridgeKt.nativeTabSelect(tabName: NuvioAppTab.profile.rawValue)
         } label: {
-            Image(uiImage: iconStore.image(
-                for: .profile,
-                selected: appCoordinator.selectedTab == .profile
-            ))
-            .resizable()
-            .scaledToFit()
-            .frame(width: 26, height: 26)
-            .padding(7)
+            Image(systemName: "gearshape")
+            .font(.system(size: 20, weight: .medium))
+            .foregroundStyle(.white)
+            .frame(width: 44, height: 44)
             .background(.ultraThinMaterial, in: Circle())
             .overlay {
                 Circle().stroke(Color.white.opacity(0.18), lineWidth: 0.8)
@@ -1651,7 +1720,12 @@ struct NativeNavContentView: View {
             .contentShape(Circle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(appCoordinator.title(for: .profile))
+        .accessibilityLabel(NativeTabBridgeKt.nativeSettingsTitle())
+        .accessibilityAddTraits(appCoordinator.selectedTab == .profile ? .isSelected : [])
+        .accessibilityAction(named: Text(appCoordinator.localizedSwitchProfileTitle)) {
+            guard appCoordinator.isAppReady else { return }
+            appCoordinator.isProfileSwitcherPresented = true
+        }
         .simultaneousGesture(
             LongPressGesture(minimumDuration: 0.45)
                 .onEnded { _ in
@@ -1697,7 +1771,7 @@ struct NativeNavContentView: View {
             Group {
                 if appCoordinator.isMainContentMounted {
                     if usesNativeTabBar {
-                        phoneTabView
+                        phonePages
                     } else if appCoordinator.usesSingleTabletRoot {
                         // Keep a single root identity. Compose owns tab state and
                         // SwiftUI binds the selected tab's saved navigation path.
@@ -1749,16 +1823,6 @@ struct NativeNavContentView: View {
         .onChange(of: appCoordinator.isProfileSwitcherPresented) { isPresented in
             if !isPresented {
                 suppressProfileTabSelection = false
-            }
-        }
-        .onChange(of: appCoordinator.selectedTab) { tab in
-            if nativeTabs.contains(tab) {
-                lastSelectedNativeTab = tab
-            }
-        }
-        .onChange(of: appCoordinator.visibleTabs) { _ in
-            if !nativeTabs.contains(lastSelectedNativeTab) {
-                lastSelectedNativeTab = nativeTabs.first ?? .home
             }
         }
     }

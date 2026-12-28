@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="menu_bar_small">Small menu while scrolling</string>
+    <string name="menu_bar_small_description">Scrolling down turns the menu into one small button. Off keeps the whole menu on screen.</string>
+    <string name="menu_bar_hint">Pages follow this order. Search is always the round button on the right. Slide the menu sideways to reach pages that don’t fit.</string>
+    <string name="menu_bar_whole">%1$s, shows the whole menu</string>
+</resources>

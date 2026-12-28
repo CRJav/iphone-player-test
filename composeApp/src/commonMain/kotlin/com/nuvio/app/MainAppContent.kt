@@ -45,6 +45,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -107,6 +108,9 @@ import com.nuvio.app.core.ui.isLiquidGlassNativeTabBarSupported
 import com.nuvio.app.core.ui.localizedContinueWatchingSubtitle
 import com.nuvio.app.core.ui.nuvio
 import com.nuvio.app.core.ui.platformExitApp
+import com.nuvio.app.features.accounthistory.AccountHistory
+import com.nuvio.app.features.accounthistory.AccountHistoryDeleteQuestion
+import com.nuvio.app.features.accounthistory.keepUpToDate
 import com.nuvio.app.features.addons.AddAddonResult
 import com.nuvio.app.features.addons.AddonRepository
 import com.nuvio.app.features.addons.enabledAddons
@@ -166,6 +170,8 @@ import com.nuvio.app.features.party.PartyMedia
 import com.nuvio.app.features.party.PartyRepository
 import com.nuvio.app.features.party.PartyScreen
 import com.nuvio.app.features.party.PartySync
+import com.nuvio.app.features.party.net.PartyAccount
+import com.nuvio.app.features.party.net.PartySignIn
 import com.nuvio.app.features.player.ExternalPlayerIntentResult
 import com.nuvio.app.features.player.externalPlaybackSession
 import com.nuvio.app.features.player.infusePlaybackCallbacks
@@ -477,6 +483,8 @@ internal fun MainAppContent(
     val nativeTabSportsTitle = stringResource(Res.string.livetv_sports)
     val nativeTabNuTubeTitle = stringResource(Res.string.mobile_videos_enabled)
     val nativeTabMusicTitle = stringResource(Res.string.mobile_music_enabled)
+    val nativeSettingsTitle = stringResource(Res.string.compose_settings_page_root)
+    val nativeWholeMenuLabel = stringResource(Res.string.menu_bar_whole)
     val liveTvSettings by remember { LiveTvPreferences.settings }.collectAsStateWithLifecycle()
     val sportsSettings by SportsRepository.settings.collectAsStateWithLifecycle()
     val phoneMenuLayout by remember { PhoneMenu.layout }.collectAsStateWithLifecycle(PhoneMenu.current())
@@ -679,6 +687,8 @@ internal fun MainAppContent(
         nativeTabSportsTitle,
         nativeTabNuTubeTitle,
         nativeTabMusicTitle,
+        nativeSettingsTitle,
+        nativeWholeMenuLabel,
         liveTvSettings.showInSidebar,
         sportsSettings.showInSidebar,
         liveTvSettings.videosEnabled,
@@ -686,6 +696,7 @@ internal fun MainAppContent(
         nativeTabOrder,
         onTabTitles,
     ) {
+        NativeTabBridge.setMenuBarTexts(wholeMenu = nativeWholeMenuLabel, settings = nativeSettingsTitle)
         NativeTabBridge.publishTabTitles(
             home = nativeTabHomeTitle,
             search = nativeTabSearchTitle,
@@ -914,6 +925,15 @@ internal fun MainAppContent(
         } finally {
             SyncManager.stopPeriodicNuvioSyncPull()
         }
+    }
+    // The history shared with the Nuvio account. Asks nobody anything until the viewer has turned it on.
+    LaunchedEffect(activeProfileIndex) {
+        if (!ownsAppRuntime) return@LaunchedEffect
+        AccountHistory.sync?.keepUpToDate(
+            phoneProfileId = activeProfileIndex ?: ProfileRepository.activeProfileId,
+            isInFront = AppForegroundMonitor.events().map { it == AppVisibility.Foreground },
+            isSignedIn = PartyAccount.state.map { it == PartySignIn.SIGNED_IN },
+        )
     }
     var resumePromptItem by remember { mutableStateOf<ContinueWatchingItem?>(null) }
     var lastExternalPlayerLaunch by remember { mutableStateOf<PlayerLaunch?>(null) }
@@ -1646,6 +1666,29 @@ internal fun MainAppContent(
                 )
             }
 
+        val onPlayFromBeginning: ContentPlayAction =
+            { type, videoId, parentMetaId, parentMetaType, title, logo, poster, background, seasonNumber, episodeNumber, episodeTitle, episodeThumbnail, pauseDescription, _ ->
+                launchPlaybackWithDownloadPreference(
+                    type = type,
+                    videoId = videoId,
+                    parentMetaId = parentMetaId,
+                    parentMetaType = parentMetaType,
+                    title = title,
+                    logo = logo,
+                    poster = poster,
+                    background = background,
+                    seasonNumber = seasonNumber,
+                    episodeNumber = episodeNumber,
+                    episodeTitle = episodeTitle,
+                    episodeThumbnail = episodeThumbnail,
+                    pauseDescription = pauseDescription,
+                    resumePositionMs = null,
+                    resumeProgressFraction = null,
+                    manualSelection = false,
+                    startFromBeginning = true,
+                )
+            }
+
         val onPlayManually: ContentPlayAction =
             { type, videoId, parentMetaId, parentMetaType, title, logo, poster, background, seasonNumber, episodeNumber, episodeTitle, episodeThumbnail, pauseDescription, resumePositionMs ->
                 launchPlaybackWithDownloadPreference(
@@ -1930,10 +1973,11 @@ internal fun MainAppContent(
                     ),
                 )
             } else {
-                WatchProgressRepository.removeProgress(contentId = item.parentMetaId)
                 // Live TV fork: the same title's other copies (provider / addons) go with it.
-                com.nuvio.app.features.livetv.ondemand.VodContinueTwins.twinsOf(item.parentMetaId)
-                    .forEach { WatchProgressRepository.removeProgress(contentId = it) }
+                WatchingActions.removeFromContinueWatching(
+                    listOf(item.parentMetaId) +
+                        com.nuvio.app.features.livetv.ondemand.VodContinueTwins.twinsOf(item.parentMetaId),
+                )
             }
         }
 
@@ -1951,6 +1995,7 @@ internal fun MainAppContent(
         }
 
         LiveTvCloudSyncPrompts()
+        AccountHistory.sync?.let { AccountHistoryDeleteQuestion(it) }
 
         val onUpdateClick = rememberSideloadUpdateAction() ?: if (AppFeaturePolicy.inAppUpdaterEnabled) {
             { appUpdaterController.checkForUpdates(force = true, showNoUpdateFeedback = true) }
@@ -2009,6 +2054,10 @@ internal fun MainAppContent(
                     sharedTransitionScope = this@SharedTransitionLayout,
                     entryProvider = entryProvider<NavKey> {
                 entry<TabsRoute> {
+                    val tabsCovered = selectedPosterActionTarget != null ||
+                        selectedContinueWatchingForActions != null ||
+                        showLibraryListPicker ||
+                        pendingTrackingRemoval != null
                     MainTabsDestination(
                         selectedTab = selectedTab,
                         initialHomeReady = initialHomeReady,
@@ -2042,6 +2091,7 @@ internal fun MainAppContent(
                             libraryDisintegrationRequests.current,
                             continueWatchingDisintegrationRequests.current,
                             requestedSettingsPageName,
+                            tabsCovered,
                         ) {
                             AppTabState(
                                 searchListState = searchListState,
@@ -2053,6 +2103,7 @@ internal fun MainAppContent(
                                 libraryDisintegrationRequest = libraryDisintegrationRequests.current,
                                 continueWatchingDisintegrationRequest = continueWatchingDisintegrationRequests.current,
                                 requestedSettingsPageName = requestedSettingsPageName,
+                                covered = tabsCovered,
                             )
                         },
                         actions = { isTabletLayout ->
@@ -2244,6 +2295,7 @@ internal fun MainAppContent(
                         sharedTransitionScope = this@SharedTransitionLayout,
                         animatedVisibilityScope = LocalNavAnimatedContentScope.current,
                         onDownloadEpisode = onDownloadMedia,
+                        onPlayFromBeginning = onPlayFromBeginning,
                     )
                 }
                 entry<PersonDetailRoute> { route ->
@@ -2563,6 +2615,11 @@ internal fun MainAppContent(
             // NuTube and Music open over everything, from the menu bar, More, Live TV or Settings.
             com.nuvio.app.features.livetv.ui.MediaPagesHost(includeBackgroundContent = ownsAppRuntime)
 
+            // The iPhone's own menu lies over the main pages: things drawn here stay clear of it.
+            val menuBarSpace = if (useNativeNavigation && useNativeTabBar && currentRoute is TabsRoute) {
+                PhoneMenuBar.space()
+            } else 0.dp
+
             selectedPosterActionTarget?.let { posterActionTarget ->
                 key(posterActionTarget) {
                     val preview = posterActionTarget.preview
@@ -2574,8 +2631,16 @@ internal fun MainAppContent(
                     )
                     val removesFromLibrary = isSaved
                     val libraryItem = posterActionTarget.libraryItem
-                        ?: preview.toLibraryItem(savedAtEpochMs = 0L)
+                        ?: preview.toLibraryItem(savedAtEpochMs = 0L).let { item ->
+                            // The account gets the title's own picture, not that of the viewer's poster service.
+                            if (AccountHistory.isOn(ProfileRepository.activeProfileId)) {
+                                item.copy(rawPosterUrl = preview.rawPosterUrl)
+                            } else {
+                                item
+                            }
+                        }
                     NuvioPosterZoomActionOverlay(
+                        bottomSpace = menuBarSpace,
                         imageUrl = selectedPosterAnchor?.imageUrl ?: preview.poster,
                         title = preview.name,
                         subtitle = preview.releaseInfo
@@ -2756,6 +2821,7 @@ internal fun MainAppContent(
                         val showManualPlayOption = streamAutoPlayEnabled && canSelectContinueWatchingStreams(item)
                         val showDetailsOption = !item.isCloudLibraryContinueWatchingItem()
                         NuvioPosterZoomActionOverlay(
+                            bottomSpace = menuBarSpace,
                             imageUrl = cloudLibraryDisplayArtworkUrl(anchor.imageUrl ?: item.poster ?: item.imageUrl),
                             title = item.title,
                             subtitle = localizedContinueWatchingSubtitle(item),
@@ -2973,6 +3039,8 @@ internal fun MainAppContent(
                 onDismiss = { resumePromptItem = null },
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
+                    // It already keeps 72 dp free below itself.
+                    .padding(bottom = (menuBarSpace - 72.dp).coerceAtLeast(0.dp))
                     .zIndex(15f),
             )
 

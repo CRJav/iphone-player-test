@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_menu_settings">Beállítások</string>
+    <string name="player_menu_speed">Sebesség</string>
+    <string name="player_menu_speed_normal">Normál</string>
+    <string name="player_menu_sleep_timer">Elalvási időzítő</string>
+    <string name="player_menu_minutes">%1$d perc</string>
+    <string name="player_menu_end_of_film">A film végén</string>
+    <string name="player_menu_end_of_episode">Az epizód végén</string>
+    <string name="player_menu_more">További lehetőségek</string>
+    <string name="player_menu_next">Következő</string>
+    <string name="player_menu_fill_screen">Képernyő kitöltése</string>
+    <string name="player_menu_toggle_subtitles">Feliratok be- vagy kikapcsolása</string>
+</resources>

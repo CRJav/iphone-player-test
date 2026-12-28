@@ -989,8 +989,6 @@
     <string name="settings_meta_none">Geen</string>
     <string name="settings_meta_overview">Overzicht</string>
     <string name="settings_meta_overview_description">Synopsis, beoordelingen, genres en belangrijkste credits.</string>
-    <string name="settings_meta_production">Productie</string>
-    <string name="settings_meta_production_description">Studio's en netwerken.</string>
     <string name="settings_meta_section_appearance">WEERGAVE</string>
     <string name="settings_meta_section_sections">SECTIES</string>
     <string name="settings_meta_tab_group_format">Tabbladgroep %1$d</string>
@@ -1621,7 +1619,6 @@
     <string name="meta_section_more_like_this_title">Meer zoals dit</string>
     <string name="meta_section_overview_description">Synopsis, beoordelingen, genres en belangrijkste credits.</string>
     <string name="meta_section_overview_title">Overzicht</string>
-    <string name="meta_section_production_description">Studio's en netwerken.</string>
     <string name="meta_section_production_title">Productie</string>
     <string name="meta_section_trailers_description">Trailerrij en snelkoppelingen voor afspelen.</string>
     <string name="network_back_online">Weer online</string>
@@ -1781,7 +1778,6 @@
     <string name="detail_logo_content_description">%1$s-logo</string>
     <string name="details_comments_load_failed">Laden van reacties mislukt</string>
     <string name="details_load_failed_all_addons">Kon details van geen enkele add-on laden.</string>
-    <string name="details_networks">Netwerken</string>
     <string name="details_no_addon_meta">Geen add-on levert meta voor deze inhoud.</string>
     <string name="download_failed">Download mislukt</string>
     <string name="downloads_channel_description">Toont live downloadvoortgang en bediening.</string>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_auto_trailers">自動播放預告片</string>
+    <string name="settings_auto_trailers_description">有預告片時，以預告片取代圖片。</string>
+    <string name="settings_auto_trailers_mobile_data">使用行動數據時也播放</string>
+    <string name="settings_auto_trailers_mobile_data_description">低數據模式一律會關閉這些預告片。</string>
+    <string name="trailer_sound_on">開啟預告片聲音</string>
+    <string name="trailer_sound_off">關閉預告片聲音</string>
+</resources>

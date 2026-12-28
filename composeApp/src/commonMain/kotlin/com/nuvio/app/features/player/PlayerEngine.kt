@@ -13,6 +13,10 @@ interface PlayerEngineController {
     fun restoreManualPictureInPicture() {}
     fun play()
     fun pause()
+    /** The pause in force outlasts leaving the app and coming back, until something plays again. */
+    fun stayPausedOnReturn() {}
+    /** Whether a pause by the viewer outlasts leaving the app; false: coming back plays, whatever paused it. */
+    fun keepViewerPause(keep: Boolean) {}
     fun seekTo(positionMs: Long)
     /** Fresh native position on the engine UI thread; null preserves unsupported/loading controls. */
     fun currentSeekPositionMs(requirePlaying: Boolean = false): Long? = null

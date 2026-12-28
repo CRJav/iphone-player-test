@@ -619,8 +619,6 @@
     <string name="settings_meta_none">Κανένα</string>
     <string name="settings_meta_overview">Επισκόπηση</string>
     <string name="settings_meta_overview_description">Σύνοψη, αξιολογήσεις, είδη και βασικοί συντελεστές.</string>
-    <string name="settings_meta_production">Παραγωγή</string>
-    <string name="settings_meta_production_description">Στούντιο και δίκτυα.</string>
     <string name="settings_meta_section_appearance">ΕΜΦΑΝΙΣΗ</string>
     <string name="settings_meta_section_sections">ΕΝΟΤΗΤΕΣ</string>
     <string name="settings_meta_tab_group_format">Ομάδα καρτελών %1$d</string>
@@ -1254,7 +1252,6 @@
     <string name="meta_section_more_like_this_title">Περισσότερα σαν αυτό</string>
     <string name="meta_section_overview_description">Σύνοψη, αξιολογήσεις, είδη και βασικοί συντελεστές.</string>
     <string name="meta_section_overview_title">Επισκόπηση</string>
-    <string name="meta_section_production_description">Στούντιο και δίκτυα.</string>
     <string name="meta_section_production_title">Παραγωγή</string>
     <string name="meta_section_trailers_description">Ράγα τρέιλερ και συντομεύσεις αναπαραγωγής.</string>
     <string name="network_back_online">Πάλι συνδεδεμένο</string>
@@ -1402,7 +1399,6 @@
     <string name="detail_logo_content_description">Λογότυπο %1$s</string>
     <string name="details_comments_load_failed">Αποτυχία φόρτωσης σχολίων</string>
     <string name="details_load_failed_all_addons">Αδυναμία φόρτωσης λεπτομερειών από οποιοδήποτε πρόσθετο.</string>
-    <string name="details_networks">Δίκτυα</string>
     <string name="details_no_addon_meta">Κανένα πρόσθετο δεν παρέχει μεταδεδομένα για αυτό το περιεχόμενο.</string>
     <string name="download_failed">Η λήψη απέτυχε</string>
     <string name="downloads_channel_description">Εμφανίζει ζωντανή πρόοδο λήψης και ελέγχους.</string>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="menu_bar_small">Kleines Menü beim Scrollen</string>
+    <string name="menu_bar_small_description">Beim Scrollen nach unten wird das Menü zu einer kleinen Taste. Aus: Das ganze Menü bleibt sichtbar.</string>
+    <string name="menu_bar_hint">Die Seiten folgen dieser Reihenfolge. Die Suche ist immer die runde Taste rechts. Schieben Sie das Menü zur Seite, um weitere Seiten zu erreichen.</string>
+    <string name="menu_bar_whole">%1$s, zeigt das ganze Menü</string>
+</resources>

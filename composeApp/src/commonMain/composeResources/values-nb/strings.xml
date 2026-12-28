@@ -757,7 +757,6 @@
     <string name="details_load_failed_all_addons">Kunne ikke laste detaljer fra noen tillegg.</string>
     <string name="details_more_like_this">Mer som dette</string>
     <string name="details_movie_details">Filmdetaljer</string>
-    <string name="details_networks">Nettverk</string>
     <string name="details_no_addon_meta">Ingen tillegg gir meta for dette innholdet.</string>
     <string name="details_origin_country">Opprinnelsesland</string>
     <string name="details_original_language">Originalspråk</string>
@@ -1012,7 +1011,6 @@
     <string name="meta_section_more_like_this_title">Mer som dette</string>
     <string name="meta_section_overview_description">Sammendrag, vurderinger, sjangre og kjerne-credits.</string>
     <string name="meta_section_overview_title">Oversikt</string>
-    <string name="meta_section_production_description">Studioer og nettverk.</string>
     <string name="meta_section_production_title">Produksjon</string>
     <string name="meta_section_trailers_description">Trailer-rad og avspillings-snarveier.</string>
     <string name="network_back_online">Tilbake online</string>
@@ -1665,8 +1663,6 @@ Du bruker denne funksjonen helt på eget ansvar. P2P kan deaktiveres når som he
     <string name="settings_meta_overview_description">Sammendrag, vurderinger, sjangre og kjerne-credits.</string>
     <string name="settings_meta_poster_transition">Plakatovergang</string>
     <string name="settings_meta_poster_transition_description">Utvid og slør plakater når detaljer åpnes.</string>
-    <string name="settings_meta_production">Produksjon</string>
-    <string name="settings_meta_production_description">Studioer og nettverk.</string>
     <string name="settings_meta_section_appearance">UTSEENDE</string>
     <string name="settings_meta_section_sections">SEKSJONER</string>
     <string name="settings_meta_tab_group_format">Fanegruppe %1$d</string>

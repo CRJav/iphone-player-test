@@ -34,6 +34,7 @@ fun HomeSkeletonHero(
     modifier: Modifier = Modifier,
     viewportHeight: Dp? = null,
     mobileBelowSectionHeightHint: Dp? = null,
+    phoneDesign: Boolean = false,
 ) {
     BoxWithConstraints(
         modifier = modifier
@@ -44,6 +45,7 @@ fun HomeSkeletonHero(
             maxWidthDp = maxWidth.value,
             viewportHeightDp = viewportHeight?.value,
             mobileBelowSectionHeightHintDp = mobileBelowSectionHeightHint?.value,
+            phoneDesign = phoneDesign,
         )
         val containerWidth = maxWidth
 

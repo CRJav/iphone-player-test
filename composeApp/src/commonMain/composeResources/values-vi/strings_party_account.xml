@@ -1,5 +1,5 @@
 <resources>
-    <string name="party_account_note">Đăng nhập bằng tài khoản Nuvio. Tài khoản dùng để xem chung và để sao chép từ tài khoản khi bạn yêu cầu: thư viện, lịch sử và cài đặt của bạn vẫn ở trên điện thoại này.</string>
+    <string name="party_account_note">Đăng nhập bằng tài khoản Nuvio. Tài khoản dùng để xem chung và để sao chép từ tài khoản khi bạn yêu cầu. Thư viện và lịch sử của bạn vẫn ở trên điện thoại này chừng nào bạn chưa bật đồng bộ với tài khoản.</string>
     <string name="party_account_expired">Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại.</string>
     <string name="party_account_refused">Sai email hoặc mật khẩu.</string>
     <string name="party_account_unreachable">Không thể đăng nhập. Hãy kiểm tra kết nối rồi thử lại.</string>

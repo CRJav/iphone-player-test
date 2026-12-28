@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="details_where_to_watch">Hvor kan du se</string>
+    <string name="details_where_to_watch_description">Tjenester for strømming, leie og kjøp i din region.</string>
+    <string name="details_where_to_watch_source">JustWatch via TMDB · %1$s</string>
+    <string name="details_reviews">Anmeldelser</string>
+    <string name="details_reviews_description">Seeranmeldelser med poeng fra TMDB.</string>
+    <string name="details_reviews_source">fra TMDB</string>
+    <string name="watch_provider_stream">Strøm</string>
+    <string name="watch_provider_free">Gratis</string>
+    <string name="watch_provider_rent">Lei</string>
+    <string name="watch_provider_buy">Kjøp</string>
+</resources>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_menu_settings">Setări</string>
+    <string name="player_menu_speed">Viteză</string>
+    <string name="player_menu_speed_normal">Normală</string>
+    <string name="player_menu_sleep_timer">Temporizator de somn</string>
+    <string name="player_menu_minutes">%1$d min</string>
+    <string name="player_menu_end_of_film">Sfârșitul acestui film</string>
+    <string name="player_menu_end_of_episode">Sfârșitul acestui episod</string>
+    <string name="player_menu_more">Mai multe opțiuni</string>
+    <string name="player_menu_next">Următorul</string>
+    <string name="player_menu_fill_screen">Umple ecranul</string>
+    <string name="player_menu_toggle_subtitles">Activează sau dezactivează subtitrările</string>
+</resources>

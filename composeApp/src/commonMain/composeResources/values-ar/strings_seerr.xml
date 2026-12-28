@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="compose_settings_page_seerr">Seerr</string>
+    <string name="settings_content_discovery_seerr_description">اطلب الأفلام والمسلسلات من صفحاتها.</string>
+    <string name="seerr_account_title">تسجيل الدخول باستخدام</string>
+    <string name="seerr_account_description">استخدم مستخدم Jellyfin أو مستخدم Seerr محليًا. تُستخدم كلمة المرور لتسجيل الدخول فقط.</string>
+    <string name="seerr_account_local">مستخدم Seerr</string>
+    <string name="seerr_address">عنوان الخادم</string>
+    <string name="seerr_address_help">ابدأ بـ http:// أو https://.</string>
+    <string name="seerr_signed_in_as">تم تسجيل الدخول باسم %1$s</string>
+    <string name="seerr_session_ended">لم يعد Seerr يقبل تسجيل الدخول هذا. سجّل الدخول مجددًا.</string>
+    <string name="seerr_error_address">أدخل عنوان خادم صالحًا.</string>
+    <string name="seerr_error_unreachable">تعذّر الوصول إلى Seerr.</string>
+    <string name="seerr_error_redirect">هذا العنوان يحوّل إلى عنوان آخر. أدخل ذلك العنوان.</string>
+    <string name="seerr_error_email">أدخل البريد الإلكتروني لمستخدم Seerr.</string>
+    <string name="seerr_error_wrong">المستخدم أو كلمة المرور غير صحيحة.</string>
+    <string name="seerr_error_no_access">لا يملك هذا المستخدم صلاحية الوصول إلى Seerr.</string>
+    <string name="seerr_error_disabled">طريقة تسجيل الدخول هذه معطّلة في Seerr.</string>
+    <string name="seerr_error_jellyfin">تعذّر على Seerr الوصول إلى Jellyfin.</string>
+    <string name="seerr_error_other">تعذّر تسجيل الدخول إلى Seerr.</string>
+    <string name="seerr_request">طلب</string>
+    <string name="seerr_request_rest">طلب الباقي</string>
+    <string name="seerr_checking">جارٍ التحقق…</string>
+    <string name="seerr_requested">تم الطلب</string>
+    <string name="seerr_waiting">قيد الانتظار</string>
+    <string name="seerr_minutes_left">بقي %1$s د</string>
+    <string name="seerr_in_jellyfin">في Jellyfin</string>
+    <string name="seerr_season">الموسم %1$s</string>
+    <string name="seerr_seasons">المواسم %1$s</string>
+    <string name="seerr_unreachable">تعذّر الوصول إلى Seerr</string>
+    <string name="seerr_try_again">حاول مجددًا</string>
+    <string name="seerr_refused">رفض Seerr الطلب.</string>
+    <string name="seerr_sign_in_again">سجّل الدخول إلى Seerr مجددًا من الإعدادات.</string>
+    <string name="seerr_jellyfin_none">لا يوجد خادم Jellyfin متصل في الإعدادات ضمن خوادم الوسائط.</string>
+    <string name="seerr_jellyfin_unreachable">تعذّر الوصول إلى Jellyfin.</string>
+    <string name="seerr_jellyfin_not_found">لم يُعثر على هذا العنوان في Jellyfin.</string>
+</resources>

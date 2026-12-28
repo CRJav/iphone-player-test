@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_menu_settings">সেটিংস</string>
+    <string name="player_menu_speed">গতি</string>
+    <string name="player_menu_speed_normal">স্বাভাবিক</string>
+    <string name="player_menu_sleep_timer">স্লিপ টাইমার</string>
+    <string name="player_menu_minutes">%1$d মিনিট</string>
+    <string name="player_menu_end_of_film">এই চলচ্চিত্রের শেষে</string>
+    <string name="player_menu_end_of_episode">এই পর্বের শেষে</string>
+    <string name="player_menu_more">আরও বিকল্প</string>
+    <string name="player_menu_next">পরবর্তী</string>
+    <string name="player_menu_fill_screen">স্ক্রিন পূর্ণ করুন</string>
+    <string name="player_menu_toggle_subtitles">সাবটাইটেল চালু বা বন্ধ করুন</string>
+</resources>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_menu_settings">Налаштування</string>
+    <string name="player_menu_speed">Швидкість</string>
+    <string name="player_menu_speed_normal">Звичайна</string>
+    <string name="player_menu_sleep_timer">Таймер сну</string>
+    <string name="player_menu_minutes">%1$d хв</string>
+    <string name="player_menu_end_of_film">Кінець цього фільму</string>
+    <string name="player_menu_end_of_episode">Кінець цієї серії</string>
+    <string name="player_menu_more">Інші параметри</string>
+    <string name="player_menu_next">Наступна</string>
+    <string name="player_menu_fill_screen">Заповнити екран</string>
+    <string name="player_menu_toggle_subtitles">Увімкнути або вимкнути субтитри</string>
+</resources>

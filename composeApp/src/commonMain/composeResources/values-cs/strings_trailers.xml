@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_auto_trailers">Přehrávat trailery automaticky</string>
+    <string name="settings_auto_trailers_description">Pokud je k dispozici trailer, zobrazí se místo obrázku.</string>
+    <string name="settings_auto_trailers_mobile_data">Také přes mobilní data</string>
+    <string name="settings_auto_trailers_mobile_data_description">Režim nízkých dat tyto trailery vždy vypne.</string>
+    <string name="trailer_sound_on">Zapnout zvuk traileru</string>
+    <string name="trailer_sound_off">Vypnout zvuk traileru</string>
+</resources>

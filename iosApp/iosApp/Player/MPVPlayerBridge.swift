@@ -4,6 +4,7 @@ import AVFoundation
 import CallKit
 import Libmpv
 import ComposeApp
+import Network
 
 // MARK: - Player Bridge Implementation (Kotlin protocol conformance)
 
@@ -69,6 +70,9 @@ final class MPVPlayerBridgeImpl: NSObject, NuvioPlayerBridge {
 
     func play() { playerVC?.playPlayback() }
     func pause() { playerVC?.pausePlayback() }
+    func stayPausedOnReturn() { playerVC?.staysPausedOnReturn = true }
+    // Can come before the first load, which would create the controller.
+    func keepViewerPause(keep: Bool) { ensurePlayerViewController().keepsViewerPause = keep }
     func seekTo(positionMs: Int64) { playerVC?.seekToMs(positionMs) }
     func seekBy(offsetMs: Int64) { playerVC?.seekByMs(offsetMs) }
     func setSystemControlHandler(handler: PlayerSystemControlHandler?) {
@@ -368,6 +372,14 @@ final class MPVPlayerViewController: UIViewController {
     /// Another number with every load, so that a timer of the previous one leaves the new file alone.
     private var loadSerial: UInt = 0
     private var windowSwitch: WindowSwitch?
+    /// The sleep timer's pause: coming back to the app shows the picture, but does not play. Any play ends it.
+    var staysPausedOnReturn = false
+    /// Films and episodes: the viewer's own pause outlasts leaving the app.
+    var keepsViewerPause = false
+    /// The pause in force is the app's own, made of something that played when the app went away. Any play ends it.
+    private var pausedForBackground = false
+    /// A pause that came before mpv was there. A play in between ends it.
+    private var pausesAtSetup = false
     /// For the log.
     var isAudioInterrupted: Bool { audioSessionController.isInterrupted }
     /// The window is told "playing" between two channels.
@@ -664,6 +676,9 @@ final class MPVPlayerViewController: UIViewController {
         packetLimitMiB = nil
         nextBudgetCheck = .infinity
         applyAudioLanguagePreferences(preferredAudioLanguages)
+        // mpv keeps it over every load.
+        if pausesAtSetup, keepsViewerPause { setFlag("pause", true) }
+        pausesAtSetup = false
 
         // Observe properties
         mpv_observe_property(mpv, 0, "pause", MPV_FORMAT_FLAG)
@@ -725,8 +740,15 @@ final class MPVPlayerViewController: UIViewController {
     func pauseBackgroundPlayback() {
         // No window left to wait for a picture in; the new channel stays paused for the return, like any other.
         finishWindowSwitch(error: "The window was closed.")
-        pausePlayback()
+        pauseForBackground()
         setStringProperty("vid", "no")
+    }
+
+    /// The app's own pause. What was paused already stays the viewer's, also when this comes twice.
+    func pauseForBackground() {
+        guard mpv != nil else { return }
+        if !getFlag("pause") { pausedForBackground = true }
+        pausePlayback()
     }
 
     func restoreBackgroundVideo() {
@@ -738,8 +760,18 @@ final class MPVPlayerViewController: UIViewController {
         // AVKit can release the PiP lease before SwiftUI reports .active.
         IosWireGuardRuntime.shared.applicationWillEnterForeground()
         let wasInPictureInPicture = pictureInPictureController?.enteredForeground() == true
-        if wasInPictureInPicture { return }
+        if wasInPictureInPicture {
+            // The window was closed while the app was away: the film is still paused now, and from here on that is the
+            // viewer's pause. Without this the next return, or the next load by the app, would start it.
+            if pausedForBackground, keepsViewerPause, getFlag("pause") {
+                _ = systemControlHandler?.handleSetPlaying(playing: false)
+            }
+            pausedForBackground = false
+            return
+        }
         restoreBackgroundVideo()
+        if staysPausedOnReturn { return }
+        if keepsViewerPause, !pausedForBackground, getFlag("pause") { return }
         playPlayback()
     }
 
@@ -1022,7 +1054,8 @@ final class MPVPlayerViewController: UIViewController {
     // Requests from PiP and Now Playing go to the session controller when one handles them.
     func requestSystemPlaying(_ playing: Bool) {
         if systemControlHandler?.handleSetPlaying(playing: playing) == true { return }
-        if playing { playPlayback() } else { pausePlayback() }
+        // A pause pressed after the app's own one is the viewer's from then on.
+        if playing { playPlayback() } else { pausedForBackground = false; pausePlayback() }
     }
 
     func requestSystemSeekTo(_ positionMs: Int64) {
@@ -1036,8 +1069,13 @@ final class MPVPlayerViewController: UIViewController {
     }
 
     func playPlayback() {
-        guard mpv != nil else { return }
+        guard mpv != nil else {
+            pausesAtSetup = false
+            return
+        }
         windowSwitch?.pausedByViewer = false
+        staysPausedOnReturn = false
+        pausedForBackground = false
         publishNowPlayingForPlaybackSession()
         setFlag("pause", false)
         isPlayerPlaying = true
@@ -1045,7 +1083,10 @@ final class MPVPlayerViewController: UIViewController {
     }
 
     func pausePlayback() {
-        guard mpv != nil else { return }
+        guard mpv != nil else {
+            pausesAtSetup = true
+            return
+        }
         windowSwitch?.pausedByViewer = true
         setFlag("pause", true)
         isPlayerPlaying = false
@@ -1497,7 +1538,9 @@ final class MPVPlayerViewController: UIViewController {
         let seeking = getFlag("seeking")
         let bufferingCache = getFlag("paused-for-cache")
 
-        isPlayerLoading = (idle && !paused && !eofReached) || seeking || bufferingCache
+        // A film that opens paused is ready only once its file is open: mpv drops the seek to the start position before that.
+        let opensPaused = paused && keepsViewerPause && !isFileLoaded
+        isPlayerLoading = (idle && !paused && !eofReached) || seeking || bufferingCache || opensPaused
         isPlayerPlaying = !paused && !idle && !eofReached
         isPlayerEnded = eofReached
         durationMs = Int64(duration * 1000)
@@ -2003,6 +2046,8 @@ private final class LowPowerSource: NSObject, IosLowPowerSource {
 }
 
 enum NuvioPlayerRegistration {
+    private static let pathMonitor = NWPathMonitor()
+
     /// Tells Kotlin's PlayerWindow where the app is and whether the phone is locked.
     private static let watchApp: Void = {
         PlayerWindow_iosKt.installIosPlayerWindow(lowPower: LowPowerSource())
@@ -2019,6 +2064,14 @@ enum NuvioPlayerRegistration {
         _ = center.addObserver(forName: UIApplication.protectedDataDidBecomeAvailableNotification, object: nil, queue: nil) { _ in
             PlayerWindow_iosKt.setIosPhoneLocked(locked: false)
         }
+        // For trailers that play by themselves. A hotspot is "expensive" too, but it is Wi-Fi.
+        NuvioPlayerRegistration.pathMonitor.pathUpdateHandler = { path in
+            AutoTrailers_iosKt.setIosTrailerNetwork(
+                mobileData: path.usesInterfaceType(.cellular) || (path.isExpensive && !path.usesInterfaceType(.wifi)),
+                lowDataMode: path.isConstrained
+            )
+        }
+        NuvioPlayerRegistration.pathMonitor.start(queue: .main)
     }()
 
     static func register() {

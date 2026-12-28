@@ -139,6 +139,9 @@ internal fun PlayerControlsShell(
     foldLayout: Boolean = false,
     gestureController: PlayerGestureController? = null,
     onWake: () -> Unit = {},
+    /** Set in the new design, which has its own buttons; [useLegacyLayout] has no effect there. */
+    newDesignHeights: PlayerOverlayHeights? = null,
+    onSettingsClick: () -> Unit = {},
 ) {
     if (foldLayout) {
         FoldControls(
@@ -181,6 +184,43 @@ internal fun PlayerControlsShell(
             gestureController = gestureController,
             dimmed = !showPlaybackControls,
             onWake = onWake,
+            horizontalSafePadding = horizontalSafePadding,
+            modifier = modifier,
+        )
+        return
+    }
+    if (newDesignHeights != null) {
+        NewPlayerControls(
+            title = title,
+            seasonNumber = seasonNumber,
+            episodeNumber = episodeNumber,
+            episodeTitle = episodeTitle,
+            badges = badges,
+            playbackSnapshot = playbackSnapshot,
+            displayedPositionMs = displayedPositionMs,
+            chapters = chapters,
+            metrics = metrics,
+            resizeMode = resizeMode,
+            heights = newDesignHeights,
+            showButtons = showPlaybackControls,
+            onInteraction = onInteraction,
+            onBack = onBack,
+            onLockToggle = onLockToggle,
+            onResizeModeClick = onResizeModeClick,
+            onStreamInfoClick = onStreamInfoClick,
+            onPictureInPictureClick = onPictureInPictureClick,
+            gestureController = gestureController,
+            onSeekBack = onSeekBack,
+            onTogglePlayback = onTogglePlayback,
+            onSeekForward = onSeekForward,
+            onEpisodesClick = onEpisodesClick,
+            onNextEpisodeClick = onNextEpisodeClick,
+            onSettingsClick = onSettingsClick,
+            onScrubChange = onScrubChange,
+            onScrubFinished = onScrubFinished,
+            parentalWarnings = parentalWarnings,
+            showParentalGuide = showParentalGuide,
+            onParentalGuideAnimationComplete = onParentalGuideAnimationComplete,
             horizontalSafePadding = horizontalSafePadding,
             modifier = modifier,
         )

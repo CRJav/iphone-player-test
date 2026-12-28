@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_menu_settings">Ayarlar</string>
+    <string name="player_menu_speed">Hız</string>
+    <string name="player_menu_speed_normal">Normal</string>
+    <string name="player_menu_sleep_timer">Uyku zamanlayıcısı</string>
+    <string name="player_menu_minutes">%1$d dk</string>
+    <string name="player_menu_end_of_film">Bu filmin sonu</string>
+    <string name="player_menu_end_of_episode">Bu bölümün sonu</string>
+    <string name="player_menu_more">Diğer seçenekler</string>
+    <string name="player_menu_next">Sonraki</string>
+    <string name="player_menu_fill_screen">Ekranı doldur</string>
+    <string name="player_menu_toggle_subtitles">Altyazıları aç veya kapat</string>
+</resources>

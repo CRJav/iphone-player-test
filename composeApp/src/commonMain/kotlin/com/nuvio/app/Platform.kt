@@ -8,6 +8,9 @@ expect fun getPlatform(): Platform
 
 internal expect val isIos: Boolean
 
+/** An iPhone, not an iPad. */
+internal expect val isIphone: Boolean
+
 internal expect val isLowMemoryIosDevice: Boolean
 
 internal expect val appDeepLinkScheme: String

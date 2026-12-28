@@ -162,6 +162,10 @@ class InAppYouTubeExtractor {
     suspend fun extractSingleUrl(youtubeUrl: String): String? =
         extract(youtubeUrl, singleUrl = true)?.videoUrl
 
+    /** What Apple's own player can open, see [chooseAvPlayerTrailer]. Stops asking at the first HLS playlist. */
+    suspend fun extractAvPlayerSource(youtubeUrl: String): TrailerPlaybackSource? =
+        extract(youtubeUrl, singleUrl = false, forAvPlayer = true)
+
     suspend fun extractAudioDownloadOption(
         youtubeUrl: String,
         excludedClients: Set<String> = emptySet(),
@@ -200,6 +204,7 @@ class InAppYouTubeExtractor {
         maxAudioBitrateKbps: Int? = null,
         preferredVideoHeight: Int? = null,
         preferredVideoCodec: String? = null,
+        forAvPlayer: Boolean = false,
     ): TrailerPlaybackSource? = withContext(Dispatchers.Default) {
         if (youtubeUrl.isBlank()) return@withContext null
 
@@ -215,15 +220,16 @@ class InAppYouTubeExtractor {
                     maxAudioBitrateKbps,
                     preferredVideoHeight,
                     preferredVideoCodec,
+                    forAvPlayer,
                 )
             }
         } catch (timeout: TimeoutCancellationException) {
-            log.w { "Trailer extractor timed out for $youtubeUrl" }
+            log.w { "Trailer extractor timed out" }
             null
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (failure: Exception) {
-            log.w { "Trailer extractor failed for $youtubeUrl: ${failure.message}" }
+            log.w { "Trailer extractor failed: ${failure::class.simpleName}" }
             null
         }
     }
@@ -238,6 +244,7 @@ class InAppYouTubeExtractor {
         maxAudioBitrateKbps: Int?,
         preferredVideoHeight: Int?,
         preferredVideoCodec: String?,
+        forAvPlayer: Boolean,
     ): TrailerPlaybackSource? {
         val videoId = extractVideoId(youtubeUrl) ?: return null
 
@@ -270,6 +277,7 @@ class InAppYouTubeExtractor {
         for (attempt in 0..1) {
             val previousCandidateCount = candidateCount()
             for (client in CLIENTS) {
+                if (forAvPlayer && manifestUrls.isNotEmpty()) break
                 runCatching {
                 val playerResponse = fetchPlayerResponse(
                     apiKey = apiKey,
@@ -371,7 +379,7 @@ class InAppYouTubeExtractor {
                 }
                 }.onFailure { failure ->
                     if (failure is CancellationException) throw failure
-                    log.w { "YouTube ${client.key} lookup failed: ${failure.message}" }
+                    log.w { "YouTube ${client.key} lookup failed: ${failure::class.simpleName}" }
                 }
             }
             if (attempt == 1 || candidateCount() > previousCandidateCount) break
@@ -404,8 +412,19 @@ class InAppYouTubeExtractor {
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {
-                log.w { "YouTube $clientKey HLS manifest lookup failed: ${failure.message}" }
+                log.w { "YouTube $clientKey HLS manifest lookup failed: ${failure::class.simpleName}" }
             }
+        }
+
+        if (forAvPlayer) {
+            fun formats(items: List<StreamCandidate>) = sortCandidates(items)
+                .map { TrailerFormat(url = it.url, container = it.ext, codec = it.videoCodec, height = it.height) }
+            return chooseAvPlayerTrailer(
+                hlsUrl = selectSingleUrlManifest(bestManifest),
+                combined = formats(progressive),
+                pictures = formats(adaptiveVideo),
+                sounds = formats(adaptiveAudio),
+            )
         }
 
         val bestProgressive = pickPreferredVideo(progressive, preferredVideoHeight, preferredVideoCodec)

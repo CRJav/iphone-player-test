@@ -54,6 +54,7 @@ import com.nuvio.app.core.ui.NuvioToastController
 import com.nuvio.app.core.ui.nuvio
 import com.nuvio.app.features.livetv.data.LiveTvPreferences
 import com.nuvio.app.features.livetv.data.PrefValue
+import com.nuvio.app.features.livetv.data.bool
 import com.nuvio.app.features.livetv.data.str
 import com.nuvio.app.features.livetv.model.LiveTvSettings
 import com.nuvio.app.features.livetv.ondemand.OnDemandRepository
@@ -63,6 +64,7 @@ import com.nuvio.app.features.settings.SettingsGroup
 import com.nuvio.app.features.settings.SettingsGroupDivider
 import com.nuvio.app.features.settings.SettingsNavigationRow
 import com.nuvio.app.features.settings.SettingsSection
+import com.nuvio.app.features.settings.SettingsSwitchRow
 import com.nuvio.app.features.settings.settingsCardSegment
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -81,6 +83,9 @@ import nuvio.composeapp.generated.resources.livetv_on_demand
 import nuvio.composeapp.generated.resources.livetv_recordings
 import nuvio.composeapp.generated.resources.livetv_sports
 import nuvio.composeapp.generated.resources.livetv_title
+import nuvio.composeapp.generated.resources.menu_bar_hint
+import nuvio.composeapp.generated.resources.menu_bar_small
+import nuvio.composeapp.generated.resources.menu_bar_small_description
 import nuvio.composeapp.generated.resources.mobile_music_enabled
 import nuvio.composeapp.generated.resources.mobile_videos_enabled
 import nuvio.composeapp.generated.resources.phone_menu_bar
@@ -142,6 +147,8 @@ internal data class PhoneMenuLayout(
 internal object PhoneMenu {
     const val MAX_BAR = 5
     private const val ROW_KEY = "phone_menu:"
+    /** First in an order saved on an iPhone since version 11. */
+    private const val V11 = "v11"
 
     /** The menu setup controls Android navigation and the order/visibility of iOS root tabs. */
     val supported: Boolean get() = true
@@ -151,8 +158,20 @@ internal object PhoneMenu {
     val inUse: StateFlow<Boolean> = _inUse.asStateFlow()
     fun setInUse(value: Boolean) { _inUse.value = value }
 
-    val defaultLayout = PhoneMenuLayout(
-        order = MenuPage.entries.toList(),
+    /** The pages the iPhone's own menu can show. */
+    val nativePages = setOf(
+        MenuPage.Home, MenuPage.Search, MenuPage.Library, MenuPage.LiveTv,
+        MenuPage.Sports, MenuPage.NuTube, MenuPage.Music,
+    )
+
+    /** The iPhone's own order. Search is last: it is the round button at the right, not a page in the bar. */
+    private val iphoneOrder: List<MenuPage> =
+        listOf(MenuPage.Home, MenuPage.LiveTv, MenuPage.Sports, MenuPage.Library).let { first ->
+            first + MenuPage.entries.filter { it !in first && it != MenuPage.Search } + MenuPage.Search
+        }
+
+    fun defaultLayout(iphone: Boolean = isIphone) = PhoneMenuLayout(
+        order = if (iphone) iphoneOrder else MenuPage.entries.toList(),
         bar = setOf(MenuPage.Home, MenuPage.Search, MenuPage.Library, MenuPage.LiveTv, MenuPage.Sports),
     )
 
@@ -166,18 +185,20 @@ internal object PhoneMenu {
 
     fun current(): PhoneMenuLayout = decode(LiveTvPreferences.rawDevice.value.str(key()))
 
-    fun decode(raw: String?): PhoneMenuLayout {
-        if (raw.isNullOrBlank()) return defaultLayout
+    fun decode(raw: String?, iphone: Boolean = isIphone): PhoneMenuLayout {
+        if (raw.isNullOrBlank()) return defaultLayout(iphone)
         val order = mutableListOf<MenuPage>()
         val bar = mutableSetOf<MenuPage>()
         val hidden = mutableSetOf<MenuPage>()
+        // Before version 11 "off" did nothing to Search and Library on an iPhone, so it isn't what the user sees or wants.
+        val offHadNoEffect = iphone && raw.substringBefore(',') != V11
         raw.split(',').forEach { part ->
             val page = MenuPage.ofId(part.substringBefore(':').trim()) ?: return@forEach
             if (page in order) return@forEach
             order += page
             when (part.substringAfter(':', "bar").trim()) {
                 "bar" -> bar += page
-                "off" -> if (page.localShortcut) hidden += page
+                "off" -> if (offHadNoEffect && page in nativePages) bar += page else if (page.localShortcut) hidden += page
             }
         }
         // Pages added in a later version go at the end, under More.
@@ -186,11 +207,20 @@ internal object PhoneMenu {
         order.remove(MenuPage.Home)
         order.add(0, MenuPage.Home)
         bar += MenuPage.Home
+        if (iphone) {
+            // Version 10 saved the whole order also when only a page was switched off, so its default order there
+            // is no choice: such a phone gets the new one. An order chosen since then carries the [V11] mark.
+            val chosen = raw.substringBefore(',') == V11 ||
+                order.filter { it in nativePages } != MenuPage.entries.filter { it in nativePages }
+            if (!chosen) return PhoneMenuLayout(iphoneOrder, bar, hidden)
+            order.remove(MenuPage.Search)
+            order += MenuPage.Search
+        }
         return PhoneMenuLayout(order, bar, hidden)
     }
 
-    fun encode(layout: PhoneMenuLayout): String =
-        layout.order.joinToString(",") { page ->
+    fun encode(layout: PhoneMenuLayout, iphone: Boolean = isIphone): String =
+        layout.order.joinToString(",", prefix = if (iphone) "$V11," else "") { page ->
             when (page) {
                 in layout.hidden -> "${page.id}:off"
                 in layout.bar -> "${page.id}:bar"
@@ -219,6 +249,22 @@ internal object PhoneMenu {
         changes.intValue++
     }
 
+    // The switch "Small menu while scrolling" (iPhone): on this device for each profile, like the order. On when unset.
+    private fun smallKey(profile: Int = LiveTvPreferences.activeProfile.value) = "phone_menu_small_p$profile"
+
+    val smallWhileScrollingFlow: Flow<Boolean> =
+        combine(LiveTvPreferences.rawDevice, LiveTvPreferences.activeProfile) { device, profile ->
+            device.bool(smallKey(profile)) ?: true
+        }
+
+    fun smallWhileScrolling(): Boolean = LiveTvPreferences.rawDevice.value.bool(smallKey()) ?: true
+
+    fun setSmallWhileScrolling(on: Boolean) {
+        val k = smallKey()
+        LiveTvPreferences.editDevice { it[k] = PrefValue.Bool(on) }
+        PhoneMenuBar.showWhole()
+    }
+
     /** The pages that show in the bar, in order, and whether More is needed for the rest. */
     fun barPages(layout: PhoneMenuLayout, visible: Set<MenuPage>): List<MenuPage> =
         layout.order.filter { it in visible && it !in layout.hidden && it in layout.bar }.take(MAX_BAR)
@@ -228,10 +274,10 @@ internal object PhoneMenu {
         return layout.order.filter { it in visible && it !in layout.hidden && it !in bar }
     }
 
-    /** Ordered iOS root destinations; SwiftUI moves items after the fifth into its native More list. */
-    fun nativeTabOrder(layout: PhoneMenuLayout, visible: Set<MenuPage>): String =
+    /** Ordered iOS root destinations. On the iPhone without the pages switched off, and Search (its own button) last. */
+    fun nativeTabOrder(layout: PhoneMenuLayout, visible: Set<MenuPage>, iphone: Boolean = isIphone): String =
         layout.order.mapNotNull { page ->
-            if (page !in visible) return@mapNotNull null
+            if (page !in visible || (iphone && page in layout.hidden)) return@mapNotNull null
             when (page) {
                 MenuPage.Home -> AppScreenTab.Home.name
                 MenuPage.Search -> AppScreenTab.Search.name
@@ -272,6 +318,7 @@ internal object PhoneMenu {
         val from = MenuPage.ofId((fromKey as? String)?.removePrefix(ROW_KEY) ?: return false) ?: return false
         val to = MenuPage.ofId((toKey as? String)?.removePrefix(ROW_KEY) ?: return false) ?: return false
         if (from == MenuPage.Home || to == MenuPage.Home || from == to) return false
+        if (isIphone && (from == MenuPage.Search || to == MenuPage.Search)) return false
         val l = current()
         val order = l.order.toMutableList()
         val target = order.indexOf(to)
@@ -298,6 +345,15 @@ internal object PhoneMenu {
             save(layout.copy(bar = layout.bar - page, hidden = layout.hidden + page))
         } else {
             setFeatureEnabled(page, false)
+        }
+    }
+
+    fun turnOn(page: MenuPage) {
+        if (page.localShortcut) {
+            val layout = current()
+            save(layout.copy(bar = layout.bar + page, hidden = layout.hidden - page))
+        } else {
+            setFeatureEnabled(page, true)
         }
     }
 
@@ -485,7 +541,9 @@ internal fun LazyListScope.phoneMenuSettingsContent(isTablet: Boolean) {
             },
         ) {
             Text(
-                text = if (isIos) {
+                text = if (isIphone) {
+                    stringResource(Res.string.menu_bar_hint)
+                } else if (isIos) {
                     "Enabled tabs follow this order. iOS puts tabs after the fifth under More."
                 } else {
                     stringResource(Res.string.phone_menu_hint, PhoneMenu.MAX_BAR)
@@ -497,12 +555,8 @@ internal fun LazyListScope.phoneMenuSettingsContent(isTablet: Boolean) {
         }
     }
     // iOS configures root tabs only; Android also exposes Live TV subpages here.
-    val nativeTabPages = setOf(
-        MenuPage.Home, MenuPage.Search, MenuPage.Library, MenuPage.LiveTv,
-        MenuPage.Sports, MenuPage.NuTube, MenuPage.Music,
-    )
     val pages = PhoneMenu.observedLayout().order.filter { page ->
-        (if (isIos) page in nativeTabPages else true) &&
+        (if (isIos) page in PhoneMenu.nativePages else true) &&
             (page != MenuPage.NuTube || MediaPages.videosAvailable) &&
             (page != MenuPage.Music || MediaPages.available)
     }
@@ -516,6 +570,19 @@ internal fun LazyListScope.phoneMenuSettingsContent(isTablet: Boolean) {
             isTablet = isTablet,
             isNativeTabs = isIos,
         )
+    }
+    if (isIphone) item(key = "phone_menu_small") {
+        val small by remember { PhoneMenu.smallWhileScrollingFlow }
+            .collectAsStateWithLifecycle(PhoneMenu.smallWhileScrolling())
+        SettingsGroup(isTablet = isTablet) {
+            SettingsSwitchRow(
+                title = stringResource(Res.string.menu_bar_small),
+                description = stringResource(Res.string.menu_bar_small_description),
+                checked = small,
+                isTablet = isTablet,
+                onCheckedChange = PhoneMenu::setSmallWhileScrolling,
+            )
+        }
     }
 }
 
@@ -536,7 +603,9 @@ private fun androidx.compose.foundation.lazy.LazyItemScope.PhoneMenuRow(
     val labels = MenuPage.entries.associateWith { it.label() }
     val on = PhoneMenu.isOn(page, layout, live, sports.showInSidebar)
     val inBar = page in layout.bar
-    NuvioReorderableItem(key = PhoneMenu.rowKey(page), enabled = page != MenuPage.Home) { handle, dragging ->
+    // The iPhone's Search is always the round button at the right.
+    val fixedPlace = page == MenuPage.Home || (isIphone && page == MenuPage.Search)
+    NuvioReorderableItem(key = PhoneMenu.rowKey(page), enabled = !fixedPlace) { handle, dragging ->
         Column(modifier = Modifier.settingsCardSegment(isFirst = isFirst, isLast = isLast, isLifted = dragging)) {
             if (!isFirst) SettingsGroupDivider(isTablet = isTablet)
             Row(
@@ -561,7 +630,7 @@ private fun androidx.compose.foundation.lazy.LazyItemScope.PhoneMenuRow(
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         if (isNativeTabs) {
                             if (page.canTurnOff) {
-                                PlaceChip("On", selected = on) { PhoneMenu.setFeatureEnabled(page, true) }
+                                PlaceChip("On", selected = on) { PhoneMenu.turnOn(page) }
                                 PlaceChip(stringResource(Res.string.phone_menu_off), selected = !on) {
                                     PhoneMenu.turnOff(page)
                                 }
@@ -584,7 +653,9 @@ private fun androidx.compose.foundation.lazy.LazyItemScope.PhoneMenuRow(
                             }
                         }
                     }
-                    if (handle != null) {
+                    if (fixedPlace) {
+                        Spacer(Modifier.width(48.dp))
+                    } else if (handle != null) {
                         with(handle) {
                             NuvioDragHandle(
                                 contentDescription = stringResource(Res.string.phone_menu_drag),

@@ -1,7 +1,7 @@
 <resources>
     <string name="account_copy_title">Nuvio hesabımdan kopyala</string>
-    <string name="account_copy_sign_in_note">Kopyalamak için Nuvio hesabınızla giriş yapın. Birlikte izleme aynı girişi kullanır, bu yüzden orada da giriş yapmış olursunuz. Bu telefondan hesabınıza hiçbir şey gönderilmez.</string>
-    <string name="account_copy_signed_in_note">Birlikte izleme üzerinden giriş yaptınız. Kopyalama aynı girişi kullanır ve bu telefondan hesabınıza hiçbir şey gönderilmez.</string>
+    <string name="account_copy_sign_in_note">Kopyalamak için Nuvio hesabınızla giriş yapın. Birlikte izleme aynı girişi kullanır, bu yüzden orada da giriş yapmış olursunuz. Kopyalama, bu telefondan hesabınıza hiçbir şey göndermez.</string>
+    <string name="account_copy_signed_in_note">Nuvio hesabınıza zaten giriş yaptınız. Kopyalama, bu telefondan hesabınıza hiçbir şey göndermez.</string>
     <string name="account_copy_reading">Hesabınız okunuyor…</string>
     <string name="account_copy_pick_profile">Hangi profilden kopyalamak istiyorsunuz?</string>
     <string name="account_copy_choose">Bu telefonda kullandığınız profile neyin kopyalanacağını seçin.</string>

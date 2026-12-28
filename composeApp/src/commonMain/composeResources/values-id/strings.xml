@@ -693,8 +693,6 @@
     <string name="settings_meta_none">Tidak Ada</string>
     <string name="settings_meta_overview">Ikhtisar</string>
     <string name="settings_meta_overview_description">Sinopsis, rating, genre, dan kredit utama.</string>
-    <string name="settings_meta_production">Produksi</string>
-    <string name="settings_meta_production_description">Studio dan jaringan.</string>
     <string name="settings_meta_section_appearance">TAMPILAN</string>
     <string name="settings_meta_section_sections">BAGIAN</string>
     <string name="settings_meta_tab_group_format">Grup Tab %1$d</string>
@@ -1128,7 +1126,6 @@
     <string name="meta_section_more_like_this_title">Yang Serupa</string>
     <string name="meta_section_overview_description">Sinopsis, rating, genre, dan kredit utama.</string>
     <string name="meta_section_overview_title">Ikhtisar</string>
-    <string name="meta_section_production_description">Studio dan jaringan.</string>
     <string name="meta_section_production_title">Produksi</string>
     <string name="meta_section_trailers_description">Baris trailer dan pintasan pemutaran.</string>
     <string name="network_back_online">Kembali online</string>
@@ -1254,7 +1251,6 @@
     <string name="detail_logo_content_description">Logo %1$s</string>
     <string name="details_comments_load_failed">Gagal memuat komentar</string>
     <string name="details_load_failed_all_addons">Tidak dapat memuat detail dari addon mana pun.</string>
-    <string name="details_networks">Jaringan</string>
     <string name="details_no_addon_meta">Tidak ada addon yang menyediakan meta untuk konten ini.</string>
     <string name="download_failed">Unduhan gagal</string>
     <string name="downloads_channel_description">Menampilkan progres unduhan langsung dan kontrol.</string>

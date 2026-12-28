@@ -5,6 +5,13 @@ import com.nuvio.app.core.auth.AuthRepository
 import com.nuvio.app.core.auth.AuthState
 import com.nuvio.app.core.media.isEpisodicType
 import com.nuvio.app.core.tracking.ensureTrackingProvidersRegistered
+import com.nuvio.app.features.accounthistory.AccountHistory
+import com.nuvio.app.features.accounthistory.HistoryRow
+import com.nuvio.app.features.accounthistory.NO_EPOCH
+import com.nuvio.app.features.accounthistory.PayloadOfEpoch
+import com.nuvio.app.features.accounthistory.WatchedNow
+import com.nuvio.app.features.accounthistory.mayMarkSeries
+import com.nuvio.app.features.accounthistory.watchedToShow
 import com.nuvio.app.features.addons.ADDON_LIBRARY_RESOURCE
 import com.nuvio.app.features.addons.AddonEventDispatcher
 import com.nuvio.app.features.addons.AddonLibraryAction
@@ -21,6 +28,7 @@ import com.nuvio.app.features.tracking.WatchProgressSource
 import com.nuvio.app.features.tracking.effectiveWatchProgressSource
 import com.nuvio.app.features.tracking.providerId
 import com.nuvio.app.features.watchprogress.ContinueWatchingPreferencesRepository
+import com.nuvio.app.features.watchprogress.WatchProgressEntry
 import com.nuvio.app.features.watching.sync.SupabaseWatchedSyncAdapter
 import com.nuvio.app.features.watching.sync.WatchedDeltaEvent
 import com.nuvio.app.features.watching.sync.WatchedSyncAdapter
@@ -42,6 +50,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import kotlin.concurrent.Volatile
 
 internal enum class WatchedTrackerHistorySync {
     Mirror,
@@ -128,7 +137,6 @@ object WatchedRepository {
     private const val watchedItemsDeltaPageSize = 900
     private const val watchedDeltaOperationUpsert = "upsert"
     private const val watchedDeltaOperationDelete = "delete"
-    private const val watchedDiagnosticSampleLimit = 10
 
     private val accountScopeLock = SynchronizedObject()
     private var accountScopeJob: Job = SupervisorJob()
@@ -138,7 +146,7 @@ object WatchedRepository {
         ignoreUnknownKeys = true
         encodeDefaults = false
     }
-    private val payloadPreload = ProfilePreload<StoredWatchedPayload>()
+    private val payloadPreload = ProfilePreload<PayloadOfEpoch<StoredWatchedPayload>>()
 
     private val _uiState = MutableStateFlow(WatchedUiState())
     val uiState: StateFlow<WatchedUiState> = _uiState.asStateFlow()
@@ -148,6 +156,10 @@ object WatchedRepository {
     private var hasLoaded = false
     private var currentProfileId: Int = 1
     private var profileGeneration: Long = 0L
+
+    /** Which history the marks in memory belong to; saves name it (see AccountHistory). */
+    @Volatile
+    private var storageEpoch: Long = 0L
     private var activeSource: WatchProgressSource = WatchProgressSource.NUVIO_SYNC
     private var sourceGeneration: Long = 0L
     private val itemsStore = WatchedItemsStore()
@@ -182,7 +194,10 @@ object WatchedRepository {
     }
 
     suspend fun preload(profileId: Int) {
-        val payload = withContext(Dispatchers.Default) { readStoredPayload(profileId) } ?: return
+        val payload = withContext(Dispatchers.Default) {
+            val epoch = AccountHistory.epoch(profileId)
+            readStoredPayload(profileId, epoch)?.let { PayloadOfEpoch(epoch, it) }
+        } ?: return
         payloadPreload.put(profileId, payload)
     }
 
@@ -203,6 +218,7 @@ object WatchedRepository {
         extraKeysObserverJob = null
         hasLoaded = false
         currentProfileId = 1
+        storageEpoch = 0L
         profileGeneration += 1L
         activeSource = WatchProgressSource.NUVIO_SYNC
         sourceGeneration += 1L
@@ -227,11 +243,11 @@ object WatchedRepository {
         _uiState.value = WatchedUiState()
     }
 
-    private fun readStoredPayload(profileId: Int): StoredWatchedPayload? {
+    private fun readStoredPayload(profileId: Int, epoch: Long): StoredWatchedPayload? {
         val payload = WatchedStorage.loadPayload(profileId).orEmpty().trim()
         if (payload.isEmpty()) return null
         if (!shouldRestoreWatchedPayload(payload.length)) {
-            WatchedStorage.savePayload(profileId, "")
+            AccountHistory.store(profileId, epoch) { WatchedStorage.savePayload(profileId, "") }
             return StoredWatchedPayload()
         }
         return runCatching {
@@ -239,10 +255,15 @@ object WatchedRepository {
         }.getOrDefault(StoredWatchedPayload())
     }
 
-    private fun loadFromDisk(profileId: Int, preloaded: StoredWatchedPayload? = null) {
+    private fun loadFromDisk(
+        profileId: Int,
+        preloaded: PayloadOfEpoch<StoredWatchedPayload>? = null,
+        loadedAgain: Boolean = false,
+    ) {
+        storageEpoch = NO_EPOCH
         currentProfileId = profileId
         profileGeneration += 1L
-        activeSource = WatchProgressSource.NUVIO_SYNC
+        if (!loadedAgain) activeSource = WatchProgressSource.NUVIO_SYNC
         sourceGeneration += 1L
         hasLoaded = true
         itemsStore.update { nuvioItems, providerItems, dirtyNuvioKeys, dirtyProviderKeys ->
@@ -257,10 +278,13 @@ object WatchedRepository {
         providerExtraWatchedKeys.clear()
         nuvioHasLoaded = true
         loadedProviders.clear()
-        nuvioHasLoadedRemote = false
-        providersLoadedFromRemote.clear()
+        if (!loadedAgain) {
+            nuvioHasLoadedRemote = false
+            providersLoadedFromRemote.clear()
+        }
 
-        val storedPayload = preloaded ?: readStoredPayload(profileId)
+        val epoch = AccountHistory.epoch(profileId)
+        val storedPayload = preloaded?.takeIf { it.epoch == epoch }?.payload ?: readStoredPayload(profileId, epoch)
         if (storedPayload != null) {
             lastSuccessfulPushEpochMs = storedPayload.lastSuccessfulPushEpochMs
             deltaCursorEventId = storedPayload.deltaCursorEventId
@@ -297,8 +321,36 @@ object WatchedRepository {
             deltaInitialized = false
             nuvioFullyWatchedSeriesKeys = emptySet()
         }
+        // Only now that the marks are complete.
+        storageEpoch = epoch
 
         publish()
+    }
+
+    /** After the profile's history was exchanged. The source stays, and so does what is known of it. */
+    internal fun loadAgain(profileId: Int) {
+        if (!hasLoaded || currentProfileId != profileId) return
+        loadFromDisk(profileId, loadedAgain = true)
+        // Another profile may have been chosen in the meantime.
+        val activeProfileId = ProfileRepository.activeProfileId
+        if (activeProfileId != profileId) loadFromDisk(activeProfileId)
+    }
+
+    /** Puts the account's [rows] in the place of the marks that aren't the phone's alone; null: leave them. */
+    internal fun showAccountHistory(profileId: Int, rows: () -> List<HistoryRow>?) {
+        val stored = itemsStore.update { nuvioItems, providerItems, dirtyNuvioKeys, dirtyProviderKeys ->
+            if (!hasLoaded || currentProfileId != profileId) return@update null
+            val accountRows = rows() ?: return@update null
+            val shown = watchedToShow(nuvioItems.values, accountRows)
+                .associateBy { watchedItemKey(it.type, it.id, it.season, it.episode) }
+            if (shown == nuvioItems) return@update null
+            nuvioItems.clear()
+            nuvioItems.putAll(shown)
+            dirtyNuvioKeys.clear()
+            PayloadOfEpoch(storageEpoch, payloadToStore(nuvioItems, providerItems, dirtyNuvioKeys, dirtyProviderKeys))
+        } ?: return
+        publish()
+        save(profileId, stored.epoch, stored.payload)
     }
 
     internal fun activateSource(source: WatchProgressSource): WatchProgressSource {
@@ -489,9 +541,7 @@ object WatchedRepository {
                 "movies=${serverItems.count { it.type == "movie" }} " +
                 "episodes=${serverItems.count { it.season != null && it.episode != null }} " +
                 "seriesSummaries=${serverItems.count { it.type != "movie" && it.season == null }} " +
-                "fullyWatchedSeries=${fullyWatchedSeriesKeys?.size} " +
-                "itemKeys=[${diagnosticItemKeySample(serverItems)}] " +
-                "fullyWatchedKeys=[${fullyWatchedSeriesKeys.orEmpty().take(watchedDiagnosticSampleLimit).joinToString(",")}]"
+                "fullyWatchedSeries=${fullyWatchedSeriesKeys?.size}"
         }
         if (!isActiveOperation(operation)) {
             log.w {
@@ -727,6 +777,12 @@ object WatchedRepository {
             items.toList()
         }
 
+    /** The marks in the list that belong to [items], with the time they were made. */
+    private fun storedMarks(source: WatchProgressSource, items: Collection<WatchedItem>): List<WatchedItem> {
+        val keys = items.flatMapTo(mutableSetOf()) { watchedItemKeys(it.type, it.id, it.season, it.episode) }
+        return itemsForSourceSnapshot(source).filter { watchedItemKey(it.type, it.id, it.season, it.episode) in keys }
+    }
+
     private fun fullyWatchedSeriesKeysForSource(source: WatchProgressSource): Set<String> =
         source.providerId
             ?.let { providerId -> providerFullyWatchedSeriesKeys[providerId].orEmpty() }
@@ -785,16 +841,26 @@ object WatchedRepository {
         emitAddonWatchedEvents(changedItems, AddonLibraryAction.WATCHED)
     }
 
-    internal fun markWatchedFromPlaybackCompletion(item: WatchedItem, syncRemote: Boolean = true) {
+    internal fun markWatchedFromPlaybackCompletion(
+        item: WatchedItem,
+        playback: WatchProgressEntry,
+        syncRemote: Boolean = true,
+    ) {
         markWatched(
             items = listOf(item),
             trackerHistorySync = WatchedTrackerHistorySync.Skip,
             syncRemote = syncRemote,
+            playback = playback,
         )
     }
 
     internal fun markWatchedLocally(items: Collection<WatchedItem>) {
-        markWatched(items = items, trackerHistorySync = WatchedTrackerHistorySync.Skip, syncRemote = false)
+        markWatched(
+            items = items,
+            trackerHistorySync = WatchedTrackerHistorySync.Skip,
+            syncRemote = false,
+            isPhoneOnly = true,
+        )
     }
 
     internal fun unmarkWatchedLocally(items: Collection<WatchedItem>) {
@@ -805,6 +871,8 @@ object WatchedRepository {
         items: Collection<WatchedItem>,
         trackerHistorySync: WatchedTrackerHistorySync,
         syncRemote: Boolean = true,
+        playback: WatchProgressEntry? = null,
+        isPhoneOnly: Boolean = false,
     ) {
         ensureLoaded()
         if (items.isEmpty()) return
@@ -813,6 +881,9 @@ object WatchedRepository {
         val timestampedItems = items.map { watchedItem ->
             watchedItem.copy(markedAtEpochMs = markedAt)
         }
+        // Before they are in the list: the account's sync would take out marks it doesn't know.
+        val isHandedOver = !isPhoneOnly &&
+            AccountHistory.sync?.marked(currentProfileId, timestampedItems, playback, send = syncRemote) == true
         itemsStore.update { nuvioItems, providerItems, dirtyNuvioKeys, dirtyProviderKeys ->
             val targetItems = source.providerId
                 ?.let { providerId -> providerItems.getOrPut(providerId, ::mutableMapOf) }
@@ -833,6 +904,7 @@ object WatchedRepository {
                 items = timestampedItems,
                 trackerHistorySync = trackerHistorySync,
                 source = source,
+                isHandedOver = isHandedOver,
             )
         }
     }
@@ -897,6 +969,9 @@ object WatchedRepository {
         ensureLoaded()
         if (items.isEmpty()) return
         val source = activeSource
+        // Hides them on this phone only; what a tap deletes in the account waits there already.
+        val isHandedOver = source.providerId == null &&
+            AccountHistory.sync?.marksLeft(currentProfileId, storedMarks(source, items)) == true
         val (removedItems, removedExtraKeys) = itemsStore.update { nuvioItems, providerItems, dirtyNuvioKeys, dirtyProviderKeys ->
             val targetItems = source.providerId
                 ?.let { providerId -> providerItems.getOrPut(providerId, ::mutableMapOf) }
@@ -935,13 +1010,13 @@ object WatchedRepository {
         if (removedItems.isNotEmpty()) {
             publish()
             persist()
-            if (syncRemote) pushDeleteToServer(items = removedItems, source = source)
+            if (syncRemote) pushDeleteToServer(items = removedItems, source = source, isHandedOver = isHandedOver)
         } else if (source.providerId != null) {
             if (removedExtraKeys) {
                 publish()
                 persist()
             }
-            if (syncRemote) pushDeleteToServer(items = items.toList(), source = source)
+            if (syncRemote) pushDeleteToServer(items = items.toList(), source = source, isHandedOver = isHandedOver)
         }
     }
 
@@ -969,30 +1044,46 @@ object WatchedRepository {
         return keys.any(_fullyWatchedSeriesKeys.value::contains)
     }
 
-    fun reconcileSeriesWatchedState(
+    /** [now] is the tap or playback that this follows, null after a read or when the series page opens. */
+    internal fun reconcileSeriesWatchedState(
         meta: MetaDetails,
         todayIsoDate: String,
+        now: WatchedNow? = null,
         isEpisodeCompleted: (com.nuvio.app.features.details.MetaVideo) -> Boolean = { false },
     ) {
         if (!meta.type.isEpisodicType()) return
 
         ensureLoaded()
+        val profileId = currentProfileId
+        // Another profile was chosen while the title's details were fetched.
+        if (AccountHistory.sync != null && now != null && now.phoneProfileId != profileId) return
         val shouldMarkSeriesWatched = reconcileFullyWatchedSeriesState(
             meta = meta,
             todayIsoDate = todayIsoDate,
             isEpisodeCompleted = isEpisodeCompleted,
         )
-        val seriesWatchedItem = meta.toSeriesWatchedItem()
+        val seriesWatchedItem = meta.toSeriesWatchedItem().let { item ->
+            if (now != null && AccountHistory.isOn(profileId)) now.seriesMark(item) else item
+        }
         val hasSeriesWatchedMarker = isWatched(id = meta.id, type = meta.type)
         log.i {
-            "Watched series reconciliation source=$activeSource content=${meta.type}:${meta.id} " +
+            "Watched series reconciliation source=$activeSource type=${meta.type} " +
                 "episodes=${meta.videos.size} shouldMarkSeries=$shouldMarkSeriesWatched " +
                 "hasSeriesMarker=$hasSeriesWatchedMarker " +
                 "matchingItems=${itemsForSourceSnapshot(activeSource).count { it.id == meta.id }}"
         }
         if (shouldMarkSeriesWatched) {
-            if (!hasSeriesWatchedMarker) {
-                markWatched(items = listOf(seriesWatchedItem), trackerHistorySync = WatchedTrackerHistorySync.Mirror)
+            if (
+                !hasSeriesWatchedMarker && (
+                    !AccountHistory.isOn(profileId) ||
+                        mayMarkSeries(seriesWatchedItem, meta.releasedMainSeasonEpisodes(todayIsoDate), now)
+                    )
+            ) {
+                markWatched(
+                    items = listOf(seriesWatchedItem),
+                    trackerHistorySync = WatchedTrackerHistorySync.Mirror,
+                    playback = now?.playback,
+                )
             }
         } else if (hasSeriesWatchedMarker) {
             unmarkWatched(items = listOf(seriesWatchedItem), syncRemote = true)
@@ -1100,6 +1191,7 @@ object WatchedRepository {
         items: Collection<WatchedItem>,
         trackerHistorySync: WatchedTrackerHistorySync,
         source: WatchProgressSource,
+        isHandedOver: Boolean,
     ) {
         val profileId = currentProfileId
         val operationGeneration = profileGeneration
@@ -1112,6 +1204,7 @@ object WatchedRepository {
                     items = items,
                     trackerHistorySync = trackerHistorySync,
                     source = source,
+                    isHandedOver = isHandedOver,
                 )
                 if (shouldAcknowledgeNuvioWatchedPush(source = source, outcome = outcome)) {
                     recordSuccessfulPush(
@@ -1129,6 +1222,7 @@ object WatchedRepository {
     private fun pushDeleteToServer(
         items: Collection<WatchedItem>,
         source: WatchProgressSource,
+        isHandedOver: Boolean,
     ) {
         val profileId = currentProfileId
         ServerWatched.mirror(items, played = false)
@@ -1139,6 +1233,7 @@ object WatchedRepository {
                     profileId = profileId,
                     items = items,
                     source = source,
+                    isHandedOver = isHandedOver,
                 )
             }.onFailure { e ->
                 log.e(e) { "Failed to push watched item delete" }
@@ -1181,18 +1276,9 @@ object WatchedRepository {
         log.i {
             "Watched publish source=$activeSource provider=${activeSource.providerId?.storageId ?: "nuvio"} " +
                 "items=${items.size} keys=${watchedKeys.size} fullyWatchedSeries=${fullyWatchedSeriesKeys.size} " +
-                "isLoaded=$isLoaded hasLoadedRemote=$hasLoadedRemoteItems " +
-                "itemKeys=[${diagnosticItemKeySample(items)}] " +
-                "fullyWatchedKeys=[${fullyWatchedSeriesKeys.take(watchedDiagnosticSampleLimit).joinToString(",")}]"
+                "isLoaded=$isLoaded hasLoadedRemote=$hasLoadedRemoteItems"
         }
     }
-
-    private fun diagnosticItemKeySample(items: Collection<WatchedItem>): String = items
-        .asSequence()
-        .take(watchedDiagnosticSampleLimit)
-        .joinToString(separator = ",") { item ->
-            watchedItemKey(item.type, item.id, item.season, item.episode)
-        }
 
     /**
      * Observes provider extra watched keys (e.g. Simkl anime alternate IDs).
@@ -1253,43 +1339,55 @@ object WatchedRepository {
     }
 
     private fun persist() {
-        val storedPayload = itemsStore.read { nuvioItems, providerItems, dirtyNuvioKeys, dirtyProviderKeys ->
-            val providerIds = buildSet {
-                addAll(providerItems.keys)
-                addAll(dirtyProviderKeys.keys)
-                addAll(providerFullyWatchedSeriesKeys.keys)
-                addAll(providerExtraWatchedKeys.keys)
-                addAll(loadedProviders)
-            }
-            StoredWatchedPayload(
-                items = nuvioItems.values
-                    .map(WatchedItem::normalizedMarkedAt)
-                    .sortedByDescending { it.markedAtEpochMs },
-                fullyWatchedSeriesKeys = nuvioFullyWatchedSeriesKeys,
-                expandedSiblingKeys = expandedSiblingKeys,
-                lastSuccessfulPushEpochMs = lastSuccessfulPushEpochMs,
-                deltaCursorEventId = deltaCursorEventId,
-                deltaInitialized = deltaInitialized,
-                dirtyWatchedKeys = dirtyNuvioKeys.toSet(),
-                providerPayloads = providerIds.associate { providerId ->
-                    val items = providerItems[providerId]
-                        .orEmpty()
-                        .values
-                        .map(WatchedItem::normalizedMarkedAt)
-                    providerId.storageId to StoredProviderWatchedPayload(
-                        itemGroups = compactProviderWatchedItems(items),
-                        fullyWatchedSeriesKeys = providerFullyWatchedSeriesKeys[providerId].orEmpty(),
-                        extraWatchedKeyGroups = compactExtraWatchedKeys(
-                            providerExtraWatchedKeys[providerId].orEmpty(),
-                        ),
-                        dirtyWatchedKeys = dirtyProviderKeys[providerId].orEmpty().toSet(),
-                    )
-                },
-            )
+        // The epoch comes first: read after the marks, it could be a newer one than theirs.
+        val epoch = storageEpoch
+        val payload = itemsStore.read(::payloadToStore)
+        save(currentProfileId, epoch, payload)
+    }
+
+    private fun save(profileId: Int, epoch: Long, payload: StoredWatchedPayload) {
+        val text = json.encodeToString(payload)
+        AccountHistory.store(profileId, epoch) { WatchedStorage.savePayload(profileId, text) }
+    }
+
+    /** Called inside the lock of [itemsStore]. */
+    private fun payloadToStore(
+        nuvioItems: Map<String, WatchedItem>,
+        providerItems: Map<TrackingProviderId, Map<String, WatchedItem>>,
+        dirtyNuvioKeys: Set<String>,
+        dirtyProviderKeys: Map<TrackingProviderId, Set<String>>,
+    ): StoredWatchedPayload {
+        val providerIds = buildSet {
+            addAll(providerItems.keys)
+            addAll(dirtyProviderKeys.keys)
+            addAll(providerFullyWatchedSeriesKeys.keys)
+            addAll(providerExtraWatchedKeys.keys)
+            addAll(loadedProviders)
         }
-        WatchedStorage.savePayload(
-            currentProfileId,
-            json.encodeToString(storedPayload),
+        return StoredWatchedPayload(
+            items = nuvioItems.values
+                .map(WatchedItem::normalizedMarkedAt)
+                .sortedByDescending { it.markedAtEpochMs },
+            fullyWatchedSeriesKeys = nuvioFullyWatchedSeriesKeys,
+            expandedSiblingKeys = expandedSiblingKeys,
+            lastSuccessfulPushEpochMs = lastSuccessfulPushEpochMs,
+            deltaCursorEventId = deltaCursorEventId,
+            deltaInitialized = deltaInitialized,
+            dirtyWatchedKeys = dirtyNuvioKeys.toSet(),
+            providerPayloads = providerIds.associate { providerId ->
+                val items = providerItems[providerId]
+                    .orEmpty()
+                    .values
+                    .map(WatchedItem::normalizedMarkedAt)
+                providerId.storageId to StoredProviderWatchedPayload(
+                    itemGroups = compactProviderWatchedItems(items),
+                    fullyWatchedSeriesKeys = providerFullyWatchedSeriesKeys[providerId].orEmpty(),
+                    extraWatchedKeyGroups = compactExtraWatchedKeys(
+                        providerExtraWatchedKeys[providerId].orEmpty(),
+                    ),
+                    dirtyWatchedKeys = dirtyProviderKeys[providerId].orEmpty().toSet(),
+                )
+            },
         )
     }
 
@@ -1331,13 +1429,14 @@ object WatchedRepository {
         items: Collection<WatchedItem>,
         trackerHistorySync: WatchedTrackerHistorySync,
         source: WatchProgressSource,
+        isHandedOver: Boolean,
     ): WatchedPushOutcome {
         val (serverItems, items) = items.partition(ServerWatched::isServerItem)
         if (trackerHistorySync == WatchedTrackerHistorySync.Mirror) ServerWatched.apply(serverItems, played = true)
         if (items.isEmpty()) return WatchedPushOutcome(nuvioSyncSucceeded = true)
         var nuvioSyncSucceeded = false
         val succeededTrackerProviderIds = linkedSetOf<TrackingProviderId>()
-        if (source.providerId == null) {
+        if (source.providerId == null && !isHandedOver) {
             try {
                 syncAdapter.push(profileId = profileId, items = items)
                 nuvioSyncSucceeded = true
@@ -1370,11 +1469,12 @@ object WatchedRepository {
         profileId: Int,
         items: Collection<WatchedItem>,
         source: WatchProgressSource,
+        isHandedOver: Boolean,
     ) {
         val (serverItems, items) = items.partition(ServerWatched::isServerItem)
         ServerWatched.apply(serverItems, played = false)
         if (items.isEmpty()) return
-        if (source.providerId == null) {
+        if (source.providerId == null && !isHandedOver) {
             try {
                 syncAdapter.delete(profileId = profileId, items = items)
             } catch (error: CancellationException) {

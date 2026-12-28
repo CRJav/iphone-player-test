@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="compose_settings_page_seerr">Seerr</string>
+    <string name="settings_content_discovery_seerr_description">Zatražite filmove i serije na njihovoj stranici.</string>
+    <string name="seerr_account_title">Prijava putem</string>
+    <string name="seerr_account_description">Koristite svog Jellyfin korisnika ili lokalnog Seerr korisnika. Lozinka se koristi samo za prijavu.</string>
+    <string name="seerr_account_local">Seerr korisnik</string>
+    <string name="seerr_address">Adresa poslužitelja</string>
+    <string name="seerr_address_help">Počnite s http:// ili https://.</string>
+    <string name="seerr_signed_in_as">Prijavljeni ste kao %1$s</string>
+    <string name="seerr_session_ended">Seerr više ne prihvaća ovu prijavu. Prijavite se ponovno.</string>
+    <string name="seerr_error_address">Unesite valjanu adresu poslužitelja.</string>
+    <string name="seerr_error_unreachable">Seerr nije dostupan.</string>
+    <string name="seerr_error_redirect">Ova adresa preusmjerava na drugu. Unesite tu drugu.</string>
+    <string name="seerr_error_email">Unesite e-adresu svog Seerr korisnika.</string>
+    <string name="seerr_error_wrong">Netočan korisnik ili lozinka.</string>
+    <string name="seerr_error_no_access">Ovaj korisnik nema pristup Seerru.</string>
+    <string name="seerr_error_disabled">Ova vrsta prijave isključena je u Seerru.</string>
+    <string name="seerr_error_jellyfin">Seerr nije mogao dohvatiti Jellyfin.</string>
+    <string name="seerr_error_other">Prijava u Seerr nije uspjela.</string>
+    <string name="seerr_request">Zatraži</string>
+    <string name="seerr_request_rest">Zatraži ostatak</string>
+    <string name="seerr_checking">Provjera…</string>
+    <string name="seerr_requested">Zatraženo</string>
+    <string name="seerr_waiting">na čekanju</string>
+    <string name="seerr_minutes_left">još %1$s min</string>
+    <string name="seerr_in_jellyfin">U Jellyfinu</string>
+    <string name="seerr_season">Sezona %1$s</string>
+    <string name="seerr_seasons">Sezone %1$s</string>
+    <string name="seerr_unreachable">Seerr nije dostupan</string>
+    <string name="seerr_try_again">Pokušaj ponovno</string>
+    <string name="seerr_refused">Seerr je odbio zahtjev.</string>
+    <string name="seerr_sign_in_again">Ponovno se prijavite u Seerr u Postavkama.</string>
+    <string name="seerr_jellyfin_none">U Postavkama, pod Medijski poslužitelji, nije povezan nijedan Jellyfin poslužitelj.</string>
+    <string name="seerr_jellyfin_unreachable">Jellyfin nije dostupan.</string>
+    <string name="seerr_jellyfin_not_found">Ovaj naslov nije pronađen u Jellyfinu.</string>
+</resources>

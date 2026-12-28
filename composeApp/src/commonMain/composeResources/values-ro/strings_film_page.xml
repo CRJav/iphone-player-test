@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="details_where_to_watch">Unde poți viziona</string>
+    <string name="details_where_to_watch_description">Servicii de streaming, închiriere și cumpărare din regiunea ta.</string>
+    <string name="details_where_to_watch_source">JustWatch prin TMDB · %1$s</string>
+    <string name="details_reviews">Recenzii</string>
+    <string name="details_reviews_description">Recenzii ale spectatorilor cu note de pe TMDB.</string>
+    <string name="details_reviews_source">de pe TMDB</string>
+    <string name="watch_provider_stream">Streaming</string>
+    <string name="watch_provider_free">Gratuit</string>
+    <string name="watch_provider_rent">Închiriere</string>
+    <string name="watch_provider_buy">Cumpărare</string>
+</resources>

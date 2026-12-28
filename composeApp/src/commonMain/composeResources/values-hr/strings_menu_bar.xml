@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="menu_bar_small">Mali izbornik pri pomicanju</string>
+    <string name="menu_bar_small_description">Pomicanjem prema dolje izbornik postaje jedan mali gumb. Isključeno: cijeli izbornik ostaje na zaslonu.</string>
+    <string name="menu_bar_hint">Stranice slijede ovaj redoslijed. Pretraživanje je uvijek okrugli gumb desno. Povucite izbornik u stranu za stranice koje ne stanu.</string>
+    <string name="menu_bar_whole">%1$s, prikazuje cijeli izbornik</string>
+</resources>

@@ -931,8 +931,6 @@
     <string name="settings_meta_none">Нет</string>
     <string name="settings_meta_overview">Обзор</string>
     <string name="settings_meta_overview_description">Краткое описание, рейтинги, жанры и основные авторы.</string>
-    <string name="settings_meta_production">Производство</string>
-    <string name="settings_meta_production_description">Студии и сети.</string>
     <string name="settings_meta_section_appearance">ВНЕШНИЙ ВИД</string>
     <string name="settings_meta_section_sections">РАЗДЕЛЫ</string>
     <string name="settings_meta_tab_group_format">Группа вкладок %1$d</string>
@@ -1475,7 +1473,6 @@
     <string name="meta_section_more_like_this_title">Больше подобного</string>
     <string name="meta_section_overview_description">Краткое описание, рейтинги, жанры и основные авторы.</string>
     <string name="meta_section_overview_title">Обзор</string>
-    <string name="meta_section_production_description">Студии и сети.</string>
     <string name="meta_section_production_title">Производство</string>
     <string name="meta_section_trailers_description">Полка трейлеров и быстрый запуск воспроизведения.</string>
     <string name="network_back_online">Вернуться в онлайн</string>
@@ -1618,7 +1615,6 @@
     <string name="detail_logo_content_description">Логотип %1$s</string>
     <string name="details_comments_load_failed">Не удалось загрузить комментарии.</string>
     <string name="details_load_failed_all_addons">Не удалось загрузить данные из какого-либо дополнения.</string>
-    <string name="details_networks">Сети</string>
     <string name="details_no_addon_meta">Ни один аддон не предоставляет мета для этого контента.</string>
     <string name="download_failed">Загрузка не удалась</string>
     <string name="downloads_channel_description">Показывает ход загрузки в реальном времени и элементы управления.</string>

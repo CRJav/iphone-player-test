@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="details_where_to_watch">איפה לצפות</string>
+    <string name="details_where_to_watch_description">שירותי סטרימינג, השכרה ורכישה באזור שלך.</string>
+    <string name="details_where_to_watch_source">JustWatch דרך TMDB · %1$s</string>
+    <string name="details_reviews">ביקורות</string>
+    <string name="details_reviews_description">ביקורות צופים עם ציונים מ-TMDB.</string>
+    <string name="details_reviews_source">מ-TMDB</string>
+    <string name="watch_provider_stream">סטרימינג</string>
+    <string name="watch_provider_free">חינם</string>
+    <string name="watch_provider_rent">השכרה</string>
+    <string name="watch_provider_buy">רכישה</string>
+</resources>

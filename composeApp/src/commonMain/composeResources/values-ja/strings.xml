@@ -989,8 +989,6 @@
     <string name="settings_meta_none">なし</string>
     <string name="settings_meta_overview">概要</string>
     <string name="settings_meta_overview_description">あらすじ、評価、ジャンル、主要クレジット</string>
-    <string name="settings_meta_production">制作</string>
-    <string name="settings_meta_production_description">スタジオとネットワーク</string>
     <string name="settings_meta_section_appearance">外観</string>
     <string name="settings_meta_section_sections">セクション</string>
     <string name="settings_meta_tab_group_format">タブグループ %1$d</string>
@@ -1621,7 +1619,6 @@
     <string name="meta_section_more_like_this_title">この作品と似た作品</string>
     <string name="meta_section_overview_description">あらすじ、評価、ジャンル、主要クレジット</string>
     <string name="meta_section_overview_title">概要</string>
-    <string name="meta_section_production_description">スタジオとネットワーク</string>
     <string name="meta_section_production_title">制作</string>
     <string name="meta_section_trailers_description">予告編レールと再生ショートカット</string>
     <string name="network_back_online">オンラインに戻りました</string>
@@ -1780,7 +1777,6 @@
     <string name="detail_logo_content_description">%1$s ロゴ</string>
     <string name="details_comments_load_failed">コメントの読み込みに失敗しました</string>
     <string name="details_load_failed_all_addons">どのアドオンからも詳細を読み込めませんでした。</string>
-    <string name="details_networks">ネットワーク</string>
     <string name="details_no_addon_meta">このコンテンツのメタデータを提供するアドオンがありません。</string>
     <string name="download_failed">ダウンロードに失敗しました</string>
     <string name="downloads_channel_description">ダウンロードの進捗とコントロールをリアルタイムで表示します。</string>

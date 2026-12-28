@@ -107,6 +107,7 @@ internal class PlayerScreenRuntime(
     var metrics: PlayerLayoutMetrics = PlayerLayoutMetrics.fromWidth(0.dp)
     var sliderEdgePadding: Dp = 0.dp
     var overlayBottomPadding: Dp = 0.dp
+    val overlayHeights = PlayerOverlayHeights()
     var sideGestureSystemEdgeExclusionPx: Float = 0f
     var horizontalSeekSystemEdgeExclusionPx: Float = 0f
     var resizeModeFitLabel: String = ""
@@ -207,7 +208,10 @@ internal class PlayerScreenRuntime(
     var drawnSourceUrl: String? = null
     var leftInWindowUrl: String? = null
     var pauseWhenStarted by mutableStateOf(false)
-    /** Paused by the viewer (not by the app or a lost connection) and not playing since ([PlayerSeamState.viewerPaused]). */
+    /**
+     * Paused by the viewer (not by the app or a lost connection) and not playing since ([PlayerSeamState.viewerPaused]).
+     * Where [keepsPause] holds, no start by the app ends it.
+     */
     var viewerPaused by mutableStateOf(false)
     /** Source and generation, with the engine's own words for the last live error there. */
     var lastLiveError: Pair<String, String?>? = null
@@ -294,12 +298,17 @@ internal class PlayerScreenRuntime(
     var nextEpisodeAutoPlayCountdown by mutableStateOf<Int?>(null)
     var nextEpisodeAutoPlayJob by mutableStateOf<Job?>(null)
     var nextEpisodeAutoPlayAutomatic by mutableStateOf(false)
+    /** The viewer tapped the card of the next episode while the app was already opening it by itself. */
+    var nextEpisodeAskedByViewer = false
+    /** The sleep timer kept the next episode from starting by itself while its card shows. */
+    var nextEpisodeHeld = false
     var nextEpisodePreloadJob by mutableStateOf<Job?>(null)
     var nextEpisodePreloadTriggered by mutableStateOf(false)
     var consecutiveAutoPlayCount by mutableStateOf(0)
     var stillWatchingCountdown by mutableStateOf<Int?>(null)
     var stillWatchingJob by mutableStateOf<Job?>(null)
     var stillWatchingPlaybackPaused by mutableStateOf(false)
+    val sleepTimer = PlayerSleepTimer()
     var pendingP2pSwitch by mutableStateOf<PendingPlayerP2pSwitch?>(null)
     var credentialRefreshJob by mutableStateOf<Job?>(null)
     var adaptiveBackupJob: Job? = null
@@ -321,9 +330,11 @@ internal class PlayerScreenRuntime(
     var showStreamInfo by mutableStateOf(false)
     var showPartyPanel by mutableStateOf(false)
     var showPartyChat by mutableStateOf(false)
+    /** The page of the new design's settings menu, null while it is closed. */
+    var settingsMenu by mutableStateOf<PlayerMenuPage?>(null)
     val isPanelOpen: Boolean
         get() = showAudioModal || showSubtitleModal || showVideoSettingsModal || showStreamInfo ||
-            showPartyPanel || showSourcesPanel || showEpisodesPanel || showSubmitIntroModal
+            showPartyPanel || showSourcesPanel || showEpisodesPanel || showSubmitIntroModal || settingsMenu != null
     var partyBehind by mutableStateOf(false)
     var partyBehindMs by mutableStateOf<Long?>(null)
     var partyRateNudge: Float? = null

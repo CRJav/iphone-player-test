@@ -265,6 +265,27 @@ internal class LibraryLocalState {
         snapshotLocked()
     }
 
+    /**
+     * Puts what [change] makes of the titles in their place, with nothing marked for sending. Null when
+     * another profile is loaded, or when [change] gives null or the same titles.
+     */
+    fun replaceItems(
+        profileId: Int,
+        change: (List<LibraryItem>) -> List<LibraryItem>?,
+    ): LibraryLocalSnapshot? = synchronized(lock) {
+        if (!hasLoaded || currentProfileId != profileId) return@synchronized null
+        val items = change(itemsById.values.toList())
+            ?.associateByTo(mutableMapOf<String, LibraryItem>()) { libraryItemKey(it.id, it.type) }
+            ?: return@synchronized null
+        if (items == itemsById) return@synchronized null
+        itemsById = items
+        pendingUpsertKeysByKey = mutableMapOf()
+        pendingDeleteKeysByKey = mutableMapOf()
+        revision += 1L
+        contentRevision += 1L
+        snapshotLocked()
+    }
+
     fun upsert(item: LibraryItem): LibraryLocalSnapshot = synchronized(lock) {
         val key = libraryItemKey(item.id, item.type)
         itemsById[key] = item.withLocalStatus(itemsById[key])

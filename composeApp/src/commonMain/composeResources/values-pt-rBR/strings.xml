@@ -1037,8 +1037,6 @@
     <string name="settings_meta_none">Nenhum</string>
     <string name="settings_meta_overview">Visão geral</string>
     <string name="settings_meta_overview_description">Sinopse, notas, gêneros e créditos principais.</string>
-    <string name="settings_meta_production">Produção</string>
-    <string name="settings_meta_production_description">Estúdios e emissoras.</string>
     <string name="settings_meta_section_appearance">APARÊNCIA</string>
     <string name="settings_meta_section_sections">SEÇÕES</string>
     <string name="settings_meta_tab_group_format">Grupo de abas %1$d</string>
@@ -1703,7 +1701,6 @@
     <string name="meta_section_more_like_this_title">Mais como este</string>
     <string name="meta_section_overview_description">Sinopse, notas, gêneros e créditos principais.</string>
     <string name="meta_section_overview_title">Visão geral</string>
-    <string name="meta_section_production_description">Estúdios e emissoras.</string>
     <string name="meta_section_production_title">Produção</string>
     <string name="meta_section_trailers_description">Fileira de trailers e atalhos de reprodução.</string>
     <string name="network_back_online">Online novamente</string>
@@ -1866,7 +1863,6 @@
     <string name="detail_logo_content_description">Logo de %1$s</string>
     <string name="details_comments_load_failed">Falha ao carregar comentários</string>
     <string name="details_load_failed_all_addons">Não foi possível carregar detalhes de nenhum addon.</string>
-    <string name="details_networks">Emissoras</string>
     <string name="details_no_addon_meta">Nenhum addon fornece metadados para este conteúdo.</string>
     <string name="download_failed">Falha no download</string>
     <string name="downloads_channel_description">Mostra progresso e controles de download em tempo real.</string>

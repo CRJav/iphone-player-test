@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="details_where_to_watch">Waar te kijken</string>
+    <string name="details_where_to_watch_description">Diensten voor streamen, huren en kopen in jouw regio.</string>
+    <string name="details_where_to_watch_source">JustWatch via TMDB · %1$s</string>
+    <string name="details_reviews">Recensies</string>
+    <string name="details_reviews_description">Kijkersrecensies met scores van TMDB.</string>
+    <string name="details_reviews_source">van TMDB</string>
+    <string name="watch_provider_stream">Streamen</string>
+    <string name="watch_provider_free">Gratis</string>
+    <string name="watch_provider_rent">Huren</string>
+    <string name="watch_provider_buy">Kopen</string>
+</resources>

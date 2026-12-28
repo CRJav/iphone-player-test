@@ -176,7 +176,7 @@ internal fun PlayerScreenRuntime.resetIdentityStateIfNeeded() {
     if (lastResetPlaybackIdentity != identity) {
         cancelLiveEndReconnect(resetAttempts = true)
         lastResetPlaybackIdentity = identity
-        shouldPlay = true
+        shouldPlay = playsWhenOpened(keepsPause, viewerPaused, timerPaused = sleepTimer.keepsPaused)
         initialLoadCompleted = false
         speedBoostRestoreSpeed = null
         isHoldToSpeedGestureActive = false

@@ -1,5 +1,5 @@
 <resources>
-    <string name="party_account_note">Inicia sesión con tu cuenta de Nuvio. Se usa para ver en grupo y para copiar de tu cuenta cuando lo pidas: tu biblioteca, historial y ajustes se quedan en este teléfono.</string>
+    <string name="party_account_note">Inicia sesión con tu cuenta de Nuvio. Se usa para ver en grupo y para copiar de tu cuenta cuando lo pidas. Tu biblioteca y tu historial se quedan en este teléfono mientras no actives la sincronización con tu cuenta.</string>
     <string name="party_account_expired">Tu sesión ha caducado. Vuelve a iniciar sesión.</string>
     <string name="party_account_refused">Correo o contraseña incorrectos.</string>
     <string name="party_account_unreachable">No se ha podido iniciar sesión. Comprueba tu conexión e inténtalo de nuevo.</string>

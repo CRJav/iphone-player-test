@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_auto_trailers">予告編を自動再生</string>
+    <string name="settings_auto_trailers_description">予告編がある場合、画像の代わりに表示します。</string>
+    <string name="settings_auto_trailers_mobile_data">モバイルデータ通信でも再生</string>
+    <string name="settings_auto_trailers_mobile_data_description">省データモードでは常にオフになります。</string>
+    <string name="trailer_sound_on">予告編の音声をオンにする</string>
+    <string name="trailer_sound_off">予告編の音声をオフにする</string>
+</resources>

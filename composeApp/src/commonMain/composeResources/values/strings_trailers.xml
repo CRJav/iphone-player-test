@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_auto_trailers">Play trailers automatically</string>
+    <string name="settings_auto_trailers_description">Shows the trailer instead of the picture when there is one.</string>
+    <string name="settings_auto_trailers_mobile_data">Also on mobile data</string>
+    <string name="settings_auto_trailers_mobile_data_description">Low Data Mode always turns these trailers off.</string>
+    <string name="trailer_sound_on">Turn trailer sound on</string>
+    <string name="trailer_sound_off">Turn trailer sound off</string>
+</resources>

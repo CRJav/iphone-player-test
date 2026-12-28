@@ -110,6 +110,10 @@ internal class ServerMatcher(
         }
     }
 
+    /** The film or series itself, whatever season and episode [request] names. */
+    suspend fun matchTitle(connection: ServerConnection, request: MatchRequest, forceRefresh: Boolean): List<ServerItemRef> =
+        titleItemIds(connection, request, forceRefresh).map { ServerItemRef(connection.id, it) }
+
     private suspend fun titleItemIds(connection: ServerConnection, request: MatchRequest, forceRefresh: Boolean): List<String> {
         val ids = withConvertedIds(request)
         val libraries = connection.selectedLibraries(request.kind)

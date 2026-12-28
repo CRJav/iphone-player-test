@@ -69,6 +69,7 @@ internal fun PlayerScreenRuntime.lockPlayerControls() {
     showSubtitleModal = false
     showVideoSettingsModal = false
     showStreamInfo = false
+    settingsMenu = null
     showPartyPanel = false
     showSourcesPanel = false
     showEpisodesPanel = false
@@ -181,6 +182,7 @@ internal fun PlayerScreenRuntime.togglePlayback() {
     } else {
         viewerPaused = false
         shouldPlay = true
+        sleepTimer.viewerChose()
         if (playbackSnapshot.isEnded && isContinuousLivePlayback) {
             restartLiveSourceByUser()
         } else {
@@ -290,16 +292,27 @@ internal fun PlayerScreenRuntime.cycleResizeMode() {
     controlsVisible = true
 }
 
+internal val PlayerPlaybackSpeeds = listOf(1f, 1.25f, 1.5f, 2f)
+
+/** The speed the viewer chose, without temporary changes by the player itself. */
+internal val PlayerScreenRuntime.viewerPlaybackSpeed: Float
+    get() = playerController?.userPlaybackSpeed(playbackSnapshot.playbackSpeed) ?: playbackSnapshot.playbackSpeed
+
 internal fun PlayerScreenRuntime.cyclePlaybackSpeed() {
-    if (partyBlocksControl()) return
-    val speeds = listOf(1f, 1.25f, 1.5f, 2f)
-    val current = playerController?.userPlaybackSpeed(playbackSnapshot.playbackSpeed) ?: playbackSnapshot.playbackSpeed
-    val next = speeds.firstOrNull { it > current + 0.01f } ?: speeds.first()
-    partyRateNudge = null
-    playerController?.setPlaybackSpeed(next)
-    publishPartyPlayback(rate = next)
+    val current = viewerPlaybackSpeed
+    val next = PlayerPlaybackSpeeds.firstOrNull { it > current + 0.01f } ?: PlayerPlaybackSpeeds.first()
+    if (!choosePlaybackSpeed(next)) return
     showGestureMessage(formatPlaybackSpeedLabel(next))
     controlsVisible = true
+}
+
+/** False when the Watch Party does not let this viewer change it. */
+internal fun PlayerScreenRuntime.choosePlaybackSpeed(speed: Float): Boolean {
+    if (partyBlocksControl()) return false
+    partyRateNudge = null
+    playerController?.setPlaybackSpeed(speed)
+    publishPartyPlayback(rate = speed)
+    return true
 }
 
 internal fun PlayerScreenRuntime.activateHoldToSpeed() {

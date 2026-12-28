@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_auto_trailers">Trailers automatisch afspelen</string>
+    <string name="settings_auto_trailers_description">Toont de trailer in plaats van de afbeelding als er een is.</string>
+    <string name="settings_auto_trailers_mobile_data">Ook via mobiele data</string>
+    <string name="settings_auto_trailers_mobile_data_description">De modus voor lage data schakelt deze trailers altijd uit.</string>
+    <string name="trailer_sound_on">Trailergeluid aanzetten</string>
+    <string name="trailer_sound_off">Trailergeluid uitzetten</string>
+</resources>

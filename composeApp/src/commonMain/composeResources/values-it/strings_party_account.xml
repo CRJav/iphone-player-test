@@ -1,5 +1,5 @@
 <resources>
-    <string name="party_account_note">Accedi con il tuo account Nuvio. Serve per le watch party e per copiare dal tuo account quando lo chiedi: libreria, cronologia e impostazioni restano su questo telefono.</string>
+    <string name="party_account_note">Accedi con il tuo account Nuvio. Serve per le watch party e per copiare dal tuo account quando lo chiedi. Libreria e cronologia restano su questo telefono finché non attivi la sincronizzazione con il tuo account.</string>
     <string name="party_account_expired">L'accesso è scaduto. Accedi di nuovo.</string>
     <string name="party_account_refused">Email o password errata.</string>
     <string name="party_account_unreachable">Impossibile accedere. Controlla la connessione e riprova.</string>

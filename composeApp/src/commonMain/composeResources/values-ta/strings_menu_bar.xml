@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="menu_bar_small">உருட்டும்போது சிறிய மெனு</string>
+    <string name="menu_bar_small_description">கீழே உருட்டினால் மெனு ஒரு சிறிய பொத்தானாக மாறும். அணைத்தால் முழு மெனுவும் திரையில் இருக்கும்.</string>
+    <string name="menu_bar_hint">பக்கங்கள் இந்த வரிசையில் இருக்கும். தேடல் எப்போதும் வலதுபுற வட்டப் பொத்தான். இடம் போதாத பக்கங்களுக்கு மெனுவைப் பக்கவாட்டில் நகர்த்தவும்.</string>
+    <string name="menu_bar_whole">%1$s, முழு மெனுவையும் காட்டும்</string>
+</resources>

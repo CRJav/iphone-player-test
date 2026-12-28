@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="compose_settings_page_seerr">Seerr</string>
+    <string name="settings_content_discovery_seerr_description">Be om filmer og serier fra siden deres.</string>
+    <string name="seerr_account_title">Logg inn med</string>
+    <string name="seerr_account_description">Bruk Jellyfin-brukeren din eller en lokal Seerr-bruker. Passordet brukes bare til å logge inn.</string>
+    <string name="seerr_account_local">Seerr-bruker</string>
+    <string name="seerr_address">Serveradresse</string>
+    <string name="seerr_address_help">Begynn med http:// eller https://.</string>
+    <string name="seerr_signed_in_as">Logget inn som %1$s</string>
+    <string name="seerr_session_ended">Seerr godtar ikke lenger denne innloggingen. Logg inn på nytt.</string>
+    <string name="seerr_error_address">Skriv inn en gyldig serveradresse.</string>
+    <string name="seerr_error_unreachable">Kunne ikke nå Seerr.</string>
+    <string name="seerr_error_redirect">Denne adressen sender videre til en annen. Skriv inn den.</string>
+    <string name="seerr_error_email">Skriv inn e-postadressen til Seerr-brukeren din.</string>
+    <string name="seerr_error_wrong">Feil bruker eller passord.</string>
+    <string name="seerr_error_no_access">Denne brukeren har ikke tilgang til Seerr.</string>
+    <string name="seerr_error_disabled">Denne typen innlogging er slått av i Seerr.</string>
+    <string name="seerr_error_jellyfin">Seerr kunne ikke nå Jellyfin.</string>
+    <string name="seerr_error_other">Kunne ikke logge inn på Seerr.</string>
+    <string name="seerr_request">Be om</string>
+    <string name="seerr_request_rest">Be om resten</string>
+    <string name="seerr_checking">Sjekker…</string>
+    <string name="seerr_requested">Forespurt</string>
+    <string name="seerr_waiting">venter</string>
+    <string name="seerr_minutes_left">%1$s min igjen</string>
+    <string name="seerr_in_jellyfin">I Jellyfin</string>
+    <string name="seerr_season">Sesong %1$s</string>
+    <string name="seerr_seasons">Sesong %1$s</string>
+    <string name="seerr_unreachable">Seerr kan ikke nås</string>
+    <string name="seerr_try_again">Prøv igjen</string>
+    <string name="seerr_refused">Seerr avslo forespørselen.</string>
+    <string name="seerr_sign_in_again">Logg inn på Seerr igjen i Innstillinger.</string>
+    <string name="seerr_jellyfin_none">Ingen Jellyfin-server er koblet til i Innstillinger, under Medieservere.</string>
+    <string name="seerr_jellyfin_unreachable">Jellyfin kan ikke nås.</string>
+    <string name="seerr_jellyfin_not_found">Denne tittelen ble ikke funnet i Jellyfin.</string>
+</resources>

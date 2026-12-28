@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="menu_bar_small">Petit menu pendant le défilement</string>
+    <string name="menu_bar_small_description">En faisant défiler vers le bas, le menu devient un petit bouton. Désactivé : le menu entier reste à l’écran.</string>
+    <string name="menu_bar_hint">Les pages suivent cet ordre. Rechercher est toujours le bouton rond à droite. Faites glisser le menu sur le côté pour voir les pages qui ne tiennent pas.</string>
+    <string name="menu_bar_whole">%1$s, affiche le menu entier</string>
+</resources>

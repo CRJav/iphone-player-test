@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="menu_bar_small">Malé menu při posouvání</string>
+    <string name="menu_bar_small_description">Při posunu dolů se menu zmenší na jedno tlačítko. Vypnuto: celé menu zůstává na obrazovce.</string>
+    <string name="menu_bar_hint">Stránky mají toto pořadí. Hledání je vždy kulaté tlačítko vpravo. Stránky, které se nevejdou, najdete posunutím menu do strany.</string>
+    <string name="menu_bar_whole">%1$s, zobrazí celé menu</string>
+</resources>

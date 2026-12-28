@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_auto_trailers">ট্রেলার স্বয়ংক্রিয়ভাবে চালান</string>
+    <string name="settings_auto_trailers_description">ট্রেলার থাকলে ছবির বদলে সেটি দেখায়।</string>
+    <string name="settings_auto_trailers_mobile_data">মোবাইল ডেটাতেও</string>
+    <string name="settings_auto_trailers_mobile_data_description">লো ডেটা মোড সবসময় এই ট্রেলারগুলি বন্ধ রাখে।</string>
+    <string name="trailer_sound_on">ট্রেলারের শব্দ চালু করুন</string>
+    <string name="trailer_sound_off">ট্রেলারের শব্দ বন্ধ করুন</string>
+</resources>

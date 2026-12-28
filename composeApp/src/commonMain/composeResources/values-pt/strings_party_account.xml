@@ -1,5 +1,5 @@
 <resources>
-    <string name="party_account_note">Inicia sessão com a tua conta Nuvio. É utilizada nas sessões de visualização e para copiar da tua conta quando o pedires: a tua biblioteca, o histórico e as definições ficam neste telemóvel.</string>
+    <string name="party_account_note">Inicia sessão com a tua conta Nuvio. É utilizada nas sessões de visualização e para copiar da tua conta quando o pedires. A tua biblioteca e o histórico ficam neste telemóvel enquanto não ativares a sincronização com a tua conta.</string>
     <string name="party_account_expired">A tua sessão expirou. Inicia sessão novamente.</string>
     <string name="party_account_refused">E-mail ou palavra-passe incorretos.</string>
     <string name="party_account_unreachable">Não foi possível iniciar sessão. Verifica a tua ligação e tenta novamente.</string>

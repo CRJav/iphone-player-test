@@ -33,6 +33,7 @@ import com.nuvio.app.core.ui.NuvioStatusModal
 import com.nuvio.app.core.ui.NuvioSurfaceCard
 import com.nuvio.app.core.ui.NuvioTokens
 import com.nuvio.app.core.ui.nuvio
+import com.nuvio.app.features.accounthistory.AccountHistory
 import kotlinx.coroutines.launch
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.action_cancel
@@ -141,7 +142,11 @@ private fun AccountSettingsBody(
         dismissText = stringResource(Res.string.action_cancel),
         onConfirm = {
             showSignOutConfirm = false
-            scope.launch { AuthRepository.signOut() }
+            scope.launch {
+                // It empties this phone's profiles, so their links to the Nuvio account go first. Deletes nothing there.
+                AccountHistory.sync?.takeIf { it.turnedOn().isNotEmpty() }?.signOut()
+                AuthRepository.signOut()
+            }
         },
         onDismiss = { showSignOutConfirm = false },
     )

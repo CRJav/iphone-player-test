@@ -969,8 +969,6 @@
     <string name="settings_meta_none">کوئی نہیں</string>
     <string name="settings_meta_overview">جائزہ</string>
     <string name="settings_meta_overview_description">خلاصہ، Ratings، Genres اور اہم Credits۔</string>
-    <string name="settings_meta_production">پروڈکشن</string>
-    <string name="settings_meta_production_description">Studios اور Networks۔</string>
     <string name="settings_meta_section_appearance">ظاہری شکل</string>
     <string name="settings_meta_section_sections">حصے</string>
     <string name="settings_meta_tab_group_format">ٹیب گروپ %1$d</string>
@@ -1541,7 +1539,6 @@
     <string name="meta_section_more_like_this_title">اس جیسے مزید</string>
     <string name="meta_section_overview_description">خلاصہ، ratings، genres اور بنیادی credits۔</string>
     <string name="meta_section_overview_title">جائزہ</string>
-    <string name="meta_section_production_description">Studios اور networks۔</string>
     <string name="meta_section_production_title">پروڈکشن</string>
     <string name="meta_section_trailers_description">Trailers کی قطار اور playback shortcuts۔</string>
     <string name="network_back_online">کنکشن دوبارہ بحال ہو گیا</string>
@@ -1698,7 +1695,6 @@
     <string name="detail_logo_content_description">%1$s کا لوگو</string>
     <string name="details_comments_load_failed">Comments لوڈ نہیں ہو سکے</string>
     <string name="details_load_failed_all_addons">کسی بھی Addon سے تفصیلات لوڈ نہیں ہو سکیں۔</string>
-    <string name="details_networks">نیٹ ورکس</string>
     <string name="details_no_addon_meta">کوئی Addon اس مواد کے لیے metadata فراہم نہیں کرتا۔</string>
     <string name="download_failed">ڈاؤن لوڈ ناکام رہا</string>
     <string name="downloads_channel_description">Live ڈاؤن لوڈ کی پیش رفت اور کنٹرولز دکھاتا ہے۔</string>

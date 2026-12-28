@@ -1,7 +1,7 @@
 <resources>
     <string name="account_copy_title">Copiar da minha conta Nuvio</string>
-    <string name="account_copy_sign_in_note">Entre com sua conta Nuvio para copiar dela. As sessões em grupo usam o mesmo login, então você também ficará conectado lá. Nada deste celular é enviado para sua conta.</string>
-    <string name="account_copy_signed_in_note">Você está conectado pelas sessões em grupo. A cópia usa o mesmo login, e nada deste celular é enviado para sua conta.</string>
+    <string name="account_copy_sign_in_note">Entre com sua conta Nuvio para copiar dela. As sessões em grupo usam o mesmo login, então você também ficará conectado lá. A cópia não envia nada deste celular para sua conta.</string>
+    <string name="account_copy_signed_in_note">Você já está conectado à sua conta Nuvio. A cópia não envia nada deste celular para sua conta.</string>
     <string name="account_copy_reading">Lendo sua conta…</string>
     <string name="account_copy_pick_profile">De qual perfil você quer copiar?</string>
     <string name="account_copy_choose">Escolha o que copiar para o perfil que você está usando neste celular.</string>

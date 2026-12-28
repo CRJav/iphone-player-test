@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_auto_trailers">Redă trailerele automat</string>
+    <string name="settings_auto_trailers_description">Afișează trailerul în locul imaginii atunci când există.</string>
+    <string name="settings_auto_trailers_mobile_data">Și pe date mobile</string>
+    <string name="settings_auto_trailers_mobile_data_description">Modul Consum redus de date dezactivează întotdeauna aceste trailere.</string>
+    <string name="trailer_sound_on">Activează sunetul trailerului</string>
+    <string name="trailer_sound_off">Dezactivează sunetul trailerului</string>
+</resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="menu_bar_small">Kis menü görgetés közben</string>
+    <string name="menu_bar_small_description">Lefelé görgetéskor a menü egyetlen kis gombbá válik. Kikapcsolva a teljes menü a képernyőn marad.</string>
+    <string name="menu_bar_hint">Az oldalak ebben a sorrendben jelennek meg. A Keresés mindig a jobb oldali kerek gomb. A ki nem férő oldalakhoz húzza oldalra a menüt.</string>
+    <string name="menu_bar_whole">%1$s, megjeleníti a teljes menüt</string>
+</resources>

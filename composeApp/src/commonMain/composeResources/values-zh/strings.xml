@@ -985,8 +985,6 @@
     <string name="settings_meta_none">无</string>
     <string name="settings_meta_overview">概览</string>
     <string name="settings_meta_overview_description">简介、评分、类型与主要演职人员。</string>
-    <string name="settings_meta_production">制作信息</string>
-    <string name="settings_meta_production_description">制作公司与电视网。</string>
     <string name="settings_meta_section_appearance">外观</string>
     <string name="settings_meta_section_sections">区块</string>
     <string name="settings_meta_tab_group_format">标签分组 %1$d</string>
@@ -1609,7 +1607,6 @@
     <string name="meta_section_more_like_this_title">相似推荐</string>
     <string name="meta_section_overview_description">简介、评分、类型与主要演职人员。</string>
     <string name="meta_section_overview_title">概览</string>
-    <string name="meta_section_production_description">制作公司与电视网。</string>
     <string name="meta_section_production_title">制作信息</string>
     <string name="meta_section_trailers_description">预告片栏与播放快捷入口。</string>
     <string name="network_back_online">已恢复连接</string>
@@ -1768,7 +1765,6 @@
     <string name="detail_logo_content_description">%1$s 标志</string>
     <string name="details_comments_load_failed">加载评论失败</string>
     <string name="details_load_failed_all_addons">所有扩展都无法加载详情。</string>
-    <string name="details_networks">电视网</string>
     <string name="details_no_addon_meta">没有扩展为该内容提供元数据。</string>
     <string name="download_failed">下载失败</string>
     <string name="downloads_channel_description">实时显示下载进度与操作。</string>

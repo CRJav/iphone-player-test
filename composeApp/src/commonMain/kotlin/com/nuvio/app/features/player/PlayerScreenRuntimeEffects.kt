@@ -458,6 +458,8 @@ internal fun PlayerScreenRuntime.BindPlayerRuntimeEffects() {
     BindPlayerUiVisibilityEffects()
     BindPlayerMetadataAndSkipEffects()
     BindPartyEffects()
+    BindSleepTimer()
+    BindViewerPause()
 
     DisposableEffect(activeSourceUrl) {
         val effectSourceUrl = activeSourceUrl
@@ -538,6 +540,7 @@ private fun PlayerScreenRuntime.BindPlayerUiVisibilityEffects() {
         snapshotSignals.isLoading,
         showParentalGuide,
         errorMessage,
+        settingsMenu != null,
     ) {
         if (
             !controlsVisible ||
@@ -545,7 +548,8 @@ private fun PlayerScreenRuntime.BindPlayerUiVisibilityEffects() {
             !playbackSnapshot.isPlaying ||
             playbackSnapshot.isLoading ||
             showParentalGuide ||
-            errorMessage != null
+            errorMessage != null ||
+            settingsMenu != null
         ) {
             return@LaunchedEffect
         }
@@ -913,20 +917,24 @@ private fun PlayerScreenRuntime.BindPlayerMetadataAndSkipEffects() {
         playerSettingsUiState.nextEpisodeThresholdMinutesBeforeEnd,
         playerSettingsUiState.streamAutoPlayNextEpisodeEnabled,
         nextEpisodeCardDismissed,
+        sleepTimer.holdsNextEpisode,
     ) {
-        val shouldShow = nextEpisodeInfo != null && !nextEpisodeCardDismissed && isAtNextEpisodeThreshold()
+        val shouldShow = nextEpisodeInfo != null && !nextEpisodeCardDismissed && !sleepTimer.hasStopped && isAtNextEpisodeThreshold()
         if (nextEpisodeAutoPlayAutomatic &&
             (!shouldShow || !playerSettingsUiState.streamAutoPlayNextEpisodeEnabled)
         ) {
             cancelNextEpisodeAutoPlay()
         }
-        if (shouldShow && !showNextEpisodeCard) {
+        if (!shouldShow) nextEpisodeHeld = false
+        if (decidesNextEpisode(shouldShow, showNextEpisodeCard, nextEpisodeHeld, sleepTimer.holdsNextEpisode)) {
             showNextEpisodeCard = true
+            nextEpisodeHeld = false
             val autoPlayNextEpisode = playerSettingsUiState.streamAutoPlayNextEpisodeEnabled
             val nextEpisodeHasAired = nextEpisodeInfo?.hasAired == true
             when {
                 // Only the party host advances episodes, so guests get neither autoplay nor the prompt.
                 isPartyControlLocked -> Unit
+                sleepTimer.holdsNextEpisode -> nextEpisodeHeld = true
                 shouldEnterStillWatchingPrompt(
                     stillWatchingEnabled = playerSettingsUiState.stillWatchingEnabled,
                     autoPlayNextEpisodeEnabled = autoPlayNextEpisode,

@@ -1040,8 +1040,6 @@
     <string name="settings_meta_none">Không có</string>
     <string name="settings_meta_overview">Tổng quan</string>
     <string name="settings_meta_overview_description">Tóm tắt, điểm đánh giá, thể loại và thông tin nhân sự chính.</string>
-    <string name="settings_meta_production">Sản xuất</string>
-    <string name="settings_meta_production_description">Hãng phim và đơn vị phát sóng</string>
     <string name="settings_meta_section_appearance">GIAO DIỆN</string>
     <string name="settings_meta_section_sections">MỤC HIỂN THỊ</string>
     <string name="settings_meta_tab_group_format">Nhóm thẻ %1$d</string>
@@ -1709,7 +1707,6 @@
     <string name="meta_section_more_like_this_title">Nội dung tương tự</string>
     <string name="meta_section_overview_description">Tóm tắt, điểm đánh giá, thể loại và thông tin nhân sự chính</string>
     <string name="meta_section_overview_title">Tổng quan</string>
-    <string name="meta_section_production_description">Hãng phim và đơn vị phát sóng</string>
     <string name="meta_section_production_title">Hãng sản xuất</string>
     <string name="meta_section_trailers_description">Hàng trailer và phím tắt điều khiển</string>
     <string name="network_back_online">Đã kết nối lại</string>
@@ -1872,7 +1869,6 @@
     <string name="detail_logo_content_description">Logo của %1$s</string>
     <string name="details_comments_load_failed">Không thể tải bình luận</string>
     <string name="details_load_failed_all_addons">Không thể tải thông tin từ bất kỳ tiện ích nào</string>
-    <string name="details_networks">Đơn vị phát sóng</string>
     <string name="details_no_addon_meta">Không có tiện ích nào cung cấp thông tin cho nội dung này</string>
     <string name="download_failed">Tải xuống thất bại</string>
     <string name="downloads_channel_description">Hiển thị tiến trình tải xuống và các điều khiển theo thời gian thực</string>

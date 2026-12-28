@@ -5,6 +5,9 @@ import com.nuvio.app.core.time.isEpisodeReleaseAired
 
 private val yearRegex = Regex("""\b(19|20)\d{2}\b""")
 
+/** The first year in a release text or date: "2019" of "2019–2023". */
+internal fun releaseYear(text: String?): String? = text?.let { yearRegex.find(it)?.value }
+
 internal fun MetaPreview.isUnreleased(
     todayIsoDate: String,
     nowEpochMs: Long = EpisodeReleaseDatePlatform.nowEpochMs(),

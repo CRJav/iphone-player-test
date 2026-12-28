@@ -997,8 +997,6 @@
     <string name="settings_meta_none">Немає</string>
     <string name="settings_meta_overview">Огляд</string>
     <string name="settings_meta_overview_description">Синопсис, рейтинги, жанри та основні творці.</string>
-    <string name="settings_meta_production">Виробництво</string>
-    <string name="settings_meta_production_description">Студії та телемережі.</string>
     <string name="settings_meta_section_appearance">ВИГЛЯД</string>
     <string name="settings_meta_section_sections">РОЗДІЛИ</string>
     <string name="settings_meta_tab_group_format">Група вкладок %1$d</string>
@@ -1640,7 +1638,6 @@
     <string name="meta_section_more_like_this_title">Схоже</string>
     <string name="meta_section_overview_description">Синопсис, рейтинги, жанри та основні творці.</string>
     <string name="meta_section_overview_title">Огляд</string>
-    <string name="meta_section_production_description">Студії та телемережі.</string>
     <string name="meta_section_production_title">Виробництво</string>
     <string name="meta_section_trailers_description">Рядок трейлерів і швидкий запуск відтворення.</string>
     <string name="network_back_online">З’єднання відновлено</string>
@@ -1800,7 +1797,6 @@
     <string name="detail_logo_content_description">Логотип %1$s</string>
     <string name="details_comments_load_failed">Не вдалося завантажити коментарі</string>
     <string name="details_load_failed_all_addons">Не вдалося завантажити опис із жодного аддона.</string>
-    <string name="details_networks">Телемережі</string>
     <string name="details_no_addon_meta">Жоден аддон не надає метаданих для цього контенту.</string>
     <string name="download_failed">Помилка завантаження</string>
     <string name="downloads_channel_description">Показує прогрес завантаження та елементи керування.</string>

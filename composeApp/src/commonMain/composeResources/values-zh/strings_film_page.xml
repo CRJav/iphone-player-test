@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="details_where_to_watch">观看平台</string>
+    <string name="details_where_to_watch_description">您所在地区的流媒体、租赁与购买服务。</string>
+    <string name="details_where_to_watch_source">JustWatch（通过 TMDB）· %1$s</string>
+    <string name="details_reviews">影评</string>
+    <string name="details_reviews_description">来自 TMDB 的观众影评与评分。</string>
+    <string name="details_reviews_source">来自 TMDB</string>
+    <string name="watch_provider_stream">流媒体</string>
+    <string name="watch_provider_free">免费</string>
+    <string name="watch_provider_rent">租赁</string>
+    <string name="watch_provider_buy">购买</string>
+</resources>

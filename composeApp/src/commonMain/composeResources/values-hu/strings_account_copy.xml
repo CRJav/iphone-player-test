@@ -1,7 +1,7 @@
 <resources>
     <string name="account_copy_title">Másolás a Nuvio-fiókomból</string>
-    <string name="account_copy_sign_in_note">Jelentkezz be a Nuvio-fiókoddal, hogy másolhass belőle. A nézőpartik ugyanezt a bejelentkezést használják, így ott is be leszel jelentkezve. Erről a telefonról semmit sem küldünk a fiókodba.</string>
-    <string name="account_copy_signed_in_note">A nézőpartikon keresztül vagy bejelentkezve. A másolás ugyanezt a bejelentkezést használja, és erről a telefonról semmit sem küldünk a fiókodba.</string>
+    <string name="account_copy_sign_in_note">Jelentkezz be a Nuvio-fiókoddal, hogy másolhass belőle. A nézőpartik ugyanezt a bejelentkezést használják, így ott is be leszel jelentkezve. A másolás erről a telefonról semmit sem küld a fiókodba.</string>
+    <string name="account_copy_signed_in_note">Már be vagy jelentkezve a Nuvio-fiókodba. A másolás erről a telefonról semmit sem küld a fiókodba.</string>
     <string name="account_copy_reading">A fiókod beolvasása…</string>
     <string name="account_copy_pick_profile">Melyik profilból szeretnél másolni?</string>
     <string name="account_copy_choose">Válaszd ki, mit másoljunk az ezen a telefonon használt profilba.</string>

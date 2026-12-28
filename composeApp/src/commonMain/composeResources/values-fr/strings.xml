@@ -1040,8 +1040,6 @@
     <string name="settings_meta_none">Aucun</string>
     <string name="settings_meta_overview">Aperçu</string>
     <string name="settings_meta_overview_description">Synopsis, notes, genres et crédits principaux</string>
-    <string name="settings_meta_production">Production</string>
-    <string name="settings_meta_production_description">Studios et chaînes</string>
     <string name="settings_meta_section_appearance">APPARENCE</string>
     <string name="settings_meta_section_sections">SECTIONS</string>
     <string name="settings_meta_tab_group_format">Groupe d’onglets %1$d</string>
@@ -1709,7 +1707,6 @@
     <string name="meta_section_more_like_this_title">Similaires</string>
     <string name="meta_section_overview_description">Synopsis, notes, genres et crédits principaux</string>
     <string name="meta_section_overview_title">Aperçu</string>
-    <string name="meta_section_production_description">Studios et chaînes</string>
     <string name="meta_section_production_title">Production</string>
     <string name="meta_section_trailers_description">Rangée de bandes-annonces et raccourcis de lecture</string>
     <string name="network_back_online">De nouveau en ligne.</string>
@@ -1872,7 +1869,6 @@
     <string name="detail_logo_content_description">Logo %1$s</string>
     <string name="details_comments_load_failed">Impossible de charger les commentaires.</string>
     <string name="details_load_failed_all_addons">Impossible de charger les détails depuis aucun addon.</string>
-    <string name="details_networks">Chaînes</string>
     <string name="details_no_addon_meta">Aucun addon ne fournit de métadonnées pour ce contenu.</string>
     <string name="download_failed">Échec du téléchargement.</string>
     <string name="downloads_channel_description">Affiche la progression en direct et les contrôles de téléchargement.</string>

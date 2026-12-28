@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="menu_bar_small">Маленьке меню під час прокручування</string>
+    <string name="menu_bar_small_description">Під час прокручування вниз меню стає однією кнопкою. Вимкнено: меню завжди видно повністю.</string>
+    <string name="menu_bar_hint">Сторінки йдуть у цьому порядку. Пошук — завжди кругла кнопка праворуч. Щоб побачити сторінки, які не вмістилися, посуньте меню вбік.</string>
+    <string name="menu_bar_whole">%1$s, показує все меню</string>
+</resources>

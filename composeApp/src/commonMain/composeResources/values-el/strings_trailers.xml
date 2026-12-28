@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_auto_trailers">Αυτόματη αναπαραγωγή τρέιλερ</string>
+    <string name="settings_auto_trailers_description">Εμφανίζει το τρέιλερ αντί για την εικόνα, όταν υπάρχει.</string>
+    <string name="settings_auto_trailers_mobile_data">Και με δεδομένα κινητής</string>
+    <string name="settings_auto_trailers_mobile_data_description">Η λειτουργία χαμηλών δεδομένων απενεργοποιεί πάντα αυτά τα τρέιλερ.</string>
+    <string name="trailer_sound_on">Ενεργοποίηση ήχου τρέιλερ</string>
+    <string name="trailer_sound_off">Απενεργοποίηση ήχου τρέιλερ</string>
+</resources>

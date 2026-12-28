@@ -90,8 +90,6 @@
     <string name="settings_meta_none">எதுவுமில்லை</string>
     <string name="settings_meta_overview">கண்ணோட்டம்</string>
     <string name="settings_meta_overview_description">கதைச்சுருக்கம், மதிப்பீடுகள், வகைகள் மற்றும் முக்கியப் பங்களிப்பாளர்கள்.</string>
-    <string name="settings_meta_production">தயாரிப்பு</string>
-    <string name="settings_meta_production_description">ஸ்டுடியோக்கள் மற்றும் நெட்வொர்க்குகள்.</string>
     <string name="settings_meta_section_appearance">தோற்றம்</string>
     <string name="settings_meta_section_sections">பிரிவுகள்</string>
     <string name="settings_meta_tab_group_format">தாவல் குழு %1$d</string>

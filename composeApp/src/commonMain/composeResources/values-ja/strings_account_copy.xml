@@ -1,7 +1,7 @@
 <resources>
     <string name="account_copy_title">自分の Nuvio アカウントからコピー</string>
-    <string name="account_copy_sign_in_note">コピー元の Nuvio アカウントでサインインしてください。ウォッチパーティーも同じサインインを使うため、そちらにもサインインした状態になります。このスマートフォンの内容がアカウントに送信されることはありません。</string>
-    <string name="account_copy_signed_in_note">ウォッチパーティーでサインイン済みです。コピーにも同じサインインを使います。このスマートフォンの内容がアカウントに送信されることはありません。</string>
+    <string name="account_copy_sign_in_note">コピー元の Nuvio アカウントでサインインしてください。ウォッチパーティーも同じサインインを使うため、そちらにもサインインした状態になります。コピーによってこのスマートフォンの内容がアカウントに送信されることはありません。</string>
+    <string name="account_copy_signed_in_note">Nuvio アカウントにサインイン済みです。コピーによってこのスマートフォンの内容がアカウントに送信されることはありません。</string>
     <string name="account_copy_reading">アカウントを読み込んでいます…</string>
     <string name="account_copy_pick_profile">どのプロフィールからコピーしますか？</string>
     <string name="account_copy_choose">このスマートフォンで使用中のプロフィールにコピーする内容を選んでください。</string>

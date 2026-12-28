@@ -132,7 +132,7 @@ final class PlayerPictureInPictureController: NSObject,
             self.isStarting = false
             self.updateVpnPlaybackLease()
             self.metalLayer?.nuvioPiPConsumesVideo = self.isBackground
-            if self.isBackground { self.owner?.pausePlayback() }
+            if self.isBackground { self.owner?.pauseForBackground() }
         }
         return true
     }
@@ -347,7 +347,7 @@ final class PlayerPictureInPictureController: NSObject,
                       self.isBackground, self.isStarting, !self.isActive else { return }
                 self.isStarting = false
                 self.updateVpnPlaybackLease()
-                self.owner?.pausePlayback()
+                self.owner?.pauseForBackground()
             }
         }
         updateVpnPlaybackLease()
@@ -493,7 +493,7 @@ final class PlayerPictureInPictureController: NSObject,
         stopRequested = false
         shouldReturnToInline = false
         metalLayer?.nuvioPiPConsumesVideo = isBackground
-        if isBackground { owner?.pausePlayback() }
+        if isBackground { owner?.pauseForBackground() }
     }
 
     func pictureInPictureControllerWillStopPictureInPicture(_ pictureInPictureController: AVPictureInPictureController) {
@@ -511,6 +511,9 @@ final class PlayerPictureInPictureController: NSObject,
             return
         }
         pipLogger.info("PiP did stop; manual=\(self.manualSession), restoring=\(self.manualRestoreRequested)")
+        // Closed with the app in front, so the next stay in the background has nothing to do with this window. Closed in
+        // the background it still counts: enteredForeground asks for it. Between the two, isBackground is what counts.
+        if !isBackground { hasPresentedPictureInPicture = false }
         let restoredManually = manualSession && manualRestoreRequested
         let shouldCloseMinimizedPlayer = manualSession && !manualRestoreRequested
         if !shouldCloseMinimizedPlayer { prepareInlinePresentation() }

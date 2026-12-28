@@ -40,6 +40,10 @@ import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nuvio.app.features.shuffle.EpisodeShuffleRepository
 import com.nuvio.app.core.ui.NuvioToastController
+import nuvio.composeapp.generated.resources.settings_auto_trailers
+import nuvio.composeapp.generated.resources.settings_auto_trailers_description
+import nuvio.composeapp.generated.resources.settings_auto_trailers_mobile_data
+import nuvio.composeapp.generated.resources.settings_auto_trailers_mobile_data_description
 import nuvio.composeapp.generated.resources.random_episode_title
 import nuvio.composeapp.generated.resources.layout_random_episode_sub
 import nuvio.composeapp.generated.resources.shuffle_save_failed
@@ -62,6 +66,8 @@ import com.nuvio.app.features.details.MetaScreenBackgroundMode
 import com.nuvio.app.features.details.MetaScreenSectionItem
 import com.nuvio.app.features.details.MetaScreenSectionKey
 import com.nuvio.app.features.details.MetaScreenSettingsRepository
+import com.nuvio.app.features.trailer.AutoTrailerSettings
+import com.nuvio.app.features.trailer.AutoTrailers
 import com.nuvio.app.features.details.MetaScreenSettingsUiState
 import com.nuvio.app.supportsPosterNavigationMotion
 import nuvio.composeapp.generated.resources.Res
@@ -69,6 +75,10 @@ import nuvio.composeapp.generated.resources.action_reorder
 import nuvio.composeapp.generated.resources.action_reset
 import nuvio.composeapp.generated.resources.settings_homescreen_hidden
 import nuvio.composeapp.generated.resources.settings_homescreen_visible
+import nuvio.composeapp.generated.resources.details_reviews
+import nuvio.composeapp.generated.resources.details_reviews_description
+import nuvio.composeapp.generated.resources.details_where_to_watch
+import nuvio.composeapp.generated.resources.details_where_to_watch_description
 import nuvio.composeapp.generated.resources.settings_meta_actions
 import nuvio.composeapp.generated.resources.settings_meta_actions_description
 import nuvio.composeapp.generated.resources.settings_meta_cast
@@ -106,8 +116,6 @@ import nuvio.composeapp.generated.resources.settings_meta_more_like_this_descrip
 import nuvio.composeapp.generated.resources.settings_meta_none
 import nuvio.composeapp.generated.resources.settings_meta_overview
 import nuvio.composeapp.generated.resources.settings_meta_overview_description
-import nuvio.composeapp.generated.resources.settings_meta_production
-import nuvio.composeapp.generated.resources.settings_meta_production_description
 import nuvio.composeapp.generated.resources.settings_meta_poster_transition
 import nuvio.composeapp.generated.resources.settings_meta_poster_transition_description
 import nuvio.composeapp.generated.resources.settings_meta_section_appearance
@@ -127,7 +135,9 @@ internal fun LazyListScope.metaScreenSettingsContent(
     isTablet: Boolean,
     uiState: MetaScreenSettingsUiState,
 ) {
+    // One switch, not two: where trailers follow their own rules (iOS) the older one is not used.
     val showHeroTrailerPlaybackSetting = AppFeaturePolicy.heroTrailerPlaybackSupported &&
+        !AutoTrailers.available &&
         AppFeaturePolicy.trailerPlaybackMode == TrailerPlaybackMode.IN_APP
     item {
         SettingsSection(
@@ -157,6 +167,29 @@ internal fun LazyListScope.metaScreenSettingsContent(
                         checked = uiState.posterTransitionEnabled,
                         isTablet = isTablet,
                         onCheckedChange = MetaScreenSettingsRepository::setPosterTransitionEnabled,
+                    )
+                }
+                if (AutoTrailers.available) {
+                    val trailers by remember {
+                        AutoTrailerSettings.load()
+                        AutoTrailerSettings.choices
+                    }.collectAsStateWithLifecycle()
+                    SettingsGroupDivider(isTablet = isTablet)
+                    SettingsSwitchRow(
+                        title = stringResource(Res.string.settings_auto_trailers),
+                        description = stringResource(Res.string.settings_auto_trailers_description),
+                        checked = trailers.enabled,
+                        isTablet = isTablet,
+                        onCheckedChange = AutoTrailerSettings::setEnabled,
+                    )
+                    SettingsGroupDivider(isTablet = isTablet)
+                    SettingsSwitchRow(
+                        title = stringResource(Res.string.settings_auto_trailers_mobile_data),
+                        description = stringResource(Res.string.settings_auto_trailers_mobile_data_description),
+                        checked = trailers.onMobileData,
+                        enabled = trailers.enabled,
+                        isTablet = isTablet,
+                        onCheckedChange = AutoTrailerSettings::setOnMobileData,
                     )
                 }
                 if (showHeroTrailerPlaybackSetting) {
@@ -556,12 +589,13 @@ private val MetaScreenSectionKey.titleRes: StringResource
     get() = when (this) {
         MetaScreenSectionKey.ACTIONS -> Res.string.settings_meta_actions
         MetaScreenSectionKey.OVERVIEW -> Res.string.settings_meta_overview
-        MetaScreenSectionKey.PRODUCTION -> Res.string.settings_meta_production
         MetaScreenSectionKey.CAST -> Res.string.settings_meta_cast
         MetaScreenSectionKey.COMMENTS -> Res.string.settings_meta_comments
         MetaScreenSectionKey.TRAILERS -> Res.string.settings_meta_trailers
         MetaScreenSectionKey.EPISODES -> Res.string.settings_meta_episodes
         MetaScreenSectionKey.DETAILS -> Res.string.settings_meta_details
+        MetaScreenSectionKey.WHERE_TO_WATCH -> Res.string.details_where_to_watch
+        MetaScreenSectionKey.REVIEWS -> Res.string.details_reviews
         MetaScreenSectionKey.COLLECTION -> Res.string.settings_meta_collection
         MetaScreenSectionKey.MORE_LIKE_THIS -> Res.string.settings_meta_more_like_this
     }
@@ -570,12 +604,13 @@ private val MetaScreenSectionKey.descriptionRes: StringResource
     get() = when (this) {
         MetaScreenSectionKey.ACTIONS -> Res.string.settings_meta_actions_description
         MetaScreenSectionKey.OVERVIEW -> Res.string.settings_meta_overview_description
-        MetaScreenSectionKey.PRODUCTION -> Res.string.settings_meta_production_description
         MetaScreenSectionKey.CAST -> Res.string.settings_meta_cast_description
         MetaScreenSectionKey.COMMENTS -> Res.string.settings_meta_comments_description
         MetaScreenSectionKey.TRAILERS -> Res.string.settings_meta_trailers_description
         MetaScreenSectionKey.EPISODES -> Res.string.settings_meta_episodes_description
         MetaScreenSectionKey.DETAILS -> Res.string.settings_meta_details_description
+        MetaScreenSectionKey.WHERE_TO_WATCH -> Res.string.details_where_to_watch_description
+        MetaScreenSectionKey.REVIEWS -> Res.string.details_reviews_description
         MetaScreenSectionKey.COLLECTION -> Res.string.settings_meta_collection_description
         MetaScreenSectionKey.MORE_LIKE_THIS -> Res.string.settings_meta_more_like_this_description
     }

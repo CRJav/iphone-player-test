@@ -73,7 +73,6 @@
     <string name="detail_logo_content_description">%1$s லோகோ</string>
     <string name="details_comments_load_failed">கருத்துகளை ஏற்ற முடியவில்லை</string>
     <string name="details_load_failed_all_addons">எந்தத் துணைநிரலிலிருந்தும் விவரங்களை ஏற்ற முடியவில்லை.</string>
-    <string name="details_networks">நெட்வொர்க்குகள்</string>
     <string name="details_no_addon_meta">இந்த உள்ளடக்கத்திற்கான மெட்டா தகவலை எந்தத் துணைநிரலும் வழங்கவில்லை.</string>
     <string name="download_failed">பதிவிறக்கம் தோல்வியடைந்தது</string>
     <string name="downloads_channel_description">நேரடி பதிவிறக்க முன்னேற்றத்தையும் கட்டுப்பாடுகளையும் காட்டுகிறது.</string>

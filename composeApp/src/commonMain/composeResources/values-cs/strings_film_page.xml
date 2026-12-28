@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="details_where_to_watch">Kde sledovat</string>
+    <string name="details_where_to_watch_description">Služby pro streamování, půjčení a nákup ve vašem regionu.</string>
+    <string name="details_where_to_watch_source">JustWatch přes TMDB · %1$s</string>
+    <string name="details_reviews">Recenze</string>
+    <string name="details_reviews_description">Recenze diváků s hodnocením z TMDB.</string>
+    <string name="details_reviews_source">z TMDB</string>
+    <string name="watch_provider_stream">Stream</string>
+    <string name="watch_provider_free">Zdarma</string>
+    <string name="watch_provider_rent">Půjčit</string>
+    <string name="watch_provider_buy">Koupit</string>
+</resources>

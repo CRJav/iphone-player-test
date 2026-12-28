@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -28,6 +29,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -37,6 +39,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onVisibilityChanged
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.text.style.TextAlign
@@ -59,6 +62,9 @@ enum class NuvioViewAllPillSize {
     Default,
     Compact,
 }
+
+/** True on a page whose row titles carry the arrow right beside them: title and arrow open the full list together. */
+internal val LocalShelfTitleArrow = staticCompositionLocalOf { false }
 
 @Composable
 fun <T> NuvioShelfSection(
@@ -294,6 +300,10 @@ private fun NuvioShelfSectionHeader(
     viewAllPillSize: NuvioViewAllPillSize = NuvioViewAllPillSize.Default,
 ) {
     val tokens = MaterialTheme.nuvio
+    if (LocalShelfTitleArrow.current) {
+        NuvioShelfTitleWithArrow(title = title, onClick = onViewAllClick, modifier = modifier)
+        return
+    }
     Column(
         modifier = modifier.fillMaxWidth(),
     ) {
@@ -322,6 +332,44 @@ private fun NuvioShelfSectionHeader(
                 size = viewAllPillSize,
                 modifier = viewAllPlaceholderModifier,
             )
+        }
+    }
+}
+
+@Composable
+private fun NuvioShelfTitleWithArrow(title: String, onClick: (() -> Unit)?, modifier: Modifier) {
+    val tokens = MaterialTheme.nuvio
+    val openLabel = stringResource(Res.string.home_view_all)
+    Box(modifier = modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .then(
+                    if (onClick != null) {
+                        Modifier.clickable(onClickLabel = openLabel, role = Role.Button, onClick = onClick)
+                    } else {
+                        Modifier
+                    },
+                )
+                .heightIn(min = NuvioTokens.Space.s40),
+            horizontalArrangement = Arrangement.spacedBy(NuvioTokens.Space.s2),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = title,
+                modifier = Modifier.weight(1f, fill = false),
+                style = MaterialTheme.typography.titleLarge,
+                color = tokens.colors.textPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (onClick != null) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = tokens.colors.textSecondary,
+                    modifier = Modifier.size(tokens.icons.md),
+                )
+            }
         }
     }
 }

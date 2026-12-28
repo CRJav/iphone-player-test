@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="details_where_to_watch">எங்கே பார்க்கலாம்</string>
+    <string name="details_where_to_watch_description">உங்கள் பகுதியில் உள்ள ஸ்ட்ரீமிங், வாடகை மற்றும் வாங்கும் சேவைகள்.</string>
+    <string name="details_where_to_watch_source">TMDB வழியாக JustWatch · %1$s</string>
+    <string name="details_reviews">விமர்சனங்கள்</string>
+    <string name="details_reviews_description">TMDB-இலிருந்து மதிப்பெண்களுடன் பார்வையாளர் விமர்சனங்கள்.</string>
+    <string name="details_reviews_source">TMDB-இலிருந்து</string>
+    <string name="watch_provider_stream">ஸ்ட்ரீம்</string>
+    <string name="watch_provider_free">இலவசம்</string>
+    <string name="watch_provider_rent">வாடகை</string>
+    <string name="watch_provider_buy">வாங்கு</string>
+</resources>

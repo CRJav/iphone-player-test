@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="compose_settings_page_seerr">Seerr</string>
+    <string name="settings_content_discovery_seerr_description">পেজ থেকেই মুভি ও সিরিজের অনুরোধ করুন।</string>
+    <string name="seerr_account_title">যা দিয়ে সাইন ইন করবেন</string>
+    <string name="seerr_account_description">আপনার Jellyfin ইউজার বা লোকাল Seerr ইউজার ব্যবহার করুন। পাসওয়ার্ড শুধু সাইন ইন করতে ব্যবহৃত হয়।</string>
+    <string name="seerr_account_local">Seerr ইউজার</string>
+    <string name="seerr_address">সার্ভারের ঠিকানা</string>
+    <string name="seerr_address_help">http:// বা https:// দিয়ে শুরু করুন।</string>
+    <string name="seerr_signed_in_as">%1$s হিসেবে সাইন ইন করা আছে</string>
+    <string name="seerr_session_ended">Seerr আর এই সাইন ইন গ্রহণ করছে না। আবার সাইন ইন করুন।</string>
+    <string name="seerr_error_address">সঠিক সার্ভার ঠিকানা দিন।</string>
+    <string name="seerr_error_unreachable">Seerr-এ পৌঁছানো যায়নি।</string>
+    <string name="seerr_error_redirect">এই ঠিকানা অন্য ঠিকানায় পাঠায়। সেই ঠিকানাটি দিন।</string>
+    <string name="seerr_error_email">আপনার Seerr ইউজারের ইমেল ঠিকানা দিন।</string>
+    <string name="seerr_error_wrong">ইউজার বা পাসওয়ার্ড ভুল।</string>
+    <string name="seerr_error_no_access">এই ইউজারের Seerr-এ অ্যাক্সেস নেই।</string>
+    <string name="seerr_error_disabled">Seerr-এ এই ধরনের সাইন ইন বন্ধ আছে।</string>
+    <string name="seerr_error_jellyfin">Seerr Jellyfin-এ পৌঁছাতে পারেনি।</string>
+    <string name="seerr_error_other">Seerr-এ সাইন ইন করা যায়নি।</string>
+    <string name="seerr_request">অনুরোধ করুন</string>
+    <string name="seerr_request_rest">বাকিগুলোর অনুরোধ</string>
+    <string name="seerr_checking">যাচাই হচ্ছে…</string>
+    <string name="seerr_requested">অনুরোধ করা হয়েছে</string>
+    <string name="seerr_waiting">অপেক্ষায়</string>
+    <string name="seerr_minutes_left">%1$s মিনিট বাকি</string>
+    <string name="seerr_in_jellyfin">Jellyfin-এ আছে</string>
+    <string name="seerr_season">সিজন %1$s</string>
+    <string name="seerr_seasons">সিজন %1$s</string>
+    <string name="seerr_unreachable">Seerr-এ পৌঁছানো যাচ্ছে না</string>
+    <string name="seerr_try_again">আবার চেষ্টা করুন</string>
+    <string name="seerr_refused">Seerr অনুরোধটি প্রত্যাখ্যান করেছে।</string>
+    <string name="seerr_sign_in_again">সেটিংসে গিয়ে আবার Seerr-এ সাইন ইন করুন।</string>
+    <string name="seerr_jellyfin_none">সেটিংসে মিডিয়া সার্ভারের অধীনে কোনো Jellyfin সার্ভার যুক্ত নেই।</string>
+    <string name="seerr_jellyfin_unreachable">Jellyfin-এ পৌঁছানো যাচ্ছে না।</string>
+    <string name="seerr_jellyfin_not_found">এই শিরোনামটি Jellyfin-এ পাওয়া যায়নি।</string>
+</resources>

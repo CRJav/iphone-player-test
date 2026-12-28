@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="menu_bar_small">Маленькое меню при прокрутке</string>
+    <string name="menu_bar_small_description">При прокрутке вниз меню сворачивается в одну кнопку. Выключено: меню всегда видно целиком.</string>
+    <string name="menu_bar_hint">Страницы идут в этом порядке. Поиск — всегда круглая кнопка справа. Чтобы увидеть непоместившиеся страницы, сдвиньте меню вбок.</string>
+    <string name="menu_bar_whole">%1$s, показывает всё меню</string>
+</resources>

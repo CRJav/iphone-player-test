@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="menu_bar_small">Menu pequeno ao deslocar</string>
+    <string name="menu_bar_small_description">Ao deslocar para baixo, o menu passa a um pequeno botão. Desligado: o menu completo fica no ecrã.</string>
+    <string name="menu_bar_hint">As páginas seguem esta ordem. A pesquisa é sempre o botão redondo à direita. Deslize o menu para o lado para ver as páginas que não cabem.</string>
+    <string name="menu_bar_whole">%1$s, mostra o menu completo</string>
+</resources>

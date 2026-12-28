@@ -984,8 +984,6 @@
     <string name="settings_meta_none">لا شيء</string>
     <string name="settings_meta_overview">نظرة عامة</string>
     <string name="settings_meta_overview_description">الملخص والتقييمات والأنواع وأهم الاعتمادات.</string>
-    <string name="settings_meta_production">إنتاج</string>
-    <string name="settings_meta_production_description">الاستوديوهات والشبكات.</string>
     <string name="settings_meta_section_appearance">المظهر</string>
     <string name="settings_meta_section_sections">الأقسام</string>
     <string name="settings_meta_tab_group_format">مجموعة التبويب %1$d</string>
@@ -1612,7 +1610,6 @@
     <string name="meta_section_more_like_this_title">مقترحات مشابهة</string>
     <string name="meta_section_overview_description">الملخص والتقييمات والأنواع وأهم الاعتمادات.</string>
     <string name="meta_section_overview_title">نظرة عامة</string>
-    <string name="meta_section_production_description">الاستوديوهات والشبكات.</string>
     <string name="meta_section_production_title">إنتاج</string>
     <string name="meta_section_trailers_description">صف الإعلانات واختصارات تشغيلها.</string>
     <string name="network_back_online">عاد الاتصال بالإنترنت</string>
@@ -1771,7 +1768,6 @@
     <string name="detail_logo_content_description">شعار %1$s</string>
     <string name="details_comments_load_failed">فشل تحميل التعليقات</string>
     <string name="details_load_failed_all_addons">تعذر تحميل التفاصيل من أي إضافة.</string>
-    <string name="details_networks">القنوات</string>
     <string name="details_no_addon_meta">لا توفر أي إضافة بيانات وصفية لهذا المحتوى.</string>
     <string name="download_failed">فشل التحميل</string>
     <string name="downloads_channel_description">يعرض تقدم التنزيل المباشر وعناصر التحكم.</string>

@@ -273,6 +273,7 @@ internal fun PlayerScreenRuntime.switchToP2pSourceStream(stream: StreamItem) {
         pendingP2pSwitch = PendingPlayerP2pSwitch(stream = stream, episode = null, isAutoPlay = false)
         return
     }
+    opensAnother()
     val currentPositionMs = playbackSnapshot.positionMs.coerceAtLeast(0L)
     flushWatchProgress()
     stopActiveP2pStream()
@@ -325,6 +326,7 @@ internal fun PlayerScreenRuntime.switchToP2pEpisodeStream(
         return
     }
     countEpisodeSwitch(isAutoPlay)
+    opensAnother(automatic = isAutoPlay)
     resetEpisodePanelAndNextEpisodeState()
     flushWatchProgress()
     stopActiveP2pStream()
@@ -399,6 +401,7 @@ internal fun PlayerScreenRuntime.switchToSource(
         activeSourceIdentityKey = sourceIdentityKey ?: activeSourceIdentityKey
         return
     }
+    opensAnother()
     val currentPositionMs = playbackSnapshot.positionMs.coerceAtLeast(0L)
     flushWatchProgress()
     stopActiveP2pStream()
@@ -505,6 +508,7 @@ internal fun PlayerScreenRuntime.switchToEpisodeStream(
     if (openExternalSourceUrl(stream)) return
     val url = stream.playableDirectUrl ?: return
     countEpisodeSwitch(isAutoPlay)
+    opensAnother(automatic = isAutoPlay)
     resetEpisodePanelAndNextEpisodeState()
     flushWatchProgress()
     stopActiveP2pStream()
@@ -534,6 +538,7 @@ internal fun PlayerScreenRuntime.switchToDownloadedEpisode(
 ) {
     val localFileUri = DownloadsRepository.playableLocalFileUri(downloadItem) ?: return
     countEpisodeSwitch(isAutoPlay)
+    opensAnother(automatic = isAutoPlay)
     resetEpisodePanelAndNextEpisodeState()
     flushWatchProgress()
     stopActiveP2pStream()
@@ -593,17 +598,18 @@ internal fun PlayerScreenRuntime.switchToDownloadedEpisode(
 }
 
 internal fun PlayerScreenRuntime.playNextEpisode(automatic: Boolean = false) {
-    if (nextEpisodeAutoPlaySearching || nextEpisodeAutoPlayCountdown != null) return
+    if (isNextEpisodeOnItsWay) {
+        if (!automatic) viewerTakesNextEpisode()
+        return
+    }
     nextEpisodePreloadTriggered = false
     val playbackKey = activePlaybackKey
     val nextVideoId = nextEpisodeInfo?.takeIf { it.hasAired }?.videoId ?: return
-    fun isCurrentRequest(): Boolean = playbackKey == activePlaybackKey &&
-        nextEpisodeInfo?.videoId == nextVideoId &&
-        (!automatic || (
-            playerSettingsUiState.streamAutoPlayNextEpisodeEnabled &&
-                !nextEpisodeCardDismissed && isAtNextEpisodeThreshold()
-            ))
+    nextEpisodeAskedByViewer = false
+    fun isCurrentRequest(): Boolean = stillWantsNextEpisode(playbackKey, nextVideoId, automatic)
     if (!isCurrentRequest()) return
+    if (!automatic) sleepTimer.viewerChose()
+    nextEpisodeHeld = false
     nextEpisodeAutoPlayAutomatic = automatic
 
     scope.launchPlayerNextEpisodeAutoPlay(
@@ -616,11 +622,13 @@ internal fun PlayerScreenRuntime.playNextEpisode(automatic: Boolean = false) {
         settings = playerSettingsUiState,
         currentStreamBingeGroup = currentStreamBingeGroup,
         onDownloadedEpisodeSelected = { item, episode ->
-            if (isCurrentRequest()) switchToDownloadedEpisode(item, episode, isAutoPlay = automatic)
+            if (isCurrentRequest()) switchToDownloadedEpisode(item, episode, isAutoPlay = opensNextByItself(automatic))
         },
         onEpisodeStreamSelected = { stream, episode, tried ->
             // Auto source selection picked it, whether or not the user asked for the episode.
-            if (isCurrentRequest()) switchToEpisodeStream(stream, episode, isAutoPlay = automatic, autoSelection = tried)
+            if (isCurrentRequest()) {
+                switchToEpisodeStream(stream, episode, isAutoPlay = opensNextByItself(automatic), autoSelection = tried)
+            }
         },
         onManualSelectionRequired = { nextVideo ->
             if (isCurrentRequest()) {

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="compose_settings_page_seerr">Seerr</string>
+    <string name="settings_content_discovery_seerr_description">فلموں اور سیریز کی درخواست ان کے صفحے سے کریں۔</string>
+    <string name="seerr_account_title">سائن ان کا طریقہ</string>
+    <string name="seerr_account_description">اپنا Jellyfin صارف یا مقامی Seerr صارف استعمال کریں۔ پاس ورڈ صرف سائن ان کے لیے استعمال ہوتا ہے۔</string>
+    <string name="seerr_account_local">Seerr صارف</string>
+    <string name="seerr_address">سرور کا پتہ</string>
+    <string name="seerr_address_help">http:// یا https:// سے شروع کریں۔</string>
+    <string name="seerr_signed_in_as">%1$s کے طور پر سائن ان</string>
+    <string name="seerr_session_ended">Seerr اب یہ سائن ان قبول نہیں کرتا۔ دوبارہ سائن ان کریں۔</string>
+    <string name="seerr_error_address">سرور کا درست پتہ درج کریں۔</string>
+    <string name="seerr_error_unreachable">Seerr تک رسائی نہیں ہو سکی۔</string>
+    <string name="seerr_error_redirect">یہ پتہ کسی دوسرے پتے پر بھیجتا ہے۔ وہ پتہ درج کریں۔</string>
+    <string name="seerr_error_email">اپنے Seerr صارف کا ای میل پتہ درج کریں۔</string>
+    <string name="seerr_error_wrong">صارف یا پاس ورڈ غلط ہے۔</string>
+    <string name="seerr_error_no_access">اس صارف کو Seerr تک رسائی نہیں ہے۔</string>
+    <string name="seerr_error_disabled">سائن ان کا یہ طریقہ Seerr میں بند ہے۔</string>
+    <string name="seerr_error_jellyfin">Seerr کی Jellyfin تک رسائی نہیں ہو سکی۔</string>
+    <string name="seerr_error_other">Seerr میں سائن ان نہیں ہو سکا۔</string>
+    <string name="seerr_request">درخواست کریں</string>
+    <string name="seerr_request_rest">باقی کی درخواست کریں</string>
+    <string name="seerr_checking">جانچ ہو رہی ہے…</string>
+    <string name="seerr_requested">درخواست ہو گئی</string>
+    <string name="seerr_waiting">انتظار میں</string>
+    <string name="seerr_minutes_left">%1$s منٹ باقی</string>
+    <string name="seerr_in_jellyfin">Jellyfin میں</string>
+    <string name="seerr_season">سیزن %1$s</string>
+    <string name="seerr_seasons">سیزن %1$s</string>
+    <string name="seerr_unreachable">Seerr دستیاب نہیں</string>
+    <string name="seerr_try_again">دوبارہ کوشش کریں</string>
+    <string name="seerr_refused">Seerr نے درخواست مسترد کر دی۔</string>
+    <string name="seerr_sign_in_again">ترتیبات میں Seerr میں دوبارہ سائن ان کریں۔</string>
+    <string name="seerr_jellyfin_none">ترتیبات میں میڈیا سرورز کے تحت کوئی Jellyfin سرور منسلک نہیں ہے۔</string>
+    <string name="seerr_jellyfin_unreachable">Jellyfin دستیاب نہیں ہے۔</string>
+    <string name="seerr_jellyfin_not_found">یہ عنوان Jellyfin میں نہیں ملا۔</string>
+</resources>

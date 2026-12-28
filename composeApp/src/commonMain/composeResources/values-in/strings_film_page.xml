@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="details_where_to_watch">Tempat Menonton</string>
+    <string name="details_where_to_watch_description">Layanan streaming, sewa, dan beli di wilayah Anda.</string>
+    <string name="details_where_to_watch_source">JustWatch melalui TMDB · %1$s</string>
+    <string name="details_reviews">Ulasan</string>
+    <string name="details_reviews_description">Ulasan penonton dengan skor dari TMDB.</string>
+    <string name="details_reviews_source">dari TMDB</string>
+    <string name="watch_provider_stream">Streaming</string>
+    <string name="watch_provider_free">Gratis</string>
+    <string name="watch_provider_rent">Sewa</string>
+    <string name="watch_provider_buy">Beli</string>
+</resources>

@@ -1,7 +1,7 @@
 <resources>
     <string name="account_copy_title">Kopiuj z mojego konta Nuvio</string>
-    <string name="account_copy_sign_in_note">Zaloguj się na konto Nuvio, aby z niego kopiować. Wspólne oglądanie używa tego samego logowania, więc tam też będziesz zalogowany. Nic z tego telefonu nie jest wysyłane na twoje konto.</string>
-    <string name="account_copy_signed_in_note">Jesteś zalogowany przez wspólne oglądanie. Kopiowanie używa tego samego logowania i nic z tego telefonu nie jest wysyłane na twoje konto.</string>
+    <string name="account_copy_sign_in_note">Zaloguj się na konto Nuvio, aby z niego kopiować. Wspólne oglądanie używa tego samego logowania, więc tam też będziesz zalogowany. Kopiowanie nie wysyła niczego z tego telefonu na twoje konto.</string>
+    <string name="account_copy_signed_in_note">Jesteś już zalogowany na konto Nuvio. Kopiowanie nie wysyła niczego z tego telefonu na twoje konto.</string>
     <string name="account_copy_reading">Odczytywanie konta…</string>
     <string name="account_copy_pick_profile">Z którego profilu chcesz kopiować?</string>
     <string name="account_copy_choose">Wybierz, co skopiować do profilu używanego na tym telefonie.</string>

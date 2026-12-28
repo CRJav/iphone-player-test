@@ -44,7 +44,27 @@ internal fun StreamInfoOverlay(
     addonSubtitle: AddonSubtitle?,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Set in the player's new design: the page about the film, with the technical details below it. */
+    info: (@Composable () -> PlayerInfo)? = null,
 ) {
+    val details: @Composable () -> Unit = {
+        StreamInfoDetails(
+            addonName = addonName,
+            addonLogo = addonLogo,
+            streamName = streamName,
+            streamDescription = streamDescription,
+            playbackEngine = playbackEngine,
+            serverPlayback = serverPlayback,
+            mediaInfo = mediaInfo,
+            audioTrack = audioTrack,
+            subtitleTrack = subtitleTrack,
+            addonSubtitle = addonSubtitle,
+        )
+    }
+    if (info != null) {
+        PlayerInfoPage(visible = visible, info = info, details = details, onDismiss = onDismiss, modifier = modifier)
+        return
+    }
     PlayerOverlayScaffold(
         visible = visible,
         onDismiss = onDismiss,
@@ -57,112 +77,129 @@ internal fun StreamInfoOverlay(
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            StreamInfoSection(stringResource(Res.string.stream_info_section_source)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (!addonLogo.isNullOrBlank()) {
-                        AsyncImage(
-                            model = addonLogo,
-                            contentDescription = addonName,
-                            contentScale = ContentScale.Fit,
-                            modifier = Modifier.size(32.dp).clip(RoundedCornerShape(6.dp)),
-                        )
-                        Spacer(Modifier.width(12.dp))
-                    }
-                    Column {
-                        Text(
-                            text = addonName,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = Color.White,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        if (streamName.isNotBlank() && streamName != addonName) {
-                            StreamInfoSecondaryText(streamName)
-                        }
-                    }
-                }
-                if (!streamDescription.isNullOrBlank()) {
-                    StreamInfoSecondaryText(streamDescription, Modifier.padding(top = 2.dp))
-                }
-                if (playbackEngine != null || serverPlayback != null) {
-                    Spacer(Modifier.height(6.dp))
-                    StreamInfoRow {
-                        StreamInfoItem(stringResource(Res.string.stream_info_player_engine), playbackEngine?.label)
-                        StreamInfoItem(stringResource(Res.string.stream_info_server), serverPlayback)
-                    }
+            details()
+        }
+    }
+}
+
+/** The technical details, as the items of a column. */
+@Composable
+private fun StreamInfoDetails(
+    addonName: String,
+    addonLogo: String?,
+    streamName: String,
+    streamDescription: String?,
+    playbackEngine: AndroidPlaybackEngine?,
+    serverPlayback: String?,
+    mediaInfo: PlayerMediaInfo,
+    audioTrack: AudioTrack?,
+    subtitleTrack: SubtitleTrack?,
+    addonSubtitle: AddonSubtitle?,
+) {
+    StreamInfoSection(stringResource(Res.string.stream_info_section_source)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (!addonLogo.isNullOrBlank()) {
+                AsyncImage(
+                    model = addonLogo,
+                    contentDescription = addonName,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.size(32.dp).clip(RoundedCornerShape(6.dp)),
+                )
+                Spacer(Modifier.width(12.dp))
+            }
+            Column {
+                Text(
+                    text = addonName,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = Color.White,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (streamName.isNotBlank() && streamName != addonName) {
+                    StreamInfoSecondaryText(streamName)
                 }
             }
-
-            if (mediaInfo.videoCodec != null || mediaInfo.videoWidth != null || mediaInfo.videoFrameRate != null) {
-                StreamInfoSection(stringResource(Res.string.stream_info_section_video)) {
-                    StreamInfoRow {
-                        StreamInfoItem(stringResource(Res.string.stream_info_codec), mediaInfo.videoCodec)
-                        StreamInfoItem(
-                            stringResource(Res.string.stream_info_resolution),
-                            if (mediaInfo.videoWidth != null && mediaInfo.videoHeight != null) {
-                                formatResolution(mediaInfo.videoWidth, mediaInfo.videoHeight)
-                            } else null,
-                        )
-                        StreamInfoItem(
-                            stringResource(Res.string.stream_info_frame_rate),
-                            mediaInfo.videoFrameRate?.let { "${formatDecimal(it.toDouble(), 3)} fps" },
-                        )
-                        StreamInfoItem(
-                            stringResource(Res.string.stream_info_bitrate),
-                            mediaInfo.videoBitrate?.let(::formatBitrate),
-                        )
-                    }
-                }
+        }
+        if (!streamDescription.isNullOrBlank()) {
+            StreamInfoSecondaryText(streamDescription, Modifier.padding(top = 2.dp))
+        }
+        if (playbackEngine != null || serverPlayback != null) {
+            Spacer(Modifier.height(6.dp))
+            StreamInfoRow {
+                StreamInfoItem(stringResource(Res.string.stream_info_player_engine), playbackEngine?.label)
+                StreamInfoItem(stringResource(Res.string.stream_info_server), serverPlayback)
             }
+        }
+    }
 
-            if (mediaInfo.audioCodec != null || mediaInfo.audioChannels != null || audioTrack?.language != null) {
-                StreamInfoSection(stringResource(Res.string.stream_info_section_audio)) {
-                    StreamInfoRow {
-                        StreamInfoItem(stringResource(Res.string.stream_info_codec), mediaInfo.audioCodec)
-                        StreamInfoItem(
-                            stringResource(Res.string.stream_info_channels),
-                            mediaInfo.audioChannels?.let(::formatChannelLayout),
-                        )
-                        StreamInfoItem(
-                            stringResource(Res.string.stream_info_sample_rate),
-                            mediaInfo.audioSampleRate?.let { "${formatDecimal(it / 1000.0, 1)} kHz" },
-                        )
-                        StreamInfoItem(
-                            stringResource(Res.string.stream_info_language),
-                            audioTrack?.language?.takeIf { it.isNotBlank() }?.let { languageLabelForCode(it) },
-                        )
-                    }
-                }
+    if (mediaInfo.videoCodec != null || mediaInfo.videoWidth != null || mediaInfo.videoFrameRate != null) {
+        StreamInfoSection(stringResource(Res.string.stream_info_section_video)) {
+            StreamInfoRow {
+                StreamInfoItem(stringResource(Res.string.stream_info_codec), mediaInfo.videoCodec)
+                StreamInfoItem(
+                    stringResource(Res.string.stream_info_resolution),
+                    if (mediaInfo.videoWidth != null && mediaInfo.videoHeight != null) {
+                        formatResolution(mediaInfo.videoWidth, mediaInfo.videoHeight)
+                    } else null,
+                )
+                StreamInfoItem(
+                    stringResource(Res.string.stream_info_frame_rate),
+                    mediaInfo.videoFrameRate?.let { "${formatDecimal(it.toDouble(), 3)} fps" },
+                )
+                StreamInfoItem(
+                    stringResource(Res.string.stream_info_bitrate),
+                    mediaInfo.videoBitrate?.let(::formatBitrate),
+                )
             }
+        }
+    }
 
-            if (addonSubtitle != null || subtitleTrack != null) {
-                StreamInfoSection(stringResource(Res.string.stream_info_section_subtitle)) {
-                    StreamInfoRow {
-                        StreamInfoItem(
-                            stringResource(Res.string.stream_info_name),
-                            addonSubtitle?.display ?: subtitleTrack?.let {
-                                localizedTrackDisplayName(it.label, it.language, it.index)
-                            },
-                        )
-                        StreamInfoItem(
-                            stringResource(Res.string.stream_info_language),
-                            (addonSubtitle?.language ?: subtitleTrack?.language)
-                                ?.takeIf { it.isNotBlank() }
-                                ?.let { languageLabelForCode(it) },
-                        )
-                        StreamInfoItem(
-                            stringResource(Res.string.stream_info_source),
-                            stringResource(
-                                if (addonSubtitle != null) {
-                                    Res.string.stream_info_subtitle_source_addon
-                                } else {
-                                    Res.string.stream_info_subtitle_source_embedded
-                                },
-                            ),
-                        )
-                    }
-                }
+    if (mediaInfo.audioCodec != null || mediaInfo.audioChannels != null || audioTrack?.language != null) {
+        StreamInfoSection(stringResource(Res.string.stream_info_section_audio)) {
+            StreamInfoRow {
+                StreamInfoItem(stringResource(Res.string.stream_info_codec), mediaInfo.audioCodec)
+                StreamInfoItem(
+                    stringResource(Res.string.stream_info_channels),
+                    mediaInfo.audioChannels?.let(::formatChannelLayout),
+                )
+                StreamInfoItem(
+                    stringResource(Res.string.stream_info_sample_rate),
+                    mediaInfo.audioSampleRate?.let { "${formatDecimal(it / 1000.0, 1)} kHz" },
+                )
+                StreamInfoItem(
+                    stringResource(Res.string.stream_info_language),
+                    audioTrack?.language?.takeIf { it.isNotBlank() }?.let { languageLabelForCode(it) },
+                )
+            }
+        }
+    }
+
+    if (addonSubtitle != null || subtitleTrack != null) {
+        StreamInfoSection(stringResource(Res.string.stream_info_section_subtitle)) {
+            StreamInfoRow {
+                StreamInfoItem(
+                    stringResource(Res.string.stream_info_name),
+                    addonSubtitle?.display ?: subtitleTrack?.let {
+                        localizedTrackDisplayName(it.label, it.language, it.index)
+                    },
+                )
+                StreamInfoItem(
+                    stringResource(Res.string.stream_info_language),
+                    (addonSubtitle?.language ?: subtitleTrack?.language)
+                        ?.takeIf { it.isNotBlank() }
+                        ?.let { languageLabelForCode(it) },
+                )
+                StreamInfoItem(
+                    stringResource(Res.string.stream_info_source),
+                    stringResource(
+                        if (addonSubtitle != null) {
+                            Res.string.stream_info_subtitle_source_addon
+                        } else {
+                            Res.string.stream_info_subtitle_source_embedded
+                        },
+                    ),
+                )
             }
         }
     }
@@ -233,9 +270,11 @@ private fun StreamInfoSecondaryText(
     )
 }
 
-private fun formatResolution(width: Int, height: Int): String {
+private fun formatResolution(width: Int, height: Int): String = "$width × $height (${resolutionLabel(width, height)})"
+
+internal fun resolutionLabel(width: Int, height: Int): String {
     val maxDimension = maxOf(width, height)
-    val label = when {
+    return when {
         maxDimension >= 3600 -> "4K"
         maxDimension >= 2400 -> "1440p"
         maxDimension >= 1800 -> "1080p"
@@ -243,7 +282,6 @@ private fun formatResolution(width: Int, height: Int): String {
         maxDimension >= 800 -> "480p"
         else -> "${minOf(width, height)}p"
     }
-    return "$width × $height ($label)"
 }
 
 private fun formatBitrate(bitsPerSecond: Int): String =
@@ -253,7 +291,7 @@ private fun formatBitrate(bitsPerSecond: Int): String =
         else -> "$bitsPerSecond bps"
     }
 
-private fun formatChannelLayout(channels: Int): String =
+internal fun formatChannelLayout(channels: Int): String =
     when (channels) {
         1 -> "Mono"
         2 -> "Stereo"

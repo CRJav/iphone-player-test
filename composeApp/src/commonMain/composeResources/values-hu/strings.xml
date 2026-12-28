@@ -1040,8 +1040,6 @@
     <string name="settings_meta_none">Nincs</string>
     <string name="settings_meta_overview">Áttekintés</string>
     <string name="settings_meta_overview_description">Cselekmény, értékelések, műfajok és főbb közreműködők.</string>
-    <string name="settings_meta_production">Gyártás</string>
-    <string name="settings_meta_production_description">Stúdiók és csatornák.</string>
     <string name="settings_meta_section_appearance">MEGJELENÉS</string>
     <string name="settings_meta_section_sections">SZAKASZOK</string>
     <string name="settings_meta_tab_group_format">%1$d. lapfülcsoport</string>
@@ -1709,7 +1707,6 @@
     <string name="meta_section_more_like_this_title">Hasonló tartalmak</string>
     <string name="meta_section_overview_description">Cselekmény, értékelések, műfajok és főbb közreműködők.</string>
     <string name="meta_section_overview_title">Áttekintés</string>
-    <string name="meta_section_production_description">Stúdiók és csatornák.</string>
     <string name="meta_section_production_title">Gyártás</string>
     <string name="meta_section_trailers_description">Előzetesek sora és gyors lejátszási lehetőségek.</string>
     <string name="network_back_online">Ismét online</string>
@@ -1872,7 +1869,6 @@
     <string name="detail_logo_content_description">%1$s logó</string>
     <string name="details_comments_load_failed">Nem sikerült betölteni a hozzászólásokat</string>
     <string name="details_load_failed_all_addons">Egyetlen kiegészítőből sem sikerült betölteni a részleteket.</string>
-    <string name="details_networks">Csatornák</string>
     <string name="details_no_addon_meta">Egyetlen kiegészítő sem biztosít metaadatokat ehhez a tartalomhoz.</string>
     <string name="download_failed">Letöltés sikertelen</string>
     <string name="downloads_channel_description">A letöltések aktuális állását és vezérlőit mutatja.</string>

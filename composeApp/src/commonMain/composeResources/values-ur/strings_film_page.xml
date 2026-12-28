@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="details_where_to_watch">کہاں دیکھیں</string>
+    <string name="details_where_to_watch_description">آپ کے علاقے میں اسٹریمنگ، کرائے اور خریداری کی سروسز۔</string>
+    <string name="details_where_to_watch_source">JustWatch بذریعہ TMDB · %1$s</string>
+    <string name="details_reviews">جائزے</string>
+    <string name="details_reviews_description">TMDB سے ناظرین کے جائزے اور اسکور۔</string>
+    <string name="details_reviews_source">TMDB سے</string>
+    <string name="watch_provider_stream">اسٹریم</string>
+    <string name="watch_provider_free">مفت</string>
+    <string name="watch_provider_rent">کرایہ</string>
+    <string name="watch_provider_buy">خریدیں</string>
+</resources>

@@ -1,5 +1,6 @@
 package com.nuvio.app.core.ui
 
+import com.nuvio.app.PhoneMenuBar
 import com.nuvio.app.features.profiles.AvatarRepository
 import com.nuvio.app.features.profiles.AvatarCatalogItem
 import com.nuvio.app.features.profiles.MAX_PROFILES
@@ -70,6 +71,22 @@ internal object NativeTabBridge {
         profile: String,
     ) {
         publishNativeTabTitles(home, search, library, profile)
+    }
+
+    /** Spoken names for the iPhone's own menu and Settings button; Swift reads them when it draws. */
+    internal var wholeMenuLabel = ""
+        private set
+    internal var settingsTitle = ""
+        private set
+
+    /** [wholeMenu]: the small menu button's name, with %1$s for the page. Publish before the tab titles, which redraw. */
+    fun setMenuBarTexts(wholeMenu: String, settings: String) {
+        wholeMenuLabel = wholeMenu
+        settingsTitle = settings
+    }
+
+    fun publishMenuBarChanged() {
+        publishNativeMenuBarChanged()
     }
 
     fun publishProfileTabIcon(
@@ -202,6 +219,18 @@ fun nativeTabSelect(tabName: String) {
     NativeTabBridge.requestTab(tabName)
 }
 
+/** True while the iPhone's bottom menu is one small button. */
+fun nativeMenuBarIsSmall(): Boolean = PhoneMenuBar.small
+
+fun nativeMenuBarShowWhole() {
+    PhoneMenuBar.showWhole()
+}
+
+fun nativeMenuBarSmallLabel(title: String): String =
+    NativeTabBridge.wholeMenuLabel.replace("%1\$s", title)
+
+fun nativeSettingsTitle(): String = NativeTabBridge.settingsTitle
+
 internal expect fun isLiquidGlassNativeTabBarSupported(): Boolean
 
 internal expect fun publishLiquidGlassNativeTabBarEnabled(enabled: Boolean)
@@ -209,6 +238,8 @@ internal expect fun publishLiquidGlassNativeTabBarEnabled(enabled: Boolean)
 internal expect fun publishNativeTabBarVisible(visible: Boolean)
 
 internal expect fun publishNativeSelectedTab(tabName: String)
+
+internal expect fun publishNativeMenuBarChanged()
 
 internal expect fun publishNativeTabAccentColor(hexColor: String)
 

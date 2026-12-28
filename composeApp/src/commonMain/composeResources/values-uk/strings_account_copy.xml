@@ -1,7 +1,7 @@
 <resources>
     <string name="account_copy_title">Скопіювати з мого акаунта Nuvio</string>
-    <string name="account_copy_sign_in_note">Увійдіть в акаунт Nuvio, щоб скопіювати з нього дані. Спільний перегляд використовує той самий вхід, тож ви ввійдете й там. З цього телефону у ваш акаунт нічого не надсилається.</string>
-    <string name="account_copy_signed_in_note">Ви ввійшли через спільний перегляд. Копіювання використовує той самий вхід, і з цього телефону у ваш акаунт нічого не надсилається.</string>
+    <string name="account_copy_sign_in_note">Увійдіть в акаунт Nuvio, щоб скопіювати з нього дані. Спільний перегляд використовує той самий вхід, тож ви ввійдете й там. Копіювання нічого не надсилає з цього телефону у ваш акаунт.</string>
+    <string name="account_copy_signed_in_note">Ви вже ввійшли в акаунт Nuvio. Копіювання нічого не надсилає з цього телефону у ваш акаунт.</string>
     <string name="account_copy_reading">Читання вашого акаунта…</string>
     <string name="account_copy_pick_profile">З якого профілю скопіювати?</string>
     <string name="account_copy_choose">Виберіть, що скопіювати в профіль, який використовується на цьому телефоні.</string>

@@ -131,6 +131,22 @@ class LibraryDeltaStateTest {
         assertEquals(listOf("item"), snapshot.pendingDeleteKeys.map { it.contentId })
     }
 
+    @Test
+    fun `replaced items mark nothing for sending`() {
+        val state = loadedState(listOf(libraryItem("first")))
+        state.upsert(libraryItem("second"))
+        state.remove(id = "first", type = "movie")
+
+        val replaced = assertNotNull(state.replaceItems(profileId = 1) { listOf(libraryItem("third")) })
+
+        assertEquals(listOf("third"), replaced.items.map { it.id })
+        assertFalse(replaced.hasPendingPush)
+        assertEquals(null, state.replaceItems(profileId = 1) { it })
+        assertEquals(null, state.replaceItems(profileId = 1) { null })
+        assertEquals(null, state.replaceItems(profileId = 2) { emptyList() })
+        assertEquals(listOf("third"), state.snapshot().items.map { it.id })
+    }
+
     private fun loadedState(items: List<LibraryItem>): LibraryLocalState {
         val state = LibraryLocalState()
         val token = state.beginProfileLoad(profileId = 1).snapshot.token

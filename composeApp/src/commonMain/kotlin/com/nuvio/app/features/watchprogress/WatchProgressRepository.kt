@@ -5,6 +5,11 @@ import co.touchlab.kermit.Logger
 import com.nuvio.app.core.auth.AuthRepository
 import com.nuvio.app.core.auth.AuthState
 import com.nuvio.app.core.tracking.ensureTrackingProvidersRegistered
+import com.nuvio.app.features.accounthistory.AccountHistory
+import com.nuvio.app.features.accounthistory.HistoryRow
+import com.nuvio.app.features.accounthistory.NO_EPOCH
+import com.nuvio.app.features.accounthistory.PayloadOfEpoch
+import com.nuvio.app.features.accounthistory.progressToShow
 import com.nuvio.app.features.addons.AddonManifest
 import com.nuvio.app.features.addons.AddonRepository
 import com.nuvio.app.features.addons.AddonsUiState
@@ -51,6 +56,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
+import kotlin.concurrent.Volatile
 
 private const val WATCH_PROGRESS_METADATA_RESOLUTION_CONCURRENCY = 4
 private const val WATCH_PROGRESS_METADATA_RESOLUTION_LIMIT = 64
@@ -74,12 +80,34 @@ private data class RemoteMetadataResolutionResult(
  */
 private data class PendingWatchProgressPayload(
     val sequence: Long = 0L,
+    val epoch: Long,
     val entries: List<WatchProgressEntry>,
     val lastSuccessfulPushEpochMs: Long,
     val deltaCursorEventId: Long,
     val deltaInitialized: Boolean,
     val dirtyProgressKeys: Set<String>,
 )
+
+/**
+ * Which save of a profile is the newest in the storage. Every profile counts for itself: a save of the
+ * profile chosen now must not make the last one of the profile before look old. Not locked by itself.
+ */
+internal class WatchProgressSaveOrder {
+    private var last = 0L
+    private val stored = mutableMapOf<Int, Long>()
+
+    fun next(): Long {
+        last += 1L
+        return last
+    }
+
+    /** True when [sequence] is newer than what the storage has of this profile; then it counts as stored. */
+    fun take(profileId: Int, sequence: Long): Boolean {
+        if (sequence <= (stored[profileId] ?: 0L)) return false
+        stored[profileId] = sequence
+        return true
+    }
+}
 
 private data class MetadataProviderReadiness(
     val providers: List<AddonManifest>,
@@ -262,6 +290,10 @@ object WatchProgressRepository {
     private var hasLoadedNuvioRemoteProgress = false
     private var currentProfileId: Int = 1
     private var profileGeneration: Long = 0L
+
+    /** Which history the entries in memory belong to; saves name it (see AccountHistory). */
+    @Volatile
+    private var storageEpoch: Long = 0L
     private var activeSource: WatchProgressSource = WatchProgressSource.NUVIO_SYNC
     private val _activeSourceState = MutableStateFlow(activeSource)
     internal val activeSourceState: StateFlow<WatchProgressSource> = _activeSourceState.asStateFlow()
@@ -273,10 +305,9 @@ object WatchProgressRepository {
     private val metadataEnrichmentLock = SynchronizedObject()
     private val metadataEnrichmentAttempts = mutableMapOf<String, Int>()
     private val persistLock = SynchronizedObject()
-    private var persistSequence = 0L
-    private var persistedSequence = 0L
+    private val saveOrder = WatchProgressSaveOrder()
     private val pendingPersists = mutableMapOf<Int, PendingWatchProgressPayload>()
-    private val payloadPreload = ProfilePreload<StoredWatchProgressPayload>()
+    private val payloadPreload = ProfilePreload<PayloadOfEpoch<StoredWatchProgressPayload>>()
     private val providerMetadataOverlay = ProviderProgressMetadataOverlay()
     private val nuvioPullMutex = Mutex()
     private var lastSuccessfulPushEpochMs = 0L
@@ -326,7 +357,10 @@ object WatchProgressRepository {
 
     suspend fun preload(profileId: Int) {
         if (synchronized(persistLock) { pendingPersists[profileId] } != null) return
-        val payload = withContext(Dispatchers.Default) { readStoredPayload(profileId) } ?: return
+        val payload = withContext(Dispatchers.Default) {
+            val epoch = AccountHistory.epoch(profileId)
+            readStoredPayload(profileId)?.let { PayloadOfEpoch(epoch, it) }
+        } ?: return
         payloadPreload.put(profileId, payload)
     }
 
@@ -355,6 +389,7 @@ object WatchProgressRepository {
         hasLoaded = false
         hasLoadedNuvioRemoteProgress = false
         currentProfileId = 1
+        storageEpoch = 0L
         profileGeneration += 1L
         updateActiveSource(WatchProgressSource.NUVIO_SYNC)
         providerMetadataOverlay.clear()
@@ -368,23 +403,34 @@ object WatchProgressRepository {
         _uiState.value = WatchProgressUiState()
     }
 
+    /** Ask AccountHistory for the epoch before. */
     private fun readStoredPayload(profileId: Int): StoredWatchProgressPayload? =
         WatchProgressStorage.loadPayload(profileId).orEmpty().trim()
             .takeIf { it.isNotEmpty() }
             ?.let(WatchProgressCodec::decodePayload)
 
-    private fun loadFromDisk(profileId: Int, preloaded: StoredWatchProgressPayload? = null) {
+    private fun loadFromDisk(
+        profileId: Int,
+        preloaded: PayloadOfEpoch<StoredWatchProgressPayload>? = null,
+        loadedAgain: Boolean = false,
+    ) {
         cancelMetadataResolution(resetProviderHistory = true)
+        storageEpoch = NO_EPOCH
         currentProfileId = profileId
         profileGeneration += 1L
         hasLoaded = true
-        hasLoadedNuvioRemoteProgress = false
+        if (!loadedAgain) hasLoadedNuvioRemoteProgress = false
         providerMetadataOverlay.clear()
         clearLocalEntries()
         clearMetadataEnrichmentAttempts()
 
-        val pending = synchronized(persistLock) { pendingPersists[profileId] }
-        val storedPayload = if (pending == null) preloaded ?: readStoredPayload(profileId) else null
+        val epoch = AccountHistory.epoch(profileId)
+        val pending = synchronized(persistLock) { pendingPersists[profileId] }?.takeIf { it.epoch == epoch }
+        val storedPayload = if (pending == null) {
+            preloaded?.takeIf { it.epoch == epoch }?.payload ?: readStoredPayload(profileId)
+        } else {
+            null
+        }
         if (pending != null) {
             // A persist is still in flight: its snapshot is newer than the stored file.
             lastSuccessfulPushEpochMs = pending.lastSuccessfulPushEpochMs
@@ -403,12 +449,57 @@ object WatchProgressRepository {
             deltaCursorEventId = 0L
             deltaInitialized = false
         }
+        // Only now that the entries are complete.
+        storageEpoch = epoch
         log.d {
             "Loaded watch progress for profile $profileId: entries=${localEntryCount()} " +
                 "deltaInitialized=$deltaInitialized cursor=$deltaCursorEventId lastPush=$lastSuccessfulPushEpochMs"
         }
         publish()
         resolveRemoteMetadata()
+    }
+
+    /** Puts into the storage what is still on its way there, before anything else changes it. */
+    internal fun finishWriting(profileId: Int) {
+        synchronized(persistLock) {
+            val pending = pendingPersists[profileId] ?: return@synchronized
+            val payload = encode(pending)
+            // The save still under way must not come after what is written next.
+            saveOrder.take(profileId, pending.sequence)
+            AccountHistory.store(profileId, pending.epoch) { WatchProgressStorage.savePayload(profileId, payload) }
+            pendingPersists.remove(profileId)
+        }
+    }
+
+    /** After the profile's history was exchanged. The source stays, and so does what is known of it. */
+    internal fun loadAgain(profileId: Int) {
+        if (!hasLoaded || currentProfileId != profileId) return
+        loadFromDisk(profileId, loadedAgain = true)
+        // Another profile may have been chosen in the meantime.
+        val activeProfileId = ProfileRepository.activeProfileId
+        if (activeProfileId != profileId) loadFromDisk(activeProfileId)
+    }
+
+    /** Puts the account's [rows] in the place of the entries that aren't the phone's alone; null: leave them. */
+    internal fun showAccountHistory(profileId: Int, rows: () -> List<HistoryRow>?) {
+        val payload = synchronized(entriesLock) {
+            if (!hasLoaded || currentProfileId != profileId) return@synchronized null
+            val accountRows = rows() ?: return@synchronized null
+            val shown = progressToShow(entriesByProgressKey.values.toList(), accountRows).newestByProgressKey()
+            if (shown == entriesByProgressKey) return@synchronized null
+            entriesByProgressKey = shown.toMutableMap()
+            dirtyProgressKeys.clear()
+            payloadToPersist()
+        } ?: return
+        publish()
+        persist(profileId, payload)
+        resolveRemoteMetadata()
+    }
+
+    internal fun entriesOfProfile(profileId: Int): List<WatchProgressEntry> {
+        if (hasLoaded && currentProfileId == profileId) return localEntriesSnapshot()
+        AccountHistory.epoch(profileId)
+        return readStoredPayload(profileId)?.entries.orEmpty()
     }
 
     private fun activeOperationGeneration(profileId: Int): Long? {
@@ -1262,6 +1353,13 @@ object WatchProgressRepository {
             return
         }
 
+        // The account's sync hears of it first: until then it would show the entries again.
+        val isHandedOver = AccountHistory.sync?.progressLeft(
+            currentProfileId,
+            localEntriesSnapshot().filter { entry ->
+                entry.videoId in videoIds && (parentMetaId == null || entry.parentMetaId == parentMetaId)
+            },
+        ) == true
         val removedEntries = removeLocalEntriesForVideoIds(
             videoIds = videoIds,
             parentMetaId = parentMetaId,
@@ -1269,7 +1367,7 @@ object WatchProgressRepository {
         if (removedEntries.isNotEmpty()) {
             publish()
             persist()
-            pushDeleteToServer(removedEntries)
+            if (!isHandedOver) pushDeleteToServer(removedEntries)
         }
     }
 
@@ -1304,12 +1402,13 @@ object WatchProgressRepository {
             return
         }
 
+        val isHandedOver = AccountHistory.sync?.progressLeft(currentProfileId, entriesToRemove) == true
         entriesToRemove.forEach { entry ->
             removeLocalEntry(entry.resolvedProgressKey())
         }
         publish()
         persist()
-        pushDeleteToServer(entriesToRemove)
+        if (!isHandedOver) pushDeleteToServer(entriesToRemove)
     }
 
     /** Clears Live TV entries saved by older versions (or synced in from them), here and on the server. */
@@ -1329,12 +1428,13 @@ object WatchProgressRepository {
             return
         }
 
+        val isHandedOver = AccountHistory.sync?.progressLeft(currentProfileId, entriesToRemove) == true
         entriesToRemove.forEach { entry ->
             removeLocalEntry(entry.resolvedProgressKey())
         }
         publish()
         persist()
-        pushDeleteToServer(entriesToRemove)
+        if (!isHandedOver) pushDeleteToServer(entriesToRemove)
     }
 
     fun progressForVideo(
@@ -1374,8 +1474,8 @@ object WatchProgressRepository {
             }.onFailure { error ->
                 if (error is CancellationException) throw error
                 log.w {
-                    "Failed to refresh ${provider.providerId.storageId} episode progress " +
-                        "for $contentId: ${error.message}"
+                    "Failed to refresh ${provider.providerId.storageId} episode progress: " +
+                        "${error::class.simpleName}"
                 }
             }
         }
@@ -1458,12 +1558,14 @@ object WatchProgressRepository {
             ) {
                 return
             }
+            val isHandedOver =
+                AccountHistory.sync?.played(targetProfileId, resolvedEntry, send = syncRemote) == true
             val entry = if (persist) {
                 upsertStoredProfileProgress(profileId = targetProfileId, entry = resolvedEntry)
             } else {
                 resolvedEntry
             }
-            if (syncRemote) {
+            if (syncRemote && !isHandedOver) {
                 pushScrobbleToServer(entry = entry, profileId = targetProfileId)
             }
             return
@@ -1492,6 +1594,9 @@ object WatchProgressRepository {
             return
         }
 
+        // Before the entry is in the list: the account's sync would take out one it doesn't know. The places
+        // saved while the player runs wait there too, but don't send anything.
+        val isHandedOver = AccountHistory.sync?.played(targetProfileId, entry, send = syncRemote) == true
         upsertLocalEntry(entry)
         markProgressDirty(entry)
         progressProvider?.applyOptimisticProgress(entry)
@@ -1500,7 +1605,7 @@ object WatchProgressRepository {
         if (entry.needsRemoteMetadataEnrichment() && !isMetadataEnrichmentBackedOff(entry)) {
             resolveRemoteMetadata()
         }
-        if (syncRemote) {
+        if (syncRemote && !isHandedOver) {
             pushScrobbleToServer(entry = entry, profileId = targetProfileId)
         }
         if (
@@ -1517,6 +1622,8 @@ object WatchProgressRepository {
         profileId: Int,
         entry: WatchProgressEntry,
     ): WatchProgressEntry {
+        finishWriting(profileId)
+        val epoch = AccountHistory.epoch(profileId)
         val payload = WatchProgressStorage.loadPayload(profileId).orEmpty().trim()
         val storedPayload = if (payload.isNotEmpty()) {
             WatchProgressCodec.decodePayload(payload)
@@ -1527,16 +1634,14 @@ object WatchProgressRepository {
         val progressKey = resolvedEntry.resolvedProgressKey()
         val updatedEntries = storedPayload.entries
             .filterNot { it.resolvedProgressKey() == progressKey } + resolvedEntry
-        WatchProgressStorage.savePayload(
-            profileId,
-            WatchProgressCodec.encodePayload(
-                entries = updatedEntries,
-                lastSuccessfulPushEpochMs = storedPayload.lastSuccessfulPushEpochMs,
-                deltaCursorEventId = storedPayload.deltaCursorEventId,
-                deltaInitialized = storedPayload.deltaInitialized,
-                dirtyProgressKeys = storedPayload.dirtyProgressKeys + progressKey,
-            ),
+        val updatedPayload = WatchProgressCodec.encodePayload(
+            entries = updatedEntries,
+            lastSuccessfulPushEpochMs = storedPayload.lastSuccessfulPushEpochMs,
+            deltaCursorEventId = storedPayload.deltaCursorEventId,
+            deltaInitialized = storedPayload.deltaInitialized,
+            dirtyProgressKeys = storedPayload.dirtyProgressKeys + progressKey,
         )
+        AccountHistory.store(profileId, epoch) { WatchProgressStorage.savePayload(profileId, updatedPayload) }
         return resolvedEntry
     }
 
@@ -1544,6 +1649,7 @@ object WatchProgressRepository {
         profileId: Int,
         entry: WatchProgressEntry,
     ): WatchProgressEntry {
+        AccountHistory.epoch(profileId)
         val payload = WatchProgressStorage.loadPayload(profileId).orEmpty().trim()
         val storedEntries = if (payload.isEmpty()) {
             emptyList()
@@ -1598,31 +1704,38 @@ object WatchProgressRepository {
 
     private fun persist() {
         val profileId = currentProfileId
-        val snapshot = PendingWatchProgressPayload(
-            entries = localEntriesSnapshot(),
-            lastSuccessfulPushEpochMs = lastSuccessfulPushEpochMs,
-            deltaCursorEventId = deltaCursorEventId,
-            deltaInitialized = deltaInitialized,
-            dirtyProgressKeys = dirtyProgressKeysSnapshot(),
-        )
+        persist(profileId, payloadToPersist())
+    }
+
+    /** The epoch comes first: read after the entries, it could be a newer one than theirs. */
+    private fun payloadToPersist() = PendingWatchProgressPayload(
+        epoch = storageEpoch,
+        entries = localEntriesSnapshot(),
+        lastSuccessfulPushEpochMs = lastSuccessfulPushEpochMs,
+        deltaCursorEventId = deltaCursorEventId,
+        deltaInitialized = deltaInitialized,
+        dirtyProgressKeys = dirtyProgressKeysSnapshot(),
+    )
+
+    private fun encode(pending: PendingWatchProgressPayload): String = WatchProgressCodec.encodePayload(
+        entries = pending.entries,
+        lastSuccessfulPushEpochMs = pending.lastSuccessfulPushEpochMs,
+        deltaCursorEventId = pending.deltaCursorEventId,
+        deltaInitialized = pending.deltaInitialized,
+        dirtyProgressKeys = pending.dirtyProgressKeys,
+    )
+
+    private fun persist(profileId: Int, snapshot: PendingWatchProgressPayload) {
         val pending = synchronized(persistLock) {
-            persistSequence += 1
-            snapshot.copy(sequence = persistSequence).also { pendingPersists[profileId] = it }
+            snapshot.copy(sequence = saveOrder.next()).also { pendingPersists[profileId] = it }
         }
         // The JSON encode and the SharedPreferences write run off the caller's dispatcher:
         // the player persists progress ticks from the main thread.
         syncScope.launch {
-            val payload = WatchProgressCodec.encodePayload(
-                entries = pending.entries,
-                lastSuccessfulPushEpochMs = pending.lastSuccessfulPushEpochMs,
-                deltaCursorEventId = pending.deltaCursorEventId,
-                deltaInitialized = pending.deltaInitialized,
-                dirtyProgressKeys = pending.dirtyProgressKeys,
-            )
+            val payload = encode(pending)
             synchronized(persistLock) {
-                if (pending.sequence <= persistedSequence) return@synchronized
-                persistedSequence = pending.sequence
-                WatchProgressStorage.savePayload(profileId, payload)
+                if (!saveOrder.take(profileId, pending.sequence)) return@synchronized
+                AccountHistory.store(profileId, pending.epoch) { WatchProgressStorage.savePayload(profileId, payload) }
                 if (pendingPersists[profileId]?.sequence == pending.sequence) {
                     pendingPersists.remove(profileId)
                 }
@@ -1673,6 +1786,7 @@ object WatchProgressRepository {
         profileId: Int,
         pushedEntries: Collection<WatchProgressEntry>,
     ) {
+        val epoch = AccountHistory.epoch(profileId)
         val payload = WatchProgressStorage.loadPayload(profileId).orEmpty().trim()
         if (payload.isEmpty()) return
         val storedPayload = WatchProgressCodec.decodePayload(payload)
@@ -1690,16 +1804,14 @@ object WatchProgressRepository {
         ) {
             return
         }
-        WatchProgressStorage.savePayload(
-            profileId,
-            WatchProgressCodec.encodePayload(
-                entries = storedPayload.entries,
-                lastSuccessfulPushEpochMs = maxOf(storedPayload.lastSuccessfulPushEpochMs, latestPushed),
-                deltaCursorEventId = storedPayload.deltaCursorEventId,
-                deltaInitialized = storedPayload.deltaInitialized,
-                dirtyProgressKeys = remainingDirtyKeys,
-            ),
+        val updatedPayload = WatchProgressCodec.encodePayload(
+            entries = storedPayload.entries,
+            lastSuccessfulPushEpochMs = maxOf(storedPayload.lastSuccessfulPushEpochMs, latestPushed),
+            deltaCursorEventId = storedPayload.deltaCursorEventId,
+            deltaInitialized = storedPayload.deltaInitialized,
+            dirtyProgressKeys = remainingDirtyKeys,
         )
+        AccountHistory.store(profileId, epoch) { WatchProgressStorage.savePayload(profileId, updatedPayload) }
     }
 
     private fun accountScopeSnapshot(): CoroutineScope = synchronized(accountScopeLock) {

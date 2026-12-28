@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_menu_settings">الإعدادات</string>
+    <string name="player_menu_speed">السرعة</string>
+    <string name="player_menu_speed_normal">عادية</string>
+    <string name="player_menu_sleep_timer">مؤقت النوم</string>
+    <string name="player_menu_minutes">%1$d د</string>
+    <string name="player_menu_end_of_film">نهاية هذا الفيلم</string>
+    <string name="player_menu_end_of_episode">نهاية هذه الحلقة</string>
+    <string name="player_menu_more">خيارات أخرى</string>
+    <string name="player_menu_next">التالي</string>
+    <string name="player_menu_fill_screen">ملء الشاشة</string>
+    <string name="player_menu_toggle_subtitles">تشغيل الترجمة أو إيقافها</string>
+</resources>

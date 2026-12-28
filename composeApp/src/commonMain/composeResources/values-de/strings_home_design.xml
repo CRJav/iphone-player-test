@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_top_label_movie">Film</string>
+    <string name="home_top_label_series">Serie</string>
+    <string name="home_continue_watching_hours_minutes_left">Noch %1$d Std. %2$d Min.</string>
+    <string name="home_continue_watching_minutes_left">Noch %1$d Min.</string>
+</resources>

@@ -236,6 +236,18 @@ internal fun movieLikePlayLabel(
     else -> playLabel
 }
 
+/** Whether the main button resumes, by the state its label is made from: only then is there a start to go back to. */
+internal fun primaryActionResumes(
+    shufflePoolEmpty: Boolean,
+    isSeriesLike: Boolean,
+    seriesAction: SeriesPrimaryAction?,
+    hasUnfinishedMovieProgress: Boolean,
+): Boolean = when {
+    shufflePoolEmpty -> false
+    isSeriesLike -> seriesAction?.resumePositionMs != null
+    else -> hasUnfinishedMovieProgress
+}
+
 internal fun MetaVideo.upNextLabel(): String =
     upNextLabel(seasonNumber = season, episodeNumber = episode)
 

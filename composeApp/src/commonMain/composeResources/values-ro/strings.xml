@@ -790,8 +790,6 @@
     <string name="settings_meta_none">Fără</string>
     <string name="settings_meta_overview">Prezentare generală</string>
     <string name="settings_meta_overview_description">Sinopsis, evaluări, genuri și echipa de bază.</string>
-    <string name="settings_meta_production">Producție</string>
-    <string name="settings_meta_production_description">Studiouri și rețele.</string>
     <string name="settings_meta_section_appearance">ASPECT</string>
     <string name="settings_meta_section_sections">SECȚIUNI</string>
     <string name="settings_meta_tab_group_format">Grup de file %1$d</string>
@@ -1254,7 +1252,6 @@
     <string name="meta_section_more_like_this_title">Mai multe de acest gen</string>
     <string name="meta_section_overview_description">Sinopsis, evaluări, genuri și echipa de bază.</string>
     <string name="meta_section_overview_title">Prezentare generală</string>
-    <string name="meta_section_production_description">Studiouri și rețele.</string>
     <string name="meta_section_production_title">Producție</string>
     <string name="meta_section_trailers_description">Rând cu trailere și scurtături de redare.</string>
     <string name="network_back_online">Înapoi online</string>
@@ -1386,7 +1383,6 @@
     <string name="detail_logo_content_description">Siglă %1$s</string>
     <string name="details_comments_load_failed">Nu s-au putut încărca comentariile</string>
     <string name="details_load_failed_all_addons">Nu s-au putut încărca detaliile din nicio extensie.</string>
-    <string name="details_networks">Rețele</string>
     <string name="details_no_addon_meta">Nicio extensie nu oferă metadate pentru acest conținut.</string>
     <string name="download_failed">Descărcarea a eșuat</string>
     <string name="downloads_channel_description">Afișează progresul live și comenzile pentru descărcări.</string>

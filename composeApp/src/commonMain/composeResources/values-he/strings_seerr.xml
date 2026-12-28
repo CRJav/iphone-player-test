@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="compose_settings_page_seerr">Seerr</string>
+    <string name="settings_content_discovery_seerr_description">בקשו סרטים וסדרות מהדף שלהם.</string>
+    <string name="seerr_account_title">התחברות באמצעות</string>
+    <string name="seerr_account_description">השתמשו במשתמש Jellyfin או במשתמש Seerr מקומי. הסיסמה משמשת להתחברות בלבד.</string>
+    <string name="seerr_account_local">משתמש Seerr</string>
+    <string name="seerr_address">כתובת השרת</string>
+    <string name="seerr_address_help">התחילו עם http:// או https://.</string>
+    <string name="seerr_signed_in_as">מחובר בתור %1$s</string>
+    <string name="seerr_session_ended">Seerr כבר לא מקבל את ההתחברות הזו. התחברו שוב.</string>
+    <string name="seerr_error_address">הזינו כתובת שרת תקינה.</string>
+    <string name="seerr_error_unreachable">לא ניתן להגיע אל Seerr.</string>
+    <string name="seerr_error_redirect">הכתובת הזו מפנה לכתובת אחרת. הזינו אותה.</string>
+    <string name="seerr_error_email">הזינו את כתובת האימייל של משתמש Seerr.</string>
+    <string name="seerr_error_wrong">המשתמש או הסיסמה שגויים.</string>
+    <string name="seerr_error_no_access">למשתמש הזה אין גישה אל Seerr.</string>
+    <string name="seerr_error_disabled">סוג ההתחברות הזה כבוי ב-Seerr.</string>
+    <string name="seerr_error_jellyfin">Seerr לא הצליח להגיע אל Jellyfin.</string>
+    <string name="seerr_error_other">לא ניתן להתחבר אל Seerr.</string>
+    <string name="seerr_request">בקשה</string>
+    <string name="seerr_request_rest">בקשת השאר</string>
+    <string name="seerr_checking">בודק…</string>
+    <string name="seerr_requested">התבקש</string>
+    <string name="seerr_waiting">ממתין</string>
+    <string name="seerr_minutes_left">נותרו %1$s דק׳</string>
+    <string name="seerr_in_jellyfin">ב-Jellyfin</string>
+    <string name="seerr_season">עונה %1$s</string>
+    <string name="seerr_seasons">עונות %1$s</string>
+    <string name="seerr_unreachable">Seerr לא זמין</string>
+    <string name="seerr_try_again">ניסיון נוסף</string>
+    <string name="seerr_refused">Seerr דחה את הבקשה.</string>
+    <string name="seerr_sign_in_again">התחברו שוב אל Seerr בהגדרות.</string>
+    <string name="seerr_jellyfin_none">אין שרת Jellyfin מחובר בהגדרות, תחת שרתי מדיה.</string>
+    <string name="seerr_jellyfin_unreachable">Jellyfin לא זמין.</string>
+    <string name="seerr_jellyfin_not_found">הכותר הזה לא נמצא ב-Jellyfin.</string>
+</resources>

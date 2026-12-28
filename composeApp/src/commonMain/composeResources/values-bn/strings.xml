@@ -969,8 +969,6 @@
     <string name="settings_meta_none">কোনোটিই না</string>
     <string name="settings_meta_overview">সংক্ষিপ্ত বিবরণ</string>
     <string name="settings_meta_overview_description">সারমর্ম, রেটিং, জনরা এবং মূল ক্রেডিট।</string>
-    <string name="settings_meta_production">প্রোডাকশন</string>
-    <string name="settings_meta_production_description">স্টুডিও এবং নেটওয়ার্ক।</string>
     <string name="settings_meta_section_appearance">অ্যাপিয়ারেন্স</string>
     <string name="settings_meta_section_sections">সেকশনসমূহ</string>
     <string name="settings_meta_tab_group_format">ট্যাব গ্রুপ %1$d</string>
@@ -1542,7 +1540,6 @@
     <string name="meta_section_more_like_this_title">এরকম আরও</string>
     <string name="meta_section_overview_description">সারমর্ম, রেটিং, জনরা এবং মূল ক্রেডিট।</string>
     <string name="meta_section_overview_title">সংক্ষিপ্ত বিবরণ</string>
-    <string name="meta_section_production_description">স্টুডিও এবং নেটওয়ার্ক।</string>
     <string name="meta_section_production_title">প্রোডাকশন</string>
     <string name="meta_section_trailers_description">ট্রেলার রেল এবং প্লেব্যাক শর্টকাট।</string>
     <string name="network_back_online">আবার অনলাইনে</string>
@@ -1699,7 +1696,6 @@
     <string name="detail_logo_content_description">%1$s লোগো</string>
     <string name="details_comments_load_failed">মন্তব্য লোড করতে ব্যর্থ</string>
     <string name="details_load_failed_all_addons">কোনো অ্যাডন থেকে বিস্তারিত লোড করা যায়নি।</string>
-    <string name="details_networks">নেটওয়ার্ক</string>
     <string name="details_no_addon_meta">কোনো অ্যাডন এই কন্টেন্টের জন্য মেটাডেটা প্রদান করে না।</string>
     <string name="download_failed">ডাউনলোড ব্যর্থ</string>
     <string name="downloads_channel_description">লাইভ ডাউনলোডের অগ্রগতি এবং নিয়ন্ত্রণ দেখায়।</string>

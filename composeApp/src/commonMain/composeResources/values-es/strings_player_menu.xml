@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_menu_settings">Ajustes</string>
+    <string name="player_menu_speed">Velocidad</string>
+    <string name="player_menu_speed_normal">Normal</string>
+    <string name="player_menu_sleep_timer">Temporizador de apagado</string>
+    <string name="player_menu_minutes">%1$d min</string>
+    <string name="player_menu_end_of_film">Final de esta película</string>
+    <string name="player_menu_end_of_episode">Final de este episodio</string>
+    <string name="player_menu_more">Más opciones</string>
+    <string name="player_menu_next">Siguiente</string>
+    <string name="player_menu_fill_screen">Llenar la pantalla</string>
+    <string name="player_menu_toggle_subtitles">Activar o desactivar los subtítulos</string>
+</resources>

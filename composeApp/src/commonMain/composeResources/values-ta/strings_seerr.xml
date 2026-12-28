@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="compose_settings_page_seerr">Seerr</string>
+    <string name="settings_content_discovery_seerr_description">படங்களையும் தொடர்களையும் அவற்றின் பக்கத்திலிருந்தே கோருங்கள்.</string>
+    <string name="seerr_account_title">உள்நுழையும் முறை</string>
+    <string name="seerr_account_description">உங்கள் Jellyfin பயனரை அல்லது உள்ளூர் Seerr பயனரைப் பயன்படுத்தவும். கடவுச்சொல் உள்நுழைய மட்டுமே பயன்படும்.</string>
+    <string name="seerr_account_local">Seerr பயனர்</string>
+    <string name="seerr_address">சேவையக முகவரி</string>
+    <string name="seerr_address_help">http:// அல்லது https:// எனத் தொடங்கவும்.</string>
+    <string name="seerr_signed_in_as">%1$s ஆக உள்நுழைந்துள்ளீர்கள்</string>
+    <string name="seerr_session_ended">Seerr இந்த உள்நுழைவை இனி ஏற்காது. மீண்டும் உள்நுழையவும்.</string>
+    <string name="seerr_error_address">சரியான சேவையக முகவரியை உள்ளிடவும்.</string>
+    <string name="seerr_error_unreachable">Seerr-ஐ அணுக முடியவில்லை.</string>
+    <string name="seerr_error_redirect">இந்த முகவரி வேறொன்றுக்குத் திருப்பிவிடுகிறது. அதை உள்ளிடவும்.</string>
+    <string name="seerr_error_email">உங்கள் Seerr பயனரின் மின்னஞ்சல் முகவரியை உள்ளிடவும்.</string>
+    <string name="seerr_error_wrong">பயனர் அல்லது கடவுச்சொல் தவறு.</string>
+    <string name="seerr_error_no_access">இந்தப் பயனருக்கு Seerr அணுகல் இல்லை.</string>
+    <string name="seerr_error_disabled">இந்த வகை உள்நுழைவு Seerr-இல் முடக்கப்பட்டுள்ளது.</string>
+    <string name="seerr_error_jellyfin">Seerr ஆல் Jellyfin-ஐ அணுக முடியவில்லை.</string>
+    <string name="seerr_error_other">Seerr-இல் உள்நுழைய முடியவில்லை.</string>
+    <string name="seerr_request">கோரு</string>
+    <string name="seerr_request_rest">மீதியைக் கோரு</string>
+    <string name="seerr_checking">சரிபார்க்கிறது…</string>
+    <string name="seerr_requested">கோரப்பட்டது</string>
+    <string name="seerr_waiting">காத்திருக்கிறது</string>
+    <string name="seerr_minutes_left">இன்னும் %1$s நிமி.</string>
+    <string name="seerr_in_jellyfin">Jellyfin-இல் உள்ளது</string>
+    <string name="seerr_season">சீசன் %1$s</string>
+    <string name="seerr_seasons">சீசன்கள் %1$s</string>
+    <string name="seerr_unreachable">Seerr-ஐ அணுக முடியவில்லை</string>
+    <string name="seerr_try_again">மீண்டும் முயலவும்</string>
+    <string name="seerr_refused">Seerr கோரிக்கையை மறுத்தது.</string>
+    <string name="seerr_sign_in_again">அமைப்புகளில் Seerr-இல் மீண்டும் உள்நுழையவும்.</string>
+    <string name="seerr_jellyfin_none">அமைப்புகளில் மீடியா சேவையகங்களின் கீழ் Jellyfin சேவையகம் எதுவும் இணைக்கப்படவில்லை.</string>
+    <string name="seerr_jellyfin_unreachable">Jellyfin-ஐ அணுக முடியவில்லை.</string>
+    <string name="seerr_jellyfin_not_found">இந்தத் தலைப்பு Jellyfin-இல் கிடைக்கவில்லை.</string>
+</resources>

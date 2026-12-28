@@ -3,6 +3,7 @@ package com.nuvio.app.features.player
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.ui.Modifier
 import com.nuvio.app.features.details.MetaVideo
+import com.nuvio.app.features.player.skip.NextEpisodeInfo
 import com.nuvio.app.features.streams.StreamItem
 import com.nuvio.app.features.streams.StreamsUiState
 import com.nuvio.app.features.watchprogress.WatchProgressRepository
@@ -174,6 +175,85 @@ class PlayerScreenRuntimeStateTest {
 
         assertSame(job, runtime.nextEpisodeAutoPlayJob)
         assertTrue(job.isActive)
+        job.cancel()
+    }
+
+    /** The card is up and the app opens the next episode by itself; then the viewer pauses. */
+    private fun runtimeWithNextEpisodeOnItsWay(job: Job, hasAired: Boolean = true) =
+        PlayerScreenRuntime(testPlayerScreenArgs()).apply {
+            nextEpisodeInfo = NextEpisodeInfo(
+                videoId = "next",
+                season = 1,
+                episode = 2,
+                title = "Next",
+                thumbnail = null,
+                overview = null,
+                released = null,
+                hasAired = hasAired,
+                isWatched = false,
+                unairedMessage = null,
+            )
+            showNextEpisodeCard = true
+            nextEpisodeAutoPlayJob = job
+            nextEpisodeAutoPlayAutomatic = true
+            viewerPaused = true
+        }
+
+    private fun assertTapOpensTheEpisode(runtime: PlayerScreenRuntime, job: Job) {
+        val key = runtime.activePlaybackKey
+        // Not at the end of the episode (any more): by itself the next one would not open.
+        assertFalse(runtime.stillWantsNextEpisode(key, "next", automatic = true))
+
+        runtime.playNextEpisode()
+
+        // No second search: the job that ran goes on.
+        assertSame(job, runtime.nextEpisodeAutoPlayJob)
+        assertTrue(job.isActive)
+        runtime.nextEpisodeCardDismissed = true
+        assertTrue(runtime.stillWantsNextEpisode(key, "next", automatic = true))
+        assertFalse(runtime.stillWantsNextEpisode(key, "another", automatic = true))
+        runtime.sleepAtItemEnd()
+        assertSame(job, runtime.nextEpisodeAutoPlayJob)
+        assertTrue(job.isActive)
+
+        // What the job does when it opens the episode.
+        runtime.opensAnother(automatic = runtime.opensNextByItself(automatic = true))
+        assertFalse(runtime.viewerPaused)
+    }
+
+    @Test
+    fun aTapDuringTheSearchAfterAPauseOpensTheEpisode() {
+        val job = Job()
+        val runtime = runtimeWithNextEpisodeOnItsWay(job)
+        runtime.nextEpisodeAutoPlaySearching = true
+        assertTapOpensTheEpisode(runtime, job)
+        job.cancel()
+    }
+
+    @Test
+    fun aTapDuringTheCountdownAfterAPauseOpensTheEpisode() {
+        val job = Job()
+        val runtime = runtimeWithNextEpisodeOnItsWay(job)
+        runtime.nextEpisodeAutoPlayCountdown = 2
+        assertTapOpensTheEpisode(runtime, job)
+        job.cancel()
+    }
+
+    @Test
+    fun withoutATapOrWithAnEpisodeNotOutYetThePauseStays() {
+        val job = Job()
+        val untouched = runtimeWithNextEpisodeOnItsWay(job)
+        untouched.nextEpisodeAutoPlaySearching = true
+        untouched.playNextEpisode(automatic = true)
+        assertTrue(untouched.nextEpisodeAutoPlayAutomatic)
+        untouched.opensAnother(automatic = untouched.opensNextByItself(automatic = true))
+        assertTrue(untouched.viewerPaused)
+
+        val notOut = runtimeWithNextEpisodeOnItsWay(job, hasAired = false)
+        notOut.nextEpisodeAutoPlaySearching = true
+        notOut.playNextEpisode()
+        assertTrue(notOut.nextEpisodeAutoPlayAutomatic)
+        assertTrue(notOut.opensNextByItself(automatic = true))
         job.cancel()
     }
 

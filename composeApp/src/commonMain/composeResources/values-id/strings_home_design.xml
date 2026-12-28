@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_top_label_movie">Film</string>
+    <string name="home_top_label_series">Serial</string>
+    <string name="home_continue_watching_hours_minutes_left">Sisa %1$dj %2$dm</string>
+    <string name="home_continue_watching_minutes_left">Sisa %1$dm</string>
+</resources>

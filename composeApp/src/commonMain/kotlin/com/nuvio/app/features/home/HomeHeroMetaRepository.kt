@@ -5,14 +5,18 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.nuvio.app.core.build.AppFeaturePolicy
 import com.nuvio.app.features.details.MetaDetails
 import com.nuvio.app.features.details.MetaDetailsRepository
 import com.nuvio.app.features.details.MetaExternalRating
 import com.nuvio.app.features.details.MetaScreenSettingsRepository
+import com.nuvio.app.features.details.MetaTrailer
+import com.nuvio.app.features.details.selectHeroTrailer
 import com.nuvio.app.features.mdblist.MdbListMetadataService
 import com.nuvio.app.features.mdblist.MdbListSettings
 import com.nuvio.app.features.mdblist.MdbListSettingsRepository
 import com.nuvio.app.features.tmdb.TmdbSettingsRepository
+import com.nuvio.app.features.trailer.AutoTrailers
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -33,6 +37,8 @@ internal data class HomeHeroState(
     val showImdbRating: Boolean,
     val showMdbListRatings: Boolean,
     val ratingOrder: List<String> = MdbListMetadataService.PROVIDER_PRIORITY_ORDER,
+    /** The trailers that may play by themselves, by [stableKey]. */
+    val trailers: Map<String, MetaTrailer> = emptyMap(),
 )
 
 internal data class HomeHeroMeta(
@@ -117,6 +123,8 @@ internal object HomeHeroMetaRepository {
 internal fun MetaPreview.withHeroMeta(meta: HomeHeroMeta): MetaPreview {
     val details = meta.details
     return copy(
+        description = description?.takeIf { it.isNotBlank() } ?: details?.description,
+        rawReleaseDate = rawReleaseDate?.takeIf { it.isNotBlank() } ?: details?.releaseInfo,
         genres = details?.genres?.takeIf { it.isNotEmpty() } ?: genres,
         imdbRating = details?.imdbRating?.takeIf { it.isNotBlank() } ?: imdbRating,
         runtime = details?.runtime?.takeIf { it.isNotBlank() } ?: runtime,
@@ -161,12 +169,23 @@ internal fun rememberHomeHeroState(items: List<MetaPreview>): HomeHeroState {
     val heroItems = remember(items, metas) {
         items.map { item -> metas[item.stableKey()]?.let(item::withHeroMeta) ?: item }
     }
+    val trailers = remember(metas) { if (AutoTrailers.available) heroTrailers(metas) else emptyMap() }
     return HomeHeroState(
         items = heroItems,
         showImdbRating = metaScreenSettings.showOverallRatings,
         showMdbListRatings = showMdbListRatings,
         ratingOrder = mdbListSettings.ratingOrder,
+        trailers = trailers,
     )
+}
+
+/** Chosen as on the film page. */
+private fun heroTrailers(metas: Map<String, HomeHeroMeta>): Map<String, MetaTrailer> = buildMap {
+    metas.forEach { (key, meta) ->
+        val candidates = meta.details?.trailers.orEmpty()
+            .filter { AppFeaturePolicy.youTubeTrailerPlaybackEnabled || it.url != null }
+        selectHeroTrailer(candidates)?.let { put(key, it) }
+    }
 }
 
 private const val DETAILS_FETCH_CONCURRENCY = 4

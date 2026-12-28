@@ -107,6 +107,7 @@ internal fun MainTabsDestination(
         }
         val tabsRouteActive = rootRouteActive
         val navBarScrollState = rememberNuvioNavBarScrollState()
+        val phoneMenuBarConnection = rememberPhoneMenuBarConnection()
         val navBarHazeState = rememberHazeState()
         val navBarStyleSetting by remember { ThemeSettingsRepository.navBarStyle }.collectAsStateWithLifecycle()
         val navBarGlowEnabled by ThemeSettingsRepository.navBarGlowEnabled.collectAsStateWithLifecycle()
@@ -370,7 +371,7 @@ internal fun MainTabsDestination(
                 CompositionLocalProvider(
                     LocalNuvioBottomNavigationOverlayPadding provides (
                         when {
-                            useNativeNavigation && useNativeTabBar -> 0.dp
+                            useNativeNavigation && useNativeTabBar -> PhoneMenuBar.space()
                             useNativeBottomTabs -> 49.dp
                             !isTabletLayout && navBarStyleSetting != NavBarStyle.CLASSIC -> 72.dp
                             else -> 0.dp
@@ -392,6 +393,8 @@ internal fun MainTabsDestination(
                                 else -> Modifier
                             })
                             .then(if (navBarStyleSetting == NavBarStyle.ADAPTIVE) Modifier.nestedScroll(navBarScrollState.nestedScrollConnection) else Modifier)
+                            // The iPhone's own menu gets small and whole with the page's scrolling.
+                            .then(if (useNativeNavigation && useNativeTabBar) Modifier.nestedScroll(phoneMenuBarConnection) else Modifier)
                             .padding(innerPadding),
                     )
                 }

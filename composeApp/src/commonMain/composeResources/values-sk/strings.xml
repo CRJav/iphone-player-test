@@ -758,8 +758,6 @@
     <string name="settings_meta_none">Žiadne</string>
     <string name="settings_meta_overview">Prehľad</string>
     <string name="settings_meta_overview_description">Synopsa, hodnotenia, žánre a hlavné kredity.</string>
-    <string name="settings_meta_production">Produkcia</string>
-    <string name="settings_meta_production_description">Štúdiá a siete.</string>
     <string name="settings_meta_section_appearance">VZHĽAD</string>
     <string name="settings_meta_section_sections">SEKCIE</string>
     <string name="settings_meta_tab_group_format">Skupina záložiek %1$d</string>
@@ -1208,7 +1206,6 @@
     <string name="meta_section_more_like_this_title">Podobné tituly</string>
     <string name="meta_section_overview_description">Synopsa, hodnotenia, žánre a hlavné kredity.</string>
     <string name="meta_section_overview_title">Prehľad</string>
-    <string name="meta_section_production_description">Štúdiá a siete.</string>
     <string name="meta_section_production_title">Produkcia</string>
     <string name="meta_section_trailers_description">Rad trailerov a skratky prehrávania.</string>
     <string name="network_back_online">Späť online</string>
@@ -1339,7 +1336,6 @@
     <string name="detail_logo_content_description">Logo %1$s</string>
     <string name="details_comments_load_failed">Nepodarilo sa načítať komentáre</string>
     <string name="details_load_failed_all_addons">Nepodarilo sa načítať podrobnosti z žiadneho doplnku.</string>
-    <string name="details_networks">Siete</string>
     <string name="details_no_addon_meta">Žiadny doplnok neposkytuje metadáta pre tento obsah.</string>
     <string name="download_failed">Sťahovanie zlyhalo</string>
     <string name="downloads_channel_description">Zobrazuje živý postup sťahovania a ovládacie prvky.</string>

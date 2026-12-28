@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_menu_settings">ترتیبات</string>
+    <string name="player_menu_speed">رفتار</string>
+    <string name="player_menu_speed_normal">عام</string>
+    <string name="player_menu_sleep_timer">سلیپ ٹائمر</string>
+    <string name="player_menu_minutes">%1$d منٹ</string>
+    <string name="player_menu_end_of_film">اس فلم کا اختتام</string>
+    <string name="player_menu_end_of_episode">اس قسط کا اختتام</string>
+    <string name="player_menu_more">مزید اختیارات</string>
+    <string name="player_menu_next">اگلی</string>
+    <string name="player_menu_fill_screen">اسکرین بھریں</string>
+    <string name="player_menu_toggle_subtitles">سب ٹائٹلز آن یا آف کریں</string>
+</resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="menu_bar_small">Menu kecil saat menggulir</string>
+    <string name="menu_bar_small_description">Saat menggulir ke bawah, menu menjadi satu tombol kecil. Nonaktif: seluruh menu tetap di layar.</string>
+    <string name="menu_bar_hint">Halaman mengikuti urutan ini. Pencarian selalu berupa tombol bulat di kanan. Geser menu ke samping untuk halaman yang tidak muat.</string>
+    <string name="menu_bar_whole">%1$s, menampilkan seluruh menu</string>
+</resources>

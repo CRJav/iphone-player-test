@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="compose_settings_page_seerr">Seerr</string>
+    <string name="settings_content_discovery_seerr_description">Заявявайте филми и сериали от тяхната страница.</string>
+    <string name="seerr_account_title">Вход чрез</string>
+    <string name="seerr_account_description">Използвайте своя потребител в Jellyfin или локален потребител в Seerr. Паролата се използва само за вход.</string>
+    <string name="seerr_account_local">Потребител в Seerr</string>
+    <string name="seerr_address">Адрес на сървъра</string>
+    <string name="seerr_address_help">Започнете с http:// или https://.</string>
+    <string name="seerr_signed_in_as">Влезли сте като %1$s</string>
+    <string name="seerr_session_ended">Seerr вече не приема този вход. Влезте отново.</string>
+    <string name="seerr_error_address">Въведете валиден адрес на сървър.</string>
+    <string name="seerr_error_unreachable">Няма връзка със Seerr.</string>
+    <string name="seerr_error_redirect">Този адрес пренасочва към друг. Въведете него.</string>
+    <string name="seerr_error_email">Въведете имейла на своя потребител в Seerr.</string>
+    <string name="seerr_error_wrong">Грешен потребител или парола.</string>
+    <string name="seerr_error_no_access">Този потребител няма достъп до Seerr.</string>
+    <string name="seerr_error_disabled">Този вид вход е изключен в Seerr.</string>
+    <string name="seerr_error_jellyfin">Seerr не можа да се свърже с Jellyfin.</string>
+    <string name="seerr_error_other">Входът в Seerr не бе успешен.</string>
+    <string name="seerr_request">Заяви</string>
+    <string name="seerr_request_rest">Заяви останалото</string>
+    <string name="seerr_checking">Проверка…</string>
+    <string name="seerr_requested">Заявено</string>
+    <string name="seerr_waiting">изчаква</string>
+    <string name="seerr_minutes_left">остават %1$s мин</string>
+    <string name="seerr_in_jellyfin">В Jellyfin</string>
+    <string name="seerr_season">Сезон %1$s</string>
+    <string name="seerr_seasons">Сезони %1$s</string>
+    <string name="seerr_unreachable">Seerr е недостъпен</string>
+    <string name="seerr_try_again">Опитай отново</string>
+    <string name="seerr_refused">Seerr отказа заявката.</string>
+    <string name="seerr_sign_in_again">Влезте отново в Seerr от Настройки.</string>
+    <string name="seerr_jellyfin_none">В Настройки, в раздела за медийни сървъри, няма свързан сървър Jellyfin.</string>
+    <string name="seerr_jellyfin_unreachable">Jellyfin е недостъпен.</string>
+    <string name="seerr_jellyfin_not_found">Това заглавие не е намерено в Jellyfin.</string>
+</resources>

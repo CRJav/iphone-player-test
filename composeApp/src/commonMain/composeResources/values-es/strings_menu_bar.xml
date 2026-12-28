@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="menu_bar_small">Menú pequeño al desplazarse</string>
+    <string name="menu_bar_small_description">Al bajar, el menú se convierte en un botón pequeño. Desactivado: el menú completo sigue en pantalla.</string>
+    <string name="menu_bar_hint">Las páginas siguen este orden. Buscar es siempre el botón redondo de la derecha. Desliza el menú hacia un lado para ver las páginas que no caben.</string>
+    <string name="menu_bar_whole">%1$s, muestra el menú completo</string>
+</resources>

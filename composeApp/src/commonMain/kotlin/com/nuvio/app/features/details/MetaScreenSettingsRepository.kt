@@ -13,16 +13,18 @@ import nuvio.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
 
+/** In the page's default order. */
 enum class MetaScreenSectionKey {
-    ACTIONS,
     OVERVIEW,
-    PRODUCTION,
+    ACTIONS,
     CAST,
-    COMMENTS,
     TRAILERS,
     EPISODES,
-    DETAILS,
     COLLECTION,
+    DETAILS,
+    WHERE_TO_WATCH,
+    REVIEWS,
+    COMMENTS,
     MORE_LIKE_THIS,
     ;
 
@@ -100,6 +102,54 @@ enum class MetaEpisodeCardStyle {
     }
 }
 
+/** The default order before Where to Watch and Reviews existed, when Production was a section of its own. */
+private val previousDefaultSectionOrder = listOf(
+    "ACTIONS",
+    "OVERVIEW",
+    "PRODUCTION",
+    "CAST",
+    "COMMENTS",
+    "TRAILERS",
+    "EPISODES",
+    "DETAILS",
+    "COLLECTION",
+    "MORE_LIKE_THIS",
+)
+
+/**
+ * The page's section order from the saved key names. Every phone has a saved order, touched or not, so the
+ * previous default counts as untouched and moves to the new one. The user's own order stays; sections it does
+ * not know yet are added, the new ones directly after Details.
+ */
+internal fun metaSectionOrder(savedKeys: List<String>): List<MetaScreenSectionKey> {
+    val defaultOrder = MetaScreenSectionKey.entries
+    val addedSections = listOf(MetaScreenSectionKey.WHERE_TO_WATCH, MetaScreenSectionKey.REVIEWS)
+    val saved = savedKeys.mapNotNull { name -> defaultOrder.firstOrNull { it.name == name } }.distinct()
+    val isPreviousDefault = savedKeys == previousDefaultSectionOrder ||
+        savedKeys == previousDefaultSectionOrder - "PRODUCTION"
+    if (saved.isEmpty() || isPreviousDefault) return defaultOrder.toList()
+
+    val order = (saved + defaultOrder.filter { it !in saved && it !in addedSections }).toMutableList()
+    order.addAll(order.indexOf(MetaScreenSectionKey.DETAILS) + 1, addedSections.filter { it !in saved })
+    return order
+}
+
+/** The saved sections in their final order; each keeps its own switch and tab group. */
+internal fun normalizedSectionPreferences(
+    saved: List<StoredMetaScreenSectionPreference>,
+): List<StoredMetaScreenSectionPreference> {
+    val savedByKey = saved.associateBy { it.key }
+    return metaSectionOrder(saved.sortedBy { it.order }.map { it.key }).mapIndexed { index, sectionKey ->
+        val stored = savedByKey[sectionKey.name]
+        StoredMetaScreenSectionPreference(
+            key = sectionKey.name,
+            enabled = stored?.enabled ?: true,
+            order = index,
+            tabGroup = stored?.tabGroup,
+        )
+    }
+}
+
 internal fun MetaScreenSectionItem.tabGroupForRendering(
     episodeCardStyle: MetaEpisodeCardStyle,
 ): Int? = if (
@@ -111,7 +161,7 @@ internal fun MetaScreenSectionItem.tabGroupForRendering(
 }
 
 @Serializable
-private data class StoredMetaScreenSectionPreference(
+internal data class StoredMetaScreenSectionPreference(
     val key: String,
     val enabled: Boolean = true,
     val order: Int = 0,
@@ -153,29 +203,19 @@ object MetaScreenSettingsRepository {
 
     private val definitions = listOf(
         MetaScreenSectionDefinition(
-            key = MetaScreenSectionKey.ACTIONS,
-            titleRes = Res.string.meta_section_actions_title,
-            descriptionRes = Res.string.meta_section_actions_description,
-        ),
-        MetaScreenSectionDefinition(
             key = MetaScreenSectionKey.OVERVIEW,
             titleRes = Res.string.meta_section_overview_title,
             descriptionRes = Res.string.meta_section_overview_description,
         ),
         MetaScreenSectionDefinition(
-            key = MetaScreenSectionKey.PRODUCTION,
-            titleRes = Res.string.meta_section_production_title,
-            descriptionRes = Res.string.meta_section_production_description,
+            key = MetaScreenSectionKey.ACTIONS,
+            titleRes = Res.string.meta_section_actions_title,
+            descriptionRes = Res.string.meta_section_actions_description,
         ),
         MetaScreenSectionDefinition(
             key = MetaScreenSectionKey.CAST,
             titleRes = Res.string.settings_meta_cast,
             descriptionRes = Res.string.meta_section_cast_description,
-        ),
-        MetaScreenSectionDefinition(
-            key = MetaScreenSectionKey.COMMENTS,
-            titleRes = Res.string.settings_meta_comments,
-            descriptionRes = Res.string.meta_section_comments_description,
         ),
         MetaScreenSectionDefinition(
             key = MetaScreenSectionKey.TRAILERS,
@@ -188,14 +228,29 @@ object MetaScreenSettingsRepository {
             descriptionRes = Res.string.meta_section_episodes_description,
         ),
         MetaScreenSectionDefinition(
+            key = MetaScreenSectionKey.COLLECTION,
+            titleRes = Res.string.meta_section_collection_title,
+            descriptionRes = Res.string.meta_section_collection_description,
+        ),
+        MetaScreenSectionDefinition(
             key = MetaScreenSectionKey.DETAILS,
             titleRes = Res.string.meta_section_details_title,
             descriptionRes = Res.string.meta_section_details_description,
         ),
         MetaScreenSectionDefinition(
-            key = MetaScreenSectionKey.COLLECTION,
-            titleRes = Res.string.meta_section_collection_title,
-            descriptionRes = Res.string.meta_section_collection_description,
+            key = MetaScreenSectionKey.WHERE_TO_WATCH,
+            titleRes = Res.string.details_where_to_watch,
+            descriptionRes = Res.string.details_where_to_watch_description,
+        ),
+        MetaScreenSectionDefinition(
+            key = MetaScreenSectionKey.REVIEWS,
+            titleRes = Res.string.details_reviews,
+            descriptionRes = Res.string.details_reviews_description,
+        ),
+        MetaScreenSectionDefinition(
+            key = MetaScreenSectionKey.COMMENTS,
+            titleRes = Res.string.settings_meta_comments,
+            descriptionRes = Res.string.meta_section_comments_description,
         ),
         MetaScreenSectionDefinition(
             key = MetaScreenSectionKey.MORE_LIKE_THIS,
@@ -223,6 +278,7 @@ object MetaScreenSettingsRepository {
         if (hasLoaded) return
         hasLoaded = true
 
+        var savedItems = emptyList<StoredMetaScreenSectionPreference>()
         val payload = MetaScreenSettingsStorage.loadPayload().orEmpty().trim()
         if (payload.isNotEmpty()) {
             val parsed = runCatching {
@@ -239,14 +295,11 @@ object MetaScreenSettingsRepository {
                 posterTransitionEnabled = parsed.posterTransitionEnabled
                 showOverallRatings = parsed.showOverallRatings
                 episodeRatingsVisibility = EpisodeRatingsVisibility.parse(parsed.episodeRatingsVisibility)
-                preferences = parsed.items.mapNotNull { item ->
-                    val key = runCatching { MetaScreenSectionKey.valueOf(item.key) }.getOrNull() ?: return@mapNotNull null
-                    key to item
-                }.toMap().toMutableMap()
+                savedItems = parsed.items
             }
         }
 
-        normalizePreferences()
+        normalizePreferences(savedItems)
         publish()
         persist()
     }
@@ -374,15 +427,16 @@ object MetaScreenSettingsRepository {
         this.posterTransitionEnabled = posterTransitionEnabled
         this.showOverallRatings = showOverallRatings
         this.episodeRatingsVisibility = episodeRatingsVisibility
-        preferences = items.associate { item ->
-            item.key to StoredMetaScreenSectionPreference(
-                key = item.key.name,
-                enabled = item.enabled,
-                order = item.order,
-                tabGroup = item.tabGroup,
-            )
-        }.toMutableMap()
-        normalizePreferences()
+        normalizePreferences(
+            items.map { item ->
+                StoredMetaScreenSectionPreference(
+                    key = item.key.name,
+                    enabled = item.enabled,
+                    order = item.order,
+                    tabGroup = item.tabGroup,
+                )
+            },
+        )
         publish()
         persist()
     }
@@ -395,7 +449,6 @@ object MetaScreenSettingsRepository {
 
     fun resetToDefaults() {
         ensureLoaded()
-        preferences.clear()
         backgroundMode = MetaScreenBackgroundMode.Normal
         heroTrailerPlayback = false
         tabLayout = false
@@ -404,7 +457,7 @@ object MetaScreenSettingsRepository {
         posterTransitionEnabled = false
         showOverallRatings = true
         episodeRatingsVisibility = EpisodeRatingsVisibility.SHOW_ALL
-        normalizePreferences()
+        normalizePreferences(emptyList())
         publish()
         persist()
     }
@@ -437,19 +490,10 @@ object MetaScreenSettingsRepository {
         persist()
     }
 
-    private fun normalizePreferences() {
-        val normalized = mutableMapOf<MetaScreenSectionKey, StoredMetaScreenSectionPreference>()
-        definitions.sortedBy { definition -> preferences[definition.key]?.order ?: Int.MAX_VALUE }
-            .forEachIndexed { index, definition ->
-                val stored = preferences[definition.key]
-                normalized[definition.key] = StoredMetaScreenSectionPreference(
-                    key = definition.key.name,
-                    enabled = stored?.enabled ?: true,
-                    order = index,
-                    tabGroup = stored?.tabGroup,
-                )
-            }
-        preferences = normalized
+    private fun normalizePreferences(saved: List<StoredMetaScreenSectionPreference>) {
+        preferences = normalizedSectionPreferences(saved)
+            .associateBy { MetaScreenSectionKey.valueOf(it.key) }
+            .toMutableMap()
     }
 
     private fun publish() {

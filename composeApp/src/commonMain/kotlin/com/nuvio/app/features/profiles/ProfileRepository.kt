@@ -13,6 +13,7 @@ import com.nuvio.app.core.poster.CustomPosterUrlRepository
 import com.nuvio.app.core.sync.ProfileSettingsSync
 import com.nuvio.app.core.sync.putSyncOriginClientId
 import com.nuvio.app.core.tracking.ensureTrackingProvidersRegistered
+import com.nuvio.app.features.accounthistory.AccountHistory
 import com.nuvio.app.features.addons.AddonRepository
 import com.nuvio.app.features.collection.CollectionMobileSettingsRepository
 import com.nuvio.app.features.collection.CollectionRepository
@@ -31,6 +32,7 @@ import com.nuvio.app.features.player.PlayerSettingsRepository
 import com.nuvio.app.features.plugins.PluginRepository
 import com.nuvio.app.features.search.SearchHistoryRepository
 import com.nuvio.app.features.search.SearchRepository
+import com.nuvio.app.features.seerr.SeerrRepository
 import com.nuvio.app.features.servers.ServerRepository
 import com.nuvio.app.features.settings.ThemeSettingsRepository
 import com.nuvio.app.features.streams.StreamBadgeSettingsRepository
@@ -216,6 +218,7 @@ object ProfileRepository {
         HomeCatalogSettingsRepository.onProfileChanged()
         HomeRepository.clear()
         MetaScreenSettingsRepository.onProfileChanged()
+        com.nuvio.app.features.trailer.AutoTrailerSettings.load()
         com.nuvio.app.features.shuffle.EpisodeShuffleRepository.onProfileChanged()
         ContinueWatchingPreferencesRepository.onProfileChanged()
         com.nuvio.app.features.watchprogress.ContinueWatchingEnrichmentCache.onProfileChanged()
@@ -228,6 +231,7 @@ object ProfileRepository {
         CollectionMobileSettingsRepository.onProfileChanged()
         DownloadsRepository.onProfileChanged()
         ServerRepository.onProfileChanged()
+        SeerrRepository.onProfileChanged()
         ProfileSettingsSync.onProfileChanged()
     }
 
@@ -357,6 +361,7 @@ object ProfileRepository {
             ProfilePinCacheStorage.removePayload(profileIndex)
             onProfileRemoved(profileIndex)
             ServerRepository.removeProfile(profileIndex)
+            SeerrRepository.removeProfile(profileIndex)
             UsenetRepository.removeProfile(profileIndex)
             _state.value = _state.value.copy(
                 profiles = remaining,
@@ -376,6 +381,7 @@ object ProfileRepository {
             SupabaseProvider.client.postgrest.rpc("sync_delete_profile_data", params)
             onProfileRemoved(profileIndex)
             ServerRepository.removeProfile(profileIndex)
+            SeerrRepository.removeProfile(profileIndex)
             UsenetRepository.removeProfile(profileIndex)
             pullProfiles()
         } catch (e: Throwable) {
@@ -385,6 +391,10 @@ object ProfileRepository {
     }
 
     private suspend fun onProfileRemoved(profileIndex: Int) {
+        // First: a new profile with this number must not take over the link to the account. Deletes nothing there.
+        if (AccountHistory.sync?.turnOff(profileIndex) == false) {
+            log.w { "The account history of removed profile $profileIndex could not be turned off" }
+        }
         com.nuvio.app.features.watchstats.WatchStatsRepository.clear(profileIndex)
         // The profile is gone: it stops matching and its own Live TV choices go with it,
         // the same as deleting a profile on the TV app.

@@ -85,6 +85,11 @@ internal enum class SettingsPage(
         category = SettingsCategory.You,
         parentPage = Root,
     ),
+    NuvioAccount(
+        titleRes = Res.string.compose_settings_page_nuvio_account,
+        category = SettingsCategory.You,
+        parentPage = Root,
+    ),
     SupportersContributors(
         titleRes = Res.string.compose_settings_page_supporters_contributors,
         category = SettingsCategory.System,
@@ -205,6 +210,11 @@ internal enum class SettingsPage(
         category = SettingsCategory.Watch,
         parentPage = MediaServers,
     ),
+    Seerr(
+        titleRes = Res.string.compose_settings_page_seerr,
+        category = SettingsCategory.Watch,
+        parentPage = ContentDiscovery,
+    ),
     Catalogs(
         titleRes = Res.string.compose_settings_page_catalogs,
         category = SettingsCategory.Watch,
@@ -309,6 +319,7 @@ internal val SettingsPage.icon: ImageVector
         SettingsPage.Sharing -> Icons.Default.People
         SettingsPage.Root -> Icons.Rounded.Settings
         SettingsPage.Account -> Icons.Default.Person
+        SettingsPage.NuvioAccount -> Icons.Default.Sync
         SettingsPage.SupportersContributors -> Icons.Default.Favorite
         SettingsPage.LicensesAttributions -> Icons.Default.Info
         SettingsPage.IosAvailability -> Icons.Default.NetworkCheck
@@ -326,6 +337,7 @@ internal val SettingsPage.icon: ImageVector
         SettingsPage.Plugins -> Icons.Default.Power
         SettingsPage.MediaServers -> Icons.Default.Dns
         SettingsPage.MediaServer -> Icons.Default.Dns
+        SettingsPage.Seerr -> Icons.Default.Download
         SettingsPage.Catalogs -> Icons.Default.ViewModule
         SettingsPage.Usenet -> Icons.Default.Dns
         SettingsPage.UsenetSorting -> Icons.Default.Dns

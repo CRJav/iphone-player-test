@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="menu_bar_small">Малко меню при превъртане</string>
+    <string name="menu_bar_small_description">При превъртане надолу менюто става един малък бутон. Изключено: цялото меню остава на екрана.</string>
+    <string name="menu_bar_hint">Страниците следват този ред. Търсенето винаги е кръглият бутон вдясно. Плъзнете менюто настрани за страниците, които не се побират.</string>
+    <string name="menu_bar_whole">%1$s, показва цялото меню</string>
+</resources>

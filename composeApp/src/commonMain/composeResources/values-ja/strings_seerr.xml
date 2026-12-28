@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="compose_settings_page_seerr">Seerr</string>
+    <string name="settings_content_discovery_seerr_description">映画やシリーズを作品ページからリクエストできます。</string>
+    <string name="seerr_account_title">サインイン方法</string>
+    <string name="seerr_account_description">JellyfinユーザーまたはSeerrのローカルユーザーを使用します。パスワードはサインインにのみ使用されます。</string>
+    <string name="seerr_account_local">Seerrユーザー</string>
+    <string name="seerr_address">サーバーアドレス</string>
+    <string name="seerr_address_help">http:// または https:// で始めてください。</string>
+    <string name="seerr_signed_in_as">%1$s としてサインイン中</string>
+    <string name="seerr_session_ended">Seerrがこのサインインを受け付けなくなりました。もう一度サインインしてください。</string>
+    <string name="seerr_error_address">有効なサーバーアドレスを入力してください。</string>
+    <string name="seerr_error_unreachable">Seerrに接続できませんでした。</string>
+    <string name="seerr_error_redirect">このアドレスは別のアドレスに転送されます。転送先を入力してください。</string>
+    <string name="seerr_error_email">Seerrユーザーのメールアドレスを入力してください。</string>
+    <string name="seerr_error_wrong">ユーザーまたはパスワードが正しくありません。</string>
+    <string name="seerr_error_no_access">このユーザーにはSeerrへのアクセス権がありません。</string>
+    <string name="seerr_error_disabled">このサインイン方法はSeerrで無効になっています。</string>
+    <string name="seerr_error_jellyfin">SeerrがJellyfinに接続できませんでした。</string>
+    <string name="seerr_error_other">Seerrにサインインできませんでした。</string>
+    <string name="seerr_request">リクエスト</string>
+    <string name="seerr_request_rest">残りをリクエスト</string>
+    <string name="seerr_checking">確認中…</string>
+    <string name="seerr_requested">リクエスト済み</string>
+    <string name="seerr_waiting">待機中</string>
+    <string name="seerr_minutes_left">残り%1$s分</string>
+    <string name="seerr_in_jellyfin">Jellyfinにあり</string>
+    <string name="seerr_season">シーズン %1$s</string>
+    <string name="seerr_seasons">シーズン %1$s</string>
+    <string name="seerr_unreachable">Seerrに接続できません</string>
+    <string name="seerr_try_again">再試行</string>
+    <string name="seerr_refused">Seerrがリクエストを拒否しました。</string>
+    <string name="seerr_sign_in_again">設定でSeerrにもう一度サインインしてください。</string>
+    <string name="seerr_jellyfin_none">設定の「メディアサーバー」にJellyfinサーバーが接続されていません。</string>
+    <string name="seerr_jellyfin_unreachable">Jellyfinに接続できません。</string>
+    <string name="seerr_jellyfin_not_found">この作品はJellyfinで見つかりませんでした。</string>
+</resources>

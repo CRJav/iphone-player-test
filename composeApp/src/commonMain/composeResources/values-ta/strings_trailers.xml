@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_auto_trailers">டிரெய்லர்களைத் தானாக இயக்கு</string>
+    <string name="settings_auto_trailers_description">டிரெய்லர் இருந்தால் படத்திற்குப் பதிலாக அதைக் காட்டும்.</string>
+    <string name="settings_auto_trailers_mobile_data">மொபைல் டேட்டாவிலும்</string>
+    <string name="settings_auto_trailers_mobile_data_description">குறைந்த டேட்டா பயன்முறை இந்த டிரெய்லர்களை எப்போதும் நிறுத்தும்.</string>
+    <string name="trailer_sound_on">டிரெய்லர் ஒலியை இயக்கு</string>
+    <string name="trailer_sound_off">டிரெய்லர் ஒலியை நிறுத்து</string>
+</resources>

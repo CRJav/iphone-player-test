@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="details_where_to_watch">কোথায় দেখবেন</string>
+    <string name="details_where_to_watch_description">আপনার অঞ্চলের স্ট্রিমিং, ভাড়া ও কেনার পরিষেবা।</string>
+    <string name="details_where_to_watch_source">TMDB-এর মাধ্যমে JustWatch · %1$s</string>
+    <string name="details_reviews">রিভিউ</string>
+    <string name="details_reviews_description">TMDB থেকে স্কোরসহ দর্শকদের রিভিউ।</string>
+    <string name="details_reviews_source">TMDB থেকে</string>
+    <string name="watch_provider_stream">স্ট্রিম</string>
+    <string name="watch_provider_free">বিনামূল্যে</string>
+    <string name="watch_provider_rent">ভাড়া</string>
+    <string name="watch_provider_buy">কিনুন</string>
+</resources>

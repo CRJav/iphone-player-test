@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="details_where_to_watch">Πού να το δείτε</string>
+    <string name="details_where_to_watch_description">Υπηρεσίες ροής, ενοικίασης και αγοράς στην περιοχή σας.</string>
+    <string name="details_where_to_watch_source">JustWatch μέσω TMDB · %1$s</string>
+    <string name="details_reviews">Κριτικές</string>
+    <string name="details_reviews_description">Κριτικές θεατών με βαθμολογίες από το TMDB.</string>
+    <string name="details_reviews_source">από το TMDB</string>
+    <string name="watch_provider_stream">Ροή</string>
+    <string name="watch_provider_free">Δωρεάν</string>
+    <string name="watch_provider_rent">Ενοικίαση</string>
+    <string name="watch_provider_buy">Αγορά</string>
+</resources>

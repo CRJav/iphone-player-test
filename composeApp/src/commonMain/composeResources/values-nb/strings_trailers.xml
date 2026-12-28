@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_auto_trailers">Spill av trailere automatisk</string>
+    <string name="settings_auto_trailers_description">Viser traileren i stedet for bildet når det finnes en.</string>
+    <string name="settings_auto_trailers_mobile_data">Også på mobildata</string>
+    <string name="settings_auto_trailers_mobile_data_description">Datasparemodus slår alltid av disse trailerne.</string>
+    <string name="trailer_sound_on">Slå på trailerlyden</string>
+    <string name="trailer_sound_off">Slå av trailerlyden</string>
+</resources>
