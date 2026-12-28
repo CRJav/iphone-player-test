@@ -17,7 +17,8 @@
     <string name="account_sync_stopped_other_account">Synchronizace se vypnula, protože je přihlášen jiný účet. Přihlaste se k předchozímu účtu, nebo ji zapněte pro tento.</string>
     <string name="account_sync_stopped_profile">Synchronizace se vypnula, protože zvolený profil vašeho účtu zmizel nebo se změnil. Zapněte ji znovu a vyberte profil.</string>
     <string name="account_sync_stopped_unfinished">Synchronizace se vypnula, protože vlastní historii tohoto telefonu se nepodařilo celou odložit. Můžete ji znovu zapnout.</string>
-    <string name="account_sync_earlier_not_back">Dřívější historie tohoto telefonu se ještě nevrátila celá. Aplikace to zkusí znovu při příštím spuštění.</string>
+    <string name="account_sync_earlier_not_back">Dřívější historie tohoto telefonu se ještě nevrátila celá. Aplikace to zkusí znovu při příštím spuštění. Co do té doby zhlédnete, se po jejím návratu ztratí.</string>
+    <string name="account_sync_cannot_empty">Tento telefon zatím nelze vyprázdnit: dřívější historie některého profilu se nevrátila celá a vrátila by se do vyprázdněného telefonu. Aplikace to zkusí znovu při příštím spuštění.</string>
     <string name="account_sync_waiting">Změny čekající na odeslání: %1$d</string>
     <string name="account_sync_dont_send_them">Neodesílat je</string>
     <string name="account_sync_refused">Změny odmítnuté vaším účtem: %1$d</string>

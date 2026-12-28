@@ -9,6 +9,7 @@ internal actual fun historyMarks(): HistoryMarks = NoHistoryMarks
 private object NoHistoryMarks : HistoryMarks {
     override fun load(phoneProfileId: Int): String? = null
     override fun save(phoneProfileId: Int, mark: String) = Unit
+    override fun remove(phoneProfileId: Int) = Unit
     override fun flush(): Boolean = false
 }
 

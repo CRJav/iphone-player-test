@@ -17,7 +17,8 @@
     <string name="account_sync_stopped_other_account">La sincronizzazione si è disattivata perché è connesso un altro account. Accedi con l'account precedente o attivala per questo.</string>
     <string name="account_sync_stopped_profile">La sincronizzazione si è disattivata perché il profilo scelto del tuo account non c'è più o è cambiato. Riattivala per sceglierne uno.</string>
     <string name="account_sync_stopped_unfinished">La sincronizzazione si è disattivata perché la cronologia di questo telefono non è stata messa da parte completamente. Puoi riattivarla.</string>
-    <string name="account_sync_earlier_not_back">La cronologia precedente di questo telefono non è ancora tornata del tutto. L'app riproverà al prossimo avvio.</string>
+    <string name="account_sync_earlier_not_back">La cronologia precedente di questo telefono non è ancora tornata del tutto. L'app riproverà al prossimo avvio. Ciò che guardi fino ad allora andrà perso quando tornerà.</string>
+    <string name="account_sync_cannot_empty">Questo telefono non può ancora essere svuotato: la cronologia precedente di un profilo non è tornata del tutto e tornerebbe nel telefono svuotato. L'app riproverà al prossimo avvio.</string>
     <string name="account_sync_waiting">Modifiche in attesa di invio: %1$d</string>
     <string name="account_sync_dont_send_them">Non inviarle</string>
     <string name="account_sync_refused">Modifiche rifiutate dal tuo account: %1$d</string>

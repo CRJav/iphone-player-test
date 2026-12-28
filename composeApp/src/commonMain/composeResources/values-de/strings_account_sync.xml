@@ -17,7 +17,8 @@
     <string name="account_sync_stopped_other_account">Der Abgleich hat sich ausgeschaltet, weil ein anderes Konto angemeldet ist. Melde dich mit dem früheren Konto an oder schalte den Abgleich für dieses ein.</string>
     <string name="account_sync_stopped_profile">Der Abgleich hat sich ausgeschaltet, weil das gewählte Profil deines Kontos fehlt oder sich geändert hat. Schalte ihn wieder ein, um eines zu wählen.</string>
     <string name="account_sync_stopped_unfinished">Der Abgleich hat sich ausgeschaltet, weil der eigene Verlauf dieses Handys nicht vollständig beiseitegelegt werden konnte. Du kannst ihn wieder einschalten.</string>
-    <string name="account_sync_earlier_not_back">Der frühere Verlauf dieses Handys ist noch nicht vollständig zurück. Die App versucht es beim nächsten Start erneut.</string>
+    <string name="account_sync_earlier_not_back">Der frühere Verlauf dieses Handys ist noch nicht vollständig zurück. Die App versucht es beim nächsten Start erneut. Was du bis dahin schaust, geht verloren, wenn er zurückkommt.</string>
+    <string name="account_sync_cannot_empty">Dieses Handy kann noch nicht geleert werden: Der frühere Verlauf eines Profils ist noch nicht vollständig zurück und käme in das geleerte Handy zurück. Die App versucht es beim nächsten Start erneut.</string>
     <string name="account_sync_waiting">Änderungen, die auf das Senden warten: %1$d</string>
     <string name="account_sync_dont_send_them">Nicht senden</string>
     <string name="account_sync_refused">Von deinem Konto abgelehnte Änderungen: %1$d</string>

@@ -17,7 +17,8 @@
     <string name="account_sync_stopped_other_account">別のアカウントでサインインしているため、同期が自動的にオフになりました。以前のアカウントでサインインするか、このアカウントで同期をオンにしてください。</string>
     <string name="account_sync_stopped_profile">選択したアカウントのプロフィールがなくなったか変更されたため、同期が自動的にオフになりました。もう一度オンにして選び直してください。</string>
     <string name="account_sync_stopped_unfinished">このスマートフォン自体の履歴を完全に退避できなかったため、同期が自動的にオフになりました。もう一度オンにできます。</string>
-    <string name="account_sync_earlier_not_back">このスマートフォンの以前の履歴はまだ完全には戻っていません。次回の起動時にもう一度試します。</string>
+    <string name="account_sync_earlier_not_back">このスマートフォンの以前の履歴はまだ完全には戻っていません。次回の起動時にもう一度試します。それまでに視聴した内容は、履歴が戻ると失われます。</string>
+    <string name="account_sync_cannot_empty">このスマートフォンはまだ空にできません。あるプロフィールの以前の履歴が完全には戻っておらず、空にした後に戻ってきてしまうためです。次回の起動時にもう一度試します。</string>
     <string name="account_sync_waiting">送信待ちの変更：%1$d</string>
     <string name="account_sync_dont_send_them">送信しない</string>
     <string name="account_sync_refused">アカウントに拒否された変更：%1$d</string>

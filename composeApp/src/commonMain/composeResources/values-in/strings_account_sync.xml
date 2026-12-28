@@ -17,7 +17,8 @@
     <string name="account_sync_stopped_other_account">Sinkronisasi mati sendiri karena akun lain sedang masuk. Masuk dengan akun sebelumnya, atau aktifkan untuk akun ini.</string>
     <string name="account_sync_stopped_profile">Sinkronisasi mati sendiri karena profil akun yang dipilih sudah tidak ada atau berubah. Aktifkan lagi untuk memilih profil.</string>
     <string name="account_sync_stopped_unfinished">Sinkronisasi mati sendiri karena riwayat ponsel ini tidak dapat disisihkan seluruhnya. Anda bisa mengaktifkannya lagi.</string>
-    <string name="account_sync_earlier_not_back">Riwayat ponsel ini yang sebelumnya belum kembali seluruhnya. Aplikasi akan mencoba lagi saat dibuka berikutnya.</string>
+    <string name="account_sync_earlier_not_back">Riwayat ponsel ini yang sebelumnya belum kembali seluruhnya. Aplikasi akan mencoba lagi saat dibuka berikutnya. Yang Anda tonton sampai saat itu akan hilang ketika riwayat itu kembali.</string>
+    <string name="account_sync_cannot_empty">Ponsel ini belum bisa dikosongkan: riwayat sebelumnya dari sebuah profil belum kembali seluruhnya dan akan kembali ke ponsel yang sudah kosong. Aplikasi akan mencoba lagi saat dibuka berikutnya.</string>
     <string name="account_sync_waiting">Perubahan yang menunggu dikirim: %1$d</string>
     <string name="account_sync_dont_send_them">Jangan kirim</string>
     <string name="account_sync_refused">Perubahan yang ditolak akun Anda: %1$d</string>

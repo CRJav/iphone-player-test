@@ -17,7 +17,8 @@
     <string name="account_sync_stopped_other_account">A sincronização desligou-se porque outra conta tem sessão iniciada. Inicia sessão com a conta anterior ou ativa-a para esta.</string>
     <string name="account_sync_stopped_profile">A sincronização desligou-se porque o perfil escolhido da tua conta desapareceu ou mudou. Ativa-a de novo para escolher um.</string>
     <string name="account_sync_stopped_unfinished">A sincronização desligou-se porque o histórico próprio deste telemóvel não pôde ser posto de parte por completo. Podes ativá-la de novo.</string>
-    <string name="account_sync_earlier_not_back">O histórico anterior deste telemóvel ainda não voltou por completo. A app tenta de novo no próximo arranque.</string>
+    <string name="account_sync_earlier_not_back">O histórico anterior deste telemóvel ainda não voltou por completo. A app tenta de novo no próximo arranque. O que vires até lá perde-se quando ele voltar.</string>
+    <string name="account_sync_cannot_empty">Este telemóvel ainda não pode ser esvaziado: o histórico anterior de um perfil não voltou por completo e voltaria para o telemóvel vazio. A app tenta de novo no próximo arranque.</string>
     <string name="account_sync_waiting">Alterações à espera de envio: %1$d</string>
     <string name="account_sync_dont_send_them">Não as enviar</string>
     <string name="account_sync_refused">Alterações recusadas pela tua conta: %1$d</string>

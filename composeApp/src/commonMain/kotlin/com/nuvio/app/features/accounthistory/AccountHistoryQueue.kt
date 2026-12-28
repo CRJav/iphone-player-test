@@ -123,6 +123,9 @@ internal class AccountHistoryQueue(private val files: AccountHistoryFiles) {
         if (done.isNotEmpty()) store(link, load(link).filterNot { it in done })
     }
 
+    /** After the files were deleted. */
+    fun forget() = synchronized(lock) { loaded.clear() }
+
     private fun add(
         link: AccountProfileLink,
         action: WaitingAction,

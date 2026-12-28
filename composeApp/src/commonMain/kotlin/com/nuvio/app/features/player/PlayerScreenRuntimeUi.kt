@@ -533,7 +533,7 @@ private fun PlayerScreenRuntime.RenderPlayerControls(
                 } else {
                     finishTimelineScrub(targetMs)
                     playerController?.seekTo(targetMs)
-                    scheduleProgressSyncAfterSeek()
+                    scheduleProgressSyncAfterSeek(viewerTargetMs = targetMs)
                     publishPartyPlayback(positionMs = targetMs)
                 }
             },
@@ -637,7 +637,7 @@ private fun BoxScope.RenderPlaybackOverlays(
                 val seekMs = if (isPartyControlLocked) ownSeekTarget(requestedMs) else requestedMs
                 if (seekMs != null) {
                     playerController?.seekTo(seekMs)
-                    scheduleProgressSyncAfterSeek()
+                    scheduleProgressSyncAfterSeek(viewerTargetMs = seekMs)
                     publishPartyPlayback(positionMs = seekMs)
                     skipIntervalDismissed = true
                 }
@@ -649,7 +649,8 @@ private fun BoxScope.RenderPlaybackOverlays(
         isSeries = isSeries,
         nextEpisodeInfo = nextEpisodeInfo,
         showNextEpisodeCard = showNextEpisodeCard,
-        nextEpisodeAutoPlaySearching = nextEpisodeAutoPlaySearching || nextEpisodePreparation != null,
+        nextEpisodeAutoPlaySearching = nextEpisodeAutoPlaySearching ||
+            (nextEpisodePreparation != null && !isPickedEpisodeOnItsWay),
         nextEpisodeAutoPlaySourceName = nextEpisodeAutoPlaySourceName,
         nextEpisodeAutoPlayCountdown = nextEpisodeAutoPlayCountdown,
         blurUnwatchedEpisodes = metaScreenSettingsUiState.blurUnwatchedEpisodes,
@@ -657,7 +658,7 @@ private fun BoxScope.RenderPlaybackOverlays(
             if (!partyBlocksControl()) playNextEpisode()
         },
         onDismissNextEpisode = {
-            cancelNextEpisodeAutoPlay()
+            if (!isPickedEpisodeOnItsWay) cancelNextEpisodeAutoPlay()
             nextEpisodeCardDismissed = true
             showNextEpisodeCard = false
         },
@@ -842,7 +843,7 @@ private fun PlayerScreenRuntime.RenderPlayerModals(displayedPositionMs: Long) {
         watchedKeys = watchedUiState.watchedKeys,
         blurUnwatchedEpisodes = metaScreenSettingsUiState.blurUnwatchedEpisodes,
         episodeStreamsPanelState = episodeStreamsPanelState,
-        episodeStreamsRepoState = episodeStreamsRepoState,
+        episodeStreamsRepoState = shownEpisodeStreams,
         onEpisodeSelectedForDownload = { episode ->
             sleepTimer.viewerChose()
             selectDownloadedEpisodeForPlayback(
@@ -851,42 +852,19 @@ private fun PlayerScreenRuntime.RenderPlayerModals(displayedPositionMs: Long) {
                 onDownloadedEpisodeSelected = { item, video -> switchToDownloadedEpisode(item, video) },
             )
         },
-        onEpisodeStreamsRequested = { episode ->
-            PlayerStreamsRepository.loadEpisodeStreams(
-                type = contentType ?: parentMetaType,
-                parentMetaId = parentMetaId,
-                videoId = episode.id,
-                season = episode.season,
-                episode = episode.episode,
-            )
-            episodeStreamsPanelState = EpisodeStreamsPanelState(showStreams = true, selectedEpisode = episode)
-        },
+        onEpisodeStreamsRequested = { episode -> openEpisodeSources(episode) },
         onEpisodeStreamFilterSelected = PlayerStreamsRepository::selectEpisodeStreamsFilter,
         onEpisodeStreamSelected = { stream, episode ->
             sleepTimer.viewerChose()
             switchToEpisodeStream(stream, episode)
         },
-        onBackToEpisodes = {
-            episodeStreamsPanelState = EpisodeStreamsPanelState()
-            PlayerStreamsRepository.clearEpisodeStreams()
-        },
+        onBackToEpisodes = { closeEpisodeSources() },
         onReloadEpisodeStreams = {
-            val episode = episodeStreamsPanelState.selectedEpisode
-            if (episode != null) {
-                PlayerStreamsRepository.loadEpisodeStreams(
-                    type = contentType ?: parentMetaType,
-                    parentMetaId = parentMetaId,
-                    videoId = episode.id,
-                    season = episode.season,
-                    episode = episode.episode,
-                    forceRefresh = true,
-                )
-            }
+            episodeStreamsPanelState.selectedEpisode?.let { openEpisodeSources(it, forceRefresh = true) }
         },
         onEpisodesPanelDismissed = {
             showEpisodesPanel = false
-            episodeStreamsPanelState = EpisodeStreamsPanelState()
-            PlayerStreamsRepository.clearEpisodeStreams()
+            closeEpisodeSources()
             controlsVisible = true
         },
         showSubmitIntroModal = showSubmitIntroModal,

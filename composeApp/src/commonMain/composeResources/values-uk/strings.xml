@@ -1473,6 +1473,7 @@
     <string name="player_next_episode_playing_via_countdown">Відтворення через %1$s за %2$ds…</string>
     <string name="player_next_episode_thumbnail">Кадр наступної серії</string>
     <string name="player_next_episode_unaired">Ще не вийшла</string>
+    <string name="player_episode_too_slow">Завантаження серії тривало надто довго.</string>
     <string name="player_skip">Пропустити</string>
     <string name="player_skip_intro">Пропустити заставку</string>
     <string name="player_skip_outro">Пропустити титри</string>

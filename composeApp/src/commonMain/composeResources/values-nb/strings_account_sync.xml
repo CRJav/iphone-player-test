@@ -17,7 +17,8 @@
     <string name="account_sync_stopped_other_account">Synkroniseringen slo seg av fordi en annen konto er logget inn. Logg inn med den forrige kontoen, eller slå den på for denne.</string>
     <string name="account_sync_stopped_profile">Synkroniseringen slo seg av fordi den valgte profilen i kontoen din er borte eller endret. Slå den på igjen for å velge en.</string>
     <string name="account_sync_stopped_unfinished">Synkroniseringen slo seg av fordi telefonens egen historikk ikke kunne legges helt til side. Du kan slå den på igjen.</string>
-    <string name="account_sync_earlier_not_back">Telefonens tidligere historikk er ikke helt tilbake ennå. Appen prøver igjen ved neste oppstart.</string>
+    <string name="account_sync_earlier_not_back">Telefonens tidligere historikk er ikke helt tilbake ennå. Appen prøver igjen ved neste oppstart. Det du ser på frem til da, går tapt når den kommer tilbake.</string>
+    <string name="account_sync_cannot_empty">Denne telefonen kan ikke tømmes ennå: den tidligere historikken til en profil er ikke helt tilbake og ville kommet tilbake på den tømte telefonen. Appen prøver igjen ved neste oppstart.</string>
     <string name="account_sync_waiting">Endringer som venter på å bli sendt: %1$d</string>
     <string name="account_sync_dont_send_them">Ikke send dem</string>
     <string name="account_sync_refused">Endringer kontoen din avviste: %1$d</string>

@@ -1443,6 +1443,7 @@
     <string name="player_next_episode_playing_via_countdown">سيبدأ التشغيل عبر %1$s خلال %2$d ث…</string>
     <string name="player_next_episode_thumbnail">الصورة المصغرة للحلقة التالية</string>
     <string name="player_next_episode_unaired">لم يعرض بعد</string>
+    <string name="player_episode_too_slow">استغرق تحميل الحلقة وقتًا طويلًا.</string>
     <string name="player_skip">تخطي</string>
     <string name="player_skip_intro">تخطي المقدمة</string>
     <string name="player_skip_outro">تخطي النهاية</string>

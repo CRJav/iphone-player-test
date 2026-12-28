@@ -35,6 +35,10 @@ internal class PlayerReloadPlace {
 
     /** Where the file that is open now last was, null for one that hasn't reached the place yet. */
     private var fromMs: Long? = null
+
+    /** The old file's last answer, and whether it has jumped since [fromMs]: playing on never does, only a seek. */
+    private var lastMs = 0L
+    private var hasJumped = false
     private var hasEnded = false
 
     /** The film had ended, so it was not loaded again. A seek needs that load. */
@@ -86,6 +90,9 @@ internal class PlayerReloadPlace {
         isTarget = true
         skipNext = true
         answersElsewhere = 0
+        // Where a seek before this one went is the old place now.
+        if (fromMs != null) fromMs = lastMs
+        hasJumped = false
         hasEnded = false
         isSought = false
         tries = 0
@@ -143,6 +150,7 @@ internal class PlayerReloadPlace {
         }
         if (!isNewFile && (file.isEmpty() || file == oldFile)) {
             // Not loaded, without the VPN's route or before the view is ready. What the old file still has goes on.
+            if (hasPlace(engine)) noteJump(engine)
             if (skipNext) {
                 skipNext = false
             } else if (hasPlace(engine) && (!engine.isEnded || isAtEnd(engine)) &&
@@ -220,13 +228,22 @@ internal class PlayerReloadPlace {
 
     private fun isNear(engine: PlayerPlaybackSnapshot): Boolean = abs(engine.positionMs - placeMs) <= NEAR_MS
 
+    private fun noteJump(engine: PlayerPlaybackSnapshot) {
+        if (abs(engine.positionMs - lastMs) > STEP_MS) {
+            hasJumped = true
+            answersElsewhere = 0
+        }
+        lastMs = engine.positionMs
+    }
+
     /**
-     * The seek went to a key frame further off, as skipping back and forth does. Where the file can't seek it stays near
-     * where it was, and the target holds for the next load.
+     * The seek went to a key frame further off. Skipping forwards and back can make the target the start again, so a jump
+     * counts too, once it goes on from there. Where the file can't seek it plays on from where it was without one, and the
+     * target holds for the next load.
      */
     private fun hasLandedBeside(engine: PlayerPlaybackSnapshot): Boolean {
         val from = fromMs ?: return false
-        if (abs(engine.positionMs - placeMs) >= abs(engine.positionMs - from)) return false
+        if (!hasJumped && abs(engine.positionMs - placeMs) >= abs(engine.positionMs - from)) return false
         answersElsewhere += 1
         return answersElsewhere >= SETTLED_ANSWERS
     }
@@ -238,6 +255,8 @@ internal class PlayerReloadPlace {
     private fun take(engine: PlayerPlaybackSnapshot) {
         placeMs = engine.positionMs
         fromMs = placeMs
+        lastMs = placeMs
+        hasJumped = false
         if (engine.durationMs > 0L) durationMs = engine.durationMs
         isTarget = false
         answersElsewhere = 0
@@ -261,6 +280,9 @@ internal class PlayerReloadPlace {
     private companion object {
         const val NEAR_MS = 5_000L
         const val SHORTER_MS = 1_000L
+
+        /** Further than a film gets between two answers, also at a high speed. */
+        const val STEP_MS = 2_000L
 
         /** One second. */
         const val SETTLED_ANSWERS = 4

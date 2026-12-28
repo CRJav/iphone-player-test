@@ -1553,6 +1553,7 @@
     <string name="player_next_episode_playing_via_countdown">Playing via %1$s in %2$ds…</string>
     <string name="player_next_episode_thumbnail">Next episode thumbnail</string>
     <string name="player_next_episode_unaired">Unaired</string>
+    <string name="player_episode_too_slow">The episode took too long to load.</string>
     <string name="player_still_watching_title">Are you still watching?</string>
     <string name="player_still_watching_countdown">Stopping in %1$d</string>
     <string name="player_still_watching_exit">Exit</string>

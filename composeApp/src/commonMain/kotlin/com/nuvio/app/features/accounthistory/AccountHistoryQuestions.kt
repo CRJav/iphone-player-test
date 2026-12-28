@@ -33,6 +33,7 @@ internal fun AccountSyncTurnOffDialog(sync: AccountHistorySync, phoneProfileId: 
         phoneProfiles = { listOf(phoneProfileId) },
         texts = { listOf(Res.string.account_sync_off_text) },
         leave = { sync.turnOff(phoneProfileId) },
+        whyNot = sync::whyNotOff,
         onClose = onClose,
     )
 }
@@ -60,7 +61,8 @@ internal fun AccountSignOutDialog(
                 Res.string.account_sync_sign_out_all_profiles.takeIf { profiles.isNotEmpty() },
             )
         },
-        leave = { (if (forGood) sync.leaveForGood() else sync.signOut()).also { if (it) afterwards() } },
+        leave = { if (forGood) sync.leaveForGood(empty = afterwards) else sync.signOut().also { if (it) afterwards() } },
+        whyNot = { if (forGood) sync.whyNotEmptied() else sync.whyNotOff(it) },
         onClose = onClose,
     )
 }
@@ -68,6 +70,10 @@ internal fun AccountSignOutDialog(
 /** After a turning off or a sign-out that came to no end. */
 internal fun AccountHistorySync.whyNotOff(phoneProfiles: List<Int>): StringResource =
     if (phoneProfiles.any { status(it).isOn }) Res.string.account_sync_not_saved else Res.string.account_sync_earlier_not_back
+
+/** After [AccountHistorySync.leaveForGood] said no. */
+internal fun AccountHistorySync.whyNotEmptied(): StringResource =
+    if (turnedOn().isNotEmpty()) Res.string.account_sync_not_saved else Res.string.account_sync_cannot_empty
 
 /** What the viewer is asked about, counted when the dialog opens. */
 private class Leaving(val phoneProfiles: List<Int>, val waiting: Int, val refused: Int)
@@ -80,6 +86,7 @@ private fun LeaveDialog(
     phoneProfiles: () -> List<Int>,
     texts: (List<Int>) -> List<StringResource>,
     leave: suspend () -> Boolean,
+    whyNot: (List<Int>) -> StringResource,
     onClose: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -105,7 +112,7 @@ private fun LeaveDialog(
                     // Every profile gets its try, whatever becomes of the others.
                     sendFirst && profiles.map { sync.sendFirst(it) }.any { !it } -> Res.string.account_sync_not_sent
                     leave() -> null
-                    else -> sync.whyNotOff(profiles)
+                    else -> whyNot(profiles)
                 }
             }
             isBusy = false

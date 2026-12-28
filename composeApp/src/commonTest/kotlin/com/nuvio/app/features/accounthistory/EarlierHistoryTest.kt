@@ -4,7 +4,9 @@ import com.nuvio.app.features.library.LibraryItem
 import com.nuvio.app.features.library.StoredLibraryPayload
 import com.nuvio.app.features.watched.StoredProviderWatchedPayload
 import com.nuvio.app.features.watched.StoredWatchedPayload
+import com.nuvio.app.features.watched.WatchedItem
 import com.nuvio.app.features.watchprogress.StoredWatchProgressPayload
+import com.nuvio.app.features.watchprogress.WatchProgressEntry
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -67,6 +69,7 @@ class EarlierHistoryTest {
         override fun save(kind: HistoryKind, payload: String) = step { memory[kind.name] = payload }
         override fun loadMark(): String? = memory[MARK]
         override fun saveMark(mark: String) = step { memory[MARK] = mark }
+        override fun removeMark(): Unit = error("not done here")
         override fun flush(): Boolean {
             step { disk += memory }
             return true
@@ -328,6 +331,63 @@ class EarlierHistoryTest {
         assertEquals(file, phone.files.texts.toMap())
     }
 
+    @Test
+    fun ofTwoEntriesWithOneKeyTheNewerComesBack() {
+        fun joined(kind: HistoryKind, own: String, kept: String): String {
+            val text = checkNotNull(joinPayloads(kind, own, kept))
+            // Joining what is joined changes nothing.
+            assertEquals(text, joinPayloads(kind, own, text), kind.name)
+            return text
+        }
+        // The same film from On Demand stays on the phone and has the same key.
+        listOf(Triple(1L, 2L, 2L), Triple(2L, 1L, 2L), Triple(1L, 1L, 1L)).forEach { (ownTime, keptTime, expected) ->
+            val expectedName = if (keptTime > ownTime) "kept" else "own"
+
+            val places = { list: List<WatchProgressEntry> -> historyJson.encodeToString(StoredWatchProgressPayload(entries = list)) }
+            val progress = historyJson.decodeFromString<StoredWatchProgressPayload>(
+                joined(
+                    HistoryKind.PROGRESS,
+                    places(listOf(movie("tmdb:7", ownTime, "own"), movie("tt1", 1L))),
+                    places(listOf(movie(onDemand, 1L), movie("tmdb:7", keptTime, "kept").copy(videoId = onDemand))),
+                ),
+            ).entries
+            assertEquals(listOf("tmdb:7", "tt1", onDemand), progress.map { it.parentMetaId })
+            assertEquals(expectedName to expected, progress.first().run { title to lastUpdatedEpochMs })
+
+            val marks = { list: List<WatchedItem> -> historyJson.encodeToString(StoredWatchedPayload(items = list)) }
+            val watched = historyJson.decodeFromString<StoredWatchedPayload>(
+                joined(
+                    HistoryKind.WATCHED,
+                    marks(listOf(mark("tmdb:7", ownTime).copy(name = "own"), mark("tt1", 1L))),
+                    marks(listOf(mark(server, 1L), mark("tmdb:7", keptTime).copy(name = "kept", videoId = onDemand))),
+                ),
+            ).items
+            assertEquals(listOf("tmdb:7", "tt1", server), watched.map { it.id })
+            assertEquals(expectedName to expected, watched.first().run { name to markedAtEpochMs })
+
+            val titles = { list: List<LibraryItem> -> historyJson.encodeToString(StoredLibraryPayload(items = list)) }
+            val library = historyJson.decodeFromString<StoredLibraryPayload>(
+                joined(
+                    HistoryKind.LIBRARY,
+                    titles(listOf(saved("tt5").copy(name = "own", savedAtEpochMs = ownTime), saved("tt6"))),
+                    titles(listOf(saved(server), saved("tt5").copy(name = "kept", savedAtEpochMs = keptTime))),
+                ),
+            ).items
+            assertEquals(listOf("tt5", "tt6", server), library.map { it.id })
+            assertEquals(expectedName to expected, library.first().run { name to savedAtEpochMs })
+        }
+    }
+
+    @Test
+    fun whatWasWatchedOnDemandMeanwhileIsNotLostToAnOlderPlace() {
+        val phone = phoneWithHistory()
+        assertEquals(EarlierHistoryState.SET_ASIDE, phone.history().setAside())
+        val newer = movie("tmdb:2", 9L, "newer").copy(videoId = onDemand)
+        phone.has(HistoryKind.PROGRESS, historyJson.encodeToString(StoredWatchProgressPayload(entries = listOf(newer))))
+        assertEquals(EarlierHistoryState.PHONE, phone.history().bringBack())
+        assertEquals("newer", phone.progress().entries.single { it.parentMetaId == "tmdb:2" }.title)
+    }
+
     /** Films with every usual field left out, as many as fit into [bytes]. */
     private fun films(bytes: Int): String {
         val one = storedLength(1)
@@ -346,21 +406,67 @@ class EarlierHistoryTest {
     @Test
     fun aLargeHistoryGoesAndComesBackWithoutGettingLonger() {
         val phone = phoneWithHistory()
-        val text = films(3_800_000)
+        val text = films(1_900_000)
         phone.has(HistoryKind.PROGRESS, text)
         assertEquals(EarlierHistoryState.SET_ASIDE, phone.history().setAside())
         assertTrue(phone.progress().entries.isEmpty())
         assertEquals(EarlierHistoryState.PHONE, phone.history().bringBack())
         assertEquals(text, phone.texts().getValue(HistoryKind.PROGRESS.name))
-        // With all fields written out, as before, it would not have fitted any more.
+        // With all fields written out, as before, it might not have fitted any more.
         val writtenOut = historyJson.encodeToString(historyJson.decodeFromString<StoredWatchProgressPayload>(text))
-        assertTrue(writtenOut.length > 4 * 1024 * 1024)
+        assertTrue(writtenOut.length * 2L > 4L * 1024 * 1024)
+    }
+
+    @Test
+    fun oneLetterOutsideAsciiMeanwhileDoesNotKeepALargeHistoryAway() {
+        val phone = phoneWithHistory()
+        val text = films(1_900_000)
+        phone.has(HistoryKind.PROGRESS, text)
+        assertEquals(EarlierHistoryState.SET_ASIDE, phone.history().setAside())
+        val added = movie(onDemand, 9L, "Caf\u00e9")
+        phone.has(HistoryKind.PROGRESS, historyJson.encodeToString(StoredWatchProgressPayload(entries = listOf(added))))
+        assertEquals(EarlierHistoryState.PHONE, phone.history().bringBack())
+        val before = historyJson.decodeFromString<StoredWatchProgressPayload>(text).entries.size
+        assertEquals(before + 1, phone.progress().entries.size)
+        // Now the whole text takes twice its length.
+        val together = phone.texts().getValue(HistoryKind.PROGRESS.name)
+        assertEquals(together.length * 2L, storedBytes(together))
+    }
+
+    @Test
+    fun aHistoryThatNoLongerFitsStaysInTheFile() {
+        fun onDemandOf(bytes: Int): String {
+            fun entries(count: Int) = small.encodeToString(
+                StoredWatchProgressPayload(entries = List(count) { movie("livetv-ondemand:movie:list:${it + 1_000_000}", 1L) }),
+            )
+            return entries((bytes - 100) / (entries(2).length - entries(1).length))
+        }
+        val phone = phoneWithHistory()
+        val text = films(1_900_000)
+        phone.has(HistoryKind.PROGRESS, text)
+        assertEquals(EarlierHistoryState.SET_ASIDE, phone.history().setAside())
+        phone.has(HistoryKind.PROGRESS, onDemandOf(2_400_000))
+        val storage = phone.texts()
+        val file = phone.files.texts.toMap()
+        repeat(2) { assertEquals(EarlierHistoryState.UNFINISHED, phone.history().bringBack()) }
+        // Not even the mark: the next start finds the same.
+        assertEquals(storage, phone.texts())
+        assertEquals(file, phone.files.texts.toMap())
+        assertEquals(EarlierHistoryState.SET_ASIDE, phone.history().recover())
+
+        // With less added meanwhile there is room for it.
+        phone.has(HistoryKind.PROGRESS, onDemandOf(2_200_000))
+        val added = phone.progress().entries.size
+        assertEquals(EarlierHistoryState.PHONE, phone.history().bringBack())
+        val before = historyJson.decodeFromString<StoredWatchProgressPayload>(text).entries.size
+        assertEquals(before + added, phone.progress().entries.size)
     }
 
     @Test
     fun aHistoryThatMightNotFitBackInIsNotSetAside() {
         val phone = phoneWithHistory()
-        phone.has(HistoryKind.PROGRESS, films(4_000_000))
+        // All plain ASCII, so it would fit now.
+        phone.has(HistoryKind.PROGRESS, films(2_000_000))
         val before = phone.texts()
         assertEquals(EarlierHistoryState.PHONE, phone.history().setAside())
         assertEquals(before, phone.texts())

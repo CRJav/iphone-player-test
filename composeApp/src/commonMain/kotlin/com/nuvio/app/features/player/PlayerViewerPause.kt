@@ -38,6 +38,18 @@ internal fun isNextInParty(playedBefore: String?, partyPlays: String?): Boolean 
 internal fun staysPausedAfterParty(keepsPause: Boolean, viewerPaused: Boolean, shouldPlay: Boolean): Boolean =
     viewerPaused && !(keepsPause && shouldPlay)
 
+/** The party is over, or there was none. */
+internal fun PlayerScreenRuntime.leavesParty(keepsPause: Boolean) {
+    // Else a film that buffers just now would be paused at the next load by the app.
+    viewerPaused = staysPausedAfterParty(keepsPause, viewerPaused, shouldPlay)
+    // When the party ended with the phone locked, the engine still went by the party on return and played. It hears of the
+    // pause only here, after that or before it.
+    if (keepsPause && viewerPaused) {
+        playerController?.pause()
+        playerController?.stayPausedOnReturn()
+    }
+}
+
 /** Whether a source that opens now plays. The sleep timer's pause counts like the viewer's. */
 internal fun playsWhenOpened(keepsPause: Boolean, viewerPaused: Boolean, timerPaused: Boolean): Boolean =
     !timerPaused && !(keepsPause && viewerPaused)

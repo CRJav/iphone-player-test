@@ -7,6 +7,7 @@ import com.nuvio.app.features.library.StoredLibraryPayload
 import com.nuvio.app.features.watched.StoredWatchedPayload
 import com.nuvio.app.features.watched.WatchedItem
 import com.nuvio.app.features.watched.WatchedStorage
+import com.nuvio.app.features.watched.normalizeWatchedMarkedAtEpochMs
 import com.nuvio.app.features.watched.watchedItemKey
 import com.nuvio.app.features.watchprogress.StoredWatchProgressPayload
 import com.nuvio.app.features.watchprogress.WatchProgressEntry
@@ -25,6 +26,7 @@ internal interface HistoryPayloads {
     fun save(kind: HistoryKind, payload: String)
     fun loadMark(): String?
     fun saveMark(mark: String)
+    fun removeMark()
 
     /** True when everything saved so far survives the end of the app. */
     fun flush(): Boolean
@@ -34,6 +36,7 @@ internal interface HistoryPayloads {
 internal interface HistoryMarks {
     fun load(phoneProfileId: Int): String?
     fun save(phoneProfileId: Int, mark: String)
+    fun remove(phoneProfileId: Int)
     fun flush(): Boolean
 }
 
@@ -55,6 +58,8 @@ internal class StoredHistoryPayloads(private val phoneProfileId: Int) : HistoryP
     override fun loadMark(): String? = historyMarks().load(phoneProfileId)
 
     override fun saveMark(mark: String) = historyMarks().save(phoneProfileId, mark)
+
+    override fun removeMark() = historyMarks().remove(phoneProfileId)
 
     override fun flush(): Boolean = historyMarks().flush()
 }
@@ -103,6 +108,9 @@ internal class EarlierHistory(
     private val log = Logger.withTag("AccountHistory")
     private val earlierPath = "$EARLIER_FOLDER/$phoneProfileId/earlier.json"
 
+    /** Only looks, and moves nothing. False also with a mark that can't be read. */
+    fun isInPlace(): Boolean = payloads.loadMark().let { it == null || it == Mark.PHONE.name }
+
     /** Finishes what a crash cut off. For every start of the app, before the repositories load. */
     fun recover(): EarlierHistoryState = when (payloads.loadMark()) {
         null, Mark.PHONE.name -> EarlierHistoryState.PHONE
@@ -123,7 +131,7 @@ internal class EarlierHistory(
         if (before != EarlierHistoryState.PHONE) return before
         val split = splitStorage() ?: return EarlierHistoryState.PHONE
         // The storage drops a text that is too large without a word. Nothing is moved that might not fit back in.
-        if (HistoryKind.entries.any { kind -> split.sizeOf(kind) > MAX_STORED_BYTES }) return notStarted("the size of the history")
+        if (HistoryKind.entries.any { kind -> split.largestSizeOf(kind) > MAX_STORED_BYTES }) return notStarted("the size of the history")
         if (!writeAndCheck(earlierPath, storedJson.encodeToString(split.moving))) return notStarted("saving the earlier history")
         return remove()
     }
@@ -151,6 +159,8 @@ internal class EarlierHistory(
     private fun putBack(): EarlierHistoryState {
         val staying = splitStorage()?.staying ?: return unfinished("reading the storage")
         val together = joinedWithEarlier(staying) ?: return unfinished("reading the earlier history")
+        // Before the first mark too, so that the account's entries and the file stay as they are.
+        if (together.values.any { storedBytes(it) > MAX_RETURNED_BYTES }) return unfinished("the size of the history")
         val isBack = save(Mark.RETURNING) && save(together) && save(Mark.PHONE)
         return if (isBack) EarlierHistoryState.PHONE else unfinished("bringing the earlier history back")
     }
@@ -177,7 +187,8 @@ internal class EarlierHistory(
     } && payloads.flush()
 
     private class Split(val moving: Map<HistoryKind, String>, val staying: Map<HistoryKind, String>) {
-        fun sizeOf(kind: HistoryKind): Long = storedBytes(moving[kind].orEmpty() + staying[kind].orEmpty())
+        /** Two bytes for every character: one entry added later that isn't plain ASCII makes the whole text count so. */
+        fun largestSizeOf(kind: HistoryKind): Long = 2L * (moving[kind].orEmpty().length + staying[kind].orEmpty().length)
     }
 
     /** Null when a text in the storage can't be read: then nothing may be touched. */
@@ -217,6 +228,9 @@ internal class EarlierHistory(
     private companion object {
         /** iOS takes no value of 4 MiB or more; the rest is room for what the phone adds before it all comes back. */
         const val MAX_STORED_BYTES = 4L * 1024 * 1024 - 256 * 1024
+
+        /** That room may be used on the way back. */
+        const val MAX_RETURNED_BYTES = 4L * 1024 * 1024 - 16 * 1024
     }
 }
 
@@ -266,7 +280,7 @@ internal fun splitPayload(kind: HistoryKind, text: String): Pair<String, String>
     }
 }
 
-/** [earlier] with the entries of [staying] beside it; null when the phone has neither. */
+/** [earlier] with the entries of [staying] beside it, of two with one key the newer; null when the phone has neither. */
 internal fun joinPayloads(kind: HistoryKind, earlier: String?, staying: String?): String? {
     // The storage can't be emptied, so a text that wasn't there before is written as an empty list.
     if (earlier == null || staying == null) return earlier ?: staying
@@ -275,7 +289,7 @@ internal fun joinPayloads(kind: HistoryKind, earlier: String?, staying: String?)
             val own = storedJson.decodeFromString<StoredWatchProgressPayload>(earlier)
             val kept = storedJson.decodeFromString<StoredWatchProgressPayload>(staying)
             storedJson.encodeToString(
-                own.copy(entries = (own.entries + kept.entries).distinctBy { it.resolvedProgressKey() }),
+                own.copy(entries = newest(own.entries + kept.entries, { it.resolvedProgressKey() }, { it.lastUpdatedEpochMs })),
             )
         }
         HistoryKind.WATCHED -> {
@@ -283,7 +297,11 @@ internal fun joinPayloads(kind: HistoryKind, earlier: String?, staying: String?)
             val kept = storedJson.decodeFromString<StoredWatchedPayload>(staying)
             storedJson.encodeToString(
                 own.copy(
-                    items = (own.items + kept.items).distinctBy { watchedItemKey(it.type, it.id, it.season, it.episode) },
+                    items = newest(
+                        own.items + kept.items,
+                        key = { watchedItemKey(it.type, it.id, it.season, it.episode) },
+                        timeMs = { normalizeWatchedMarkedAtEpochMs(it.markedAtEpochMs) },
+                    ),
                     fullyWatchedSeriesKeys = own.fullyWatchedSeriesKeys + kept.fullyWatchedSeriesKeys,
                     providerPayloads = kept.providerPayloads,
                 ),
@@ -292,9 +310,19 @@ internal fun joinPayloads(kind: HistoryKind, earlier: String?, staying: String?)
         HistoryKind.LIBRARY -> {
             val own = storedJson.decodeFromString<StoredLibraryPayload>(earlier)
             val kept = storedJson.decodeFromString<StoredLibraryPayload>(staying)
-            storedJson.encodeToString(own.copy(items = (own.items + kept.items).distinctBy { it.type to it.id }))
+            storedJson.encodeToString(own.copy(items = newest(own.items + kept.items, { it.type to it.id }, { it.savedAtEpochMs })))
         }
     }
+}
+
+/** Of each key the newest, the first of equally old ones, in the place where the key comes first. */
+private fun <T> newest(entries: List<T>, key: (T) -> Any, timeMs: (T) -> Long): List<T> {
+    val byKey = linkedMapOf<Any, T>()
+    entries.forEach { entry ->
+        val before = byKey[key(entry)]
+        if (before == null || timeMs(entry) > timeMs(before)) byKey[key(entry)] = entry
+    }
+    return byKey.values.toList()
 }
 
 /** The key is "type:id:-1:-1", and the id can hold colons itself. */

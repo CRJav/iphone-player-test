@@ -17,7 +17,8 @@
     <string name="account_sync_stopped_other_account">同步已自動關閉，因為登入了另一個帳號。請使用先前的帳號登入，或為此帳號開啟同步。</string>
     <string name="account_sync_stopped_profile">同步已自動關閉，因為所選的帳號個人檔案已不存在或已變更。請重新開啟並選擇一個。</string>
     <string name="account_sync_stopped_unfinished">同步已自動關閉，因為無法完整地暫存這支手機本身的觀看紀錄。您可以重新開啟。</string>
-    <string name="account_sync_earlier_not_back">這支手機先前的觀看紀錄尚未完全恢復。應用程式會在下次啟動時重試。</string>
+    <string name="account_sync_earlier_not_back">這支手機先前的觀看紀錄尚未完全恢復。應用程式會在下次啟動時重試。在此之前觀看的內容會在紀錄恢復時遺失。</string>
+    <string name="account_sync_cannot_empty">暫時無法清空這支手機：某個個人檔案先前的觀看紀錄尚未完全恢復，清空後它會重新出現。應用程式會在下次啟動時重試。</string>
     <string name="account_sync_waiting">等待傳送的變更：%1$d</string>
     <string name="account_sync_dont_send_them">不傳送</string>
     <string name="account_sync_refused">遭您的帳號拒絕的變更：%1$d</string>

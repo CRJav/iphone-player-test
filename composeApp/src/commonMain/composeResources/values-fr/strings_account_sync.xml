@@ -17,7 +17,8 @@
     <string name="account_sync_stopped_other_account">La synchronisation s'est désactivée car un autre compte est connecté. Connectez-vous avec le compte précédent ou activez-la pour celui-ci.</string>
     <string name="account_sync_stopped_profile">La synchronisation s'est désactivée car le profil choisi dans votre compte a disparu ou a changé. Réactivez-la pour en choisir un.</string>
     <string name="account_sync_stopped_unfinished">La synchronisation s'est désactivée car l'historique propre à ce téléphone n'a pas pu être mis de côté entièrement. Vous pouvez la réactiver.</string>
-    <string name="account_sync_earlier_not_back">L'historique précédent de ce téléphone n'est pas encore entièrement revenu. L'application réessaiera à son prochain démarrage.</string>
+    <string name="account_sync_earlier_not_back">L'historique précédent de ce téléphone n'est pas encore entièrement revenu. L'application réessaiera à son prochain démarrage. Ce que vous regardez d'ici là sera perdu à son retour.</string>
+    <string name="account_sync_cannot_empty">Ce téléphone ne peut pas encore être vidé : l'historique précédent d'un profil n'est pas entièrement revenu et reviendrait dans le téléphone vidé. L'application réessaiera à son prochain démarrage.</string>
     <string name="account_sync_waiting">Modifications en attente d'envoi : %1$d</string>
     <string name="account_sync_dont_send_them">Ne pas les envoyer</string>
     <string name="account_sync_refused">Modifications refusées par votre compte : %1$d</string>

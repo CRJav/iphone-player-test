@@ -105,41 +105,45 @@ internal fun PlayerScreenRuntime.sleepAtItemEnd() {
 }
 
 /**
- * Whether it is decided now that the next episode starts by itself: when its card appears, and once more when the timer
- * [held] it then and no longer [holds] it.
+ * Whether it is decided now that the next episode starts by itself: when its card appears, and once more when something, such
+ * as the timer, [held] it then and no longer [holds] it.
  */
 internal fun decidesNextEpisode(cardDue: Boolean, cardShown: Boolean, held: Boolean, holds: Boolean): Boolean =
     cardDue && (!cardShown || (held && !holds))
+
+/**
+ * The viewer asked for the next episode, or picked another, and it is about to open: "End of this film" goes on with that
+ * one. Only until it has opened: in the background what tells of the search is not cleared then. A time in minutes never waits.
+ */
+internal val PlayerScreenRuntime.sleepWaitsForEpisode: Boolean
+    get() = sleepTimer.atItemEnd && isNextEpisodeOnItsWay && !nextEpisodeAutoPlayAutomatic && playbackSnapshotKey == activePlaybackKey
 
 /** Reads the player itself on every turn: with the app in the background nothing is drawn, so no effect would start again. */
 @Composable
 internal fun PlayerScreenRuntime.BindSleepTimer() {
     LaunchedEffect(sleepTimer.isActive) {
         while (sleepTimer.isActive) {
-            // The viewer asked for the next episode and it is about to open: the timer goes on with that one. Only until
-            // it has opened: in the background what tells of the search is not cleared then.
-            if (sleepTimer.isOn && isNextEpisodeOnItsWay && !nextEpisodeAutoPlayAutomatic &&
-                playbackSnapshotKey == activePlaybackKey
-            ) {
-                delay(500)
-                continue
-            }
-            val snapshot = playbackSnapshot
-            val itemEnded = snapshot.isEnded && playbackSnapshotKey == activePlaybackKey &&
-                !isShortPlaceholderDuration(snapshot.durationMs)
-            val over = sleepTimer.check(
+            checkSleepTimer(
                 nowMs = WatchProgressClock.nowEpochMs(),
-                isPlaying = snapshot.isPlaying,
-                itemEnded = itemEnded,
                 offered = hasNewDesign && PartyRepository.state.value.party == null,
             )
-            if (over) stopForSleep(itemEnded)
             delay(500)
         }
     }
 }
 
+/** One turn of the timer. When it ends, what is still being prepared doesn't open any more. */
+internal fun PlayerScreenRuntime.checkSleepTimer(nowMs: Long, offered: Boolean) {
+    if (sleepWaitsForEpisode) return
+    val snapshot = playbackSnapshot
+    val itemEnded = snapshot.isEnded && playbackSnapshotKey == activePlaybackKey &&
+        !isShortPlaceholderDuration(snapshot.durationMs)
+    val over = sleepTimer.check(nowMs = nowMs, isPlaying = snapshot.isPlaying, itemEnded = itemEnded, offered = offered)
+    if (over) stopForSleep(itemEnded)
+}
+
 private fun PlayerScreenRuntime.stopForSleep(itemEnded: Boolean) {
+    cancelSourcePreparation()
     cancelNextEpisodeAutoPlay()
     cancelStillWatchingPrompt()
     showNextEpisodeCard = false

@@ -335,9 +335,10 @@ internal class AccountHistoryGate(
         if (write.isFromBefore(copy.link) || write.key.staysOnPhone()) return Verdict.DROP
         // Made while the phone's clock was wrong: it would win against everything the TVs write.
         if (write.timeMs > nowMs() + CLOCK_TOLERANCE_MS) return Verdict.DROP
+        // Before the look at its own key: the account can have the further place under an older one.
+        if (write.isHeldBack(copy.rows.values)) return Verdict.DROP
         val accountTime = copy.rows[write.key.identity]?.timeMs ?: return Verdict.SEND
         if (write.rule == WaitingRule.ONLY_NEW) return Verdict.DROP
-        if (write.isHeldBack(copy.rows.values)) return Verdict.DROP
         val wins = when (write.action) {
             WaitingAction.PUSH -> write.timeMs > accountTime
             WaitingAction.DELETE -> write.timeMs >= accountTime

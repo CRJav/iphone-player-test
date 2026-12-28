@@ -17,7 +17,8 @@
     <string name="account_sync_stopped_other_account">توقفت المزامنة تلقائيًا لأن حسابًا آخر مسجّل الدخول. سجّل الدخول بالحساب السابق أو شغّلها لهذا الحساب.</string>
     <string name="account_sync_stopped_profile">توقفت المزامنة تلقائيًا لأن الملف الشخصي المختار في حسابك لم يعد موجودًا أو تغيّر. شغّلها مرة أخرى لاختيار ملف.</string>
     <string name="account_sync_stopped_unfinished">توقفت المزامنة تلقائيًا لأنه تعذّر وضع سجل هذا الهاتف جانبًا بالكامل. يمكنك تشغيلها مرة أخرى.</string>
-    <string name="account_sync_earlier_not_back">لم يعد السجل السابق لهذا الهاتف بالكامل بعد. سيحاول التطبيق مرة أخرى عند تشغيله التالي.</string>
+    <string name="account_sync_earlier_not_back">لم يعد السجل السابق لهذا الهاتف بالكامل بعد. سيحاول التطبيق مرة أخرى عند تشغيله التالي. ما تشاهده حتى ذلك الحين سيُفقد عند عودته.</string>
+    <string name="account_sync_cannot_empty">لا يمكن إفراغ هذا الهاتف بعد: لم يعد السجل السابق لأحد الملفات الشخصية بالكامل، وسيعود إلى الهاتف بعد إفراغه. سيحاول التطبيق مرة أخرى عند تشغيله التالي.</string>
     <string name="account_sync_waiting">التغييرات المنتظرة للإرسال: %1$d</string>
     <string name="account_sync_dont_send_them">عدم إرسالها</string>
     <string name="account_sync_refused">التغييرات التي رفضها حسابك: %1$d</string>

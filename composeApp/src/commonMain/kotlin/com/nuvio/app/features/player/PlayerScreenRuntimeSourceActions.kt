@@ -16,13 +16,17 @@ import com.nuvio.app.features.servers.serverPlaybackMessage
 import com.nuvio.app.features.streams.StreamBehaviorHints
 import com.nuvio.app.features.streams.StreamItem
 import com.nuvio.app.features.streams.StreamLinkCacheRepository
+import com.nuvio.app.features.streams.StreamsUiState
 import com.nuvio.app.features.streams.YouTubeStreamResolver
 import com.nuvio.app.features.usenet.UsenetPlayback
 import com.nuvio.app.features.watchprogress.WatchProgressEntry
 import com.nuvio.app.features.watchprogress.WatchProgressRepository
 import com.nuvio.app.features.watchprogress.buildPlaybackVideoId
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.youtube_resolution_failed
 import org.jetbrains.compose.resources.getString
@@ -32,7 +36,7 @@ private fun PlayerScreenRuntime.resolveStalkerForPlayer(
     stream: StreamItem,
     videoId: String?,
     nextEpisode: Boolean = false,
-    onResolved: (StreamItem) -> Unit,
+    onResolved: suspend (StreamItem) -> Unit,
 ): Boolean {
     if (stream.stalkerStream == null) {
         if (stream.url?.let(com.nuvio.app.features.livetv.stalker.StalkerGateway::isLocator) != true) return false
@@ -54,7 +58,7 @@ internal fun PlayerScreenRuntime.resolveDebridForPlayer(
     season: Int?,
     episode: Int?,
     nextEpisode: Boolean = false,
-    onResolved: (StreamItem) -> Unit,
+    onResolved: suspend (StreamItem) -> Unit,
     onStale: () -> Unit,
 ): Boolean {
     if (!DirectDebridPlaybackResolver.shouldResolveToPlayableStream(stream)) return false
@@ -106,18 +110,21 @@ internal fun PlayerScreenRuntime.prepareUsenetForPlayer(
 ): Boolean {
     if (!stream.needsUsenetPreparation) return false
     launchPreparation(nextEpisode) {
-        val prepared = try {
+        val (prepared, session) = try {
             val session = UsenetPlayback.fallbackSession(stream, shown)
             UsenetPlayback.prepareWithFallback(session, stream, season, episode) { message ->
                 NuvioToastController.show(message)
-            }.also { usenetFallbackSession = session }
+            } to session
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (error: Exception) {
             NuvioToastController.show(UsenetPlayback.failureMessage(error))
             return@launchPreparation
         }
-        onPrepared(prepared)
+        val url = prepared.playableDirectUrl
+        openOrDrop(url, drop = UsenetPlayback::drop) { onPrepared(prepared) }
+        // Until then the release that plays keeps its own.
+        if (url == activeSourceUrl) usenetFallbackSession = session
     }
     return true
 }
@@ -125,7 +132,7 @@ internal fun PlayerScreenRuntime.prepareUsenetForPlayer(
 internal fun PlayerScreenRuntime.resolveYouTubeForPlayer(
     stream: StreamItem,
     nextEpisode: Boolean = false,
-    onResolved: (StreamItem) -> Unit,
+    onResolved: suspend (StreamItem) -> Unit,
 ): Boolean {
     if (stream.youTubeIdToResolve == null) return false
     launchPreparation(nextEpisode) {
@@ -366,25 +373,35 @@ internal fun PlayerScreenRuntime.switchToP2pEpisodeStream(
     applyEpisodeStreamMetadata(stream, episode, resume)
 }
 
+/** Goes on with a source the viewer chose, now [prepared], unless they have chosen something else since. */
+private suspend fun PlayerScreenRuntime.openPreparedSource(prepared: StreamItem, saveForReuse: Boolean = true) {
+    currentCoroutineContext().ensureActive()
+    switchToSource(prepared, saveForReuse, isPrepared = true)
+}
+
+/** @param isPrepared [stream] comes back from its own preparation, which goes on here. */
 internal fun PlayerScreenRuntime.switchToSource(
     stream: StreamItem,
     saveForReuse: Boolean = true,
+    isPrepared: Boolean = false,
 ) {
-    cancelNextEpisodePreparation()
+    if (!isPrepared) cancelSourcePreparation()
+    // Also a search, which could open the next episode while this source is prepared.
+    cancelNextEpisodeAutoPlay()
     if (stream.stalkerMediaPolicy == null) credentialRefreshJob?.cancel()
-    if (resolveStalkerForPlayer(stream, activeVideoId) { switchToSource(it, saveForReuse) }) return
+    if (resolveStalkerForPlayer(stream, activeVideoId) { openPreparedSource(it, saveForReuse) }) return
     // An engine link ends with its session, so it is never kept for reuse.
     val shownSources = PlayerStreamsRepository.sourceState.value.allStreams
-    if (prepareUsenetForPlayer(stream, activeSeasonNumber, activeEpisodeNumber, shownSources) { switchToSource(it, saveForReuse = false) }) return
-    if (prepareServerForPlayer(stream) { switchToSource(it) }) return
+    if (prepareUsenetForPlayer(stream, activeSeasonNumber, activeEpisodeNumber, shownSources) { openPreparedSource(it, saveForReuse = false) }) return
+    if (prepareServerForPlayer(stream) { openPreparedSource(it) }) return
     // The resolved URL expires after a few hours, so it isn't kept for reuse.
-    if (resolveYouTubeForPlayer(stream) { switchToSource(it, saveForReuse = false) }) return
+    if (resolveYouTubeForPlayer(stream) { openPreparedSource(it, saveForReuse = false) }) return
     if (
         resolveDebridForPlayer(
             stream = stream,
             season = activeSeasonNumber,
             episode = activeEpisodeNumber,
-            onResolved = { switchToSource(it) },
+            onResolved = { openPreparedSource(it) },
             onStale = {
                 val vid = activeVideoId
                 if (vid != null) {
@@ -450,6 +467,7 @@ internal fun PlayerScreenRuntime.switchToSource(
 /**
  * @param autoSelection non-null when auto source selection picked [stream]: the sources it tried
  * before it, so the fallback to the next matching source goes on from them.
+ * @param isPrepared [stream] comes back from its own preparation, which goes on here.
  */
 internal fun PlayerScreenRuntime.switchToEpisodeStream(
     stream: StreamItem,
@@ -458,42 +476,64 @@ internal fun PlayerScreenRuntime.switchToEpisodeStream(
     saveForReuse: Boolean = true,
     isAutoPlay: Boolean = false,
     autoSelection: PlayerSourceFallbackTried? = null,
+    isPrepared: Boolean = false,
 ) {
-    // Only auto source selection for the next episode says what it tried.
-    val nextEpisode = autoSelection != null
-    if (!nextEpisode) cancelNextEpisodePreparation()
+    if (!isPrepared) cancelSourcePreparation()
+    // Only auto source selection for the next episode says what it tried. Else the viewer picked this one, and nothing
+    // else may open instead.
+    if (autoSelection == null && !isPrepared) {
+        cancelNextEpisodeAutoPlay()
+        preparesPickedEpisode = true
+    }
     if (stream.stalkerMediaPolicy == null) credentialRefreshJob?.cancel()
-    if (resolveStalkerForPlayer(stream, episode.id, nextEpisode) {
-            switchToEpisodeStream(it, episode, serverResumeMs, saveForReuse, autoSelection = autoSelection)
+    val playbackKey = activePlaybackKey
+    val picked = autoSelection == null
+    if (resolveStalkerForPlayer(stream, episode.id, nextEpisode = true) {
+            openPreparedEpisode(playbackKey, episode.id, isAutoPlay, picked) {
+                switchToEpisodeStream(it, episode, serverResumeMs, saveForReuse, isAutoPlay = isAutoPlay, autoSelection = autoSelection, isPrepared = true)
+            }
         }
     ) return
     if (
         prepareUsenetForPlayer(
-            stream, episode.season, episode.episode, PlayerStreamsRepository.episodeStreamsState.value.allStreams, nextEpisode,
+            stream, episode.season, episode.episode,
+            shown = PlayerStreamsRepository.episodeStreamsState.value.onlyFor(sourcesRequest(episode)).allStreams,
+            nextEpisode = true,
         ) { prepared ->
-            switchToEpisodeStream(prepared, episode, saveForReuse = false, isAutoPlay = isAutoPlay, autoSelection = autoSelection)
+            // The Usenet engine keeps one session: with this one open, that of a Usenet episode on screen is closed.
+            val playsOnlyBuffer = UsenetPlayback.isEngineUrl(activeSourceUrl)
+            openPreparedEpisode(playbackKey, episode.id, isAutoPlay, picked, playsOnlyBuffer) {
+                switchToEpisodeStream(prepared, episode, saveForReuse = false, isAutoPlay = isAutoPlay, autoSelection = autoSelection, isPrepared = true)
+            }
         }
     ) return
     if (
-        prepareServerForPlayer(stream, nextEpisode) {
-            switchToEpisodeStream(
-                it,
-                episode,
-                serverResumeMs = newerServerResumeMs(it, episode),
-                isAutoPlay = isAutoPlay,
-                autoSelection = autoSelection,
-            )
+        prepareServerForPlayer(stream, nextEpisode = true) {
+            val newerResumeMs = newerServerResumeMs(it, episode)
+            openPreparedEpisode(playbackKey, episode.id, isAutoPlay, picked) {
+                switchToEpisodeStream(
+                    it,
+                    episode,
+                    serverResumeMs = newerResumeMs,
+                    isAutoPlay = isAutoPlay,
+                    autoSelection = autoSelection,
+                    isPrepared = true,
+                )
+            }
         }
     ) return
     if (
-        resolveYouTubeForPlayer(stream, nextEpisode) { resolved ->
-            switchToEpisodeStream(
-                resolved,
-                episode,
-                saveForReuse = false,
-                isAutoPlay = isAutoPlay,
-                autoSelection = autoSelection,
-            )
+        resolveYouTubeForPlayer(stream, nextEpisode = true) { resolved ->
+            openPreparedEpisode(playbackKey, episode.id, isAutoPlay, picked) {
+                switchToEpisodeStream(
+                    resolved,
+                    episode,
+                    saveForReuse = false,
+                    isAutoPlay = isAutoPlay,
+                    autoSelection = autoSelection,
+                    isPrepared = true,
+                )
+            }
         }
     ) return
     if (
@@ -501,19 +541,23 @@ internal fun PlayerScreenRuntime.switchToEpisodeStream(
             stream = stream,
             season = episode.season,
             episode = episode.episode,
-            nextEpisode = nextEpisode,
+            nextEpisode = true,
             onResolved = { resolvedStream ->
-                switchToEpisodeStream(resolvedStream, episode, isAutoPlay = isAutoPlay, autoSelection = autoSelection)
+                openPreparedEpisode(playbackKey, episode.id, isAutoPlay, picked) {
+                    switchToEpisodeStream(resolvedStream, episode, isAutoPlay = isAutoPlay, autoSelection = autoSelection, isPrepared = true)
+                }
             },
             onStale = {
-                PlayerStreamsRepository.loadEpisodeStreams(
-                    type = contentType ?: parentMetaType,
-                    parentMetaId = parentMetaId,
-                    videoId = episode.id,
-                    season = episode.season,
-                    episode = episode.episode,
-                    forceRefresh = true,
-                )
+                if (!readsSourcesOfAnother(episode.id)) {
+                    PlayerStreamsRepository.loadEpisodeStreams(
+                        type = contentType ?: parentMetaType,
+                        parentMetaId = parentMetaId,
+                        videoId = episode.id,
+                        season = episode.season,
+                        episode = episode.episode,
+                        forceRefresh = true,
+                    )
+                }
             },
         )
     ) return
@@ -616,7 +660,8 @@ internal fun PlayerScreenRuntime.switchToDownloadedEpisode(
 }
 
 internal fun PlayerScreenRuntime.playNextEpisode(automatic: Boolean = false) {
-    if (isNextEpisodeOnItsWay) {
+    // A tap takes the next one instead of an episode picked before.
+    if (isNextEpisodeOnItsWay && (automatic || !isPickedEpisodeOnItsWay)) {
         if (!automatic) viewerTakesNextEpisode()
         return
     }
@@ -624,13 +669,28 @@ internal fun PlayerScreenRuntime.playNextEpisode(automatic: Boolean = false) {
     val playbackKey = activePlaybackKey
     val nextVideoId = nextEpisodeInfo?.takeIf { it.hasAired }?.videoId ?: return
     nextEpisodeAskedByViewer = false
-    fun isCurrentRequest(): Boolean = stillWantsNextEpisode(playbackKey, nextVideoId, automatic)
-    if (!isCurrentRequest()) return
-    if (!automatic) sleepTimer.viewerChose()
+    fun isCurrentRequest(): Boolean? = stillWantsNextEpisode(playbackKey, nextVideoId, automatic)
+    // Its search is over. While the player loads that waits, and stays on its way.
+    suspend fun opensNow(): Boolean {
+        if (isCurrentRequest() == null) {
+            nextEpisodeAutoPlayCountdown = null
+            nextEpisodeAutoPlaySearching = true
+        }
+        val opens = withTimeoutOrNull(NEXT_EPISODE_PREPARATION_LIMIT_MS) { awaitNextEpisode(playbackKey, nextVideoId, automatic) }
+        if (playbackKey == activePlaybackKey) nextEpisodeAutoPlaySearching = false
+        if (opens == null) nextEpisodeFailed(tooSlow = true)
+        return opens == true
+    }
+    if (isCurrentRequest() != true) return
+    cancelNextEpisodePreparation()
+    if (!automatic) {
+        cancelSourcePreparation()
+        sleepTimer.viewerChose()
+    }
     nextEpisodeHeld = false
     nextEpisodeAutoPlayAutomatic = automatic
 
-    scope.launchPlayerNextEpisodeAutoPlay(
+    val job = scope.launchPlayerNextEpisodeAutoPlay(
         previousJob = nextEpisodeAutoPlayJob,
         nextEpisodeInfo = nextEpisodeInfo,
         allEpisodes = playerMetaVideos,
@@ -640,22 +700,29 @@ internal fun PlayerScreenRuntime.playNextEpisode(automatic: Boolean = false) {
         settings = playerSettingsUiState,
         currentStreamBingeGroup = currentStreamBingeGroup,
         onDownloadedEpisodeSelected = { item, episode ->
-            if (isCurrentRequest()) switchToDownloadedEpisode(item, episode, isAutoPlay = opensNextByItself(automatic))
+            if (isCurrentRequest() == true) switchToDownloadedEpisode(item, episode, isAutoPlay = opensNextByItself(automatic))
         },
         onEpisodeStreamSelected = { stream, episode, tried ->
             // Auto source selection picked it, whether or not the user asked for the episode.
-            if (isCurrentRequest()) {
+            if (opensNow()) {
                 switchToEpisodeStream(stream, episode, isAutoPlay = opensNextByItself(automatic), autoSelection = tried)
             }
         },
         onManualSelectionRequired = { nextVideo ->
-            if (isCurrentRequest()) {
+            if (opensNow()) {
                 nextEpisodeCardDismissed = true
                 episodeStreamsPanelState = EpisodeStreamsPanelState(
                     showStreams = true,
                     selectedEpisode = nextVideo,
                 )
                 showEpisodesPanel = true
+            }
+        },
+        onNoNetwork = {
+            // Tried again once the network is back.
+            if (playbackKey == activePlaybackKey && opensNextByItself(automatic)) {
+                nextEpisodeHeld = true
+                nextEpisodeNeedsNetwork = true
             }
         },
         onSearchingChanged = {
@@ -670,9 +737,8 @@ internal fun PlayerScreenRuntime.playNextEpisode(automatic: Boolean = false) {
         onNextEpisodeCardVisibleChanged = {
             if (playbackKey == activePlaybackKey) showNextEpisodeCard = it
         },
-    )?.let { job ->
-        nextEpisodeAutoPlayJob = job
-    }
+    )
+    if (job != null) nextEpisodeAutoPlayJob = job
 }
 
 internal fun PlayerScreenRuntime.openSourcesPanel() {
@@ -702,6 +768,33 @@ internal fun PlayerScreenRuntime.openEpisodesPanel() {
     controlsVisible = false
 }
 
+private fun PlayerScreenRuntime.sourcesRequest(episode: MetaVideo): String =
+    PlayerStreamsRepository.requestToken(contentType ?: parentMetaType, episode.id, episode.season, episode.episode)
+
+/** What the list shows: never the sources of another episode than the one it is open for. */
+internal val PlayerScreenRuntime.shownEpisodeStreams: StreamsUiState
+    get() = episodeStreamsPanelState.selectedEpisode?.let { episodeStreamsRepoState.onlyFor(sourcesRequest(it)) } ?: episodeStreamsRepoState
+
+/** The viewer opens the sources of [episode] in the list, or loads them again. */
+internal fun PlayerScreenRuntime.openEpisodeSources(episode: MetaVideo, forceRefresh: Boolean = false) {
+    viewerReadsSourcesOf(episode.id)
+    PlayerStreamsRepository.loadEpisodeStreams(
+        type = contentType ?: parentMetaType,
+        parentMetaId = parentMetaId,
+        videoId = episode.id,
+        season = episode.season,
+        episode = episode.episode,
+        forceRefresh = forceRefresh,
+    )
+    episodeStreamsPanelState = EpisodeStreamsPanelState(showStreams = true, selectedEpisode = episode)
+}
+
+/** The sources in the list are closed. The results stay while the search for the next episode reads them. */
+internal fun PlayerScreenRuntime.closeEpisodeSources() {
+    episodeStreamsPanelState = EpisodeStreamsPanelState()
+    if (nextEpisodeAutoPlayJob?.isActive != true) PlayerStreamsRepository.clearEpisodeStreams()
+}
+
 private data class EpisodeResume(val positionMs: Long, val fraction: Float?)
 
 private fun PlayerScreenRuntime.resetEpisodePanelAndNextEpisodeState() {
@@ -710,6 +803,8 @@ private fun PlayerScreenRuntime.resetEpisodePanelAndNextEpisodeState() {
     showEpisodesPanel = false
     showChaptersPanel = false
     episodeStreamsPanelState = EpisodeStreamsPanelState()
+    nextEpisodeFailedId = null
+    cancelSourcePreparation()
     cancelNextEpisodeAutoPlay()
     cancelStillWatchingPrompt()
     PlayerStreamsRepository.clearEpisodeStreams()

@@ -51,6 +51,7 @@
     <string name="player_next_episode_playing_via_countdown">%1$s மூலம் %2$ds-இல் இயக்கப்படும்…</string>
     <string name="player_next_episode_thumbnail">அடுத்த எபிசோடு சிறுபடம்</string>
     <string name="player_next_episode_unaired">இன்னும் ஒளிபரப்பாகவில்லை</string>
+    <string name="player_episode_too_slow">எபிசோடை ஏற்ற அதிக நேரம் எடுத்தது.</string>
     <string name="player_skip">தவிர்</string>
     <string name="player_skip_intro">Intro-வைத் தவிர்</string>
     <string name="player_skip_outro">Outro-வைத் தவிர்</string>

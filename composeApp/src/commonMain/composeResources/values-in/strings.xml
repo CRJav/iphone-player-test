@@ -971,6 +971,7 @@
     <string name="player_next_episode_playing_via_countdown">Memutar melalui %1$s dalam %2$dd…</string>
     <string name="player_next_episode_thumbnail">Thumbnail episode berikutnya</string>
     <string name="player_next_episode_unaired">Belum Tayang</string>
+    <string name="player_episode_too_slow">Episode terlalu lama dimuat.</string>
     <string name="player_skip">Lewati</string>
     <string name="player_skip_intro">Lewati Intro</string>
     <string name="player_skip_outro">Lewati Outro</string>

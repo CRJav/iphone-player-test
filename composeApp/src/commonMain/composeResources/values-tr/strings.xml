@@ -1299,6 +1299,7 @@
     <string name="player_next_episode_playing_via_countdown">%1$s üzerinden %2$d sn içinde oynatılıyor…</string>
     <string name="player_next_episode_thumbnail">Sonraki bölüm küçük görseli</string>
     <string name="player_next_episode_unaired">Yayınlanmadı</string>
+    <string name="player_episode_too_slow">Bölümün yüklenmesi çok uzun sürdü.</string>
     <string name="player_skip">Geç</string>
     <string name="player_skip_intro">Intro'yu geç</string>
     <string name="player_skip_outro">Outro'yu geç</string>

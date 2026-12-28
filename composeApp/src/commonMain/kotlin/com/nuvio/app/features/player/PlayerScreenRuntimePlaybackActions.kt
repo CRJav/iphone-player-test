@@ -50,6 +50,7 @@ internal fun PlayerScreenRuntime.updatePlaybackSnapshot(
     playbackSnapshotKey = playbackKey
     playbackSnapshotMark = TimeSource.Monotonic.markNow()
     if (!playbackSnapshot.isLoading) placeRelease.answer(playbackSnapshot.positionMs, playbackSnapshot.isPlaying)
+    if (placeRelease.hasJustStartedOver()) PlayerStartOver.used()
     if (playbackSnapshot.isEnded) noteRecordingRetentionProgress()
     val targetPositionMs = scrubbingPositionMs ?: return true
     if (!isScrubbingTimeline && (
@@ -84,6 +85,7 @@ internal val PlayerScreenRuntime.sourcePlaybackKey: PlaybackKey
         episodeNumber = activeEpisodeNumber,
     )
 
+/** Without the permission to lower the account's place, which belongs to one place only: see [playbackSessionAt]. */
 internal val PlayerScreenRuntime.playbackSession: WatchProgressPlaybackSession
     get() = WatchProgressPlaybackSession(
         profileId = profileId,
@@ -110,8 +112,11 @@ internal val PlayerScreenRuntime.playbackSession: WatchProgressPlaybackSession
         lastStreamSubtitle = activeStreamSubtitle,
         pauseDescription = activePauseDescription,
         lastSourceUrl = activeSourceUrl.takeUnless { activeStalkerMediaPolicy != null || ServerStreams.isServerSourceId(activeProviderAddonId) },
-        mayLowerPlace = placeRelease.mayLower,
     )
+
+/** For saving [snapshot], which has to be the one that is saved with it. */
+internal fun PlayerScreenRuntime.playbackSessionAt(snapshot: PlayerPlaybackSnapshot): WatchProgressPlaybackSession =
+    playbackSession.copy(mayLowerPlace = placeRelease.mayLowerTo(snapshot.positionMs))
 
 /** Where the source on screen has got to; null while it has not reached its start position yet. */
 internal fun PlayerScreenRuntime.knownPositionMs(): Long? = playbackSnapshot.positionMs.takeIf {
@@ -673,9 +678,10 @@ internal fun PlayerScreenRuntime.flushWatchProgress(
         TrackingScrobbleAction.STOP -> emitAddonPlayerEvent(AddonPlayerAction.STOP)
         TrackingScrobbleAction.START -> Unit
     }
+    val snapshot = playbackSnapshot
     WatchProgressRepository.flushPlaybackProgress(
-        session = playbackSession,
-        snapshot = playbackSnapshot,
+        session = playbackSessionAt(snapshot),
+        snapshot = snapshot,
         contentEndPercent = currentContentEndPercent(),
     )
 }
@@ -690,16 +696,18 @@ internal fun PlayerScreenRuntime.currentContentEndPercent(): Double? =
     contentEndMarkerIntervals().contentEndPercent(playbackSnapshot.durationMs)
         .contentEndWithTolerance(playbackSnapshot.durationMs)
 
-internal fun PlayerScreenRuntime.scheduleProgressSyncAfterSeek(byViewer: Boolean = true) {
-    if (byViewer) placeRelease.viewerSeeks()
+/** [viewerTargetMs]: where the viewer's seek goes, null for one of the app's own. */
+internal fun PlayerScreenRuntime.scheduleProgressSyncAfterSeek(viewerTargetMs: Long?) {
+    if (viewerTargetMs != null) placeRelease.viewerSeeks(viewerTargetMs)
     val shouldRestartScrobbleAfterSeek = shouldPlay || playbackSnapshot.isPlaying
     seekProgressSyncJob?.cancel()
     seekProgressSyncJob = scope.launch {
         delay(PlayerSeekProgressSyncDebounceMs)
         if (isShortPlaceholderDuration(playbackSnapshot.durationMs)) return@launch
+        val snapshot = playbackSnapshot
         WatchProgressRepository.upsertPlaybackProgress(
-            session = playbackSession,
-            snapshot = playbackSnapshot,
+            session = playbackSessionAt(snapshot),
+            snapshot = snapshot,
             contentEndPercent = currentContentEndPercent(),
         )
         resendAddonPlayerStateAfterSeek()
@@ -753,9 +761,10 @@ internal fun PlayerScreenRuntime.persistPlaybackProgressTick() {
     if (now - lastProgressPersistEpochMs < PlaybackProgressPersistIntervalMs) return
     lastProgressPersistEpochMs = now
     noteRecordingRetentionProgress()
+    val snapshot = playbackSnapshot
     WatchProgressRepository.upsertPlaybackProgress(
-        session = playbackSession,
-        snapshot = playbackSnapshot,
+        session = playbackSessionAt(snapshot),
+        snapshot = snapshot,
         syncRemote = false,
         contentEndPercent = currentContentEndPercent(),
     )

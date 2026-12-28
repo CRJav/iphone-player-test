@@ -1442,6 +1442,7 @@
     <string name="player_next_episode_playing_via_countdown">Reproduciendo vía %1$s en %2$ds…</string>
     <string name="player_next_episode_thumbnail">Miniatura del siguiente episodio</string>
     <string name="player_next_episode_unaired">No emitido</string>
+    <string name="player_episode_too_slow">El episodio ha tardado demasiado en cargarse.</string>
     <string name="player_skip">Saltar</string>
     <string name="player_skip_intro">Saltar intro</string>
     <string name="player_skip_outro">Saltar outro</string>

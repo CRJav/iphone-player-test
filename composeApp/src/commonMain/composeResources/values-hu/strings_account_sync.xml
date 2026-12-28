@@ -17,7 +17,8 @@
     <string name="account_sync_stopped_other_account">A szinkronizálás kikapcsolt, mert egy másik fiók van bejelentkezve. Jelentkezz be a korábbi fiókkal, vagy kapcsold be ehhez.</string>
     <string name="account_sync_stopped_profile">A szinkronizálás kikapcsolt, mert a fiókod kiválasztott profilja eltűnt vagy megváltozott. Kapcsold be újra, és válassz egyet.</string>
     <string name="account_sync_stopped_unfinished">A szinkronizálás kikapcsolt, mert a telefon saját előzményeit nem sikerült teljesen félretenni. Újra bekapcsolhatod.</string>
-    <string name="account_sync_earlier_not_back">A telefon korábbi előzményei még nem tértek vissza teljesen. Az alkalmazás a következő indításkor újra megpróbálja.</string>
+    <string name="account_sync_earlier_not_back">A telefon korábbi előzményei még nem tértek vissza teljesen. Az alkalmazás a következő indításkor újra megpróbálja. Amit addig megnézel, elvész, amikor visszatérnek.</string>
+    <string name="account_sync_cannot_empty">Ez a telefon még nem üríthető ki: az egyik profil korábbi előzményei nem tértek vissza teljesen, és a kiürített telefonra térnének vissza. Az alkalmazás a következő indításkor újra megpróbálja.</string>
     <string name="account_sync_waiting">Küldésre váró módosítások: %1$d</string>
     <string name="account_sync_dont_send_them">Ne küldje el</string>
     <string name="account_sync_refused">A fiókod által elutasított módosítások: %1$d</string>

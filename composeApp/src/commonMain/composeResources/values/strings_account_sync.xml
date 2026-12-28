@@ -17,7 +17,8 @@
     <string name="account_sync_stopped_other_account">The sync turned itself off because another account is signed in. Sign in with the earlier account, or turn the sync on for this one.</string>
     <string name="account_sync_stopped_profile">The sync turned itself off because the chosen profile of your account is gone or has changed. Turn it on again to choose one.</string>
     <string name="account_sync_stopped_unfinished">The sync turned itself off because this phone's own history couldn't be set aside completely. You can turn it on again.</string>
-    <string name="account_sync_earlier_not_back">This phone's earlier history isn't back completely yet. The app tries again at its next start.</string>
+    <string name="account_sync_earlier_not_back">This phone's earlier history isn't back completely yet. The app tries again at its next start. What you watch until then is lost when it comes back.</string>
+    <string name="account_sync_cannot_empty">This phone can't be emptied yet: a profile's earlier history isn't back completely, and it would come back into the emptied phone. The app tries again at its next start.</string>
     <string name="account_sync_waiting">Changes waiting to be sent: %1$d</string>
     <string name="account_sync_dont_send_them">Don't send them</string>
     <string name="account_sync_refused">Changes your account refused: %1$d</string>

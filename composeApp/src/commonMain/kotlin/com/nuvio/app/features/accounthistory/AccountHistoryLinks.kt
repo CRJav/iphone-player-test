@@ -13,7 +13,7 @@ internal enum class HistoryStop {
     /** The account profile is gone, or another one has its place. */
     PROFILE_CHANGED,
 
-    /** The phone's own earlier history could not be set aside completely. */
+    /** The phone's own earlier history could not be set aside completely, or it was still in place at a start. */
     HISTORY_UNFINISHED,
 
     /**
@@ -49,12 +49,13 @@ internal class AccountHistoryLinks(private val files: AccountHistoryFiles) {
         return "$phoneProfileId$ENDING" !in files.list(LINKS_FOLDER) && files.read(path(phoneProfileId)) == null
     }
 
-    /** By phone profile. */
+    /** By phone profile. Without those that can't be read. */
     fun all(): Map<Int, StoredLink> = buildMap {
-        files.list(LINKS_FOLDER).mapNotNull { it.removeSuffix(ENDING).toIntOrNull() }.forEach { id ->
-            read(id)?.let { put(id, it) }
-        }
+        ids().forEach { id -> read(id)?.let { put(id, it) } }
     }
+
+    /** The phone profiles with a file, also with one that can't be read. */
+    fun ids(): List<Int> = files.list(LINKS_FOLDER).mapNotNull { it.removeSuffix(ENDING).toIntOrNull() }
 
     private fun path(phoneProfileId: Int) = "$LINKS_FOLDER/$phoneProfileId$ENDING"
 

@@ -1074,6 +1074,7 @@
     <string name="player_next_episode_playing_via_countdown">Přehrávání přes %1$s za %2$ds…</string>
     <string name="player_next_episode_thumbnail">Miniatura další epizody</string>
     <string name="player_next_episode_unaired">Neodvysíláno</string>
+    <string name="player_episode_too_slow">Načítání epizody trvalo příliš dlouho.</string>
     <string name="player_skip">Přeskočit</string>
     <string name="player_skip_intro">Přeskočit intro</string>
     <string name="player_skip_outro">Přeskočit outro</string>

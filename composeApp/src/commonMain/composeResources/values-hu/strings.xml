@@ -1541,6 +1541,7 @@
     <string name="player_next_episode_playing_via_countdown">Lejátszás %2$d másodperc múlva, forrás: %1$s...</string>
     <string name="player_next_episode_thumbnail">Következő epizód bélyegképe</string>
     <string name="player_next_episode_unaired">Még nem került adásba</string>
+    <string name="player_episode_too_slow">Az epizód betöltése túl sokáig tartott.</string>
     <string name="player_still_watching_title">Még nézed?</string>
     <string name="player_still_watching_countdown">Leállítás %1$d mp múlva</string>
     <string name="player_still_watching_exit">Kilépés</string>

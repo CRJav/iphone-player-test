@@ -1541,6 +1541,7 @@
     <string name="player_next_episode_playing_via_countdown">Lecture via %1$s dans %2$d s…</string>
     <string name="player_next_episode_thumbnail">Miniature de l’épisode suivant</string>
     <string name="player_next_episode_unaired">Non diffusé</string>
+    <string name="player_episode_too_slow">Le chargement de l’épisode a pris trop de temps.</string>
     <string name="player_still_watching_title">Vous regardez toujours ?</string>
     <string name="player_still_watching_countdown">Arrêt dans %1$d</string>
     <string name="player_still_watching_exit">Quitter</string>

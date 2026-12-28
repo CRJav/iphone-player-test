@@ -2,6 +2,7 @@ package com.nuvio.app.features.accounthistory
 
 import co.touchlab.kermit.Logger
 import com.nuvio.app.features.library.LibraryItem
+import com.nuvio.app.features.profiles.MAX_PROFILES
 import com.nuvio.app.features.watched.WatchedItem
 import com.nuvio.app.features.watched.normalizeWatchedMarkedAtEpochMs
 import com.nuvio.app.features.watchprogress.WatchProgressEntry
@@ -89,10 +90,12 @@ internal data class AccountHistoryStatus(
  * in a run also finishes what a crash cut off.
  *
  * Order of the locks, outermost first; nobody takes one while holding one further down:
- * 1. [work], one exchange or occasion at a time. Only suspending functions take it, never a repository.
- * 2. The repositories' own locks (loadLock, persistLock and persistenceLock before those of the lists).
- * 3. [storageLock]. Under it only files and the storage are touched, never [phone] and never [account].
- * 4. Those inside the gate, the queue and the hidden entries. They call nothing but files.
+ * 1. [emptying], only in [leaveForGood], until the phone is empty. [turnOn] looks whether it is taken, and never
+ *    waits for it.
+ * 2. [work], one exchange or occasion at a time. Only suspending functions take it, never a repository.
+ * 3. The repositories' own locks (loadLock, persistLock and persistenceLock before those of the lists).
+ * 4. [storageLock]. Under it only files and the storage are touched, never [phone] and never [account].
+ * 5. Those inside the gate, the queue and the hidden entries. They call nothing but files.
  */
 internal class AccountHistorySync(
     private val files: AccountHistoryFiles,
@@ -104,6 +107,7 @@ internal class AccountHistorySync(
     private val scope: CoroutineScope,
 ) {
     private val log = Logger.withTag("AccountHistory")
+    private val emptying = Mutex()
     private val work = Mutex()
     private val storageLock = SynchronizedObject()
     private val profiles = mutableMapOf<Int, PhoneProfile>()
@@ -152,7 +156,8 @@ internal class AccountHistorySync(
         profile.stored = stored
         var state = profile.earlier.recover()
         if (stored != null && stored.stopped == null) {
-            if (state == EarlierHistoryState.PHONE) state = profile.earlier.setAside()
+            // With the phone's own history still in place it stays there: only the viewer's tap sets it aside, which
+            // writes over the file of the last time.
             if (state == EarlierHistoryState.SET_ASIDE) {
                 profile.isOn = true
                 return profile
@@ -246,7 +251,14 @@ internal class AccountHistorySync(
     fun turnedOn(): List<Int> = links.all().keys.filter { linkWhenOn(it) != null }.sorted()
 
     /** Those and the ones whose sync stopped by itself, all that [leaveForGood] removes. */
-    fun linked(): List<Int> = links.all().keys.sorted()
+    fun linked(): List<Int> = known().filter { storedLink(it) != null }
+
+    /** The phone profiles whose own history isn't back, with a link or without one that can be read. */
+    private fun notInPlace(): List<Int> = known().filterNot { id -> synchronized(storageLock) { profile(id).earlier.isInPlace() } }
+
+    /** Every phone profile there can be, and those that only a link or a file of the earlier history still tells of. */
+    private fun known(): List<Int> =
+        ((1..MAX_PROFILES) + links.ids() + files.list(EARLIER_FOLDER).mapNotNull(String::toIntOrNull)).distinct().sorted()
 
     /** The signed-in account, for choosing one of its profiles. Null without a session. */
     suspend fun signedInServer(): AccountHistoryServer? = account.server()
@@ -259,6 +271,8 @@ internal class AccountHistorySync(
 
     /** The viewer saw the account and chose the profile. True when the sync is on afterwards. */
     suspend fun turnOn(id: Int, accountId: String, profileId: String, profileIndex: Int): Boolean = work.withLock {
+        // The phone is about to be emptied, and a link made now would be left in it.
+        if (emptying.isLocked) return@withLock false
         if (account.server()?.accountId != accountId) return@withLock false
         if (linkWhenOn(id) != null || isTaken(id, accountId, profileId)) return@withLock false
         // Turning off comes to its end first: the history in the file is still to come back.
@@ -350,14 +364,51 @@ internal class AccountHistorySync(
 
     /**
      * Before this phone's profiles are emptied: the stopped links go too, with what waits for them. False: one
-     * link is still there, also when only its history isn't back, which would otherwise return into the emptied
-     * phone. Then nobody was signed out.
+     * link is still there, or the own history of a profile isn't back, which would otherwise return into the emptied
+     * phone. Then nobody was signed out. To be asked without any link too: a link can be damaged. Then the session
+     * stays, as it isn't the sync's.
+     *
+     * [empty] is what empties the phone, or finds that it can't. It runs in here, only when nothing is in its way, so
+     * that no sync is turned on before it has ended, however it ends. It must not call this again.
      */
-    suspend fun leaveForGood(): Boolean {
-        linked().forEach { turnOff(it) }
-        if (linked().isNotEmpty()) return false
-        endSession()
-        return true
+    suspend fun leaveForGood(empty: suspend () -> Unit): Boolean = emptying.withLock {
+        // One that is being turned on right now comes to its end first, and counts below.
+        work.withLock { }
+        val linked = linked()
+        linked.forEach { turnOff(it) }
+        if (linked().isNotEmpty()) return@withLock false
+        // Nothing else asks for these again before the next start.
+        notInPlace().forEach { id ->
+            work.withLock { if (storedLink(id) == null) exchange(id) { bringBack(it) } }
+        }
+        if (notInPlace().isNotEmpty()) return@withLock false
+        if (linked.isNotEmpty()) endSession()
+        empty()
+        true
+    }
+
+    /**
+     * After this phone's profiles were emptied, whoever did it: removes what the sync kept beside them. Nothing while
+     * one link is there or one history isn't back, which would be lost with its file. The empty storage is on the
+     * disk before anything goes, and with every history in its place a kill at any point brings none back.
+     *
+     * The epochs go on: a repository may have asked for one already.
+     */
+    fun phoneEmptied() = synchronized(storageLock) {
+        val ids = known()
+        // Not through [profile]: finishing now would put an old history into the empty phone.
+        val isClean = ids.none { id ->
+            profiles[id]?.stored != null || links.read(id) != null || !EarlierHistory(files, payloads(id), id).isInPlace()
+        }
+        if (!isClean || !payloads(ids.first()).flush()) return@synchronized
+        listOf(LINKS_FOLDER, QUEUE_FOLDER, HIDDEN_FOLDER, COPIES_FOLDER, EARLIER_FOLDER).forEach { files.delete(it) }
+        ids.forEach { payloads(it).removeMark() }
+        queue.forget()
+        hidden.forget()
+        profiles.values.forEach {
+            it.isUnfinished = false
+            it.gate.reset()
+        }
     }
 
     private suspend fun endSession() {

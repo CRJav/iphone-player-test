@@ -1444,6 +1444,7 @@
     <string name="player_next_episode_playing_via_countdown">%2$d 秒后通过 %1$s 播放…</string>
     <string name="player_next_episode_thumbnail">下一集缩略图</string>
     <string name="player_next_episode_unaired">尚未播出</string>
+    <string name="player_episode_too_slow">剧集加载时间过长。</string>
     <string name="player_skip">跳过</string>
     <string name="player_skip_intro">跳过片头</string>
     <string name="player_skip_outro">跳过片尾</string>

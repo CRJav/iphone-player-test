@@ -17,7 +17,8 @@
     <string name="account_sync_stopped_other_account">Başka bir hesapla giriş yapıldığı için eşitleme kendini kapattı. Önceki hesapla giriş yapın veya bu hesap için açın.</string>
     <string name="account_sync_stopped_profile">Hesabınızda seçilen profil silindiği veya değiştiği için eşitleme kendini kapattı. Bir profil seçmek için yeniden açın.</string>
     <string name="account_sync_stopped_unfinished">Bu telefonun kendi geçmişi tamamen kenara alınamadığı için eşitleme kendini kapattı. Yeniden açabilirsiniz.</string>
-    <string name="account_sync_earlier_not_back">Bu telefonun önceki geçmişi henüz tamamen geri gelmedi. Uygulama bir sonraki açılışta yeniden dener.</string>
+    <string name="account_sync_earlier_not_back">Bu telefonun önceki geçmişi henüz tamamen geri gelmedi. Uygulama bir sonraki açılışta yeniden dener. O zamana kadar izledikleriniz, geçmiş geri gelince kaybolur.</string>
+    <string name="account_sync_cannot_empty">Bu telefon henüz boşaltılamaz: bir profilin önceki geçmişi tamamen geri gelmedi ve boşaltılan telefona geri gelirdi. Uygulama bir sonraki açılışta yeniden dener.</string>
     <string name="account_sync_waiting">Gönderilmeyi bekleyen değişiklikler: %1$d</string>
     <string name="account_sync_dont_send_them">Bunları gönderme</string>
     <string name="account_sync_refused">Hesabınızın reddettiği değişiklikler: %1$d</string>

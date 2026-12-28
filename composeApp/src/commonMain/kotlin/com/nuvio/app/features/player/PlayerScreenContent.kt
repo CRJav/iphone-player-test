@@ -46,6 +46,7 @@ import nuvio.composeapp.generated.resources.parental_severity_moderate
 import nuvio.composeapp.generated.resources.parental_severity_severe
 import nuvio.composeapp.generated.resources.parental_violence
 import nuvio.composeapp.generated.resources.compose_player_tba
+import nuvio.composeapp.generated.resources.player_episode_too_slow
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -169,6 +170,7 @@ internal fun PlayerScreenContent(args: PlayerScreenArgs) {
         runtime.downloadedLabel = stringResource(Res.string.compose_player_downloaded)
         runtime.airsPrefix = stringResource(Res.string.compose_player_airs_prefix)
         runtime.tbaLabel = stringResource(Res.string.compose_player_tba)
+        runtime.episodeTooSlowLabel = stringResource(Res.string.player_episode_too_slow)
         runtime.genericUnknownLabel = stringResource(Res.string.generic_unknown)
         runtime.parentalGuideLabels = ParentalGuideLabels(
             nudity = stringResource(Res.string.parental_nudity),

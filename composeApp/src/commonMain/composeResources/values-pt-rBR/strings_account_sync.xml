@@ -17,7 +17,8 @@
     <string name="account_sync_stopped_other_account">A sincronização se desativou porque outra conta está conectada. Entre com a conta anterior ou ative-a para esta.</string>
     <string name="account_sync_stopped_profile">A sincronização se desativou porque o perfil escolhido da sua conta sumiu ou mudou. Ative-a de novo para escolher um.</string>
     <string name="account_sync_stopped_unfinished">A sincronização se desativou porque o histórico próprio deste celular não pôde ser separado por completo. Você pode ativá-la de novo.</string>
-    <string name="account_sync_earlier_not_back">O histórico anterior deste celular ainda não voltou por completo. O app tentará de novo na próxima abertura.</string>
+    <string name="account_sync_earlier_not_back">O histórico anterior deste celular ainda não voltou por completo. O app tentará de novo na próxima abertura. O que você assistir até lá será perdido quando ele voltar.</string>
+    <string name="account_sync_cannot_empty">Este celular ainda não pode ser esvaziado: o histórico anterior de um perfil não voltou por completo e voltaria para o celular vazio. O app tentará de novo na próxima abertura.</string>
     <string name="account_sync_waiting">Alterações esperando envio: %1$d</string>
     <string name="account_sync_dont_send_them">Não enviá-las</string>
     <string name="account_sync_refused">Alterações recusadas pela sua conta: %1$d</string>

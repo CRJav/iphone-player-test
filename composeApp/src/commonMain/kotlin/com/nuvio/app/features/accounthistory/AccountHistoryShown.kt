@@ -49,6 +49,9 @@ internal class HiddenHistory(private val files: AccountHistoryFiles) {
         if (identities.any(hidden::containsKey)) store(link, hidden - identities)
     }
 
+    /** After the files were deleted. */
+    fun forget() = synchronized(lock) { loaded.clear() }
+
     private fun path(link: AccountProfileLink) = "$HIDDEN_FOLDER/${link.fileKey}.json"
 
     private fun load(link: AccountProfileLink): Map<String, Long> = loaded.getOrPut(link.fileKey) {

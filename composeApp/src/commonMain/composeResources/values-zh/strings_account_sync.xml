@@ -17,7 +17,8 @@
     <string name="account_sync_stopped_other_account">同步已自动关闭，因为登录了另一个账号。请使用之前的账号登录，或为此账号开启同步。</string>
     <string name="account_sync_stopped_profile">同步已自动关闭，因为所选的账号个人资料已不存在或已更改。请重新开启并选择一个。</string>
     <string name="account_sync_stopped_unfinished">同步已自动关闭，因为无法完整地暂存这部手机自己的观看记录。你可以重新开启。</string>
-    <string name="account_sync_earlier_not_back">这部手机之前的观看记录尚未完全恢复。应用会在下次启动时重试。</string>
+    <string name="account_sync_earlier_not_back">这部手机之前的观看记录尚未完全恢复。应用会在下次启动时重试。在此之前观看的内容会在记录恢复时丢失。</string>
+    <string name="account_sync_cannot_empty">暂时无法清空这部手机：某个个人资料之前的观看记录尚未完全恢复，清空后它会重新出现。应用会在下次启动时重试。</string>
     <string name="account_sync_waiting">等待发送的更改：%1$d</string>
     <string name="account_sync_dont_send_them">不发送</string>
     <string name="account_sync_refused">被你的账号拒绝的更改：%1$d</string>

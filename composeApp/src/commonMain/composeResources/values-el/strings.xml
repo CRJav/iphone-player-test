@@ -1092,6 +1092,7 @@
     <string name="player_next_episode_playing_via_countdown">Αναπαραγωγή μέσω %1$s σε %2$ds…</string>
     <string name="player_next_episode_thumbnail">Μικρογραφία επόμενου επεισοδίου</string>
     <string name="player_next_episode_unaired">Δεν έχει προβληθεί</string>
+    <string name="player_episode_too_slow">Η φόρτωση του επεισοδίου διήρκεσε πάρα πολύ.</string>
     <string name="player_still_watching_title">Παρακολουθείτε ακόμα;</string>
     <string name="player_still_watching_countdown">Διακοπή σε %1$d</string>
     <string name="player_still_watching_exit">Έξοδος</string>

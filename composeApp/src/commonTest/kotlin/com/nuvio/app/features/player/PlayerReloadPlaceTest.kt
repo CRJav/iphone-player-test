@@ -249,6 +249,42 @@ class PlayerReloadPlaceTest {
     }
 
     @Test
+    fun skippingForwardsAndBackWithoutTheRouteEndsWhereTheEngineIs() {
+        for (playing in listOf(true, false)) {
+            val film = playedTo()
+            assertTrue(film.load())
+            film.place.seeksBy(10_000L)
+            film.assertHeld(film.plays(2_417_000L, playing), 2_410_000L)
+            // The target is the start again, and the key frame lies seven seconds off.
+            film.place.seeksBy(-10_000L)
+            film.plays(2_417_000L, playing)
+            repeat(3) { film.assertHeld(film.plays(2_407_000L, playing)) }
+            val there = film.plays(2_407_000L, playing).snapshot
+            assertEquals(2_407_000L, there.positionMs)
+            assertFalse(there.isLoading)
+            film.loadsNew(2_407_000L)
+        }
+    }
+
+    @Test
+    fun theOldPlaceIsNotTakenForTheSeeksEnd() {
+        val film = playedTo()
+        assertTrue(film.load())
+        film.place.seeksTo(2_460_000L)
+        // Not begun yet, or a file that can't seek: it plays on from where it was.
+        repeat(40) { film.assertHeld(film.plays(2_400_000L + it * 250L), 2_460_000L) }
+        film.loadsNew(2_460_000L)
+
+        // The first of two seeks went well, the second can't.
+        val twice = playedTo()
+        assertTrue(twice.load())
+        twice.place.seeksBy(10_000L)
+        twice.plays(2_417_000L)
+        twice.place.seeksBy(600_000L)
+        repeat(20) { twice.assertHeld(twice.plays(2_417_000L + it * 250L), 3_010_000L) }
+    }
+
+    @Test
     fun outsideAReloadEveryErrorIsTold() {
         assertEquals("404", playedTo().place.error("404"))
         val synced = Film(keeps = false)

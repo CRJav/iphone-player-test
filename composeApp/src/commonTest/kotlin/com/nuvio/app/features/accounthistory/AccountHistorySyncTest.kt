@@ -3,9 +3,11 @@ package com.nuvio.app.features.accounthistory
 import com.nuvio.app.features.library.LibraryItem
 import com.nuvio.app.features.watchprogress.StoredWatchProgressPayload
 import com.nuvio.app.features.watchprogress.WatchProgressEntry
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
@@ -36,6 +38,9 @@ private class SyncPhone(private val scope: CoroutineScope) : PhoneHistory, Histo
     /** Who is signed in; null: nobody. */
     var session: FakeAccountServer? = server
     var sessionAsked = 0
+
+    /** Until it is completed nobody learns who is signed in. */
+    var sessionComes: CompletableDeferred<Unit>? = null
     var signedOut = false
 
     val files = FakeFiles().also { it.step = ::step }
@@ -99,8 +104,12 @@ private class SyncPhone(private val scope: CoroutineScope) : PhoneHistory, Histo
         override fun save(kind: HistoryKind, payload: String) = step { storage[id to kind] = payload }
         override fun loadMark(): String? = marks[id]
         override fun saveMark(mark: String) = step { marks[id] = mark }
+        override fun removeMark() = step { marks.remove(id) }
         override fun flush(): Boolean = true
     }
+
+    /** What the wipe does with the histories. */
+    fun emptyStorage() = storage.keys.toList().forEach { storage[it] = text(emptyList()) }
 
     private fun text(entries: List<WatchProgressEntry>) =
         historyJson.encodeToString(StoredWatchProgressPayload(entries = entries))
@@ -175,6 +184,7 @@ private class SyncPhone(private val scope: CoroutineScope) : PhoneHistory, Histo
 
     override suspend fun server(): AccountHistoryServer? {
         sessionAsked += 1
+        sessionComes?.await()
         return session
     }
 
@@ -489,6 +499,38 @@ class AccountHistorySyncTest {
     }
 
     @Test
+    fun aLinkThatIsOnWithoutAHistorySetAsideTurnsItOffAndWritesNoFile() = runTest {
+        listOf("PHONE", null).forEach { mark ->
+            val phone = SyncPhone(this)
+            phone.turnOn()
+            val link = phone.files.texts.entries.single { it.key.startsWith("$LINKS_FOLDER/") }.toPair()
+            assertTrue(phone.sync.turnOff(1))
+            val path = phone.files.texts.keys.single { it.endsWith("earlier.json") }
+            val file = phone.files.texts.getValue(path)
+            // Something new since, so that another file would be a different one.
+            phone.watch("tt7")
+            phone.files.texts += link
+            if (mark == null) phone.marks.clear() else phone.marks[1] = mark
+            repeat(2) {
+                phone.start()
+                val status = phone.sync.status(1)
+                assertFalse(status.isOn)
+                assertEquals(HistoryStop.HISTORY_UNFINISHED, status.stopped)
+                // The history is there, so the page doesn't say that it is still to come back.
+                assertFalse(status.isUnfinished)
+                assertEquals(own + "tt7", phone.titles())
+                assertEquals(file, phone.files.texts[path])
+            }
+            phone.now += 1_000L
+            assertTrue(phone.turnOn())
+            assertEquals(setOf(onDemand), phone.titles())
+            assertTrue(phone.sync.turnOff(1))
+            assertEquals(own + "tt7", phone.titles())
+            assertNull(phone.sync.status(1).stopped)
+        }
+    }
+
+    @Test
     fun twoPhoneProfilesHaveTheirOwnAccountProfiles() = runTest {
         val phone = SyncPhone(this)
         assertTrue(phone.turnOn())
@@ -609,6 +651,27 @@ class AccountHistorySyncTest {
     }
 
     @Test
+    fun aPlaceUnderAnOlderKeyOfTheAccountHoldsALowOneBackToo() = runTest {
+        val phone = SyncPhone(this)
+        phone.turnOn()
+        phone.start()
+        phone.session = null
+        phone.now += 1_000L
+        phone.watch("tt100", positionMs = 60_000L)
+        // The account has never had this key, so the delete goes up as before.
+        phone.sync.delete(phone.sync.tap(), listOf(HistoryKey.progress("tt101"))) {}
+        runCurrent()
+        assertEquals(2, phone.sync.status(1).waiting)
+        phone.server.rows.getValue(HistoryKind.PROGRESS) +=
+            placeRow(3_600_000L).replace("\"progress_key\":\"tt100\"", "\"progress_key\":\"tt100:older\"")
+        phone.session = phone.server
+        phone.sync.occasion(1, HistoryOccasion.NORMAL)
+        assertEquals(listOf(AccountWrite.DELETE_PROGRESS), phone.server.writes.map { it.function })
+        assertEquals(0, phone.sync.status(1).waiting)
+        assertEquals(3_600_000L, phone.positionOf("tt100"))
+    }
+
+    @Test
     fun aHeldPlaceDoesNotTakeThePlaceOfAGoodOneThatWaits() = runTest {
         val phone = SyncPhone(this)
         phone.turnOn()
@@ -679,7 +742,7 @@ class AccountHistorySyncTest {
             assertEquals(listOf(1), phone.sync.linked())
             assertEquals(1, phone.sync.linked().sumOf { phone.sync.status(it).waiting })
 
-            assertTrue(if (forGood) phone.sync.leaveForGood() else phone.sync.signOut())
+            assertTrue(if (forGood) phone.sync.leaveForGood {} else phone.sync.signOut())
             assertTrue(phone.signedOut)
             assertEquals(own, phone.titles())
             phone.start()
@@ -692,9 +755,186 @@ class AccountHistorySyncTest {
     @Test
     fun aPhoneIsNotEmptiedWhileAHistoryIsStillToComeBack() = runTest {
         val (phone, _) = phoneThatCannotTurnOff(this)
-        assertFalse(phone.sync.leaveForGood())
+        assertFalse(phone.sync.leaveForGood {})
         assertFalse(phone.signedOut)
         assertEquals(1, phone.sync.status(1).waiting)
+    }
+
+    @Test
+    fun aHistoryWithoutAReadableLinkKeepsThePhoneFromBeingEmptied() = runTest {
+        val phone = SyncPhone(this)
+        phone.turnOn()
+        val earlier = phone.files.texts.keys.single { it.endsWith("earlier.json") }
+        val text = phone.files.texts.getValue(earlier)
+        phone.files.texts[earlier] = "{damaged"
+        phone.files.texts[phone.files.texts.keys.single { it.startsWith("$LINKS_FOLDER/") }] = "{damaged"
+        // Known only from its mark and its folder; the profile in use is another one.
+        phone.activate(2)
+        phone.start()
+        assertTrue(phone.sync.linked().isEmpty())
+        val before = phone.files.texts.toMap()
+        assertFalse(phone.sync.leaveForGood {})
+        phone.sync.phoneEmptied()
+        assertEquals(before, phone.files.texts.toMap())
+        assertEquals("SET_ASIDE", phone.marks[1])
+        assertFalse(phone.signedOut)
+
+        // It can be read again: that is enough, without another start.
+        phone.files.texts[earlier] = text
+        assertTrue(phone.sync.leaveForGood {})
+        assertEquals(own, phone.titles(1))
+        // No link was there, so the session isn't the sync's to end.
+        assertFalse(phone.signedOut)
+        phone.emptyStorage()
+        phone.sync.phoneEmptied()
+        assertTrue(phone.files.texts.isEmpty())
+        assertTrue(phone.marks.isEmpty())
+    }
+
+    @Test
+    fun aMarkThatCannotBeReadKeepsThePhoneFromBeingEmptied() = runTest {
+        val phone = SyncPhone(this)
+        phone.marks[5] = "damaged"
+        assertFalse(phone.sync.leaveForGood {})
+        phone.marks.clear()
+        assertTrue(phone.sync.leaveForGood {})
+        assertEquals(0, phone.sessionAsked)
+        assertFalse(phone.signedOut)
+    }
+
+    @Test
+    fun aLinkDamagedWhileTheSyncRunsIsStillTurnedOff() = runTest {
+        val phone = SyncPhone(this)
+        phone.turnOn()
+        phone.files.texts[phone.files.texts.keys.single { it.startsWith("$LINKS_FOLDER/") }] = "{damaged"
+        assertEquals(listOf(1), phone.sync.linked())
+        assertTrue(phone.sync.leaveForGood {})
+        assertTrue(phone.signedOut)
+        assertEquals(own, phone.titles())
+    }
+
+    @Test
+    fun aKillWhileThePhoneIsEmptiedBringsNoHistoryBack() = runTest {
+        listOf(false, true).forEach { afterwards ->
+            var step = 1
+            while (true) {
+                val phone = SyncPhone(this)
+                phone.server.has("tt100")
+                phone.turnOn()
+                // So that there is a file of the hidden entries too.
+                phone.leave("tt100")
+                assertTrue(phone.sync.leaveForGood {})
+                phone.emptyStorage()
+                phone.crashAt(step, afterwards)
+                try {
+                    phone.sync.phoneEmptied()
+                } catch (_: Crash) {
+                }
+                val crashed = phone.isDead
+                val where = "step $step, afterwards $afterwards"
+                repeat(2) {
+                    phone.start()
+                    assertTrue(phone.titles().isEmpty(), where)
+                    assertFalse(phone.sync.status(1).isOn, where)
+                    assertFalse(phone.sync.status(1).isUnfinished, where)
+                }
+                if (!crashed) {
+                    assertTrue(phone.files.texts.isEmpty())
+                    assertTrue(phone.marks.isEmpty())
+                    break
+                }
+                step += 1
+            }
+            assertTrue(step > 5, "only $step steps")
+        }
+    }
+
+    @Test
+    fun aSyncStillBeingTurnedOnIsTurnedOffBeforeThePhoneIsEmptied() = runTest {
+        val phone = SyncPhone(this)
+        val sessionComes = CompletableDeferred<Unit>()
+        phone.sessionComes = sessionComes
+        val turningOn = async { phone.turnOn() }
+        runCurrent()
+        val leaving = async {
+            phone.sync.leaveForGood {
+                assertTrue(phone.sync.linked().isEmpty())
+                phone.emptyStorage()
+                phone.sync.phoneEmptied()
+            }
+        }
+        runCurrent()
+        assertFalse(leaving.isCompleted)
+        sessionComes.complete(Unit)
+        assertTrue(turningOn.await())
+        assertTrue(leaving.await())
+        assertTrue(phone.titles().isEmpty())
+        assertTrue(phone.files.texts.isEmpty())
+        assertTrue(phone.marks.isEmpty())
+    }
+
+    @Test
+    fun noSyncIsTurnedOnWhileThePhoneIsEmptied() = runTest {
+        val phone = SyncPhone(this)
+        assertTrue(phone.sync.leaveForGood { assertFalse(phone.turnOn()) })
+        assertNull(phone.sync.storedLink(1))
+        assertEquals(own, phone.titles())
+        // The server refused, or nothing could be emptied: afterwards it can be turned on again.
+        assertFailsWith<Crash> { phone.sync.leaveForGood { throw Crash() } }
+        assertTrue(phone.turnOn())
+        val (stuck, _) = phoneThatCannotTurnOff(this)
+        var isEmptied = false
+        assertFalse(stuck.sync.leaveForGood { isEmptied = true })
+        assertFalse(isEmptied)
+    }
+
+    @Test
+    fun aRunGoesOnAfterThePhoneWasEmptied() = runTest {
+        val phone = SyncPhone(this)
+        phone.turnOn()
+        assertTrue(phone.sync.leaveForGood {})
+        val epoch = phone.sync.epoch(1)
+        phone.emptyStorage()
+        phone.sync.phoneEmptied()
+        // A repository that loaded just before still saves.
+        assertEquals(epoch, phone.sync.epoch(1))
+        assertTrue(phone.save(1, epoch, listOf(movie("tt6", 5L))))
+        phone.session = phone.server
+        phone.now += 1_000L
+        assertTrue(phone.turnOn())
+        assertTrue(phone.titles().isEmpty())
+        assertTrue(phone.sync.turnOff(1))
+        assertEquals(setOf("tt6"), phone.titles())
+    }
+
+    @Test
+    fun aSyncThatIsOnKeepsItsFilesWhoeverEmptiesThePhone() = runTest {
+        val phone = SyncPhone(this)
+        phone.turnOn()
+        val before = phone.files.texts.toMap()
+        phone.sync.phoneEmptied()
+        assertEquals(before, phone.files.texts.toMap())
+        assertTrue(phone.sync.status(1).isOn)
+        assertTrue(phone.sync.turnOff(1))
+        assertEquals(own, phone.titles())
+    }
+
+    @Test
+    fun removingACardLeavesOneDeleteWaitingForEachOfItsPlaces() = runTest {
+        val phone = SyncPhone(this)
+        phone.turnOn()
+        val link = checkNotNull(phone.sync.linkWhenOn(1))
+        phone.session = null
+        phone.now += 1_000L
+        phone.watch("tt100", send = false)
+        phone.watch("tt101", send = false)
+        val keys = placesOfCard("tt100", listOf("tt101"), phone.progressEntries(1))
+        phone.sync.delete(phone.sync.tap(), keys) { listOf("tt100", "tt101").forEach(phone::leave) }
+        runCurrent()
+        val waiting = AccountHistoryQueue(phone.files).waiting(link).associate { it.key.id to it.action }
+        // The twin is alike by name only: its place still goes up, and it is hidden here.
+        assertEquals(mapOf("tt100" to WaitingAction.DELETE, "tt101" to WaitingAction.PUSH), waiting)
+        assertEquals(setOf(onDemand), phone.titles())
     }
 
     @Test

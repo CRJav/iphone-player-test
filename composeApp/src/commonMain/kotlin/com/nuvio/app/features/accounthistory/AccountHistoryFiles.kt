@@ -27,6 +27,7 @@ internal interface AccountHistoryFiles {
     /** Writes the whole file or leaves the old one as it was. */
     fun write(path: String, text: String): Boolean
 
+    /** One file, or a folder with everything in it. */
     fun delete(path: String): Boolean
 
     /** The full path for the share sheet. */

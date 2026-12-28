@@ -4,6 +4,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.ui.Modifier
 import com.nuvio.app.features.details.MetaVideo
 import com.nuvio.app.features.player.skip.NextEpisodeInfo
+import com.nuvio.app.features.streams.AddonStreamGroup
 import com.nuvio.app.features.streams.StreamItem
 import com.nuvio.app.features.streams.StreamsUiState
 import com.nuvio.app.features.watchprogress.WatchProgressRepository
@@ -50,7 +51,7 @@ class PlayerScreenRuntimeStateTest {
         runtime.updatePlaybackSnapshot(PlayerPlaybackSnapshot(durationMs = 30_000L))
         runtime.updatePlaybackSnapshot(PlayerPlaybackSnapshot(isLoading = false, isEnded = true))
         assertEquals(30_000L, runtime.playbackSnapshot.durationMs)
-        assertFalse(runtime.isAtNextEpisodeThreshold())
+        assertEquals(false, runtime.isAtNextEpisodeThreshold())
 
         runtime.activeSourceUrl = "https://example.com/another.mp4"
         runtime.updatePlaybackSnapshot(PlayerPlaybackSnapshot())
@@ -58,7 +59,7 @@ class PlayerScreenRuntimeStateTest {
 
         runtime.updatePlaybackSnapshot(PlayerPlaybackSnapshot(durationMs = 121_000L))
         runtime.updatePlaybackSnapshot(PlayerPlaybackSnapshot(isLoading = false, isEnded = true))
-        assertTrue(runtime.isAtNextEpisodeThreshold())
+        assertEquals(true, runtime.isAtNextEpisodeThreshold())
     }
 
     @Test
@@ -205,8 +206,8 @@ class PlayerScreenRuntimeStateTest {
 
     private fun assertTapOpensTheEpisode(runtime: PlayerScreenRuntime, job: Job) {
         val key = runtime.activePlaybackKey
-        // Not at the end of the episode (any more): by itself the next one would not open.
-        assertFalse(runtime.stillWantsNextEpisode(key, "next", automatic = true))
+        // By itself the next one would not open (any more).
+        assertEquals(false, runtime.stillWantsNextEpisode(key, "next", automatic = true))
 
         runtime.playNextEpisode()
 
@@ -214,8 +215,8 @@ class PlayerScreenRuntimeStateTest {
         assertSame(job, runtime.nextEpisodeAutoPlayJob)
         assertTrue(job.isActive)
         runtime.nextEpisodeCardDismissed = true
-        assertTrue(runtime.stillWantsNextEpisode(key, "next", automatic = true))
-        assertFalse(runtime.stillWantsNextEpisode(key, "another", automatic = true))
+        assertEquals(true, runtime.stillWantsNextEpisode(key, "next", automatic = true))
+        assertEquals(false, runtime.stillWantsNextEpisode(key, "another", automatic = true))
         runtime.sleepAtItemEnd()
         assertSame(job, runtime.nextEpisodeAutoPlayJob)
         assertTrue(job.isActive)
@@ -241,6 +242,25 @@ class PlayerScreenRuntimeStateTest {
         runtime.nextEpisodeAutoPlayCountdown = 2
         assertTapOpensTheEpisode(runtime, job)
         job.cancel()
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun theGuestOfAPartyDoesNotGetTheNextEpisodeAlsoAfterATap() = runTest {
+        val runtime = runtimeWithNextEpisodeOnItsWay(Job()).apply { scope = backgroundScope }
+        runtime.playerSettingsUiState = runtime.playerSettingsUiState.copy(streamAutoPlayNextEpisodeEnabled = true)
+        runtime.hears(inTheCredits)
+        val key = runtime.activePlaybackKey
+        for (automatic in listOf(true, false)) {
+            assertEquals(true, runtime.stillWantsNextEpisode(key, "next", automatic, guest = false))
+            assertEquals(false, runtime.stillWantsNextEpisode(key, "next", automatic, guest = true))
+        }
+
+        // A tapped one is asked for again when it is ready, one picked in the list isn't.
+        val opened = mutableListOf<String>()
+        runtime.openPreparedEpisode(key, "another", automatic = false) { opened += "tapped" }
+        runtime.openPreparedEpisode(key, "another", automatic = false, picked = true) { opened += "picked" }
+        assertEquals(listOf("picked"), opened)
     }
 
     @Test
@@ -290,6 +310,342 @@ class PlayerScreenRuntimeStateTest {
         search.cancel()
     }
 
+    private val inTheCredits = PlayerPlaybackSnapshot(isLoading = false, isPlaying = true, positionMs = 1_190_000L, durationMs = 1_200_000L)
+
+    /** What the player does with every answer of the engine. */
+    private fun PlayerScreenRuntime.hears(snapshot: PlayerPlaybackSnapshot) {
+        updatePlaybackSnapshot(snapshot)
+        followNextEpisodeThreshold()
+    }
+
+    /** In the credits, with the next episode on its way by itself and its source being prepared until [ready]. */
+    private fun PlayerScreenRuntime.preparesNextByItself(ready: CompletableDeferred<Unit>, open: () -> Unit): Job {
+        playerSettingsUiState = playerSettingsUiState.copy(streamAutoPlayNextEpisodeEnabled = true)
+        hears(inTheCredits)
+        val key = activePlaybackKey
+        return launchPreparation(nextEpisode = true) {
+            ready.await()
+            openPreparedEpisode(key, "next", automatic = true, open = open)
+        }
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun aStallKeepsThePreparationAndTheEpisodeOpensAfterIt() = runTest {
+        val search = Job()
+        val runtime = runtimeWithNextEpisodeOnItsWay(search).apply { scope = backgroundScope }
+        val ready = CompletableDeferred<Unit>()
+        var opened = 0
+        val preparation = runtime.preparesNextByItself(ready) { opened += 1 }
+        runtime.hears(inTheCredits.copy(isLoading = true, isPlaying = false, positionMs = 0L))
+        assertTrue(runtime.isNextEpisodeOnItsWay)
+        assertTrue(runtime.showNextEpisodeCard)
+
+        // Ready while it loads.
+        ready.complete(Unit)
+        advanceTimeBy(5_000L)
+        assertSame(preparation, runtime.nextEpisodePreparation)
+        assertEquals(0, opened)
+
+        runtime.hears(inTheCredits)
+        advanceTimeBy(1_000L)
+        assertEquals(1, opened)
+        assertFalse(runtime.isNextEpisodeOnItsWay)
+        search.cancel()
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun anEpisodeThatCanNoLongerLoadGivesWayToTheNextAtOnce() = runTest {
+        val search = Job()
+        val runtime = runtimeWithNextEpisodeOnItsWay(search).apply { scope = backgroundScope }
+        runtime.playerSettingsUiState = runtime.playerSettingsUiState.copy(streamAutoPlayNextEpisodeEnabled = true)
+        runtime.hears(inTheCredits)
+        runtime.hears(inTheCredits.copy(isLoading = true, isPlaying = false))
+        var opened = 0
+        runtime.isScrubbingTimeline = true
+        runtime.launchPreparation(nextEpisode = true) {
+            runtime.openPreparedEpisode(runtime.activePlaybackKey, "next", automatic = true, playsOnlyBuffer = true) { opened += 1 }
+        }
+        advanceTimeBy(1_000L)
+        assertEquals(0, opened)
+        runtime.isScrubbingTimeline = false
+        advanceTimeBy(1_000L)
+        assertEquals(1, opened)
+        search.cancel()
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun anEpisodeThatEndsWhileItLoadsOpensTheNext() = runTest {
+        val search = Job()
+        val runtime = runtimeWithNextEpisodeOnItsWay(search).apply { scope = backgroundScope }
+        var opened = 0
+        runtime.preparesNextByItself(CompletableDeferred(Unit)) { opened += 1 }
+        runtime.hears(inTheCredits.copy(isLoading = true, isPlaying = false, isEnded = true))
+        advanceTimeBy(1_000L)
+        assertEquals(1, opened)
+        search.cancel()
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun reallyBackBeforeTheThresholdStopsTheNextEpisode() = runTest {
+        val search = Job()
+        val runtime = runtimeWithNextEpisodeOnItsWay(search).apply { scope = backgroundScope }
+        val ready = CompletableDeferred<Unit>()
+        var opened = 0
+        val preparation = runtime.preparesNextByItself(ready) { opened += 1 }
+        runtime.hears(inTheCredits.copy(isLoading = true, positionMs = 60_000L))
+        assertTrue(preparation.isActive)
+        runtime.hears(inTheCredits.copy(positionMs = 60_000L))
+        assertTrue(preparation.isCancelled)
+        assertTrue(search.isCancelled)
+        assertFalse(runtime.isNextEpisodeOnItsWay)
+        assertFalse(runtime.showNextEpisodeCard)
+        ready.complete(Unit)
+        advanceTimeBy(1_000L)
+        assertEquals(0, opened)
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun afterAFailureTheNextEpisodeOnlyStartsWithATap() = runTest {
+        val search = Job()
+        val runtime = runtimeWithNextEpisodeOnItsWay(search).apply { scope = backgroundScope }
+        // Its source fails at once.
+        runtime.preparesNextByItself(CompletableDeferred(Unit)) {}
+        runCurrent()
+        assertFalse(runtime.isNextEpisodeOnItsWay)
+        assertTrue(runtime.showNextEpisodeCard)
+        // Back before the threshold and there again: the card comes back, a new start doesn't.
+        runtime.hears(inTheCredits.copy(positionMs = 60_000L))
+        assertFalse(runtime.showNextEpisodeCard)
+        runtime.hears(inTheCredits)
+        assertTrue(runtime.showNextEpisodeCard)
+        assertFalse(runtime.nextEpisodeAutoPlayAutomatic)
+
+        // The card still opens it.
+        assertEquals(true, runtime.stillWantsNextEpisode(runtime.activePlaybackKey, "next", automatic = false))
+        runtime.playbackSnapshot = PlayerPlaybackSnapshot()
+        val episode = MetaVideo(id = "next", title = "Next", season = 1, episode = 2)
+        runtime.switchToEpisodeStream(StreamItem(url = "https://example.com/next.mp4", addonName = "Addon", addonId = "addon"), episode)
+        assertNull(runtime.nextEpisodeFailedId)
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun anEpisodePickedInTheListIsWaitedForAndNothingElseOpens() = runTest {
+        val search = Job()
+        val runtime = runtimeWithNextEpisodeOnItsWay(search).apply { scope = backgroundScope }
+        runtime.playerSettingsUiState = runtime.playerSettingsUiState.copy(streamAutoPlayNextEpisodeEnabled = true)
+        runtime.nextEpisodeAutoPlaySearching = true
+        runtime.sleepTimer.startUntilItemEnd()
+        val episode = MetaVideo(id = "tt1234567:1:3", title = "Episode 3", season = 1, episode = 3)
+        val prepared = StreamItem(url = "https://example.com/3.mp4", addonName = "Addon", addonId = "addon")
+
+        // What a pick does first: the search for the next episode ends. This source has nothing to prepare or open.
+        runtime.switchToEpisodeStream(StreamItem(addonName = "Addon", addonId = "addon"), episode)
+        assertTrue(search.isCancelled)
+        assertFalse(runtime.isNextEpisodeOnItsWay)
+        val ready = CompletableDeferred<Unit>()
+        val preparation = runtime.launchPreparation(nextEpisode = true) {
+            ready.await()
+            runtime.switchToEpisodeStream(prepared, episode, isPrepared = true)
+        }
+        assertTrue(runtime.isPickedEpisodeOnItsWay)
+
+        // The old one ends meanwhile: "End of this film" waits, and the next episode stays out.
+        runtime.hears(inTheCredits.copy(isPlaying = false, isEnded = true))
+        assertTrue(runtime.sleepWaitsForEpisode)
+        assertTrue(preparation.isActive)
+        assertSame(preparation, runtime.nextEpisodePreparation)
+
+        // Its own second call doesn't cancel it.
+        runtime.playbackSnapshot = PlayerPlaybackSnapshot()
+        ready.complete(Unit)
+        runCurrent()
+        assertEquals("https://example.com/3.mp4", runtime.activeSourceUrl)
+        assertFalse(runtime.isNextEpisodeOnItsWay)
+        assertFalse(runtime.sleepWaitsForEpisode)
+        assertTrue(runtime.sleepTimer.atItemEnd)
+    }
+
+    @Test
+    fun theResultsOfAnotherEpisodeCountAsNone() {
+        val second = PlayerStreamsRepository.requestToken("series", "tt1:1:2", season = 1, episode = 2)
+        val third = PlayerStreamsRepository.requestToken("series", "tt1:1:3", season = 1, episode = 3)
+        val source = StreamItem(url = "https://example.com/3.mp4", addonName = "Addon", addonId = "addon")
+        val group = AddonStreamGroup(addonName = "Addon", addonId = "addon", streams = listOf(source))
+        val state = StreamsUiState(requestToken = third, groups = listOf(group))
+        assertEquals(listOf(source), state.onlyFor(third).allStreams)
+        assertTrue(state.onlyFor(second).allStreams.isEmpty())
+        // Cleared, or of a search without a name.
+        assertTrue(state.copy(requestToken = null).onlyFor(second).allStreams.isEmpty())
+    }
+
+    @Test
+    fun theSourcesOfAnotherEpisodeEndTheSearchAndHoldTheNextStart() {
+        val search = Job()
+        val runtime = runtimeWithNextEpisodeOnItsWay(search)
+        runtime.nextEpisodeAutoPlaySearching = true
+
+        // The list and the search share the results of the next episode itself.
+        runtime.viewerReadsSourcesOf("next")
+        assertTrue(search.isActive)
+
+        runtime.viewerReadsSourcesOf("tt1234567:1:3")
+        runtime.showEpisodesPanel = true
+        runtime.episodeStreamsPanelState = EpisodeStreamsPanelState(
+            showStreams = true,
+            selectedEpisode = MetaVideo(id = "tt1234567:1:3", title = "Episode 3", season = 1, episode = 3),
+        )
+        assertTrue(search.isCancelled)
+        assertFalse(runtime.isNextEpisodeOnItsWay)
+        assertTrue(runtime.nextEpisodeHeld)
+        assertTrue(runtime.holdsNextEpisode)
+        // The next answer of the player starts nothing and leaves the list alone.
+        runtime.playerSettingsUiState = runtime.playerSettingsUiState.copy(streamAutoPlayNextEpisodeEnabled = true)
+        runtime.hears(inTheCredits)
+        assertFalse(runtime.nextEpisodeAutoPlayAutomatic)
+        assertTrue(runtime.nextEpisodeHeld)
+
+        runtime.showEpisodesPanel = false
+        assertFalse(runtime.holdsNextEpisode)
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun anEpisodeTheViewerAskedForIsPreparedOnWhileTheyLookAtAnother() = runTest {
+        val runtime = runtimeWithNextEpisodeOnItsWay(Job().apply { complete() }).apply { scope = backgroundScope }
+        val byItself = runtime.launchPreparation(nextEpisode = true) { awaitCancellation() }
+        runtime.viewerReadsSourcesOf("tt1234567:1:3")
+        assertTrue(byItself.isCancelled)
+
+        val tapped = runtime.launchPreparation(nextEpisode = true) { awaitCancellation() }
+        assertFalse(runtime.nextEpisodeAutoPlayAutomatic)
+        runtime.viewerReadsSourcesOf("tt1234567:1:3")
+        assertTrue(tapped.isActive)
+        tapped.cancel()
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun aSourceChosenBeforeDoesNotOpenUnderANewEpisode() = runTest {
+        val runtime = PlayerScreenRuntime(testPlayerScreenArgs()).apply { scope = backgroundScope }
+        val old = StreamItem(url = "https://example.com/old.mp4", addonName = "Addon", addonId = "addon")
+        val ready = CompletableDeferred<Unit>()
+        val chosen = runtime.launchPreparation(nextEpisode = false) {
+            ready.await()
+            runtime.switchToSource(old, isPrepared = true)
+        }
+        runCurrent()
+        assertSame(chosen, runtime.sourcePreparation)
+        // Nothing starts by itself before it.
+        assertTrue(runtime.holdsNextEpisode)
+
+        val episode = MetaVideo(id = "tt1234567:1:3", title = "Episode 3", season = 1, episode = 3)
+        runtime.switchToEpisodeStream(StreamItem(url = "https://example.com/3.mp4", addonName = "Addon", addonId = "addon"), episode)
+        assertTrue(chosen.isCancelled)
+        assertFalse(runtime.holdsNextEpisode)
+        ready.complete(Unit)
+        runCurrent()
+        assertEquals("https://example.com/3.mp4", runtime.activeSourceUrl)
+        assertEquals("tt1234567:1:3", runtime.activeVideoId)
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun aChosenSourceOpensFromItsOwnPreparationAlsoInTwoSteps() = runTest {
+        val runtime = PlayerScreenRuntime(testPlayerScreenArgs()).apply { scope = backgroundScope }
+        val prepared = StreamItem(url = "https://example.com/new.mp4", addonName = "Addon", addonId = "addon")
+        val ready = CompletableDeferred<Unit>()
+        var second: Job? = null
+        val first = runtime.launchPreparation(nextEpisode = false) {
+            second = runtime.launchPreparation(nextEpisode = false) {
+                ready.await()
+                runtime.switchToSource(prepared, isPrepared = true)
+            }
+        }
+        runCurrent()
+        // The first is over, the second is the one a later choice would cancel.
+        assertTrue(first.isCompleted)
+        assertFalse(first.isCancelled)
+        assertSame(second, runtime.sourcePreparation)
+
+        ready.complete(Unit)
+        runCurrent()
+        assertEquals("https://example.com/new.mp4", runtime.activeSourceUrl)
+        assertEquals(false, second?.isCancelled)
+        assertNull(runtime.sourcePreparation)
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun aPreparedLinkIsDroppedOnlyWhenItNeverPlays() = runTest {
+        val runtime = PlayerScreenRuntime(testPlayerScreenArgs()).apply { scope = backgroundScope }
+        val dropped = mutableListOf<String>()
+        runtime.openOrDrop("prepared", drop = { dropped += it }) { runtime.activeSourceUrl = "prepared" }
+        assertTrue(dropped.isEmpty())
+
+        // It isn't wanted any more.
+        runtime.openOrDrop("refused", drop = { dropped += it }) {}
+        assertEquals(listOf("refused"), dropped)
+
+        // Ready, and waiting for the player: another choice, the time limit or the closed player end that.
+        val waiting = runtime.launchPreparation(nextEpisode = true) {
+            runtime.openOrDrop("waiting", drop = { dropped += it }) { awaitCancellation() }
+        }
+        runCurrent()
+        assertEquals(listOf("refused"), dropped)
+        runtime.cancelNextEpisodeAutoPlay()
+        runCurrent()
+        assertTrue(waiting.isCancelled)
+        assertEquals(listOf("refused", "waiting"), dropped)
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun fifteenMinutesEndOnTimeAlsoDuringAPreparation() = runTest {
+        val runtime = runtimeWithNextEpisodeOnItsWay(Job()).apply { scope = backgroundScope }
+        runtime.viewerTakesNextEpisode()
+        runtime.sleepTimer.start(15, nowMs = 0L)
+        val ready = CompletableDeferred<Unit>()
+        var opened = 0
+        val preparation = runtime.launchPreparation(nextEpisode = true) {
+            ready.await()
+            opened += 1
+        }
+        runCurrent()
+        assertTrue(runtime.isNextEpisodeOnItsWay)
+        assertFalse(runtime.sleepWaitsForEpisode)
+
+        runtime.checkSleepTimer(nowMs = 15 * 60_000L - 1L, offered = true)
+        assertTrue(preparation.isActive)
+        runtime.checkSleepTimer(nowMs = 15 * 60_000L, offered = true)
+        assertTrue(runtime.sleepTimer.hasStopped)
+        assertFalse(runtime.shouldPlay)
+        assertTrue(preparation.isCancelled)
+        assertFalse(runtime.isNextEpisodeOnItsWay)
+        ready.complete(Unit)
+        runCurrent()
+        assertEquals(0, opened)
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun aPickedEpisodeThatFailsDoesNotHoldBackTheNextOne() = runTest {
+        val runtime = runtimeWithNextEpisodeOnItsWay(Job()).apply { scope = backgroundScope }
+        runtime.switchToEpisodeStream(
+            StreamItem(addonName = "Addon", addonId = "addon"),
+            MetaVideo(id = "tt1234567:1:3", title = "Episode 3", season = 1, episode = 3),
+        )
+        runtime.launchPreparation(nextEpisode = true) {}
+        runCurrent()
+        assertFalse(runtime.isPickedEpisodeOnItsWay)
+        assertNull(runtime.nextEpisodeFailedId)
+    }
+
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test
     fun aPreparationThatFailsIsCancelledOrNeverEndsIsNotOnItsWayForGood() = runTest {
@@ -321,6 +677,41 @@ class PlayerScreenRuntimeStateTest {
         val other = runtime.launchPreparation(nextEpisode = false) { awaitCancellation() }
         assertFalse(runtime.isNextEpisodeOnItsWay)
         other.cancel()
+    }
+
+    @Test
+    fun afterAPartyAFilmStartedByAnotherMemberGoesOnWhileItBuffers() {
+        val runtime = PlayerScreenRuntime(testPlayerScreenArgs()).apply { viewerPaused = true }
+        // Started again since, and it doesn't play yet.
+        runtime.shouldPlay = true
+        runtime.updatePlaybackSnapshot(PlayerPlaybackSnapshot(isLoading = true, isPlaying = false, durationMs = 1_200_000L))
+        runtime.leavesParty(keepsPause = true)
+        assertTrue(runtime.shouldPlay)
+        assertFalse(runtime.viewerPaused)
+
+        // Nobody did: the pause counts, also when the engine played on return.
+        runtime.viewerPaused = true
+        runtime.shouldPlay = false
+        runtime.updatePlaybackSnapshot(PlayerPlaybackSnapshot(isLoading = false, isPlaying = true, durationMs = 1_200_000L))
+        runtime.leavesParty(keepsPause = true)
+        assertFalse(runtime.shouldPlay)
+        assertTrue(runtime.viewerPaused)
+    }
+
+    @Test
+    fun aSourceThatLoadsAgainDoesNotLowerTheAccountsPlace() {
+        val runtime = PlayerScreenRuntime(testPlayerScreenArgs())
+        val playing = PlayerPlaybackSnapshot(isLoading = false, isPlaying = true, durationMs = 7_200_000L)
+        for (positionMs in 3_600_000L..3_720_000L step 5_000L) {
+            runtime.updatePlaybackSnapshot(playing.copy(positionMs = positionMs))
+        }
+        assertTrue(runtime.playbackSessionAt(runtime.playbackSnapshot).mayLowerPlace)
+        // Now a pause saves this one.
+        runtime.updatePlaybackSnapshot(playing.copy(isLoading = true, isPlaying = false, positionMs = 2_000L))
+        assertEquals(2_000L, runtime.playbackSnapshot.positionMs)
+        assertFalse(runtime.playbackSessionAt(runtime.playbackSnapshot).mayLowerPlace)
+        // The external player's place is another one.
+        assertFalse(runtime.playbackSession.mayLowerPlace)
     }
 
     @Test

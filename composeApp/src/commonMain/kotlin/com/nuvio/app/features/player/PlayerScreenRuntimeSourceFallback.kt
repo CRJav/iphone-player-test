@@ -25,6 +25,7 @@ private val log = Logger.withTag("PlayerSourceFallback")
  * pending resume position is kept, otherwise playback continues from the current position.
  */
 internal fun PlayerScreenRuntime.playReplacementSource(stream: StreamItem, url: String, videoId: String) {
+    cancelSourcePreparation()
     if (playerSettingsUiState.streamReuseLastLinkEnabled) {
         saveDirectStreamForReuse(stream, url, videoId, activeSeasonNumber, activeEpisodeNumber)
     }

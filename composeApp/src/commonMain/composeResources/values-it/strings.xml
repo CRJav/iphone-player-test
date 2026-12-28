@@ -713,6 +713,7 @@
     <string name="player_next_episode_playing_via_countdown">In riproduzione tramite %1$s tra %2$ds…</string>
     <string name="player_next_episode_thumbnail">Miniatura prossimo episodio</string>
     <string name="player_next_episode_unaired">Non ancora trasmesso</string>
+    <string name="player_episode_too_slow">Il caricamento dell’episodio ha richiesto troppo tempo.</string>
     <string name="player_still_watching_title">Stai ancora guardando?</string>
     <string name="player_still_watching_countdown">Arresto tra %1$d</string>
     <string name="player_still_watching_exit">Esci</string>

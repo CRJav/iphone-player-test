@@ -1456,6 +1456,7 @@
     <string name="player_next_episode_playing_via_countdown">%1$s で %2$d 秒後に再生…</string>
     <string name="player_next_episode_thumbnail">次のエピソードのサムネイル</string>
     <string name="player_next_episode_unaired">未放送</string>
+    <string name="player_episode_too_slow">エピソードの読み込みに時間がかかりすぎました。</string>
     <string name="player_skip">スキップ</string>
     <string name="player_skip_intro">イントロをスキップ</string>
     <string name="player_skip_outro">アウトロをスキップ</string>

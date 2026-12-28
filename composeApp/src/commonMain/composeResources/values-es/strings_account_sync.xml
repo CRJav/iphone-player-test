@@ -17,7 +17,8 @@
     <string name="account_sync_stopped_other_account">La sincronización se desactivó porque hay otra cuenta con la sesión iniciada. Entra con la cuenta anterior o activa la sincronización para esta.</string>
     <string name="account_sync_stopped_profile">La sincronización se desactivó porque el perfil elegido de tu cuenta ya no está o ha cambiado. Actívala de nuevo para elegir uno.</string>
     <string name="account_sync_stopped_unfinished">La sincronización se desactivó porque no se pudo apartar por completo el historial propio de este teléfono. Puedes activarla de nuevo.</string>
-    <string name="account_sync_earlier_not_back">El historial anterior de este teléfono aún no ha vuelto por completo. La app lo intentará en el próximo inicio.</string>
+    <string name="account_sync_earlier_not_back">El historial anterior de este teléfono aún no ha vuelto por completo. La app lo intentará en el próximo inicio. Lo que veas hasta entonces se perderá cuando vuelva.</string>
+    <string name="account_sync_cannot_empty">Este teléfono aún no se puede vaciar: el historial anterior de un perfil no ha vuelto por completo y volvería al teléfono vacío. La app lo intentará en el próximo inicio.</string>
     <string name="account_sync_waiting">Cambios pendientes de envío: %1$d</string>
     <string name="account_sync_dont_send_them">No enviarlos</string>
     <string name="account_sync_refused">Cambios rechazados por tu cuenta: %1$d</string>

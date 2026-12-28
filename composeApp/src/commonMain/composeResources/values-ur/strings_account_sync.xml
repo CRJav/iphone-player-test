@@ -17,7 +17,8 @@
     <string name="account_sync_stopped_other_account">ہم آہنگی خود بند ہو گئی کیونکہ کوئی دوسرا اکاؤنٹ سائن اِن ہے۔ پچھلے اکاؤنٹ سے سائن اِن کریں یا اس اکاؤنٹ کے لیے اسے آن کریں۔</string>
     <string name="account_sync_stopped_profile">ہم آہنگی خود بند ہو گئی کیونکہ آپ کے اکاؤنٹ کا منتخب پروفائل موجود نہیں یا بدل گیا ہے۔ پروفائل چننے کے لیے اسے دوبارہ آن کریں۔</string>
     <string name="account_sync_stopped_unfinished">ہم آہنگی خود بند ہو گئی کیونکہ اس فون کی اپنی ہسٹری مکمل طور پر الگ نہیں رکھی جا سکی۔ آپ اسے دوبارہ آن کر سکتے ہیں۔</string>
-    <string name="account_sync_earlier_not_back">اس فون کی پچھلی ہسٹری ابھی مکمل واپس نہیں آئی۔ ایپ اگلی بار شروع ہونے پر دوبارہ کوشش کرے گی۔</string>
+    <string name="account_sync_earlier_not_back">اس فون کی پچھلی ہسٹری ابھی مکمل واپس نہیں آئی۔ ایپ اگلی بار شروع ہونے پر دوبارہ کوشش کرے گی۔ تب تک آپ جو دیکھیں گے وہ اس کے واپس آنے پر ضائع ہو جائے گا۔</string>
+    <string name="account_sync_cannot_empty">یہ فون ابھی خالی نہیں کیا جا سکتا: ایک پروفائل کی پچھلی ہسٹری مکمل واپس نہیں آئی، اور وہ خالی کیے گئے فون میں واپس آ جاتی۔ ایپ اگلی بار شروع ہونے پر دوبارہ کوشش کرے گی۔</string>
     <string name="account_sync_waiting">بھیجے جانے کی منتظر تبدیلیاں: %1$d</string>
     <string name="account_sync_dont_send_them">انہیں نہ بھیجیں</string>
     <string name="account_sync_refused">آپ کے اکاؤنٹ کی مسترد کردہ تبدیلیاں: %1$d</string>

@@ -22,16 +22,19 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
-internal fun PlayerScreenRuntime.isAtNextEpisodeThreshold(): Boolean {
+/** Null while it can't be told: the player loads, looks for its place or shows an error. */
+internal fun PlayerScreenRuntime.isAtNextEpisodeThreshold(): Boolean? {
     if (playbackSnapshotKey != activePlaybackKey || playbackSnapshot.isLoading ||
-        !initialSeekApplied || isScrubbingTimeline || errorMessage != null ||
-        isShortPlaceholderDuration(playbackSnapshot.durationMs)
-    ) return false
+        !initialSeekApplied || isScrubbingTimeline || errorMessage != null
+    ) return null
+    if (isShortPlaceholderDuration(playbackSnapshot.durationMs)) return false
     // Preload: trigger source fetch before the button appears
     if (playerSettingsUiState.preloadNextEpisodeSources && !nextEpisodePreloadTriggered && nextEpisodeInfo != null && !isNetworkOffline()) {
         val preloadLeadMs = maxOf(playerSettingsUiState.streamAutoPlayTimeoutSeconds.toLong() * 1_000L, 10_000L)
@@ -70,29 +73,73 @@ internal fun PlayerScreenRuntime.isAtNextEpisodeThreshold(): Boolean {
 internal val PlayerScreenRuntime.isNextEpisodeOnItsWay: Boolean
     get() = nextEpisodeAutoPlaySearching || nextEpisodeAutoPlayCountdown != null || nextEpisodePreparation != null
 
+/** Not the next one: the viewer picked it in the list, and its source is being prepared. */
+internal val PlayerScreenRuntime.isPickedEpisodeOnItsWay: Boolean
+    get() = nextEpisodePreparation != null && preparesPickedEpisode
+
 /** Longer than the two minutes Usenet may take over all its releases. */
 internal const val NEXT_EPISODE_PREPARATION_LIMIT_MS = 150_000L
+private const val NEXT_EPISODE_WAIT_STEP_MS = 250L
 
 /**
- * Gets a source ready to play. For the [nextEpisode] that counts as on its way, until it has opened or failed; after
- * [NEXT_EPISODE_PREPARATION_LIMIT_MS] it is given up, as it holds back the sleep timer.
+ * Gets a source ready to play. For the [nextEpisode], or one the viewer picked instead, that counts as on its way, until
+ * it has opened or failed; after [NEXT_EPISODE_PREPARATION_LIMIT_MS] it is given up with a message, as it holds back the
+ * sleep timer. Else it is the [PlayerScreenRuntime.sourcePreparation]; one that starts another in turn is replaced by it,
+ * not cancelled.
  */
 internal fun PlayerScreenRuntime.launchPreparation(nextEpisode: Boolean, prepare: suspend CoroutineScope.() -> Unit): Job {
-    if (!nextEpisode) return scope.launch(block = prepare)
+    if (!nextEpisode) {
+        val job = scope.launch(start = CoroutineStart.LAZY) {
+            try {
+                prepare()
+            } finally {
+                if (sourcePreparation === coroutineContext[Job]) sourcePreparation = null
+            }
+        }
+        sourcePreparation = job
+        job.start()
+        return job
+    }
     val job = scope.launch(start = CoroutineStart.LAZY, block = prepare)
     nextEpisodePreparation = job
     scope.launch {
-        if (withTimeoutOrNull(NEXT_EPISODE_PREPARATION_LIMIT_MS) { job.join() } == null) job.cancel()
-        if (nextEpisodePreparation === job) nextEpisodePreparation = null
+        val tooSlow = withTimeoutOrNull(NEXT_EPISODE_PREPARATION_LIMIT_MS) { job.join() } == null
+        if (tooSlow) job.cancel()
+        // Opened or cancelled, it is gone from here.
+        if (nextEpisodePreparation !== job) return@launch
+        nextEpisodePreparation = null
+        nextEpisodeFailed(tooSlow, picked = preparesPickedEpisode)
     }
     job.start()
     return job
+}
+
+/** From now on it doesn't start by itself; a tap on its card tries again. Its source has told what went wrong, unless [tooSlow]. */
+internal fun PlayerScreenRuntime.nextEpisodeFailed(tooSlow: Boolean, picked: Boolean = false) {
+    if (!picked) nextEpisodeFailedId = nextEpisodeInfo?.videoId
+    if (tooSlow) NuvioToastController.show(episodeTooSlowLabel)
+}
+
+/** Hands over what was prepared at [url] with [open]. When it doesn't come to play, whatever the reason, it is [drop]ped. */
+internal suspend fun PlayerScreenRuntime.openOrDrop(url: String?, drop: (String) -> Unit, open: suspend () -> Unit) {
+    try {
+        open()
+    } finally {
+        if (url != null && url != activeSourceUrl) drop(url)
+    }
+}
+
+/** With every later choice, and when something else plays: the source chosen before doesn't open any more. */
+internal fun PlayerScreenRuntime.cancelSourcePreparation() {
+    sourcePreparation?.cancel()
+    sourcePreparation = null
 }
 
 /** Also when the viewer picks another source or episode meanwhile: that one opens. */
 internal fun PlayerScreenRuntime.cancelNextEpisodePreparation() {
     nextEpisodePreparation?.cancel()
     nextEpisodePreparation = null
+    preparesPickedEpisode = false
 }
 
 /**
@@ -109,14 +156,118 @@ internal fun PlayerScreenRuntime.viewerTakesNextEpisode() {
 /** Whether a next episode requested [automatic]ally still opens by itself, not because the viewer tapped its card since. */
 internal fun PlayerScreenRuntime.opensNextByItself(automatic: Boolean): Boolean = automatic && !nextEpisodeAskedByViewer
 
-/** Whether the next episode requested during [playbackKey] may still open. */
-internal fun PlayerScreenRuntime.stillWantsNextEpisode(playbackKey: PlaybackKey, nextVideoId: String, automatic: Boolean): Boolean =
-    playbackKey == activePlaybackKey &&
-        nextEpisodeInfo?.videoId == nextVideoId &&
-        (!opensNextByItself(automatic) || (
-            playerSettingsUiState.streamAutoPlayNextEpisodeEnabled &&
-                !nextEpisodeCardDismissed && isAtNextEpisodeThreshold()
-            ))
+/**
+ * Whether the next episode requested during [playbackKey] may still open. Null as in [isAtNextEpisodeThreshold]. Never for
+ * the [guest] of a Watch Party, also when they had tapped its card before they joined.
+ */
+internal fun PlayerScreenRuntime.stillWantsNextEpisode(
+    playbackKey: PlaybackKey,
+    nextVideoId: String,
+    automatic: Boolean,
+    guest: Boolean = isPartyControlLocked,
+): Boolean? =
+    when {
+        playbackKey != activePlaybackKey || nextEpisodeInfo?.videoId != nextVideoId || guest -> false
+        !opensNextByItself(automatic) -> true
+        !playerSettingsUiState.streamAutoPlayNextEpisodeEnabled || nextEpisodeCardDismissed -> false
+        else -> isAtNextEpisodeThreshold()
+    }
+
+/**
+ * [stillWantsNextEpisode], once that can be told or the episode has ended. The caller limits the time. Reads the player
+ * itself on every turn: with the app in the background no effect would start again. With [playsOnlyBuffer] the episode on
+ * screen can't load any more, so waiting for that would leave it standing: only a scrub of the viewer is waited for.
+ */
+internal suspend fun PlayerScreenRuntime.awaitNextEpisode(
+    playbackKey: PlaybackKey,
+    nextVideoId: String,
+    automatic: Boolean,
+    playsOnlyBuffer: Boolean = false,
+): Boolean {
+    while (true) {
+        stillWantsNextEpisode(playbackKey, nextVideoId, automatic)?.let { return it }
+        if (playsOnlyBuffer && !isScrubbingTimeline) return true
+        if (playbackSnapshot.isEnded && playbackSnapshotKey == activePlaybackKey && !isScrubbingTimeline && errorMessage == null) return true
+        delay(NEXT_EPISODE_WAIT_STEP_MS)
+    }
+}
+
+/**
+ * Opens the prepared [episodeId]: the next one only when it still may, and by itself not while the player loads. One
+ * [picked] in the list opens anyway, also for the guest of a Watch Party, who may watch something else.
+ */
+internal suspend fun PlayerScreenRuntime.openPreparedEpisode(
+    playbackKey: PlaybackKey,
+    episodeId: String,
+    automatic: Boolean,
+    picked: Boolean = false,
+    playsOnlyBuffer: Boolean = false,
+    open: () -> Unit,
+) {
+    currentCoroutineContext().ensureActive()
+    if (picked || awaitNextEpisode(playbackKey, episodeId, automatic, playsOnlyBuffer)) open() else cancelNextEpisodeAutoPlay()
+}
+
+/** The viewer has the sources of another episode than [videoId] open in the list: the results shown there stay. */
+internal fun PlayerScreenRuntime.readsSourcesOfAnother(videoId: String?): Boolean =
+    showEpisodesPanel && episodeStreamsPanelState.showStreams && episodeStreamsPanelState.selectedEpisode?.id != videoId
+
+/** Nothing starts by itself now, also as a source the viewer chose comes first. It is decided again once this is over. */
+internal val PlayerScreenRuntime.holdsNextEpisode: Boolean
+    get() = sleepTimer.holdsNextEpisode || sourcePreparation != null || readsSourcesOfAnother(nextEpisodeInfo?.videoId)
+
+/**
+ * The viewer opens the sources of [videoId] in the list. Those of another episode take the place of the results the search
+ * for the next one reads, so that search ends, and the app starts it again only once the list is closed ([holdsNextEpisode]).
+ * The sources of the next episode itself are the ones the search reads: it goes on, and a source the viewer picks ends it.
+ * An episode the viewer asked for that is being prepared already needs no results any more and goes on too.
+ */
+internal fun PlayerScreenRuntime.viewerReadsSourcesOf(videoId: String) {
+    if (videoId == nextEpisodeInfo?.videoId) return
+    cancelNextEpisodePreload()
+    if (nextEpisodeAutoPlayJob?.isActive != true && !(nextEpisodeAutoPlayAutomatic && isNextEpisodeOnItsWay)) return
+    cancelNextEpisodeAutoPlay()
+    nextEpisodeHeld = true
+}
+
+/** With every answer of the player: shows or hides the card of the next episode, and starts or stops opening it by itself. */
+internal fun PlayerScreenRuntime.followNextEpisodeThreshold() {
+    val isDue = if (nextEpisodeInfo == null || nextEpisodeCardDismissed || sleepTimer.hasStopped) false else isAtNextEpisodeThreshold()
+    if (nextEpisodeAutoPlayAutomatic &&
+        (isDue == false || !playerSettingsUiState.streamAutoPlayNextEpisodeEnabled)
+    ) {
+        cancelNextEpisodeAutoPlay()
+    }
+    // A stall changes nothing, and while an episode the viewer picked is on its way the next one is out.
+    if (isDue == null || isPickedEpisodeOnItsWay) return
+    if (!isDue) nextEpisodeHeld = false
+    // Without a network each try would only look for its download again.
+    val holds = holdsNextEpisode || (nextEpisodeNeedsNetwork && isNetworkOffline())
+    if (decidesNextEpisode(isDue, showNextEpisodeCard, nextEpisodeHeld, holds)) {
+        showNextEpisodeCard = true
+        nextEpisodeHeld = false
+        nextEpisodeNeedsNetwork = false
+        val autoPlayNextEpisode = playerSettingsUiState.streamAutoPlayNextEpisodeEnabled
+        val nextEpisodeHasAired = nextEpisodeInfo?.hasAired == true
+        when {
+            // Only the party host advances episodes, so guests get neither autoplay nor the prompt.
+            isPartyControlLocked -> Unit
+            nextEpisodeFailedId == nextEpisodeInfo?.videoId -> Unit
+            holdsNextEpisode -> nextEpisodeHeld = true
+            shouldEnterStillWatchingPrompt(
+                stillWatchingEnabled = playerSettingsUiState.stillWatchingEnabled,
+                autoPlayNextEpisodeEnabled = autoPlayNextEpisode,
+                nextEpisodeHasAired = nextEpisodeHasAired,
+                consecutiveAutoPlayCount = consecutiveAutoPlayCount,
+                threshold = playerSettingsUiState.stillWatchingEpisodeThreshold,
+            ) -> enterStillWatchingPrompt()
+            autoPlayNextEpisode && nextEpisodeHasAired -> playNextEpisode(automatic = true)
+        }
+    } else if (!isDue && (stillWatchingCountdown == null || nextEpisodeInfo == null)) {
+        showNextEpisodeCard = false
+        cancelStillWatchingPrompt()
+    }
+}
 
 internal fun PlayerScreenRuntime.cancelNextEpisodeAutoPlay() {
     nextEpisodeAutoPlayJob?.cancel()
@@ -140,8 +291,10 @@ internal fun CoroutineScope.launchPlayerNextEpisodeAutoPlay(
     currentStreamBingeGroup: String?,
     onDownloadedEpisodeSelected: (DownloadItem, MetaVideo) -> Unit,
     /** The source auto-play picked, the episode, and the sources tried before the source. */
-    onEpisodeStreamSelected: (StreamItem, MetaVideo, PlayerSourceFallbackTried) -> Unit,
-    onManualSelectionRequired: (MetaVideo) -> Unit,
+    onEpisodeStreamSelected: suspend (StreamItem, MetaVideo, PlayerSourceFallbackTried) -> Unit,
+    onManualSelectionRequired: suspend (MetaVideo) -> Unit,
+    /** There is no network, and the episode isn't downloaded. */
+    onNoNetwork: () -> Unit,
     onSearchingChanged: (Boolean) -> Unit,
     onSourceNameChanged: (String?) -> Unit,
     onCountdownChanged: (Int?) -> Unit,
@@ -163,7 +316,10 @@ internal fun CoroutineScope.launchPlayerNextEpisodeAutoPlay(
     }
 
     // Offline: the auto-play fan-out is a network search, so skip it entirely.
-    if (isNetworkOffline()) return null
+    if (isNetworkOffline()) {
+        onNoNetwork()
+        return null
+    }
 
     previousJob?.cancel()
     onSearchingChanged(true)
@@ -171,6 +327,10 @@ internal fun CoroutineScope.launchPlayerNextEpisodeAutoPlay(
     onCountdownChanged(null)
 
     val type = contentType ?: parentMetaType
+    val request = PlayerStreamsRepository.requestToken(type, nextVideo.id, nextVideo.season, nextVideo.episode)
+    // The list of episodes uses the same state: another episode's results count as none.
+    fun foundStreams(): List<StreamItem> =
+        PlayerStreamsRepository.episodeStreamsState.value.onlyFor(request).groups.flatMap { it.streams }
     val shouldAutoSelectInManualMode =
         settings.streamAutoPlayMode == StreamAutoPlayMode.MANUAL &&
             (
@@ -219,6 +379,7 @@ internal fun CoroutineScope.launchPlayerNextEpisodeAutoPlay(
         // Connectivity may have dropped between the request and the actual search.
         if (isNetworkOffline()) {
             onSearchingChanged(false)
+            onNoNetwork()
             return@launch
         }
 
@@ -302,6 +463,7 @@ internal fun CoroutineScope.launchPlayerNextEpisodeAutoPlay(
 
         val innerJob = launch {
             PlayerStreamsRepository.episodeStreamsState.collectLatest { state ->
+                if (state.requestToken != request) return@collectLatest
                 if (state.groups.isEmpty() && state.isAnyLoading) return@collectLatest
 
                 val allStreams = state.groups.flatMap { it.streams }
@@ -349,7 +511,7 @@ internal fun CoroutineScope.launchPlayerNextEpisodeAutoPlay(
             if (settled == null) {
                 timeoutElapsed = true
                 if (!autoSelectTriggered) {
-                    val allStreams = PlayerStreamsRepository.episodeStreamsState.value.groups.flatMap { it.streams }
+                    val allStreams = foundStreams()
                     if (allStreams.isNotEmpty()) {
                         val candidate = trySelectStream(allStreams)
                         if (candidate != null) {
@@ -365,7 +527,7 @@ internal fun CoroutineScope.launchPlayerNextEpisodeAutoPlay(
         } else {
             timeoutElapsed = true
             if (!autoSelectTriggered) {
-                val allStreams = PlayerStreamsRepository.episodeStreamsState.value.groups.flatMap { it.streams }
+                val allStreams = foundStreams()
                 if (allStreams.isNotEmpty()) {
                     trySelectStream(allStreams)?.let(::selectStream)
                 }
@@ -373,7 +535,7 @@ internal fun CoroutineScope.launchPlayerNextEpisodeAutoPlay(
             val completed = withTimeoutOrNull(NEXT_EPISODE_HARD_TIMEOUT_MS) { autoSelectSettled.await() }
             innerJob.cancel()
             if (completed == null && !autoSelectTriggered) {
-                val allStreams = PlayerStreamsRepository.episodeStreamsState.value.groups.flatMap { it.streams }
+                val allStreams = foundStreams()
                 if (allStreams.isNotEmpty()) {
                     selectedStream = trySelectStream(allStreams)
                 }
@@ -402,7 +564,7 @@ internal fun CoroutineScope.launchPlayerNextEpisodeAutoPlay(
                 },
                 nextCandidate = { failed, triedKeys ->
                     nextSourceFallbackCandidate(
-                        streams = PlayerStreamsRepository.episodeStreamsState.value.groups.flatMap { it.streams },
+                        streams = foundStreams(),
                         settings = settings,
                         triedKeys = triedKeys,
                         failedAddonId = failed.addonId,
@@ -430,8 +592,8 @@ internal fun CoroutineScope.launchPlayerNextEpisodeAutoPlay(
                 onCountdownChanged(i)
                 delay(1000)
             }
+            // Its card goes when the episode opens. While the source is prepared, and when that fails, it stays.
             onEpisodeStreamSelected(selected, nextVideo, resolveRun.tried)
-            onNextEpisodeCardVisibleChanged(false)
             onCountdownChanged(null)
             onSourceNameChanged(null)
         } else {
@@ -445,6 +607,8 @@ internal fun PlayerScreenRuntime.preloadNextEpisodeSources() {
     if (nextEpisodePreloadTriggered) return
     val nextEp = nextEpisodeInfo ?: return
     if (nextEp.hasAired != true) return
+    // Tried again once that list is closed.
+    if (readsSourcesOfAnother(nextEp.videoId)) return
     val type = contentType ?: return
     // Offline: preloading streams is a network search; retry once connectivity returns.
     if (isNetworkOffline()) return

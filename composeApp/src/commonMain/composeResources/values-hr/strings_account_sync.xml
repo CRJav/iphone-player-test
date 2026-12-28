@@ -17,7 +17,8 @@
     <string name="account_sync_stopped_other_account">Sinkronizacija se isključila jer je prijavljen drugi račun. Prijavite se prethodnim računom ili je uključite za ovaj.</string>
     <string name="account_sync_stopped_profile">Sinkronizacija se isključila jer odabranog profila vašeg računa više nema ili se promijenio. Ponovno je uključite da biste odabrali profil.</string>
     <string name="account_sync_stopped_unfinished">Sinkronizacija se isključila jer se vlastita povijest ovog telefona nije mogla u cijelosti staviti na stranu. Možete je ponovno uključiti.</string>
-    <string name="account_sync_earlier_not_back">Ranija povijest ovog telefona još se nije u cijelosti vratila. Aplikacija će pokušati ponovno pri sljedećem pokretanju.</string>
+    <string name="account_sync_earlier_not_back">Ranija povijest ovog telefona još se nije u cijelosti vratila. Aplikacija će pokušati ponovno pri sljedećem pokretanju. Ono što dotad pogledate izgubit će se kad se vrati.</string>
+    <string name="account_sync_cannot_empty">Ovaj se telefon još ne može isprazniti: ranija povijest jednog profila nije se u cijelosti vratila i vratila bi se u ispražnjeni telefon. Aplikacija će pokušati ponovno pri sljedećem pokretanju.</string>
     <string name="account_sync_waiting">Promjene koje čekaju slanje: %1$d</string>
     <string name="account_sync_dont_send_them">Nemoj ih poslati</string>
     <string name="account_sync_refused">Promjene koje je vaš račun odbio: %1$d</string>

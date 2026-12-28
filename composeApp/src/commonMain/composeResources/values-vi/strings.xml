@@ -1541,6 +1541,7 @@
     <string name="player_next_episode_playing_via_countdown">Phát qua %1$s sau %2$d giây…</string>
     <string name="player_next_episode_thumbnail">Ảnh thu nhỏ tập tiếp theo</string>
     <string name="player_next_episode_unaired">Chưa phát sóng</string>
+    <string name="player_episode_too_slow">Tập phim mất quá nhiều thời gian để tải.</string>
     <string name="player_still_watching_title">Bạn vẫn đang xem chứ?</string>
     <string name="player_still_watching_countdown">Dừng sau %1$d</string>
     <string name="player_still_watching_exit">Thoát</string>

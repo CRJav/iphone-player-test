@@ -1495,6 +1495,7 @@ Therefore, duplicate the values-he directory as values-iw. Keep both directories
     <string name="player_next_episode_playing_via_countdown">מופעל דרך %1$s בעוד %2$d שנ׳…</string>
     <string name="player_next_episode_thumbnail">תמונה ממוזערת של הפרק הבא</string>
     <string name="player_next_episode_unaired">טרם שודר</string>
+    <string name="player_episode_too_slow">טעינת הפרק ארכה זמן רב מדי.</string>
     <string name="player_skip">דילוג</string>
     <string name="player_skip_intro">דילוג על המבוא</string>
     <string name="player_skip_outro">דילוג על הסיום</string>

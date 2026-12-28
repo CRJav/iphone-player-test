@@ -17,7 +17,8 @@
     <string name="account_sync_stopped_other_account">הסנכרון כבה מעצמו כי מחובר חשבון אחר. יש להתחבר עם החשבון הקודם או להפעיל את הסנכרון לחשבון הזה.</string>
     <string name="account_sync_stopped_profile">הסנכרון כבה מעצמו כי הפרופיל שנבחר בחשבון נעלם או השתנה. יש להפעיל אותו שוב כדי לבחור פרופיל.</string>
     <string name="account_sync_stopped_unfinished">הסנכרון כבה מעצמו כי לא ניתן היה לשמור בצד את כל ההיסטוריה של הטלפון הזה. אפשר להפעיל אותו שוב.</string>
-    <string name="account_sync_earlier_not_back">ההיסטוריה הקודמת של הטלפון הזה עדיין לא חזרה במלואה. האפליקציה תנסה שוב בהפעלה הבאה.</string>
+    <string name="account_sync_earlier_not_back">ההיסטוריה הקודמת של הטלפון הזה עדיין לא חזרה במלואה. האפליקציה תנסה שוב בהפעלה הבאה. מה שייצפה עד אז יאבד כשהיא תחזור.</string>
+    <string name="account_sync_cannot_empty">עדיין אי אפשר לרוקן את הטלפון הזה: ההיסטוריה הקודמת של אחד הפרופילים לא חזרה במלואה, והיא הייתה חוזרת לטלפון המרוקן. האפליקציה תנסה שוב בהפעלה הבאה.</string>
     <string name="account_sync_waiting">שינויים שממתינים לשליחה: %1$d</string>
     <string name="account_sync_dont_send_them">לא לשלוח אותם</string>
     <string name="account_sync_refused">שינויים שהחשבון דחה: %1$d</string>

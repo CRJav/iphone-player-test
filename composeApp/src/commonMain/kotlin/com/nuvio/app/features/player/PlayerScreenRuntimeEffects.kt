@@ -132,7 +132,11 @@ internal fun PlayerScreenRuntime.BindPlayerRuntimeEffects() {
         playerControllerSourceUrl = null
         playbackSnapshot = PlayerPlaybackSnapshot(isLoading = windowStopped == null)
         playbackSnapshotKey = null
-        cancelNextEpisodeAutoPlay()
+        cancelSourcePreparation()
+        // What the viewer picked opens also when the app has to take another source for this episode meanwhile.
+        if (!isPickedEpisodeOnItsWay) cancelNextEpisodeAutoPlay()
+        // Whether the next episode starts by itself is decided anew, once this source plays.
+        if (stillWatchingCountdown == null) showNextEpisodeCard = false
         isScrubbingTimeline = false
         scrubbingPositionMs = null
         liveGestureFeedback = null
@@ -141,7 +145,8 @@ internal fun PlayerScreenRuntime.BindPlayerRuntimeEffects() {
         adaptiveBackupJob?.cancel()
         adaptiveBackupJob = null
         // Back on a player stopped in the window, it can only be the channel the viewer has just chosen.
-        if (windowStopped == null) {
+        // An episode picked from a Stalker portal is prepared in this job too, and goes on like the others.
+        if (windowStopped == null && credentialRefreshJob !== nextEpisodePreparation) {
             credentialRefreshJob?.cancel()
             credentialRefreshJob = null
         }
@@ -688,7 +693,7 @@ private fun PlayerScreenRuntime.BindPlayerMetadataAndSkipEffects() {
 
     LaunchedEffect(
         activeVideoId, parentMetaId, parentMetaType, contentType, activeSeasonNumber, activeEpisodeNumber,
-        playerSettingsUiState.skipIntroEnabled, networkCondition,
+        playerSettingsUiState.skipIntroEnabled,
     ) {
         skipIntervals = emptyList()
         contentEndIntervals = emptyList()
@@ -701,6 +706,16 @@ private fun PlayerScreenRuntime.BindPlayerMetadataAndSkipEffects() {
         showNextEpisodeCard = false
         nextEpisodeCardDismissed = false
         cancelNextEpisodeAutoPlay()
+    }
+
+    // Asked again when the network changes. The next episode on its way goes on then, and as an empty answer can be a
+    // failed request, what is known of this item stays.
+    LaunchedEffect(
+        activeVideoId, parentMetaId, parentMetaType, contentType, activeSeasonNumber, activeEpisodeNumber,
+        playerSettingsUiState.skipIntroEnabled, networkCondition,
+    ) {
+        // An episode that has ended says nothing new by itself.
+        if (nextEpisodeHeld) followNextEpisodeThreshold()
 
         val season = activeSeasonNumber
         val episode = activeEpisodeNumber
@@ -711,13 +726,13 @@ private fun PlayerScreenRuntime.BindPlayerMetadataAndSkipEffects() {
         // the tracker where the content ends. The repository caches the answer, so with skipping on
         // this is the request the skip button makes anyway, not a second one.
         launch {
-            contentEndIntervals = resolveCreditsMarkerIntervals(isMovie = isMovie, vid = vid)
+            contentEndIntervals = resolveCreditsMarkerIntervals(isMovie = isMovie, vid = vid).ifEmpty { contentEndIntervals }
         }
 
         if (!playerSettingsUiState.skipIntroEnabled) return@LaunchedEffect
         if (isMovie) {
             val api = SkipIntroRepository.getMovieSkipIntervals(parentMetaId, vid)
-            apiSkipIntervals = api
+            apiSkipIntervals = api.ifEmpty { apiSkipIntervals }
             recomputeMergedSkipIntervals()
             return@LaunchedEffect
         }
@@ -749,7 +764,7 @@ private fun PlayerScreenRuntime.BindPlayerMetadataAndSkipEffects() {
                     )
                 }
             }
-            apiSkipIntervals = intervals ?: return@launch
+            apiSkipIntervals = intervals?.ifEmpty { apiSkipIntervals } ?: return@launch
             recomputeMergedSkipIntervals()
         }
     }
@@ -811,7 +826,7 @@ private fun PlayerScreenRuntime.BindPlayerMetadataAndSkipEffects() {
             val notification = current.autoSkipNotificationMessage(seekPositionMs)
             autoSkippedIntervals.add(current)
             controller.seekTo(seekPositionMs)
-            scheduleProgressSyncAfterSeek(byViewer = false)
+            scheduleProgressSyncAfterSeek(viewerTargetMs = null)
             publishPartyPlayback(positionMs = seekPositionMs)
             skipIntervalDismissed = true
             notification?.let { NuvioToastController.show(it, AUTO_SKIP_NOTIFICATION_DURATION_MS) }
@@ -917,37 +932,9 @@ private fun PlayerScreenRuntime.BindPlayerMetadataAndSkipEffects() {
         playerSettingsUiState.nextEpisodeThresholdMinutesBeforeEnd,
         playerSettingsUiState.streamAutoPlayNextEpisodeEnabled,
         nextEpisodeCardDismissed,
-        sleepTimer.holdsNextEpisode,
+        holdsNextEpisode,
     ) {
-        val shouldShow = nextEpisodeInfo != null && !nextEpisodeCardDismissed && !sleepTimer.hasStopped && isAtNextEpisodeThreshold()
-        if (nextEpisodeAutoPlayAutomatic &&
-            (!shouldShow || !playerSettingsUiState.streamAutoPlayNextEpisodeEnabled)
-        ) {
-            cancelNextEpisodeAutoPlay()
-        }
-        if (!shouldShow) nextEpisodeHeld = false
-        if (decidesNextEpisode(shouldShow, showNextEpisodeCard, nextEpisodeHeld, sleepTimer.holdsNextEpisode)) {
-            showNextEpisodeCard = true
-            nextEpisodeHeld = false
-            val autoPlayNextEpisode = playerSettingsUiState.streamAutoPlayNextEpisodeEnabled
-            val nextEpisodeHasAired = nextEpisodeInfo?.hasAired == true
-            when {
-                // Only the party host advances episodes, so guests get neither autoplay nor the prompt.
-                isPartyControlLocked -> Unit
-                sleepTimer.holdsNextEpisode -> nextEpisodeHeld = true
-                shouldEnterStillWatchingPrompt(
-                    stillWatchingEnabled = playerSettingsUiState.stillWatchingEnabled,
-                    autoPlayNextEpisodeEnabled = autoPlayNextEpisode,
-                    nextEpisodeHasAired = nextEpisodeHasAired,
-                    consecutiveAutoPlayCount = consecutiveAutoPlayCount,
-                    threshold = playerSettingsUiState.stillWatchingEpisodeThreshold,
-                ) -> enterStillWatchingPrompt()
-                autoPlayNextEpisode && nextEpisodeHasAired -> playNextEpisode(automatic = true)
-            }
-        } else if (!shouldShow && (stillWatchingCountdown == null || nextEpisodeInfo == null)) {
-            showNextEpisodeCard = false
-            cancelStillWatchingPrompt()
-        }
+        followNextEpisodeThreshold()
     }
 
     LaunchedEffect(stillWatchingCountdown != null, playbackSnapshot.isPlaying) {

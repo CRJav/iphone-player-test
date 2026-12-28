@@ -17,7 +17,8 @@
     <string name="account_sync_stopped_other_account">Đồng bộ đã tự tắt vì một tài khoản khác đang đăng nhập. Hãy đăng nhập bằng tài khoản trước đó hoặc bật đồng bộ cho tài khoản này.</string>
     <string name="account_sync_stopped_profile">Đồng bộ đã tự tắt vì hồ sơ đã chọn trong tài khoản không còn hoặc đã thay đổi. Hãy bật lại để chọn hồ sơ.</string>
     <string name="account_sync_stopped_unfinished">Đồng bộ đã tự tắt vì không thể cất riêng toàn bộ lịch sử của điện thoại này. Bạn có thể bật lại.</string>
-    <string name="account_sync_earlier_not_back">Lịch sử trước đây của điện thoại này chưa trở lại đầy đủ. Ứng dụng sẽ thử lại ở lần khởi động tiếp theo.</string>
+    <string name="account_sync_earlier_not_back">Lịch sử trước đây của điện thoại này chưa trở lại đầy đủ. Ứng dụng sẽ thử lại ở lần khởi động tiếp theo. Những gì bạn xem cho đến lúc đó sẽ mất khi lịch sử trở lại.</string>
+    <string name="account_sync_cannot_empty">Chưa thể xóa sạch điện thoại này: lịch sử trước đây của một hồ sơ chưa trở lại đầy đủ và sẽ trở lại trên điện thoại đã xóa sạch. Ứng dụng sẽ thử lại ở lần khởi động tiếp theo.</string>
     <string name="account_sync_waiting">Thay đổi đang chờ gửi: %1$d</string>
     <string name="account_sync_dont_send_them">Không gửi</string>
     <string name="account_sync_refused">Thay đổi bị tài khoản từ chối: %1$d</string>

@@ -17,7 +17,8 @@
     <string name="account_sync_stopped_other_account">Synchronizácia sa vypla, pretože je prihlásený iný účet. Prihláste sa do predchádzajúceho účtu alebo ju zapnite pre tento.</string>
     <string name="account_sync_stopped_profile">Synchronizácia sa vypla, pretože zvolený profil vášho účtu zmizol alebo sa zmenil. Zapnite ju znova a vyberte profil.</string>
     <string name="account_sync_stopped_unfinished">Synchronizácia sa vypla, pretože vlastnú históriu tohto telefónu sa nepodarilo celú odložiť. Môžete ju znova zapnúť.</string>
-    <string name="account_sync_earlier_not_back">Skoršia história tohto telefónu sa ešte nevrátila celá. Aplikácia to skúsi znova pri ďalšom spustení.</string>
+    <string name="account_sync_earlier_not_back">Skoršia história tohto telefónu sa ešte nevrátila celá. Aplikácia to skúsi znova pri ďalšom spustení. Čo dovtedy pozriete, sa po jej návrate stratí.</string>
+    <string name="account_sync_cannot_empty">Tento telefón sa zatiaľ nedá vyprázdniť: skoršia história niektorého profilu sa nevrátila celá a vrátila by sa do vyprázdneného telefónu. Aplikácia to skúsi znova pri ďalšom spustení.</string>
     <string name="account_sync_waiting">Zmeny čakajúce na odoslanie: %1$d</string>
     <string name="account_sync_dont_send_them">Neodosielať ich</string>
     <string name="account_sync_refused">Zmeny odmietnuté vaším účtom: %1$d</string>

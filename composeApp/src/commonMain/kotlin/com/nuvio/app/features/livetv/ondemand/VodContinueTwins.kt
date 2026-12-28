@@ -83,6 +83,6 @@ object VodContinueTwins {
 
     private const val SAME_LENGTH_MS = 10 * 60_000L
     private val YEAR_IN_BRACKETS = Regex("""[(\[]((?:19|20)\d{2})[)\]]""")
-    private val YEAR_AT_END = Regex("""(?<!\d)((?:19|20)\d{2})\s*$""")
+    private val YEAR_AT_END = Regex("""(?:^|\D)((?:19|20)\d{2})\s*$""")
     private val TRAILING_YEAR = Regex("""[\s(\[]*(19|20)\d{2}[)\]]?\s*$""")
 }

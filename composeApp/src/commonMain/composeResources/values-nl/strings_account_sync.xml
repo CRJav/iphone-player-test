@@ -17,7 +17,8 @@
     <string name="account_sync_stopped_other_account">De synchronisatie is uitgegaan omdat er een ander account is ingelogd. Log in met het vorige account of zet haar aan voor dit account.</string>
     <string name="account_sync_stopped_profile">De synchronisatie is uitgegaan omdat het gekozen profiel van je account weg is of veranderd is. Zet haar weer aan om er een te kiezen.</string>
     <string name="account_sync_stopped_unfinished">De synchronisatie is uitgegaan omdat de eigen geschiedenis van deze telefoon niet volledig apart kon worden gezet. Je kunt haar weer aanzetten.</string>
-    <string name="account_sync_earlier_not_back">De eerdere geschiedenis van deze telefoon is nog niet volledig terug. De app probeert het bij de volgende start opnieuw.</string>
+    <string name="account_sync_earlier_not_back">De eerdere geschiedenis van deze telefoon is nog niet volledig terug. De app probeert het bij de volgende start opnieuw. Wat je tot die tijd kijkt, gaat verloren wanneer ze terugkomt.</string>
+    <string name="account_sync_cannot_empty">Deze telefoon kan nog niet worden leeggemaakt: de eerdere geschiedenis van een profiel is nog niet volledig terug en zou in de leeggemaakte telefoon terugkomen. De app probeert het bij de volgende start opnieuw.</string>
     <string name="account_sync_waiting">Wijzigingen die wachten op verzending: %1$d</string>
     <string name="account_sync_dont_send_them">Niet versturen</string>
     <string name="account_sync_refused">Door je account geweigerde wijzigingen: %1$d</string>

@@ -17,7 +17,8 @@
     <string name="account_sync_stopped_other_account">Synchronizacja wyłączyła się, ponieważ zalogowano inne konto. Zaloguj się na poprzednie konto lub włącz ją dla tego.</string>
     <string name="account_sync_stopped_profile">Synchronizacja wyłączyła się, ponieważ wybrany profil konta zniknął lub się zmienił. Włącz ją ponownie, aby wybrać profil.</string>
     <string name="account_sync_stopped_unfinished">Synchronizacja wyłączyła się, ponieważ nie udało się w całości odłożyć własnej historii tego telefonu. Możesz włączyć ją ponownie.</string>
-    <string name="account_sync_earlier_not_back">Wcześniejsza historia tego telefonu nie wróciła jeszcze w całości. Aplikacja spróbuje ponownie przy następnym uruchomieniu.</string>
+    <string name="account_sync_earlier_not_back">Wcześniejsza historia tego telefonu nie wróciła jeszcze w całości. Aplikacja spróbuje ponownie przy następnym uruchomieniu. To, co obejrzysz do tego czasu, przepadnie, gdy ona wróci.</string>
+    <string name="account_sync_cannot_empty">Tego telefonu nie można jeszcze opróżnić: wcześniejsza historia jednego z profili nie wróciła w całości i pojawiłaby się w opróżnionym telefonie. Aplikacja spróbuje ponownie przy następnym uruchomieniu.</string>
     <string name="account_sync_waiting">Zmiany czekające na wysłanie: %1$d</string>
     <string name="account_sync_dont_send_them">Nie wysyłaj ich</string>
     <string name="account_sync_refused">Zmiany odrzucone przez twoje konto: %1$d</string>

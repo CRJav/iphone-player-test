@@ -28,6 +28,9 @@ private object IosHistoryMarks : HistoryMarks {
         NSUserDefaults.standardUserDefaults.setObject(mark, forKey = key(phoneProfileId))
     }
 
+    override fun remove(phoneProfileId: Int) =
+        NSUserDefaults.standardUserDefaults.removeObjectForKey(key(phoneProfileId))
+
     /** Waits until all values set so far are handed to the system, which keeps them when the app is killed. */
     override fun flush(): Boolean = NSUserDefaults.standardUserDefaults.synchronize()
 }

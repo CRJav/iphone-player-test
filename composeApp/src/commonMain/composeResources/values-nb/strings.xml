@@ -1112,6 +1112,7 @@ Du bruker denne funksjonen helt på eget ansvar. P2P kan deaktiveres når som he
     <string name="player_next_episode_playing_via_countdown">Spiller via %1$s om %2$ds…</string>
     <string name="player_next_episode_thumbnail">Neste episode miniatyr</string>
     <string name="player_next_episode_unaired">Ikke sendt</string>
+    <string name="player_episode_too_slow">Det tok for lang tid å laste inn episoden.</string>
     <string name="player_seek_position">Avspillingsposisjon</string>
     <string name="player_skip">Hopp over</string>
     <string name="player_skip_intro">Hopp over intro</string>

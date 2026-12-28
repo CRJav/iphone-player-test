@@ -260,20 +260,24 @@ internal fun PlayerScreenRuntime.BindPartyEffects() {
             }
 
             override fun handleSeekTo(positionMs: Long): Boolean {
-                placeRelease.viewerSeeks()
-                if (!isPartySynced) return false
+                if (!isPartySynced) {
+                    placeRelease.viewerSeeks(positionMs)
+                    return false
+                }
                 val targetMs = if (isPartyControlLocked) ownSeekTarget(positionMs) else positionMs
                 if (targetMs != null) {
                     playerController?.seekTo(targetMs)
-                    scheduleProgressSyncAfterSeek()
+                    scheduleProgressSyncAfterSeek(viewerTargetMs = targetMs)
                     publishPartyPlayback(positionMs = targetMs)
                 }
                 return true
             }
 
             override fun handleSeekBy(offsetMs: Long): Boolean {
-                placeRelease.viewerSeeks()
-                if (!isPartySynced) return false
+                if (!isPartySynced) {
+                    placeRelease.viewerSeeksBy(offsetMs)
+                    return false
+                }
                 this@BindPartyEffects.seekBy(offsetMs)
                 return true
             }
@@ -306,8 +310,7 @@ internal fun PlayerScreenRuntime.BindPartyEffects() {
     LaunchedEffect(partyId) {
         if (partyId == null) {
             clearPartyNudge()
-            // Else a film that buffers just now would be paused at the next load by the app.
-            viewerPaused = staysPausedAfterParty(keepsPause, viewerPaused, shouldPlay)
+            leavesParty(keepsPause)
             return@LaunchedEffect
         }
         val clock = TimeSource.Monotonic

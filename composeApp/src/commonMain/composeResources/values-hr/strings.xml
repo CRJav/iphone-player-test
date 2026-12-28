@@ -1428,6 +1428,7 @@
     <string name="player_next_episode_playing_via_countdown">Reproducira se putem %1$s za %2$ds…</string>
     <string name="player_next_episode_thumbnail">Sličica sljedeće epizode</string>
     <string name="player_next_episode_unaired">Neemitirano</string>
+    <string name="player_episode_too_slow">Učitavanje epizode trajalo je predugo.</string>
     <string name="player_skip">Preskoči</string>
     <string name="player_skip_intro">Preskoči uvod</string>
     <string name="player_skip_outro">Preskoči odjavu</string>

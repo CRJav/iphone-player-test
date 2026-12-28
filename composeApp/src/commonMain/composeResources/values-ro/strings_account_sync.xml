@@ -17,7 +17,8 @@
     <string name="account_sync_stopped_other_account">Sincronizarea s-a dezactivat pentru că este conectat alt cont. Conectează-te cu contul anterior sau activeaz-o pentru acesta.</string>
     <string name="account_sync_stopped_profile">Sincronizarea s-a dezactivat pentru că profilul ales din contul tău a dispărut sau s-a schimbat. Activeaz-o din nou pentru a alege unul.</string>
     <string name="account_sync_stopped_unfinished">Sincronizarea s-a dezactivat pentru că istoricul propriu al acestui telefon nu a putut fi pus deoparte complet. O poți activa din nou.</string>
-    <string name="account_sync_earlier_not_back">Istoricul anterior al acestui telefon nu a revenit încă complet. Aplicația încearcă din nou la următoarea pornire.</string>
+    <string name="account_sync_earlier_not_back">Istoricul anterior al acestui telefon nu a revenit încă complet. Aplicația încearcă din nou la următoarea pornire. Ce vizionezi până atunci se pierde când revine.</string>
+    <string name="account_sync_cannot_empty">Acest telefon nu poate fi golit încă: istoricul anterior al unui profil nu a revenit complet și ar reveni în telefonul golit. Aplicația încearcă din nou la următoarea pornire.</string>
     <string name="account_sync_waiting">Modificări care așteaptă să fie trimise: %1$d</string>
     <string name="account_sync_dont_send_them">Nu le trimite</string>
     <string name="account_sync_refused">Modificări refuzate de contul tău: %1$d</string>

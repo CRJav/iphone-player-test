@@ -60,6 +60,12 @@ object UsenetPlayback {
         if (UsenetPlatform.isEngineUrl(url)) UsenetPlatform.release(url)
     }
 
+    /** The session of [url] was prepared and never played: it ends, and so does the fallback kept for it. */
+    fun drop(url: String) {
+        takeFallback(url)
+        release(url)
+    }
+
     fun isEngineUrl(url: String?): Boolean = UsenetPlatform.isEngineUrl(url)
 
     /**

@@ -1509,6 +1509,7 @@
     <string name="player_next_episode_playing_via_countdown">將於 %2$d 秒後透過 %1$s 播放…</string>
     <string name="player_next_episode_thumbnail">下一集縮圖</string>
     <string name="player_next_episode_unaired">未播出</string>
+    <string name="player_episode_too_slow">劇集載入時間過長。</string>
     <string name="player_still_watching_title">您還在觀看嗎？</string>
     <string name="player_still_watching_countdown">%1$d 秒後停止</string>
     <string name="player_still_watching_exit">退出</string>

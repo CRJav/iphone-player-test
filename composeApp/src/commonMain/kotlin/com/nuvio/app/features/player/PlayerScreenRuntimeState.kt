@@ -116,6 +116,7 @@ internal class PlayerScreenRuntime(
     var downloadedLabel: String = ""
     var airsPrefix: String = ""
     var tbaLabel: String = ""
+    var episodeTooSlowLabel: String = ""
     var genericUnknownLabel: String = ""
     var parentalGuideLabels: ParentalGuideLabels = ParentalGuideLabels("", "", "", "", "", "", "", "")
 
@@ -300,11 +301,19 @@ internal class PlayerScreenRuntime(
     var nextEpisodeAutoPlayJob by mutableStateOf<Job?>(null)
     /** Gets the source chosen for the next episode ready: Usenet, a media server, YouTube. */
     var nextEpisodePreparation by mutableStateOf<Job?>(null)
+    /** [nextEpisodePreparation] is for an episode the viewer picked in the list. */
+    var preparesPickedEpisode by mutableStateOf(false)
+    /** Gets another source the viewer chose for the film or episode on screen ready. */
+    var sourcePreparation by mutableStateOf<Job?>(null)
     var nextEpisodeAutoPlayAutomatic by mutableStateOf(false)
     /** The viewer tapped the card of the next episode while the app was already opening it by itself. */
     var nextEpisodeAskedByViewer = false
-    /** The sleep timer kept the next episode from starting by itself while its card shows. */
+    /** The next episode whose source could not be opened, until any episode opens. */
+    var nextEpisodeFailedId: String? = null
+    /** Something ([holdsNextEpisode]), or a missing network, kept the next episode from starting by itself while its card shows. */
     var nextEpisodeHeld = false
+    /** It was the missing network, and the episode isn't downloaded: asked again only once there is one. */
+    var nextEpisodeNeedsNetwork = false
     var nextEpisodePreloadJob by mutableStateOf<Job?>(null)
     var nextEpisodePreloadTriggered by mutableStateOf(false)
     var consecutiveAutoPlayCount by mutableStateOf(0)

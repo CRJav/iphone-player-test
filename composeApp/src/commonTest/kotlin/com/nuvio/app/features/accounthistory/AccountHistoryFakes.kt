@@ -161,7 +161,7 @@ internal class FakeFiles : AccountHistoryFiles {
     var step: (() -> Unit) -> Unit = { it() }
 
     override fun list(folder: String): List<String> =
-        texts.keys.filter { it.substringBeforeLast('/') == folder }.map { it.substringAfterLast('/') }
+        texts.keys.filter { it.startsWith("$folder/") }.map { it.removePrefix("$folder/").substringBefore('/') }.distinct()
 
     override fun read(path: String): String? = texts[path]
 
@@ -172,7 +172,7 @@ internal class FakeFiles : AccountHistoryFiles {
     }
 
     override fun delete(path: String): Boolean {
-        step { texts.remove(path) }
+        step { texts.keys.removeAll { it == path || it.startsWith("$path/") } }
         return true
     }
 
