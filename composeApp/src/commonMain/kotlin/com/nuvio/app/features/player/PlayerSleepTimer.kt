@@ -99,9 +99,7 @@ internal class PlayerSleepTimer {
 /** For the timer's "End of this film": from then on the next episode does not start by itself, also not one already on its way. */
 internal fun PlayerScreenRuntime.sleepAtItemEnd() {
     sleepTimer.startUntilItemEnd()
-    if (!nextEpisodeAutoPlayAutomatic) return
-    if (nextEpisodeAutoPlayJob?.isActive == true || nextEpisodePreparation != null) nextEpisodeHeld = true
-    cancelNextEpisodeAutoPlay()
+    holdNextEpisodeByItself()
 }
 
 /**

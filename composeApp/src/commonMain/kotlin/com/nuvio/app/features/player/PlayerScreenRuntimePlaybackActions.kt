@@ -51,6 +51,7 @@ internal fun PlayerScreenRuntime.updatePlaybackSnapshot(
     playbackSnapshotMark = TimeSource.Monotonic.markNow()
     if (!playbackSnapshot.isLoading) placeRelease.answer(playbackSnapshot.positionMs, playbackSnapshot.isPlaying)
     if (placeRelease.hasJustStartedOver()) PlayerStartOver.used()
+    if (nextEpisodeSeek?.hasLanded(playbackSnapshot) == true) nextEpisodeSeek = null
     if (playbackSnapshot.isEnded) noteRecordingRetentionProgress()
     val targetPositionMs = scrubbingPositionMs ?: return true
     if (!isScrubbingTimeline && (
@@ -76,6 +77,13 @@ internal val PlayerScreenRuntime.activePlaybackKey: PlaybackKey
         episodeNumber = activeEpisodeNumber,
         playbackEngine = playbackEngineOverride,
     )
+
+/**
+ * Whether [PlayerScreenRuntime.playbackSnapshot] tells of what is active now. Just after a switch it is still the place in
+ * the last episode or source, and saving it would write that under the new one.
+ */
+internal val PlayerScreenRuntime.isSnapshotOfActive: Boolean
+    get() = playbackSnapshotKey == activePlaybackKey
 
 internal val PlayerScreenRuntime.sourcePlaybackKey: PlaybackKey
     get() = PlaybackKey(
@@ -473,6 +481,8 @@ private fun PlayerScreenRuntime.emitTrackingScrobbleTerminal(
 
 internal fun PlayerScreenRuntime.emitStopScrobbleForCurrentProgress() {
     if (isShortPlaceholderDuration(playbackSnapshot.durationMs)) return
+    // The last one's place finishes nothing here. A scrobble that runs still gets its stop.
+    if (!isSnapshotOfActive && !hasRequestedScrobbleStartForCurrentItem && !hasSentStartAboveCompletionBarForCurrentItem) return
     val progressPercent = currentPlaybackProgressPercent()
     if (
         !shouldSendStopScrobble(
@@ -587,10 +597,11 @@ internal fun PlayerScreenRuntime.emitTrackingSeekScrobbleStart() {
     if (isShortPlaceholderDuration(playbackSnapshot.durationMs)) return
     val mediaSnapshot = currentTrackingMedia
     val inputsSnapshot = snapshotTrackingScrobbleItemInputs()
+    val playbackKey = activePlaybackKey
     scope.launch {
         if (isShortPlaceholderDuration(playbackSnapshot.durationMs)) return@launch
         val media = mediaSnapshot ?: inputsSnapshot.buildMedia()
-        if (!media.hasResolvableIdentity) return@launch
+        if (!media.hasResolvableIdentity || playbackKey != activePlaybackKey) return@launch
         TrackingScrobbleCoordinator.scrobbleSeek(
             profileId = profileId,
             action = TrackingScrobbleAction.START,
@@ -666,7 +677,7 @@ internal fun PlayerScreenRuntime.flushWatchProgress(
     noteRecordingRetentionProgress(final = true)
     when (scrobbleAction) {
         TrackingScrobbleAction.PAUSE -> emitTrackingScrobblePause()
-        TrackingScrobbleAction.STOP -> if (completionPercent != null) {
+        TrackingScrobbleAction.STOP -> if (completionPercent != null && isSnapshotOfActive) {
             emitCompletionScrobbleStop(completionPercent)
         } else {
             emitStopScrobbleForCurrentProgress()
@@ -678,6 +689,7 @@ internal fun PlayerScreenRuntime.flushWatchProgress(
         TrackingScrobbleAction.STOP -> emitAddonPlayerEvent(AddonPlayerAction.STOP)
         TrackingScrobbleAction.START -> Unit
     }
+    if (!isSnapshotOfActive) return
     val snapshot = playbackSnapshot
     WatchProgressRepository.flushPlaybackProgress(
         session = playbackSessionAt(snapshot),
@@ -698,12 +710,18 @@ internal fun PlayerScreenRuntime.currentContentEndPercent(): Double? =
 
 /** [viewerTargetMs]: where the viewer's seek goes, null for one of the app's own. */
 internal fun PlayerScreenRuntime.scheduleProgressSyncAfterSeek(viewerTargetMs: Long?) {
-    if (viewerTargetMs != null) placeRelease.viewerSeeks(viewerTargetMs)
+    if (viewerTargetMs != null) {
+        placeRelease.viewerSeeks(viewerTargetMs)
+        nextEpisodeFollowsSeek(viewerTargetMs)
+    }
     val shouldRestartScrobbleAfterSeek = shouldPlay || playbackSnapshot.isPlaying
+    val playbackKey = activePlaybackKey
+    // Another episode or source can be active by now, before anything has stopped this job.
+    fun isStillThere() = playbackKey == activePlaybackKey && isSnapshotOfActive
     seekProgressSyncJob?.cancel()
     seekProgressSyncJob = scope.launch {
         delay(PlayerSeekProgressSyncDebounceMs)
-        if (isShortPlaceholderDuration(playbackSnapshot.durationMs)) return@launch
+        if (!isStillThere() || isShortPlaceholderDuration(playbackSnapshot.durationMs)) return@launch
         val snapshot = playbackSnapshot
         WatchProgressRepository.upsertPlaybackProgress(
             session = playbackSessionAt(snapshot),
@@ -723,7 +741,7 @@ internal fun PlayerScreenRuntime.scheduleProgressSyncAfterSeek(viewerTargetMs: L
         }
 
         val media = currentTrackingMedia ?: currentTrackingMedia()
-        if (!media.hasResolvableIdentity) return@launch
+        if (!media.hasResolvableIdentity || !isStillThere()) return@launch
         val stopEvent = TrackingScrobbleEvent(
             media = media,
             progressPercent = progressPercent.toDouble(),
@@ -731,13 +749,13 @@ internal fun PlayerScreenRuntime.scheduleProgressSyncAfterSeek(viewerTargetMs: L
             playbackId = scrobblePlaybackId,
         )
         scope.launch {
-            if (isShortPlaceholderDuration(playbackSnapshot.durationMs)) return@launch
+            if (!isStillThere() || isShortPlaceholderDuration(playbackSnapshot.durationMs)) return@launch
             TrackingScrobbleCoordinator.scrobbleSeek(
                 profileId = profileId,
                 action = TrackingScrobbleAction.STOP,
                 event = stopEvent,
             )
-            if (!shouldRestartScrobbleAfterSeek || !shouldPlay || playbackSnapshot.isEnded ||
+            if (!isStillThere() || !shouldRestartScrobbleAfterSeek || !shouldPlay || playbackSnapshot.isEnded ||
                 isShortPlaceholderDuration(playbackSnapshot.durationMs)
             ) return@launch
             if (playbackSnapshot.isPlaying) {
@@ -757,6 +775,7 @@ internal fun PlayerScreenRuntime.scheduleProgressSyncAfterSeek(viewerTargetMs: L
 }
 
 internal fun PlayerScreenRuntime.persistPlaybackProgressTick() {
+    if (!isSnapshotOfActive) return
     val now = WatchProgressClock.nowEpochMs()
     if (now - lastProgressPersistEpochMs < PlaybackProgressPersistIntervalMs) return
     lastProgressPersistEpochMs = now
@@ -772,7 +791,7 @@ internal fun PlayerScreenRuntime.persistPlaybackProgressTick() {
 
 /** Kept separate from Live TV's intentionally disabled account/provider watch progress. */
 private fun PlayerScreenRuntime.noteRecordingRetentionProgress(final: Boolean = false) {
-    if (activeVideoId?.startsWith("recording:") != true) return
+    if (activeVideoId?.startsWith("recording:") != true || !isSnapshotOfActive) return
     // Where you'd got to follows the recording to your other devices (account sync).
     com.nuvio.app.features.livetv.record.RecordingResume.note(
         activeVideoId.orEmpty().removePrefix("recording:"), playbackSnapshot.positionMs, playbackSnapshot.durationMs,

@@ -128,6 +128,7 @@ internal fun PlayerScreenRuntime.BindPlayerRuntimeEffects() {
     LaunchedEffect(activePlaybackKey, activeSourceUrl, activeSourceAudioUrl, activeSourceHeaders, activeSourceResponseHeaders) {
         cancelLiveEndReconnect(resetAttempts = true)
         errorMessage = null
+        heldBackError = null
         playerController = null
         playerControllerSourceUrl = null
         playbackSnapshot = PlayerPlaybackSnapshot(isLoading = windowStopped == null)
@@ -160,6 +161,7 @@ internal fun PlayerScreenRuntime.BindPlayerRuntimeEffects() {
         accumulatedSeekResetJob?.cancel()
         accumulatedSeekResetJob = null
         accumulatedSeekState = null
+        nextEpisodeSeek = null
         speedBoostRestoreSpeed = null
         preferredAudioSelectionApplied = false
         appliedAudioPreferences = null
@@ -596,6 +598,8 @@ private fun PlayerScreenRuntime.BindPlayerUiVisibilityEffects() {
         snapshotSignals.isEnded,
         snapshotSignals.durationMs,
     ) {
+        // Still the last episode's or source's: nothing of it is told under the new one. Empty, it does no harm.
+        if (playbackSnapshotKey != null && !isSnapshotOfActive) return@LaunchedEffect
         ServerPlayback.onPlaybackSnapshot(
             url = activeSourceUrl,
             positionMs = playbackSnapshot.positionMs,
@@ -937,6 +941,10 @@ private fun PlayerScreenRuntime.BindPlayerMetadataAndSkipEffects() {
         followNextEpisodeThreshold()
     }
 
+    LaunchedEffect(heldBackError, isViewersChoiceOnItsWay) {
+        showHeldBackError()
+    }
+
     LaunchedEffect(stillWatchingCountdown != null, playbackSnapshot.isPlaying) {
         onStillWatchingPlaybackChanged(playbackSnapshot.isPlaying)
     }
@@ -1085,6 +1093,7 @@ internal fun PlayerScreenRuntime.tryRefreshExpiredLinkAfterError(message: String
     val episode = activeEpisodeNumber
 
     errorMessage = null
+    heldBackError = HeldBackError(failedUrl, message)
     controlsVisible = !playerControlsLocked
 
     credentialRefreshJob = scope.launch {
@@ -1151,11 +1160,12 @@ internal fun PlayerScreenRuntime.tryRefreshExpiredLinkAfterError(message: String
                 return@launch
             }
 
-            playReplacementSource(stream, refreshedUrl, currentVideoId)
+            if (activeSourceUrl == failedUrl) playReplacementSource(stream, refreshedUrl, currentVideoId)
         } finally {
             PlayerStreamsRepository.stopSourcesLoading()
         }
     }
+    linkRefreshJob = credentialRefreshJob
     return true
 }
 
@@ -1168,9 +1178,11 @@ private fun PlayerScreenRuntime.retryOnDemandPortalAfterError(message: String?):
     if (credentialRefreshJob?.isActive == true) return true
     val failedUrl = activeSourceUrl
     val position = playbackSnapshot.positionMs.coerceAtLeast(0)
+    heldBackError = HeldBackError(failedUrl, message)
     credentialRefreshJob = scope.launch {
         try {
             val request = com.nuvio.app.features.livetv.ondemand.OnDemandPlayback.fallbackFor(failedUrl)
+            if (activeSourceUrl != failedUrl) return@launch
             if (request == null) {
                 errorMessage = getString(Res.string.livetv_error_title_unplayable)
                 controlsVisible = !playerControlsLocked
@@ -1187,6 +1199,7 @@ private fun PlayerScreenRuntime.retryOnDemandPortalAfterError(message: String?):
         } catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled }
         catch (_: Exception) { errorMessage = getString(Res.string.livetv_error_renew) }
     }
+    linkRefreshJob = credentialRefreshJob
     return true
 }
 
@@ -1318,8 +1331,11 @@ private fun PlayerScreenRuntime.retryServerSourceAfterError(message: String?): B
     credentialRefreshAttemptedSourceUrl = failedUrl
     val savedPositionMs = playbackSnapshot.positionMs.coerceAtLeast(0L)
     errorMessage = null
+    heldBackError = HeldBackError(failedUrl, message)
     credentialRefreshJob = scope.launch {
         val playback = ServerPlayback.fallback(failedUrl)
+        // Not stopped: a session that never played would report 0:00 and could clear the place on the server.
+        if (activeSourceUrl != failedUrl) return@launch
         if (playback == null) {
             errorMessage = message
             controlsVisible = !playerControlsLocked
@@ -1332,6 +1348,7 @@ private fun PlayerScreenRuntime.retryServerSourceAfterError(message: String?): B
         activeInitialPositionMs = savedPositionMs
         activeInitialProgressFraction = null
     }
+    linkRefreshJob = credentialRefreshJob
     return true
 }
 

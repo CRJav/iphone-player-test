@@ -54,10 +54,12 @@ internal class PlayerPlaceRelease(isStartOver: Boolean = false) {
         )
     }
 
-    /** From the place now, or from where the last seek still goes. */
-    fun viewerSeeksBy(offsetMs: Long) {
+    /** From the place now, or from where the last seek still goes. Returns where this one goes. */
+    fun viewerSeeksBy(offsetMs: Long): Long {
         val fromMs = seek?.takeUnless { it.hasLanded }?.targetMs ?: lastMs
-        viewerSeeks((fromMs + offsetMs).coerceAtLeast(0L))
+        val targetMs = (fromMs + offsetMs).coerceAtLeast(0L)
+        viewerSeeks(targetMs)
+        return targetMs
     }
 
     /** Every answer of the engine about a source that is loaded. */

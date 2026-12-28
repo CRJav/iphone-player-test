@@ -363,16 +363,100 @@ class PlayerScreenRuntimeStateTest {
         runtime.hears(inTheCredits)
         runtime.hears(inTheCredits.copy(isLoading = true, isPlaying = false))
         var opened = 0
-        runtime.isScrubbingTimeline = true
         runtime.launchPreparation(nextEpisode = true) {
             runtime.openPreparedEpisode(runtime.activePlaybackKey, "next", automatic = true, playsOnlyBuffer = true) { opened += 1 }
         }
-        advanceTimeBy(1_000L)
-        assertEquals(0, opened)
-        runtime.isScrubbingTimeline = false
-        advanceTimeBy(1_000L)
+        runCurrent()
         assertEquals(1, opened)
         search.cancel()
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun goingBackOnUsenetStopsTheNextEpisodeBeforeItTakesTheSession() = runTest {
+        // Dragging stops it at once, a seek only when it leads to before the credits.
+        val ways = listOf<PlayerScreenRuntime.() -> Unit>(
+            { scrubTimeline(1_185_000L, usenetOnScreen = true) },
+            { nextEpisodeFollowsSeek(60_000L, usenetOnScreen = true) },
+        )
+        for (goBack in ways) {
+            val search = Job()
+            val runtime = runtimeWithNextEpisodeOnItsWay(search).apply { scope = backgroundScope }
+            val ready = CompletableDeferred<Unit>()
+            var opened = 0
+            val preparation = runtime.preparesNextByItself(ready) { opened += 1 }
+            runtime.nextEpisodeFollowsSeek(1_195_000L, usenetOnScreen = true)
+            runtime.nextEpisodeFollowsSeek(60_000L, usenetOnScreen = false)
+            runtime.scrubTimeline(60_000L, usenetOnScreen = false)
+            runtime.isScrubbingTimeline = false
+            assertTrue(preparation.isActive)
+
+            runtime.goBack()
+            assertTrue(preparation.isCancelled)
+            assertTrue(search.isCancelled)
+            assertTrue(runtime.nextEpisodeHeld)
+            ready.complete(Unit)
+            advanceTimeBy(1_000L)
+            assertEquals(0, opened)
+        }
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun aStoppedNextEpisodeIsDecidedAgainOnlyWhereTheSeekLands() = runTest {
+        fun runtimeAfterADragTo(targetMs: Long) = runtimeWithNextEpisodeOnItsWay(Job()).apply {
+            scope = backgroundScope
+            playerSettingsUiState = playerSettingsUiState.copy(streamAutoPlayNextEpisodeEnabled = true)
+            hears(inTheCredits)
+            scrubTimeline(targetMs, usenetOnScreen = true)
+            finishTimelineScrub(targetMs)
+            nextEpisodeFollowsSeek(targetMs, usenetOnScreen = true)
+        }
+
+        val inside = runtimeAfterADragTo(1_196_000L)
+        // Still the old place, then the loading.
+        inside.hears(inTheCredits.copy(positionMs = 1_190_250L))
+        inside.hears(inTheCredits.copy(isLoading = true, positionMs = 1_196_000L))
+        assertTrue(inside.holdsNextEpisode)
+        assertFalse(inside.nextEpisodeAutoPlayAutomatic)
+        // Landed beside the target, in the credits: it starts again.
+        inside.hears(inTheCredits.copy(positionMs = 1_194_500L))
+        assertFalse(inside.holdsNextEpisode)
+        assertTrue(inside.nextEpisodeAutoPlayAutomatic)
+        assertFalse(inside.nextEpisodeHeld)
+
+        val before = runtimeAfterADragTo(60_000L)
+        before.hears(inTheCredits)
+        assertTrue(before.holdsNextEpisode)
+        before.hears(inTheCredits.copy(positionMs = 60_000L))
+        assertFalse(before.holdsNextEpisode)
+        assertFalse(before.nextEpisodeHeld)
+        assertFalse(before.showNextEpisodeCard)
+        assertFalse(before.nextEpisodeAutoPlayAutomatic)
+    }
+
+    @Test
+    fun aSeekThatNeverLandsHoldsTheNextEpisodeOnlyToTheEnd() {
+        val seek = NextEpisodeSeek(fromMs = 1_190_000L, targetMs = 60_000L, fromEnd = false)
+        assertFalse(seek.hasLanded(inTheCredits.copy(positionMs = 1_199_000L)))
+        assertTrue(seek.hasLanded(inTheCredits.copy(isEnded = true)))
+        // From the end back: the end from before doesn't count.
+        val fromEnd = NextEpisodeSeek(fromMs = 1_200_000L, targetMs = 0L, fromEnd = true)
+        assertFalse(fromEnd.hasLanded(inTheCredits.copy(isEnded = true)))
+        assertTrue(fromEnd.hasLanded(inTheCredits.copy(positionMs = 0L)))
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun aTappedNextEpisodeGoesOnWhenTheViewerSeeksOnUsenet() = runTest {
+        val runtime = runtimeWithNextEpisodeOnItsWay(Job()).apply { scope = backgroundScope }
+        val tapped = runtime.preparesNextByItself(CompletableDeferred()) {}
+        runtime.viewerTakesNextEpisode()
+        runtime.scrubTimeline(60_000L, usenetOnScreen = true)
+        runtime.nextEpisodeFollowsSeek(60_000L, usenetOnScreen = true)
+        assertTrue(tapped.isActive)
+        assertFalse(runtime.nextEpisodeHeld)
+        tapped.cancel()
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -677,6 +761,90 @@ class PlayerScreenRuntimeStateTest {
         val other = runtime.launchPreparation(nextEpisode = false) { awaitCancellation() }
         assertFalse(runtime.isNextEpisodeOnItsWay)
         other.cancel()
+    }
+
+    private val failedUrl = "https://example.com/video.mp4"
+
+    /** The source on screen failed, and the app looks for another one in every way at once. */
+    private fun PlayerScreenRuntime.looksForAnotherSource(): List<Job> {
+        val jobs = List(3) { Job() }
+        sourceFallbackJob = jobs[0]
+        usenetFallbackJob = jobs[1]
+        linkRefreshJob = jobs[2]
+        heldBackError = HeldBackError(failedUrl, "failed")
+        return jobs
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun everyChoiceOfTheViewerStopsTheAppsOwnSearchForASource() = runTest {
+        val episode = MetaVideo(id = "tt1234567:1:3", title = "Episode 3", season = 1, episode = 3)
+        val nothingToOpen = StreamItem(addonName = "Addon", addonId = "addon")
+        val choices = listOf<PlayerScreenRuntime.() -> Unit>(
+            { switchToSource(nothingToOpen) },
+            { switchToEpisodeStream(nothingToOpen, episode) },
+            // A tap on the card, while the app searches by itself.
+            {
+                nextEpisodeAutoPlaySearching = true
+                playNextEpisode()
+            },
+            // The same without a search; also what every switch of episode does.
+            { playNextEpisode() },
+            { restartSourceFallback("https://example.com/3.mp4", autoSelection = null) },
+        )
+        for (choose in choices) {
+            val search = Job()
+            val runtime = runtimeWithNextEpisodeOnItsWay(search).apply { scope = backgroundScope }
+            val jobs = runtime.looksForAnotherSource()
+            runtime.choose()
+            assertTrue(jobs.all { it.isCancelled })
+            assertEquals(true, runtime.heldBackError?.isDue)
+            search.cancel()
+        }
+    }
+
+    @Test
+    fun aSwitchOfTheAppsOwnDoesNotStopItself() {
+        val runtime = PlayerScreenRuntime(testPlayerScreenArgs())
+        runtime.playerSettingsUiState = runtime.playerSettingsUiState.copy(streamReuseLastLinkEnabled = false)
+        val jobs = runtime.looksForAnotherSource()
+        val url = "https://example.com/other.mp4"
+        runtime.playReplacementSource(StreamItem(url = url, addonName = "Addon", addonId = "addon"), url, "tt1234567")
+        assertEquals(url, runtime.activeSourceUrl)
+        assertTrue(jobs.all { it.isActive })
+        jobs.forEach { it.cancel() }
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun theErrorShowsAgainWhenTheChosenSourceFailsToo() = runTest {
+        val runtime = PlayerScreenRuntime(testPlayerScreenArgs()).apply { scope = backgroundScope }
+        runtime.looksForAnotherSource()
+        // While the app still looks, nothing is due.
+        runtime.showHeldBackError()
+        assertNull(runtime.errorMessage)
+
+        val ready = CompletableDeferred<Unit>()
+        runtime.cancelSourceFallback()
+        runtime.launchPreparation(nextEpisode = false) { ready.await() }
+        runtime.showHeldBackError()
+        assertNull(runtime.errorMessage)
+        ready.complete(Unit)
+        runCurrent()
+        runtime.showHeldBackError()
+        assertEquals("failed", runtime.errorMessage)
+
+        // Not over a source that opened, and not over a film that plays after all.
+        val opened = PlayerScreenRuntime(testPlayerScreenArgs())
+        opened.heldBackError = HeldBackError(failedUrl, "failed", isDue = true)
+        opened.activeSourceUrl = "https://example.com/new.mp4"
+        opened.showHeldBackError()
+        assertNull(opened.errorMessage)
+        val plays = PlayerScreenRuntime(testPlayerScreenArgs())
+        plays.heldBackError = HeldBackError(failedUrl, "failed", isDue = true)
+        plays.updatePlaybackSnapshot(inTheCredits)
+        plays.showHeldBackError()
+        assertNull(plays.errorMessage)
     }
 
     @Test

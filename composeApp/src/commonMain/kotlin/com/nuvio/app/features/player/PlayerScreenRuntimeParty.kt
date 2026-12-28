@@ -262,6 +262,7 @@ internal fun PlayerScreenRuntime.BindPartyEffects() {
             override fun handleSeekTo(positionMs: Long): Boolean {
                 if (!isPartySynced) {
                     placeRelease.viewerSeeks(positionMs)
+                    nextEpisodeFollowsSeek(positionMs)
                     return false
                 }
                 val targetMs = if (isPartyControlLocked) ownSeekTarget(positionMs) else positionMs
@@ -275,7 +276,7 @@ internal fun PlayerScreenRuntime.BindPartyEffects() {
 
             override fun handleSeekBy(offsetMs: Long): Boolean {
                 if (!isPartySynced) {
-                    placeRelease.viewerSeeksBy(offsetMs)
+                    nextEpisodeFollowsSeek(placeRelease.viewerSeeksBy(offsetMs))
                     return false
                 }
                 this@BindPartyEffects.seekBy(offsetMs)
@@ -415,6 +416,7 @@ internal fun PlayerScreenRuntime.BindPartyEffects() {
                 applyPartyPaused(playback.paused, force = forced)
                 val own = playback.memberId == party.memberId && !forced
                 if ((!own || playback.paused) && abs(snapshot.positionMs - expected) > PartySync.PAUSED_TOLERANCE_MS) {
+                    nextEpisodeFollowsSeek(expected)
                     controller.seekTo(if (playback.paused) expected else expected + seekLeadMs)
                     measureSeekLead = !playback.paused
                 }
@@ -469,6 +471,7 @@ internal fun PlayerScreenRuntime.BindPartyEffects() {
                     partyLog.i { "Seeking $drift ms back into sync with ${seekLeadMs} ms lead" }
                     clearPartyNudge(playback)
                     val target = if (playback.paused) correction.positionMs else correction.positionMs + seekLeadMs
+                    nextEpisodeFollowsSeek(target)
                     controller.seekTo(if (snapshot.durationMs > 0L) target.coerceAtMost(snapshot.durationMs) else target)
                     lastSeek = clock.markNow()
                     measureSeekLead = !playback.paused

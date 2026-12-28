@@ -57,6 +57,45 @@ internal suspend fun <T : Any, F : Any> resolveWithSourceFallback(
     }
 }
 
+/** The error of the source at [url]. [isDue]: the app no longer looks for another one, as the viewer has chosen something. */
+internal data class HeldBackError(val url: String, val message: String?, val isDue: Boolean = false)
+
+/**
+ * With every choice of the viewer, as they make it, and every switch: what the app looks for in place of a source that
+ * failed doesn't open any more. Should the choice fail, [showHeldBackError] tells what is wrong with the one on screen.
+ */
+internal fun PlayerScreenRuntime.cancelSourceFallback() {
+    val running = listOfNotNull(sourceFallbackJob, usenetFallbackJob, linkRefreshJob).filter { it.isActive }
+    sourceFallbackJob = null
+    usenetFallbackJob = null
+    linkRefreshJob = null
+    if (running.isEmpty()) return
+    running.forEach { it.cancel() }
+    heldBackError = heldBackError?.copy(isDue = true)
+}
+
+/** What the viewer chose last is searched for or prepared: a source, the next episode by a tap, one from the list. */
+internal val PlayerScreenRuntime.isViewersChoiceOnItsWay: Boolean
+    get() = sourcePreparation != null || (isNextEpisodeOnItsWay && !nextEpisodeAutoPlayAutomatic)
+
+/** True when no fallback may start for [failedUrl], as the viewer's choice comes first. */
+internal fun PlayerScreenRuntime.waitsForViewersChoice(failedUrl: String, message: String?): Boolean {
+    if (!isViewersChoiceOnItsWay) return false
+    heldBackError = HeldBackError(failedUrl, message, isDue = true)
+    return true
+}
+
+/** The viewer's choice didn't open, so the source that failed is still on screen. */
+internal fun PlayerScreenRuntime.showHeldBackError() {
+    val error = heldBackError?.takeIf { it.isDue } ?: return
+    if (isViewersChoiceOnItsWay) return
+    heldBackError = null
+    // It can play after all, when it was only slow to start.
+    if (error.url != activeSourceUrl || errorMessage != null || playbackSnapshot.isPlaying) return
+    errorMessage = error.message
+    controlsVisible = !playerControlsLocked
+}
+
 /**
  * Starts the fallback over for a source that replaced the playing one in place, such as the next
  * episode. Only a source auto source selection picked falls back, [autoSelection] then holds the
@@ -66,7 +105,7 @@ internal fun PlayerScreenRuntime.restartSourceFallback(
     sourceUrl: String,
     autoSelection: PlayerSourceFallbackTried?,
 ) {
-    sourceFallbackJob?.cancel()
+    cancelSourceFallback()
     autoSelectedSourceUrl = sourceUrl.takeIf { autoSelection != null && it.isNotBlank() }
     sourceFallbackAttempts = autoSelection?.attempts ?: 0
     sourceFallbackTriedKeys.clear()

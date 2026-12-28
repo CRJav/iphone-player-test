@@ -28,6 +28,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.math.abs
 
 /** Null while it can't be told: the player loads, looks for its place or shows an error. */
 internal fun PlayerScreenRuntime.isAtNextEpisodeThreshold(): Boolean? {
@@ -59,14 +60,62 @@ internal fun PlayerScreenRuntime.isAtNextEpisodeThreshold(): Boolean? {
             preloadNextEpisodeSources()
         }
     }
-    return playbackSnapshot.isEnded || PlayerNextEpisodeRules.shouldShowNextEpisodeCard(
-        positionMs = playbackSnapshot.positionMs,
+    return playbackSnapshot.isEnded || isPastNextEpisodeThreshold(playbackSnapshot.positionMs)
+}
+
+private fun PlayerScreenRuntime.isPastNextEpisodeThreshold(positionMs: Long): Boolean =
+    PlayerNextEpisodeRules.shouldShowNextEpisodeCard(
+        positionMs = positionMs,
         durationMs = playbackSnapshot.durationMs,
         skipIntervals = skipIntervals,
         thresholdMode = playerSettingsUiState.nextEpisodeThresholdMode,
         thresholdPercent = playerSettingsUiState.nextEpisodeThresholdPercent,
         thresholdMinutesBeforeEnd = playerSettingsUiState.nextEpisodeThresholdMinutesBeforeEnd,
     )
+
+private const val SEEK_LANDED_MS = 2_000L
+
+/** A seek of the viewer, or of a party, from [fromMs] to [targetMs]. The player tells of the old place until it has landed. */
+internal class NextEpisodeSeek(private val fromMs: Long, private val targetMs: Long, private val fromEnd: Boolean) {
+    /** Nearer to the target than to where it began: a source can land beside it, and one that can't seek plays on. */
+    fun hasLanded(snapshot: PlayerPlaybackSnapshot): Boolean = when {
+        // The end from before the seek, or a new one.
+        snapshot.isEnded -> !fromEnd
+        snapshot.isLoading -> false
+        else -> abs(snapshot.positionMs - targetMs) <= maxOf(abs(snapshot.positionMs - fromMs), SEEK_LANDED_MS)
+    }
+}
+
+/** The next episode on its way by itself stops. Whether it starts is decided again once nothing [holdsNextEpisode]. */
+internal fun PlayerScreenRuntime.holdNextEpisodeByItself() {
+    if (!nextEpisodeAutoPlayAutomatic) return
+    if (nextEpisodeAutoPlayJob?.isActive == true || nextEpisodePreparation != null) nextEpisodeHeld = true
+    cancelNextEpisodeAutoPlay()
+}
+
+/**
+ * The viewer drags the timeline. The Usenet engine keeps one session: once that of the next episode opens, the one on
+ * screen can't load any more. So with a Usenet link [usenetOnScreen] the next one stops before the viewer goes elsewhere.
+ * One they tapped or picked goes on.
+ */
+internal fun PlayerScreenRuntime.scrubTimeline(
+    positionMs: Long,
+    usenetOnScreen: Boolean = UsenetPlayback.isEngineUrl(activeSourceUrl),
+) {
+    isScrubbingTimeline = true
+    scrubbingPositionMs = positionMs
+    if (usenetOnScreen) holdNextEpisodeByItself()
+}
+
+/** As in [scrubTimeline], for a seek to before the credits. What is held then waits until the seek has landed. */
+internal fun PlayerScreenRuntime.nextEpisodeFollowsSeek(
+    targetMs: Long,
+    usenetOnScreen: Boolean = UsenetPlayback.isEngineUrl(activeSourceUrl),
+) {
+    if (!usenetOnScreen) return
+    if (!isPastNextEpisodeThreshold(targetMs)) holdNextEpisodeByItself()
+    if (!nextEpisodeHeld) return
+    nextEpisodeSeek = NextEpisodeSeek(playbackSnapshot.positionMs, targetMs, fromEnd = playbackSnapshot.isEnded)
 }
 
 /** Its source is searched for, its countdown runs, or the source chosen is being prepared. */
@@ -148,6 +197,7 @@ internal fun PlayerScreenRuntime.cancelNextEpisodePreparation() {
  */
 internal fun PlayerScreenRuntime.viewerTakesNextEpisode() {
     if (nextEpisodeInfo?.hasAired != true) return
+    cancelSourceFallback()
     sleepTimer.viewerChose()
     nextEpisodeAskedByViewer = true
     nextEpisodeAutoPlayAutomatic = false
@@ -176,7 +226,7 @@ internal fun PlayerScreenRuntime.stillWantsNextEpisode(
 /**
  * [stillWantsNextEpisode], once that can be told or the episode has ended. The caller limits the time. Reads the player
  * itself on every turn: with the app in the background no effect would start again. With [playsOnlyBuffer] the episode on
- * screen can't load any more, so waiting for that would leave it standing: only a scrub of the viewer is waited for.
+ * screen can't load any more, so nothing is waited for. A viewer who goes back has stopped it before ([scrubTimeline]).
  */
 internal suspend fun PlayerScreenRuntime.awaitNextEpisode(
     playbackKey: PlaybackKey,
@@ -186,7 +236,7 @@ internal suspend fun PlayerScreenRuntime.awaitNextEpisode(
 ): Boolean {
     while (true) {
         stillWantsNextEpisode(playbackKey, nextVideoId, automatic)?.let { return it }
-        if (playsOnlyBuffer && !isScrubbingTimeline) return true
+        if (playsOnlyBuffer) return true
         if (playbackSnapshot.isEnded && playbackSnapshotKey == activePlaybackKey && !isScrubbingTimeline && errorMessage == null) return true
         delay(NEXT_EPISODE_WAIT_STEP_MS)
     }
@@ -214,7 +264,8 @@ internal fun PlayerScreenRuntime.readsSourcesOfAnother(videoId: String?): Boolea
 
 /** Nothing starts by itself now, also as a source the viewer chose comes first. It is decided again once this is over. */
 internal val PlayerScreenRuntime.holdsNextEpisode: Boolean
-    get() = sleepTimer.holdsNextEpisode || sourcePreparation != null || readsSourcesOfAnother(nextEpisodeInfo?.videoId)
+    get() = sleepTimer.holdsNextEpisode || sourcePreparation != null || nextEpisodeSeek != null ||
+        readsSourcesOfAnother(nextEpisodeInfo?.videoId)
 
 /**
  * The viewer opens the sources of [videoId] in the list. Those of another episode take the place of the results the search
@@ -234,7 +285,8 @@ internal fun PlayerScreenRuntime.viewerReadsSourcesOf(videoId: String) {
 internal fun PlayerScreenRuntime.followNextEpisodeThreshold() {
     val isDue = if (nextEpisodeInfo == null || nextEpisodeCardDismissed || sleepTimer.hasStopped) false else isAtNextEpisodeThreshold()
     if (nextEpisodeAutoPlayAutomatic &&
-        (isDue == false || !playerSettingsUiState.streamAutoPlayNextEpisodeEnabled)
+        // A guest who has just joined doesn't get it, so it doesn't take the Usenet session either.
+        (isDue == false || !playerSettingsUiState.streamAutoPlayNextEpisodeEnabled || isPartyControlLocked)
     ) {
         cancelNextEpisodeAutoPlay()
     }

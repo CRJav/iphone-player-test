@@ -185,7 +185,10 @@ internal fun PlayerScreenRuntime.togglePlayback() {
         if (playbackSnapshot.isEnded && isContinuousLivePlayback) {
             restartLiveSourceByUser()
         } else {
-            if (playbackSnapshot.isEnded) playerController?.seekTo(0L)
+            if (playbackSnapshot.isEnded) {
+                nextEpisodeFollowsSeek(0L)
+                playerController?.seekTo(0L)
+            }
             playerController?.play()
         }
     }
@@ -208,7 +211,10 @@ internal fun PlayerScreenRuntime.setPlaybackPlaying(playing: Boolean) {
     if (restart && isContinuousLivePlayback) {
         restartLiveSourceByUser()
     } else {
-        if (restart) playerController?.seekTo(0L)
+        if (restart) {
+            nextEpisodeFollowsSeek(0L)
+            playerController?.seekTo(0L)
+        }
         if (playing) playerController?.play() else playerController?.pause()
     }
     // A seek issued just before may not be reflected in the playback snapshot yet.

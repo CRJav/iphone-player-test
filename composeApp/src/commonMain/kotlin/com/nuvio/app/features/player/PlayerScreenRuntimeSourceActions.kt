@@ -289,6 +289,8 @@ internal fun PlayerScreenRuntime.switchToP2pSourceStream(stream: StreamItem) {
         pendingP2pSwitch = PendingPlayerP2pSwitch(stream = stream, episode = null, isAutoPlay = false)
         return
     }
+    // Also when the viewer first had to allow torrents.
+    cancelSourceFallback()
     opensAnother()
     val currentPositionMs = playbackSnapshot.positionMs.coerceAtLeast(0L)
     flushWatchProgress()
@@ -386,6 +388,7 @@ internal fun PlayerScreenRuntime.switchToSource(
     isPrepared: Boolean = false,
 ) {
     if (!isPrepared) cancelSourcePreparation()
+    cancelSourceFallback()
     // Also a search, which could open the next episode while this source is prepared.
     cancelNextEpisodeAutoPlay()
     if (stream.stalkerMediaPolicy == null) credentialRefreshJob?.cancel()
@@ -483,6 +486,7 @@ internal fun PlayerScreenRuntime.switchToEpisodeStream(
     // else may open instead.
     if (autoSelection == null && !isPrepared) {
         cancelNextEpisodeAutoPlay()
+        cancelSourceFallback()
         preparesPickedEpisode = true
     }
     if (stream.stalkerMediaPolicy == null) credentialRefreshJob?.cancel()
@@ -685,6 +689,7 @@ internal fun PlayerScreenRuntime.playNextEpisode(automatic: Boolean = false) {
     cancelNextEpisodePreparation()
     if (!automatic) {
         cancelSourcePreparation()
+        cancelSourceFallback()
         sleepTimer.viewerChose()
     }
     nextEpisodeHeld = false

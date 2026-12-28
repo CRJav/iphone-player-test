@@ -3,14 +3,19 @@ package com.nuvio.app.features.player
 import android.app.Application
 import android.content.Context
 import androidx.compose.ui.Modifier
+import com.nuvio.app.features.profiles.ProfileRepository
 import com.nuvio.app.features.streams.StreamAutoPlayMode
 import com.nuvio.app.features.streams.StreamItem
 import com.nuvio.app.features.watchprogress.WatchProgressRepository
 import com.nuvio.app.features.watchprogress.WatchProgressStorage
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
@@ -20,6 +25,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -159,6 +165,57 @@ class PlayerSourceFallbackTest {
         assertFalse(runtime.tryFallbackToNextSourceAfterError("failed"))
     }
 
+    @Test
+    fun noFallbackStartsWhileTheViewersChoiceIsPrepared() {
+        val runtime = runtime()
+        // As after the time limit for a source that doesn't start.
+        runtime.launchPreparation(nextEpisode = false) { awaitCancellation() }
+        assertTrue(runtime.tryFallbackToNextSourceAfterError("failed"))
+        assertNull(runtime.sourceFallbackJob)
+        assertNull(runtime.errorMessage)
+
+        runtime.cancelSourcePreparation()
+        runtime.showHeldBackError()
+        assertEquals("failed", runtime.errorMessage)
+    }
+
+    private val halfway = PlayerPlaybackSnapshot(isLoading = false, isPlaying = true, positionMs = 3_600_000L, durationMs = 7_200_000L)
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun aSeekIsSavedForTheEpisodeItWasMadeIn() = runTest {
+        val runtime = runtime().apply { scope = backgroundScope }
+        runtime.updatePlaybackSnapshot(halfway)
+        runtime.scheduleProgressSyncAfterSeek(viewerTargetMs = 3_600_000L)
+        advanceTimeBy(PlayerSeekProgressSyncDebounceMs + 1L)
+        assertEquals(3_600_000L, assertNotNull(WatchProgressRepository.progressForVideo("tt2026")).lastPositionMs)
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun nothingIsSavedUnderTheNextEpisodeWithThePlaceOfTheLast() = runTest {
+        val runtime = runtime().apply { scope = backgroundScope }
+        runtime.updatePlaybackSnapshot(halfway)
+        runtime.scheduleProgressSyncAfterSeek(viewerTargetMs = 3_600_000L)
+        // What a switch does at once; the rest waits until the player is drawn again.
+        runtime.activeVideoId = "tt2026:1:2"
+        runtime.activeSourceUrl = "https://example.com/next.mkv"
+        runtime.flushWatchProgress()
+        runtime.persistPlaybackProgressTick()
+        advanceTimeBy(PlayerSeekProgressSyncDebounceMs + 1L)
+        assertNull(WatchProgressRepository.progressForVideo("tt2026:1:2"))
+
+        // Also once the new one has answered: that seek wasn't made in it.
+        runtime.scheduleProgressSyncAfterSeek(viewerTargetMs = null)
+        runtime.activeVideoId = "tt2026:1:3"
+        runtime.updatePlaybackSnapshot(halfway)
+        advanceTimeBy(PlayerSeekProgressSyncDebounceMs + 1L)
+        assertNull(WatchProgressRepository.progressForVideo("tt2026:1:3"))
+
+        runtime.flushWatchProgress()
+        assertNotNull(WatchProgressRepository.progressForVideo("tt2026:1:3"))
+    }
+
     private fun settings() = PlayerSettingsUiState(
         streamAutoPlayMode = StreamAutoPlayMode.FIRST_STREAM,
         streamAutoPlayFallbackOnFailure = true,
@@ -184,7 +241,7 @@ class PlayerSourceFallbackTest {
 
     private fun runtime(autoSelected: Boolean = true, initialPositionMs: Long = 0L) = PlayerScreenRuntime(
         PlayerScreenArgs(
-            profileId = 1,
+            profileId = ProfileRepository.activeProfileId,
             title = "Movie",
             sourceUrl = failedUrl,
             sourceAudioUrl = null,

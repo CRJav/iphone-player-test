@@ -88,17 +88,22 @@ internal fun PlayerScreenRuntime.tryNextUsenetReleaseAfterError(message: String?
     val videoId = activeVideoId ?: return false
     val season = activeSeasonNumber
     val episode = activeEpisodeNumber
+    if (waitsForViewersChoice(failedUrl, message)) return true
     session.playbackFailed()
     errorMessage = null
+    heldBackError = HeldBackError(failedUrl, message)
 
     usenetFallbackJob = scope.launch {
         val next = session.resolveNext { candidate, attempt ->
             NuvioToastController.show(UsenetPlayback.nextReleaseMessage(attempt, session.lastFailureReason))
             UsenetPlayback.prepare(candidate, season, episode)
         }
-        // The user switched source or left meanwhile; that choice wins.
-        if (activeSourceUrl != failedUrl || usenetFallbackSession !== session) return@launch
         val url = next?.playableDirectUrl
+        // The user switched source or left meanwhile; that choice wins.
+        if (activeSourceUrl != failedUrl || usenetFallbackSession !== session) {
+            if (url != null) UsenetPlayback.drop(url)
+            return@launch
+        }
         if (next == null || url.isNullOrBlank()) {
             errorMessage = UsenetPlayback.exhaustedMessage(session, otherwise = message)
             controlsVisible = !playerControlsLocked
@@ -127,6 +132,7 @@ internal fun PlayerScreenRuntime.tryFallbackToNextSourceAfterError(message: Stri
     if (failedUrl.isBlank() || failedUrl != autoSelectedSourceUrl) return false
     if (sourceFallbackAttempts >= settings.streamAutoPlayFallbackMaxSources) return false
     val videoId = activeVideoId ?: return false
+    if (waitsForViewersChoice(failedUrl, message)) return true
 
     activeStream?.playerSourceIdentityKey()?.let(sourceFallbackTriedKeys::add)
     val failedInfoHash = activeStream?.p2pInfoHash ?: currentStreamInfoHash
@@ -134,6 +140,7 @@ internal fun PlayerScreenRuntime.tryFallbackToNextSourceAfterError(message: Stri
     val season = activeSeasonNumber
     val episode = activeEpisodeNumber
     errorMessage = null
+    heldBackError = HeldBackError(failedUrl, message)
 
     sourceFallbackJob = scope.launch {
         try {
@@ -146,7 +153,7 @@ internal fun PlayerScreenRuntime.tryFallbackToNextSourceAfterError(message: Stri
                 episode = episode,
             )
             var polls = 0
-            while (sourceFallbackAttempts < playerSettingsUiState.streamAutoPlayFallbackMaxSources) {
+            while (activeSourceUrl == failedUrl && sourceFallbackAttempts < playerSettingsUiState.streamAutoPlayFallbackMaxSources) {
                 val state = PlayerStreamsRepository.sourceState.value
                 val next = nextSourceFallbackCandidate(
                     streams = state.groups.flatMap { it.streams },
@@ -187,13 +194,19 @@ internal fun PlayerScreenRuntime.tryFallbackToNextSourceAfterError(message: Stri
                     log.d { "Fallback source from ${next.addonName} has no playable link, trying the next one" }
                     continue
                 }
-                log.i { "Source failed to start, falling back to ${playable.streamLabel} from ${playable.addonName}" }
-                playReplacementSource(playable, url, videoId)
+                openOrDrop(url, drop = UsenetPlayback::drop) {
+                    if (activeSourceUrl == failedUrl) {
+                        log.i { "Source failed to start, falling back to ${playable.streamLabel} from ${playable.addonName}" }
+                        playReplacementSource(playable, url, videoId)
+                    }
+                }
                 return@launch
             }
         } finally {
             PlayerStreamsRepository.stopSourcesLoading()
         }
+        // Something else plays by now.
+        if (activeSourceUrl != failedUrl) return@launch
         // The last source that failed may have been saved for reuse.
         removeFailedStreamFromCache()
         errorMessage = message

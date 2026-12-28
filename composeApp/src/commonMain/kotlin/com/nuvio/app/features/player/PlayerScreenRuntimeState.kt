@@ -312,6 +312,8 @@ internal class PlayerScreenRuntime(
     var nextEpisodeFailedId: String? = null
     /** Something ([holdsNextEpisode]), or a missing network, kept the next episode from starting by itself while its card shows. */
     var nextEpisodeHeld = false
+    /** Until it has landed, the next episode it stopped doesn't start again from the old place. */
+    var nextEpisodeSeek by mutableStateOf<NextEpisodeSeek?>(null)
     /** It was the missing network, and the episode isn't downloaded: asked again only once there is one. */
     var nextEpisodeNeedsNetwork = false
     var nextEpisodePreloadJob by mutableStateOf<Job?>(null)
@@ -335,6 +337,10 @@ internal class PlayerScreenRuntime(
     /** Automatic Usenet fallback of the release playing now, from the stream screen or a source switch. */
     var usenetFallbackSession: UsenetFallbackSession? = null
     var usenetFallbackJob: Job? = null
+    /** Asks for a fresh link of the source on screen; the same job as [credentialRefreshJob] then. */
+    var linkRefreshJob: Job? = null
+    /** Not shown while the app looks for another source by itself. */
+    var heldBackError by mutableStateOf<HeldBackError?>(null)
 
     var showAudioModal by mutableStateOf(false)
     var showSubtitleModal by mutableStateOf(false)
