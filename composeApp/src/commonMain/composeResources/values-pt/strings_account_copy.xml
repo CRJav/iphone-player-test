@@ -1,0 +1,27 @@
+<resources>
+    <string name="account_copy_title">Copiar da minha conta Nuvio</string>
+    <string name="account_copy_sign_in_note">Inicia sessão com a tua conta Nuvio para copiar a partir dela. As sessões de visualização usam o mesmo início de sessão, por isso também ficas com sessão iniciada aí. Nada deste telemóvel é enviado para a tua conta.</string>
+    <string name="account_copy_signed_in_note">Tens sessão iniciada através das sessões de visualização. A cópia usa o mesmo início de sessão e nada deste telemóvel é enviado para a tua conta.</string>
+    <string name="account_copy_reading">A ler a tua conta…</string>
+    <string name="account_copy_pick_profile">De que perfil queres copiar?</string>
+    <string name="account_copy_choose">Escolhe o que copiar para o perfil que estás a usar neste telemóvel.</string>
+    <string name="account_copy_unreadable">Não foi possível ler</string>
+    <string name="account_copy_start">Copiar</string>
+    <string name="account_copy_running">A copiar…</string>
+    <string name="account_copy_done_existing">%1$s: %2$d copiados, %3$d já existiam</string>
+    <string name="account_copy_failed_part">%1$s: não foi possível copiar. Nada foi alterado.</string>
+    <string name="account_copy_not_loaded">Extensões que ainda não carregaram: %1$d. Estão na tua lista com o motivo.</string>
+    <string name="account_copy_asks">Extensões que querem seguir o que vês: %1$d. A seguir, ser-te-á perguntado por cada uma.</string>
+    <string name="account_copy_unreachable">Não foi possível ler a tua conta. Verifica a tua ligação e tenta novamente.</string>
+    <string name="account_copy_part_collections">Coleções</string>
+    <string name="account_copy_part_rows">Linhas do Início</string>
+    <string name="account_copy_done">%1$s: %2$d copiados</string>
+    <string name="account_copy_rows_hidden">Linhas não mostradas porque a sua extensão não está carregada neste telemóvel: %1$d</string>
+    <string name="account_copy_replace_collections">As coleções neste telemóvel serão substituídas.</string>
+    <string name="account_copy_replace_rows">A ordem, os nomes e a ativação das linhas do Início neste telemóvel serão substituídos. As tuas linhas de TV em direto, desporto, a pedido e servidores multimédia ficam.</string>
+    <string name="account_copy_replace">Substituir</string>
+    <string name="account_copy_follow_order">Neste telemóvel, o Início segue a ordem das extensões. A ordem copiada aparece quando desativares isso nas definições do Início.</string>
+    <string name="account_copy_sign_in_again">A tua conta já não aceita este início de sessão. Inicia sessão novamente para continuar.</string>
+    <string name="account_copy_rows_none">%1$s: nenhuma das linhas da conta serve para este telemóvel. Nada foi alterado.</string>
+    <string name="collections_tmdb_missing_key">Falta a chave do TMDB. Introdu-la em %1$s, %2$s, %3$s.</string>
+</resources>

@@ -2,6 +2,7 @@ package com.nuvio.app.features.collection
 
 import co.touchlab.kermit.Logger
 import com.nuvio.app.features.addons.httpGetText
+import com.nuvio.app.features.addons.messageWithoutAddresses
 import com.nuvio.app.features.catalog.CatalogPage
 import com.nuvio.app.features.home.MetaPreview
 import com.nuvio.app.features.home.PosterShape
@@ -20,11 +21,15 @@ import nuvio.composeapp.generated.resources.collections_tmdb_company_not_found
 import nuvio.composeapp.generated.resources.collections_tmdb_discover_no_data
 import nuvio.composeapp.generated.resources.collections_tmdb_list_not_found
 import nuvio.composeapp.generated.resources.collections_tmdb_missing_collection_id
+import nuvio.composeapp.generated.resources.collections_tmdb_missing_key
 import nuvio.composeapp.generated.resources.collections_tmdb_missing_list_id
 import nuvio.composeapp.generated.resources.collections_tmdb_missing_person_id
 import nuvio.composeapp.generated.resources.collections_tmdb_network_not_found
 import nuvio.composeapp.generated.resources.collections_tmdb_person_credits_not_found
 import nuvio.composeapp.generated.resources.collections_tmdb_person_not_found
+import nuvio.composeapp.generated.resources.compose_settings_page_integrations
+import nuvio.composeapp.generated.resources.compose_settings_page_tmdb_enrichment
+import nuvio.composeapp.generated.resources.settings_tmdb_personal_api_key
 import org.jetbrains.compose.resources.getString
 import kotlin.math.roundToInt
 
@@ -361,13 +366,22 @@ object TmdbCollectionSourceResolver {
         apiKey: String,
         query: Map<String, String> = emptyMap(),
     ): T? {
+        if (apiKey.isBlank()) error(missingKeyMessage())
         val url = buildTmdbUrl(endpoint = endpoint, apiKey = apiKey, query = query)
         return runCatching {
             json.decodeFromString<T>(httpGetText(url))
         }.onFailure { error ->
-            log.w(error) { "TMDB source request failed for $endpoint" }
+            // The address holds the key, and the network library puts the address into its messages.
+            log.w { "TMDB source request failed for $endpoint: ${error.messageWithoutAddresses() ?: error::class.simpleName}" }
         }.getOrNull()
     }
+
+    private suspend fun missingKeyMessage(): String = getString(
+        Res.string.collections_tmdb_missing_key,
+        getString(Res.string.compose_settings_page_integrations),
+        getString(Res.string.compose_settings_page_tmdb_enrichment),
+        getString(Res.string.settings_tmdb_personal_api_key),
+    )
 
     private fun List<MetaPreview>.sortedFor(sortBy: String?): List<MetaPreview> =
         when (sortBy) {

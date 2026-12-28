@@ -1,5 +1,5 @@
 <resources>
-    <string name="party_account_note">使用您的 Nuvio 帳號登入。此帳號僅用於同樂派對：您的媒體庫、觀看紀錄和設定都會留在這支手機上。</string>
+    <string name="party_account_note">使用您的 Nuvio 帳號登入。此帳號用於同樂派對，以及在您要求時從帳號複製：您的媒體庫、觀看紀錄和設定都會留在這支手機上。</string>
     <string name="party_account_expired">登入已過期，請重新登入。</string>
     <string name="party_account_refused">電子郵件或密碼錯誤。</string>
     <string name="party_account_unreachable">無法登入，請檢查網路連線後再試一次。</string>

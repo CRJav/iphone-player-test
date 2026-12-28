@@ -1,5 +1,5 @@
 <resources>
-    <string name="party_account_note">Jelentkezz be a Nuvio-fiókoddal. Csak a nézőpartikhoz használjuk: a könyvtárad, az előzményeid és a beállításaid ezen a telefonon maradnak.</string>
+    <string name="party_account_note">Jelentkezz be a Nuvio-fiókoddal. A nézőpartikhoz és kérésedre a fiókodból való másoláshoz használjuk: a könyvtárad, az előzményeid és a beállításaid ezen a telefonon maradnak.</string>
     <string name="party_account_expired">A bejelentkezésed lejárt. Jelentkezz be újra.</string>
     <string name="party_account_refused">Hibás e-mail-cím vagy jelszó.</string>
     <string name="party_account_unreachable">Nem sikerült bejelentkezni. Ellenőrizd a kapcsolatot, és próbáld újra.</string>

@@ -1,0 +1,27 @@
+<resources>
+    <string name="account_copy_title">Nuvio hesabımdan kopyala</string>
+    <string name="account_copy_sign_in_note">Kopyalamak için Nuvio hesabınızla giriş yapın. Birlikte izleme aynı girişi kullanır, bu yüzden orada da giriş yapmış olursunuz. Bu telefondan hesabınıza hiçbir şey gönderilmez.</string>
+    <string name="account_copy_signed_in_note">Birlikte izleme üzerinden giriş yaptınız. Kopyalama aynı girişi kullanır ve bu telefondan hesabınıza hiçbir şey gönderilmez.</string>
+    <string name="account_copy_reading">Hesabınız okunuyor…</string>
+    <string name="account_copy_pick_profile">Hangi profilden kopyalamak istiyorsunuz?</string>
+    <string name="account_copy_choose">Bu telefonda kullandığınız profile neyin kopyalanacağını seçin.</string>
+    <string name="account_copy_unreadable">Okunamadı</string>
+    <string name="account_copy_start">Kopyala</string>
+    <string name="account_copy_running">Kopyalanıyor…</string>
+    <string name="account_copy_done_existing">%1$s: %2$d kopyalandı, %3$d zaten vardı</string>
+    <string name="account_copy_failed_part">%1$s: kopyalanamadı. Hiçbir şey değiştirilmedi.</string>
+    <string name="account_copy_not_loaded">Henüz yüklenmeyen eklentiler: %1$d. Nedeniyle birlikte listenizdeler.</string>
+    <string name="account_copy_asks">Ne izlediğinizi takip etmek isteyen eklentiler: %1$d. Şimdi her biri için size sorulacak.</string>
+    <string name="account_copy_unreachable">Hesabınız okunamadı. Bağlantınızı kontrol edip yeniden deneyin.</string>
+    <string name="account_copy_part_collections">Koleksiyonlar</string>
+    <string name="account_copy_part_rows">Ana Sayfa satırları</string>
+    <string name="account_copy_done">%1$s: %2$d kopyalandı</string>
+    <string name="account_copy_rows_hidden">Eklentisi bu telefonda yüklü olmadığı için gösterilmeyen satırlar: %1$d</string>
+    <string name="account_copy_replace_collections">Bu telefondaki koleksiyonlar değiştirilecek.</string>
+    <string name="account_copy_replace_rows">Bu telefondaki Ana Sayfa satırlarının sırası, adları ve açık/kapalı seçimleri değiştirilecek. Canlı TV, Spor, İsteğe Bağlı ve medya sunucusu satırlarınız kalır.</string>
+    <string name="account_copy_replace">Değiştir</string>
+    <string name="account_copy_follow_order">Bu telefonda Ana Sayfa eklenti sırasını izliyor. Kopyalanan sıra, bunu Ana Sayfa ayarlarında kapattığınızda görünür.</string>
+    <string name="account_copy_sign_in_again">Hesabınız bu girişi artık kabul etmiyor. Devam etmek için yeniden giriş yapın.</string>
+    <string name="account_copy_rows_none">%1$s: hesaptaki satırların hiçbiri bu telefona uymuyor. Hiçbir şey değiştirilmedi.</string>
+    <string name="collections_tmdb_missing_key">TMDB anahtarı eksik. Şuraya girin: %1$s, %2$s, %3$s.</string>
+</resources>

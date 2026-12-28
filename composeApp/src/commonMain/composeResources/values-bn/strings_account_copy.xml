@@ -1,0 +1,27 @@
+<resources>
+    <string name="account_copy_title">আমার Nuvio অ্যাকাউন্ট থেকে কপি করুন</string>
+    <string name="account_copy_sign_in_note">কপি করতে আপনার Nuvio অ্যাকাউন্ট দিয়ে সাইন ইন করুন। ওয়াচ পার্টি একই সাইন-ইন ব্যবহার করে, তাই সেখানেও আপনি সাইন ইন থাকবেন। এই ফোন থেকে আপনার অ্যাকাউন্টে কিছুই পাঠানো হয় না।</string>
+    <string name="account_copy_signed_in_note">আপনি ওয়াচ পার্টির মাধ্যমে সাইন ইন করা আছেন। কপি একই সাইন-ইন ব্যবহার করে, আর এই ফোন থেকে আপনার অ্যাকাউন্টে কিছুই পাঠানো হয় না।</string>
+    <string name="account_copy_reading">আপনার অ্যাকাউন্ট পড়া হচ্ছে…</string>
+    <string name="account_copy_pick_profile">কোন প্রোফাইল থেকে কপি করতে চান?</string>
+    <string name="account_copy_choose">এই ফোনে ব্যবহৃত প্রোফাইলে কী কপি করবেন তা বেছে নিন।</string>
+    <string name="account_copy_unreadable">পড়া যায়নি</string>
+    <string name="account_copy_start">কপি করুন</string>
+    <string name="account_copy_running">কপি হচ্ছে…</string>
+    <string name="account_copy_done_existing">%1$s: %2$dটি কপি হয়েছে, %3$dটি আগে থেকেই আছে</string>
+    <string name="account_copy_failed_part">%1$s: কপি করা যায়নি। কিছুই বদলানো হয়নি।</string>
+    <string name="account_copy_not_loaded">এখনও লোড হয়নি এমন অ্যাডন: %1$d। কারণসহ সেগুলো আপনার তালিকায় আছে।</string>
+    <string name="account_copy_asks">আপনি কী দেখেন তা অনুসরণ করতে চায় এমন অ্যাডন: %1$d। এরপর প্রতিটির বিষয়ে আপনাকে জিজ্ঞাসা করা হবে।</string>
+    <string name="account_copy_unreachable">আপনার অ্যাকাউন্ট পড়া যায়নি। সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।</string>
+    <string name="account_copy_part_collections">কালেকশন</string>
+    <string name="account_copy_part_rows">হোমের সারি</string>
+    <string name="account_copy_done">%1$s: %2$dটি কপি হয়েছে</string>
+    <string name="account_copy_rows_hidden">অ্যাডন এই ফোনে লোড না থাকায় দেখানো হয়নি এমন হোমের সারি: %1$d</string>
+    <string name="account_copy_replace_collections">এই ফোনের কালেকশনগুলো প্রতিস্থাপিত হবে।</string>
+    <string name="account_copy_replace_rows">এই ফোনের হোমের সারিগুলোর ক্রম, নাম ও চালু/বন্ধ পছন্দ প্রতিস্থাপিত হবে। আপনার লাইভ টিভি, স্পোর্টস, অন ডিমান্ড ও মিডিয়া সার্ভারের সারি থাকবে।</string>
+    <string name="account_copy_replace">প্রতিস্থাপন করুন</string>
+    <string name="account_copy_follow_order">এই ফোনে হোম অ্যাডনের ক্রম অনুসরণ করে। হোম সেটিংসে সেটি বন্ধ করলে কপি করা সারির ক্রম দেখা যাবে।</string>
+    <string name="account_copy_sign_in_again">আপনার অ্যাকাউন্ট এই সাইন-ইন আর গ্রহণ করছে না। চালিয়ে যেতে আবার সাইন ইন করুন।</string>
+    <string name="account_copy_rows_none">%1$s: অ্যাকাউন্টের কোনো সারি এই ফোনের সঙ্গে মেলে না। কিছুই বদলানো হয়নি।</string>
+    <string name="collections_tmdb_missing_key">TMDB কী নেই। এটি %1$s, %2$s, %3$s-এ লিখুন।</string>
+</resources>

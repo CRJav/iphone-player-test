@@ -1,0 +1,27 @@
+<resources>
+    <string name="account_copy_title">Copy from my Nuvio account</string>
+    <string name="account_copy_sign_in_note">Sign in with your Nuvio account to copy from it. Watch Party uses the same sign-in, so you'll be signed in there too. Nothing from this phone is sent to your account.</string>
+    <string name="account_copy_signed_in_note">You're signed in through Watch Party. The copy uses the same sign-in, and nothing from this phone is sent to your account.</string>
+    <string name="account_copy_reading">Reading your account…</string>
+    <string name="account_copy_pick_profile">Which profile do you want to copy from?</string>
+    <string name="account_copy_choose">Choose what to copy into the profile you're using on this phone.</string>
+    <string name="account_copy_unreadable">Couldn't be read</string>
+    <string name="account_copy_start">Copy</string>
+    <string name="account_copy_running">Copying…</string>
+    <string name="account_copy_done_existing">%1$s: %2$d copied, %3$d already there</string>
+    <string name="account_copy_failed_part">%1$s: couldn't be copied. Nothing was changed.</string>
+    <string name="account_copy_not_loaded">Addons that didn't load yet: %1$d. They're in your list with the reason.</string>
+    <string name="account_copy_asks">Addons that want to follow what you watch: %1$d. You'll be asked about each one next.</string>
+    <string name="account_copy_unreachable">Couldn't read your account. Check your connection and try again.</string>
+    <string name="account_copy_part_collections">Collections</string>
+    <string name="account_copy_part_rows">Home rows</string>
+    <string name="account_copy_done">%1$s: %2$d copied</string>
+    <string name="account_copy_rows_hidden">Home rows not shown because their addon isn't loaded on this phone: %1$d</string>
+    <string name="account_copy_replace_collections">The collections on this phone will be replaced.</string>
+    <string name="account_copy_replace_rows">The order, names and on/off choices of the Home rows on this phone will be replaced. Your Live TV, Sports, On Demand and media server rows stay.</string>
+    <string name="account_copy_replace">Replace</string>
+    <string name="account_copy_follow_order">Home follows the addon order on this phone. The copied row order shows once you turn that off in the Home settings.</string>
+    <string name="account_copy_sign_in_again">Your account no longer accepts this sign-in. Sign in again to go on.</string>
+    <string name="account_copy_rows_none">%1$s: none of the account's rows fits this phone. Nothing was changed.</string>
+    <string name="collections_tmdb_missing_key">The TMDB key is missing. Enter it in %1$s, %2$s, %3$s.</string>
+</resources>

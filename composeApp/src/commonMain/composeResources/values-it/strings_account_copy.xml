@@ -1,0 +1,27 @@
+<resources>
+    <string name="account_copy_title">Copia dal mio account Nuvio</string>
+    <string name="account_copy_sign_in_note">Accedi con il tuo account Nuvio per copiarne i contenuti. Le watch party usano lo stesso accesso, quindi risulterai connesso anche lì. Nulla di questo telefono viene inviato al tuo account.</string>
+    <string name="account_copy_signed_in_note">Hai effettuato l'accesso tramite le watch party. La copia usa lo stesso accesso e nulla di questo telefono viene inviato al tuo account.</string>
+    <string name="account_copy_reading">Lettura del tuo account…</string>
+    <string name="account_copy_pick_profile">Da quale profilo vuoi copiare?</string>
+    <string name="account_copy_choose">Scegli cosa copiare nel profilo in uso su questo telefono.</string>
+    <string name="account_copy_unreadable">Impossibile leggere</string>
+    <string name="account_copy_start">Copia</string>
+    <string name="account_copy_running">Copia in corso…</string>
+    <string name="account_copy_done_existing">%1$s: %2$d copiati, %3$d già presenti</string>
+    <string name="account_copy_failed_part">%1$s: impossibile copiare. Non è cambiato nulla.</string>
+    <string name="account_copy_not_loaded">Addon non ancora caricati: %1$d. Sono nel tuo elenco con il motivo.</string>
+    <string name="account_copy_asks">Addon che vogliono seguire ciò che guardi: %1$d. Ti verrà chiesto di ciascuno.</string>
+    <string name="account_copy_unreachable">Impossibile leggere il tuo account. Controlla la connessione e riprova.</string>
+    <string name="account_copy_part_collections">Collezioni</string>
+    <string name="account_copy_part_rows">Righe della Home</string>
+    <string name="account_copy_done">%1$s: %2$d copiati</string>
+    <string name="account_copy_rows_hidden">Righe della Home non mostrate perché il loro addon non è caricato su questo telefono: %1$d</string>
+    <string name="account_copy_replace_collections">Le collezioni su questo telefono verranno sostituite.</string>
+    <string name="account_copy_replace_rows">Ordine, nomi e attivazione delle righe della Home su questo telefono verranno sostituiti. Le tue righe di TV in diretta, sport, on demand e server multimediali restano.</string>
+    <string name="account_copy_replace">Sostituisci</string>
+    <string name="account_copy_follow_order">Su questo telefono la Home segue l'ordine degli addon. L'ordine copiato sarà visibile quando lo disattivi nelle impostazioni della Home.</string>
+    <string name="account_copy_sign_in_again">Il tuo account non accetta più questo accesso. Accedi di nuovo per continuare.</string>
+    <string name="account_copy_rows_none">%1$s: nessuna delle righe dell'account è adatta a questo telefono. Non è cambiato nulla.</string>
+    <string name="collections_tmdb_missing_key">Manca la chiave TMDB. Inseriscila in %1$s, %2$s, %3$s.</string>
+</resources>

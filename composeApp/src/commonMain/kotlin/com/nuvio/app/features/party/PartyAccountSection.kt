@@ -44,9 +44,13 @@ import nuvio.composeapp.generated.resources.settings_account_sign_out
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
-/** Signs in for Watch Party only. The rest of the app never sees this account. */
+/** Signs in for Watch Party and the copy from the account. The rest of the app never sees this account. */
 @Composable
-internal fun PartySignInForm(modifier: Modifier = Modifier) {
+internal fun PartySignInForm(
+    modifier: Modifier = Modifier,
+    note: String = stringResource(Res.string.party_account_note),
+    onSignedIn: () -> Unit = {},
+) {
     val tokens = MaterialTheme.nuvio
     val signIn by PartyAccount.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
@@ -69,6 +73,7 @@ internal fun PartySignInForm(modifier: Modifier = Modifier) {
                     PartySignInResult.REFUSED -> Res.string.party_account_refused
                     PartySignInResult.UNREACHABLE -> Res.string.party_account_unreachable
                 }
+                if (problem == null) onSignedIn()
             } finally {
                 busy = false
             }
@@ -83,7 +88,7 @@ internal fun PartySignInForm(modifier: Modifier = Modifier) {
                 color = tokens.colors.textPrimary,
             )
         }
-        PartyNote(stringResource(Res.string.party_account_note))
+        PartyNote(note)
         OutlinedTextField(
             value = email,
             onValueChange = { email = it },

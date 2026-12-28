@@ -1,0 +1,27 @@
+<resources>
+    <string name="account_copy_title">העתקה מחשבון Nuvio שלי</string>
+    <string name="account_copy_sign_in_note">יש להתחבר עם חשבון Nuvio כדי להעתיק ממנו. מסיבות הצפייה משתמשות באותה התחברות, ולכן תהיה מחובר גם שם. שום דבר מהטלפון הזה לא נשלח לחשבון.</string>
+    <string name="account_copy_signed_in_note">אתה מחובר דרך מסיבות הצפייה. ההעתקה משתמשת באותה התחברות, ושום דבר מהטלפון הזה לא נשלח לחשבון.</string>
+    <string name="account_copy_reading">קורא את החשבון…</string>
+    <string name="account_copy_pick_profile">מאיזה פרופיל להעתיק?</string>
+    <string name="account_copy_choose">יש לבחור מה להעתיק לפרופיל שבשימוש בטלפון הזה.</string>
+    <string name="account_copy_unreadable">לא ניתן לקרוא</string>
+    <string name="account_copy_start">העתקה</string>
+    <string name="account_copy_running">מעתיק…</string>
+    <string name="account_copy_done_existing">%1$s: הועתקו %2$d, כבר קיימים %3$d</string>
+    <string name="account_copy_failed_part">%1$s: ההעתקה נכשלה. שום דבר לא השתנה.</string>
+    <string name="account_copy_not_loaded">תוספים שעדיין לא נטענו: %1$d. הם ברשימה שלך יחד עם הסיבה.</string>
+    <string name="account_copy_asks">תוספים שרוצים לעקוב אחרי מה שאתה צופה בו: %1$d. מיד תישאל על כל אחד מהם.</string>
+    <string name="account_copy_unreachable">לא ניתן לקרוא את החשבון. יש לבדוק את החיבור ולנסות שוב.</string>
+    <string name="account_copy_part_collections">אוספים</string>
+    <string name="account_copy_part_rows">שורות במסך הבית</string>
+    <string name="account_copy_done">%1$s: הועתקו %2$d</string>
+    <string name="account_copy_rows_hidden">שורות שלא מוצגות כי התוסף שלהן לא נטען בטלפון הזה: %1$d</string>
+    <string name="account_copy_replace_collections">האוספים בטלפון הזה יוחלפו.</string>
+    <string name="account_copy_replace_rows">הסדר, השמות ובחירות ההפעלה של השורות במסך הבית בטלפון הזה יוחלפו. שורות הטלוויזיה החיה, הספורט, התוכן לפי דרישה ושרתי המדיה שלך יישארו.</string>
+    <string name="account_copy_replace">החלפה</string>
+    <string name="account_copy_follow_order">מסך הבית בטלפון הזה מסודר לפי סדר התוספים. סדר השורות שהועתק יופיע אחרי כיבוי האפשרות בהגדרות מסך הבית.</string>
+    <string name="account_copy_sign_in_again">החשבון כבר לא מקבל את ההתחברות הזו. יש להתחבר שוב כדי להמשיך.</string>
+    <string name="account_copy_rows_none">%1$s: אף שורה מהחשבון לא מתאימה לטלפון הזה. שום דבר לא השתנה.</string>
+    <string name="collections_tmdb_missing_key">חסר מפתח TMDB. יש להזין אותו ב: %1$s, %2$s, %3$s.</string>
+</resources>

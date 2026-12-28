@@ -1,0 +1,27 @@
+<resources>
+    <string name="account_copy_title">Kopiëren uit mijn Nuvio-account</string>
+    <string name="account_copy_sign_in_note">Log in met je Nuvio-account om eruit te kopiëren. Samen kijken gebruikt dezelfde aanmelding, dus daar ben je dan ook ingelogd. Er gaat niets van deze telefoon naar je account.</string>
+    <string name="account_copy_signed_in_note">Je bent ingelogd via samen kijken. Het kopiëren gebruikt dezelfde aanmelding en er gaat niets van deze telefoon naar je account.</string>
+    <string name="account_copy_reading">Je account wordt gelezen…</string>
+    <string name="account_copy_pick_profile">Uit welk profiel wil je kopiëren?</string>
+    <string name="account_copy_choose">Kies wat er moet worden gekopieerd naar het profiel dat je op deze telefoon gebruikt.</string>
+    <string name="account_copy_unreadable">Kon niet worden gelezen</string>
+    <string name="account_copy_start">Kopiëren</string>
+    <string name="account_copy_running">Bezig met kopiëren…</string>
+    <string name="account_copy_done_existing">%1$s: %2$d gekopieerd, %3$d stonden er al</string>
+    <string name="account_copy_failed_part">%1$s: kopiëren is niet gelukt. Er is niets gewijzigd.</string>
+    <string name="account_copy_not_loaded">Add-ons die nog niet zijn geladen: %1$d. Ze staan met de reden in je lijst.</string>
+    <string name="account_copy_asks">Add-ons die willen volgen wat je kijkt: %1$d. Je krijgt zo per add-on een vraag.</string>
+    <string name="account_copy_unreachable">Je account kon niet worden gelezen. Controleer je verbinding en probeer het opnieuw.</string>
+    <string name="account_copy_part_collections">Collecties</string>
+    <string name="account_copy_part_rows">Rijen op Home</string>
+    <string name="account_copy_done">%1$s: %2$d gekopieerd</string>
+    <string name="account_copy_rows_hidden">Rijen die niet worden getoond omdat hun add-on niet is geladen op deze telefoon: %1$d</string>
+    <string name="account_copy_replace_collections">De collecties op deze telefoon worden vervangen.</string>
+    <string name="account_copy_replace_rows">De volgorde, namen en aan/uit-keuzes van de rijen op Home op deze telefoon worden vervangen. Je rijen voor live-tv, sport, on demand en mediaservers blijven.</string>
+    <string name="account_copy_replace">Vervangen</string>
+    <string name="account_copy_follow_order">Home volgt op deze telefoon de volgorde van de add-ons. De gekopieerde volgorde is te zien zodra je dat uitzet in de instellingen van Home.</string>
+    <string name="account_copy_sign_in_again">Je account accepteert deze aanmelding niet meer. Log opnieuw in om verder te gaan.</string>
+    <string name="account_copy_rows_none">%1$s: geen van de rijen in het account past bij deze telefoon. Er is niets gewijzigd.</string>
+    <string name="collections_tmdb_missing_key">De TMDB-sleutel ontbreekt. Vul die in bij %1$s, %2$s, %3$s.</string>
+</resources>

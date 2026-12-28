@@ -1,0 +1,27 @@
+<resources>
+    <string name="account_copy_title">Kopiraj s mog Nuvio računa</string>
+    <string name="account_copy_sign_in_note">Prijavite se svojim Nuvio računom da biste kopirali s njega. Zajedničko gledanje koristi istu prijavu, pa ćete biti prijavljeni i ondje. Ništa s ovog telefona ne šalje se na vaš račun.</string>
+    <string name="account_copy_signed_in_note">Prijavljeni ste putem zajedničkog gledanja. Kopiranje koristi istu prijavu i ništa s ovog telefona ne šalje se na vaš račun.</string>
+    <string name="account_copy_reading">Čitanje vašeg računa…</string>
+    <string name="account_copy_pick_profile">S kojeg profila želite kopirati?</string>
+    <string name="account_copy_choose">Odaberite što kopirati u profil koji koristite na ovom telefonu.</string>
+    <string name="account_copy_unreadable">Nije se moglo pročitati</string>
+    <string name="account_copy_start">Kopiraj</string>
+    <string name="account_copy_running">Kopiranje…</string>
+    <string name="account_copy_done_existing">%1$s: kopirano %2$d, već postoji %3$d</string>
+    <string name="account_copy_failed_part">%1$s: kopiranje nije uspjelo. Ništa nije promijenjeno.</string>
+    <string name="account_copy_not_loaded">Dodaci koji se još nisu učitali: %1$d. Na vašem su popisu s razlogom.</string>
+    <string name="account_copy_asks">Dodaci koji žele pratiti što gledate: %1$d. Za svaki ćete biti upitani.</string>
+    <string name="account_copy_unreachable">Vaš račun nije se mogao pročitati. Provjerite vezu i pokušajte ponovno.</string>
+    <string name="account_copy_part_collections">Zbirke</string>
+    <string name="account_copy_part_rows">Redovi na početnom zaslonu</string>
+    <string name="account_copy_done">%1$s: kopirano %2$d</string>
+    <string name="account_copy_rows_hidden">Redovi koji se ne prikazuju jer njihov dodatak nije učitan na ovom telefonu: %1$d</string>
+    <string name="account_copy_replace_collections">Zbirke na ovom telefonu bit će zamijenjene.</string>
+    <string name="account_copy_replace_rows">Redoslijed, nazivi i uključenost redova na početnom zaslonu ovog telefona bit će zamijenjeni. Vaši redovi za TV uživo, sport, sadržaj na zahtjev i medijske poslužitelje ostaju.</string>
+    <string name="account_copy_replace">Zamijeni</string>
+    <string name="account_copy_follow_order">Početni zaslon na ovom telefonu prati redoslijed dodataka. Kopirani redoslijed prikazat će se kad to isključite u postavkama početnog zaslona.</string>
+    <string name="account_copy_sign_in_again">Vaš račun više ne prihvaća ovu prijavu. Prijavite se ponovno za nastavak.</string>
+    <string name="account_copy_rows_none">%1$s: nijedan red s računa ne odgovara ovom telefonu. Ništa nije promijenjeno.</string>
+    <string name="collections_tmdb_missing_key">Nedostaje TMDB ključ. Unesite ga pod %1$s, %2$s, %3$s.</string>
+</resources>

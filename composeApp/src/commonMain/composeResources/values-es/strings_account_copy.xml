@@ -1,0 +1,27 @@
+<resources>
+    <string name="account_copy_title">Copiar de mi cuenta de Nuvio</string>
+    <string name="account_copy_sign_in_note">Inicia sesión con tu cuenta de Nuvio para copiar de ella. Ver en grupo usa el mismo inicio de sesión, así que también quedará iniciada allí. No se envía nada de este teléfono a tu cuenta.</string>
+    <string name="account_copy_signed_in_note">Has iniciado sesión a través de ver en grupo. La copia usa el mismo inicio de sesión y no se envía nada de este teléfono a tu cuenta.</string>
+    <string name="account_copy_reading">Leyendo tu cuenta…</string>
+    <string name="account_copy_pick_profile">¿De qué perfil quieres copiar?</string>
+    <string name="account_copy_choose">Elige qué copiar en el perfil que usas en este teléfono.</string>
+    <string name="account_copy_unreadable">No se ha podido leer</string>
+    <string name="account_copy_start">Copiar</string>
+    <string name="account_copy_running">Copiando…</string>
+    <string name="account_copy_done_existing">%1$s: %2$d copiados, %3$d ya estaban</string>
+    <string name="account_copy_failed_part">%1$s: no se ha podido copiar. No se ha cambiado nada.</string>
+    <string name="account_copy_not_loaded">Complementos que aún no se han cargado: %1$d. Están en tu lista con el motivo.</string>
+    <string name="account_copy_asks">Complementos que quieren seguir lo que ves: %1$d. A continuación se te preguntará por cada uno.</string>
+    <string name="account_copy_unreachable">No se ha podido leer tu cuenta. Comprueba tu conexión e inténtalo de nuevo.</string>
+    <string name="account_copy_part_collections">Colecciones</string>
+    <string name="account_copy_part_rows">Filas de Inicio</string>
+    <string name="account_copy_done">%1$s: %2$d copiados</string>
+    <string name="account_copy_rows_hidden">Filas de Inicio que no se muestran porque su complemento no está cargado en este teléfono: %1$d</string>
+    <string name="account_copy_replace_collections">Se reemplazarán las colecciones de este teléfono.</string>
+    <string name="account_copy_replace_rows">Se reemplazarán el orden, los nombres y la activación de las filas de Inicio de este teléfono. Tus filas de TV en directo, deportes, a la carta y servidores multimedia se quedan.</string>
+    <string name="account_copy_replace">Reemplazar</string>
+    <string name="account_copy_follow_order">Inicio sigue el orden de los complementos en este teléfono. El orden copiado se verá cuando lo desactives en los ajustes de Inicio.</string>
+    <string name="account_copy_sign_in_again">Tu cuenta ya no acepta este inicio de sesión. Vuelve a iniciar sesión para continuar.</string>
+    <string name="account_copy_rows_none">%1$s: ninguna de las filas de la cuenta encaja en este teléfono. No se ha cambiado nada.</string>
+    <string name="collections_tmdb_missing_key">Falta la clave de TMDB. Introdúcela en %1$s, %2$s, %3$s.</string>
+</resources>

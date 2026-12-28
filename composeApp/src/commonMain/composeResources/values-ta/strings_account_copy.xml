@@ -1,0 +1,27 @@
+<resources>
+    <string name="account_copy_title">எனது Nuvio கணக்கிலிருந்து நகலெடு</string>
+    <string name="account_copy_sign_in_note">நகலெடுக்க உங்கள் Nuvio கணக்கில் உள்நுழையவும். ஒன்றாகப் பார்ப்பதும் இதே உள்நுழைவைப் பயன்படுத்துவதால், அங்கும் நீங்கள் உள்நுழைந்திருப்பீர்கள். இந்த ஃபோனிலிருந்து எதுவும் உங்கள் கணக்கிற்கு அனுப்பப்படாது.</string>
+    <string name="account_copy_signed_in_note">ஒன்றாகப் பார்ப்பதன் மூலம் உள்நுழைந்துள்ளீர்கள். நகலெடுப்பதும் இதே உள்நுழைவைப் பயன்படுத்துகிறது; இந்த ஃபோனிலிருந்து எதுவும் உங்கள் கணக்கிற்கு அனுப்பப்படாது.</string>
+    <string name="account_copy_reading">உங்கள் கணக்கு படிக்கப்படுகிறது…</string>
+    <string name="account_copy_pick_profile">எந்தச் சுயவிவரத்திலிருந்து நகலெடுக்க வேண்டும்?</string>
+    <string name="account_copy_choose">இந்த ஃபோனில் நீங்கள் பயன்படுத்தும் சுயவிவரத்தில் எதை நகலெடுக்க வேண்டும் எனத் தேர்வுசெய்யவும்.</string>
+    <string name="account_copy_unreadable">படிக்க முடியவில்லை</string>
+    <string name="account_copy_start">நகலெடு</string>
+    <string name="account_copy_running">நகலெடுக்கிறது…</string>
+    <string name="account_copy_done_existing">%1$s: %2$d நகலெடுக்கப்பட்டன, %3$d ஏற்கனவே உள்ளன</string>
+    <string name="account_copy_failed_part">%1$s: நகலெடுக்க முடியவில்லை. எதுவும் மாற்றப்படவில்லை.</string>
+    <string name="account_copy_not_loaded">இன்னும் ஏற்றப்படாத துணைநிரல்கள்: %1$d. அவை காரணத்துடன் உங்கள் பட்டியலில் உள்ளன.</string>
+    <string name="account_copy_asks">நீங்கள் பார்ப்பதைப் பின்தொடர விரும்பும் துணைநிரல்கள்: %1$d. ஒவ்வொன்றைப் பற்றியும் அடுத்து உங்களிடம் கேட்கப்படும்.</string>
+    <string name="account_copy_unreachable">உங்கள் கணக்கைப் படிக்க முடியவில்லை. இணைப்பைச் சரிபார்த்து மீண்டும் முயலவும்.</string>
+    <string name="account_copy_part_collections">தொகுப்புகள்</string>
+    <string name="account_copy_part_rows">முகப்பு வரிசைகள்</string>
+    <string name="account_copy_done">%1$s: %2$d நகலெடுக்கப்பட்டன</string>
+    <string name="account_copy_rows_hidden">துணைநிரல் இந்த ஃபோனில் ஏற்றப்படாததால் காட்டப்படாத முகப்பு வரிசைகள்: %1$d</string>
+    <string name="account_copy_replace_collections">இந்த ஃபோனில் உள்ள தொகுப்புகள் மாற்றப்படும்.</string>
+    <string name="account_copy_replace_rows">இந்த ஃபோனில் உள்ள முகப்பு வரிசைகளின் வரிசைமுறை, பெயர்கள், ஆன்/ஆஃப் தேர்வுகள் மாற்றப்படும். உங்கள் நேரலை டிவி, விளையாட்டு, ஆன் டிமாண்ட், மீடியா சர்வர் வரிசைகள் அப்படியே இருக்கும்.</string>
+    <string name="account_copy_replace">மாற்று</string>
+    <string name="account_copy_follow_order">இந்த ஃபோனில் முகப்பு துணைநிரல்களின் வரிசையைப் பின்பற்றுகிறது. முகப்பு அமைப்புகளில் அதை அணைத்ததும் நகலெடுத்த வரிசைமுறை தெரியும்.</string>
+    <string name="account_copy_sign_in_again">உங்கள் கணக்கு இந்த உள்நுழைவை இனி ஏற்கவில்லை. தொடர மீண்டும் உள்நுழையவும்.</string>
+    <string name="account_copy_rows_none">%1$s: கணக்கின் எந்த வரிசையும் இந்த ஃபோனுக்குப் பொருந்தவில்லை. எதுவும் மாற்றப்படவில்லை.</string>
+    <string name="collections_tmdb_missing_key">TMDB விசை இல்லை. அதை இங்கே உள்ளிடவும்: %1$s, %2$s, %3$s.</string>
+</resources>

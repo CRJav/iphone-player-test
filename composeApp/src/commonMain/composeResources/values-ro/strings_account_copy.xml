@@ -1,0 +1,27 @@
+<resources>
+    <string name="account_copy_title">Copiază din contul meu Nuvio</string>
+    <string name="account_copy_sign_in_note">Conectează-te cu contul tău Nuvio pentru a copia din el. Vizionarea în grup folosește aceeași conectare, așa că vei fi conectat și acolo. Nimic de pe acest telefon nu este trimis în contul tău.</string>
+    <string name="account_copy_signed_in_note">Ești conectat prin vizionarea în grup. Copierea folosește aceeași conectare și nimic de pe acest telefon nu este trimis în contul tău.</string>
+    <string name="account_copy_reading">Se citește contul tău…</string>
+    <string name="account_copy_pick_profile">Din ce profil vrei să copiezi?</string>
+    <string name="account_copy_choose">Alege ce să fie copiat în profilul folosit pe acest telefon.</string>
+    <string name="account_copy_unreadable">Nu s-a putut citi</string>
+    <string name="account_copy_start">Copiază</string>
+    <string name="account_copy_running">Se copiază…</string>
+    <string name="account_copy_done_existing">%1$s: %2$d copiate, %3$d existau deja</string>
+    <string name="account_copy_failed_part">%1$s: nu s-a putut copia. Nu s-a schimbat nimic.</string>
+    <string name="account_copy_not_loaded">Extensii care încă nu s-au încărcat: %1$d. Sunt în lista ta împreună cu motivul.</string>
+    <string name="account_copy_asks">Extensii care vor să urmărească ce vizionezi: %1$d. Vei fi întrebat despre fiecare.</string>
+    <string name="account_copy_unreachable">Contul tău nu a putut fi citit. Verifică conexiunea și încearcă din nou.</string>
+    <string name="account_copy_part_collections">Colecții</string>
+    <string name="account_copy_part_rows">Rânduri de pe Acasă</string>
+    <string name="account_copy_done">%1$s: %2$d copiate</string>
+    <string name="account_copy_rows_hidden">Rânduri neafișate deoarece extensia lor nu este încărcată pe acest telefon: %1$d</string>
+    <string name="account_copy_replace_collections">Colecțiile de pe acest telefon vor fi înlocuite.</string>
+    <string name="account_copy_replace_rows">Ordinea, numele și activarea rândurilor de pe Acasă de pe acest telefon vor fi înlocuite. Rândurile tale pentru TV în direct, sport, la cerere și servere media rămân.</string>
+    <string name="account_copy_replace">Înlocuiește</string>
+    <string name="account_copy_follow_order">Pe acest telefon, Acasă urmează ordinea extensiilor. Ordinea copiată va apărea după ce dezactivezi asta în setările pentru Acasă.</string>
+    <string name="account_copy_sign_in_again">Contul tău nu mai acceptă această conectare. Conectează-te din nou pentru a continua.</string>
+    <string name="account_copy_rows_none">%1$s: niciun rând din cont nu se potrivește cu acest telefon. Nu s-a schimbat nimic.</string>
+    <string name="collections_tmdb_missing_key">Lipsește cheia TMDB. Introdu-o în %1$s, %2$s, %3$s.</string>
+</resources>

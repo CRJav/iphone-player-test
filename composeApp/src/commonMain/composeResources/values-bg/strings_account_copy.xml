@@ -1,0 +1,27 @@
+<resources>
+    <string name="account_copy_title">Копиране от моя профил в Nuvio</string>
+    <string name="account_copy_sign_in_note">Влезте с профила си в Nuvio, за да копирате от него. Гледането в група използва същото влизане, така че ще сте влезли и там. Нищо от този телефон не се изпраща към профила ви.</string>
+    <string name="account_copy_signed_in_note">Влезли сте чрез гледането в група. Копирането използва същото влизане и нищо от този телефон не се изпраща към профила ви.</string>
+    <string name="account_copy_reading">Четене на профила ви…</string>
+    <string name="account_copy_pick_profile">От кой потребителски профил искате да копирате?</string>
+    <string name="account_copy_choose">Изберете какво да се копира в потребителския профил, който използвате на този телефон.</string>
+    <string name="account_copy_unreadable">Не можа да се прочете</string>
+    <string name="account_copy_start">Копиране</string>
+    <string name="account_copy_running">Копира се…</string>
+    <string name="account_copy_done_existing">%1$s: копирани %2$d, вече налични %3$d</string>
+    <string name="account_copy_failed_part">%1$s: копирането не бе успешно. Нищо не е променено.</string>
+    <string name="account_copy_not_loaded">Добавки, които още не са се заредили: %1$d. Те са в списъка ви с посочена причина.</string>
+    <string name="account_copy_asks">Добавки, които искат да следят какво гледате: %1$d. Ще бъдете попитани за всяка от тях.</string>
+    <string name="account_copy_unreachable">Профилът ви не можа да се прочете. Проверете връзката си и опитайте отново.</string>
+    <string name="account_copy_part_collections">Колекции</string>
+    <string name="account_copy_part_rows">Редове на началния екран</string>
+    <string name="account_copy_done">%1$s: копирани %2$d</string>
+    <string name="account_copy_rows_hidden">Редове, които не се показват, защото добавката им не е заредена на този телефон: %1$d</string>
+    <string name="account_copy_replace_collections">Колекциите на този телефон ще бъдат заменени.</string>
+    <string name="account_copy_replace_rows">Редът, имената и изборът вкл./изкл. на редовете на началния екран на този телефон ще бъдат заменени. Редовете ви за телевизия на живо, спорт, видео по заявка и медийни сървъри остават.</string>
+    <string name="account_copy_replace">Замяна</string>
+    <string name="account_copy_follow_order">Началният екран на този телефон следва реда на добавките. Копираната подредба ще се вижда, след като изключите това в настройките на началния екран.</string>
+    <string name="account_copy_sign_in_again">Профилът ви вече не приема това влизане. Влезте отново, за да продължите.</string>
+    <string name="account_copy_rows_none">%1$s: никой от редовете в профила не е подходящ за този телефон. Нищо не е променено.</string>
+    <string name="collections_tmdb_missing_key">Липсва TMDB ключ. Въведете го в %1$s, %2$s, %3$s.</string>
+</resources>

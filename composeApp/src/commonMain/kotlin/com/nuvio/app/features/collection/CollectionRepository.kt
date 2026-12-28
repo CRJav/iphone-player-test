@@ -7,6 +7,7 @@ import com.nuvio.app.features.addons.enabledAddons
 import com.nuvio.app.features.addons.requiredExtraNames
 import com.nuvio.app.features.addons.requiredGenreDefault
 import com.nuvio.app.features.addons.requiresExtra
+import com.nuvio.app.features.profiles.ProfileRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -215,6 +216,31 @@ object CollectionRepository {
         val normalized = normalizeCollections(collections, source = "remote sync")
         _collections.value = CollectionMobileSettingsRepository.applyToCollections(normalized)
         persist(sync = false)
+    }
+
+    /**
+     * Replaces the collections with a copy into [profileId], in one step and without a push. False when
+     * that profile isn't in use any more or the copy couldn't be saved: the old ones are back then.
+     */
+    internal fun applyCopiedCollections(profileId: Int, collections: List<Collection>, rawJson: JsonElement): Boolean {
+        if (ProfileRepository.activeProfileId != profileId) return false
+        ensureLoaded()
+        val oldCollections = _collections.value
+        val oldRawJson = rawCollectionsJson
+        val oldPayload = CollectionStorage.loadPayload()
+        var saved = false
+        try {
+            applyFromRemote(collections, rawJson)
+            // A failed save is only logged there, so what was stored is read back.
+            saved = CollectionStorage.loadPayload() == rawCollectionsJson.toString()
+        } finally {
+            if (!saved) {
+                rawCollectionsJson = oldRawJson
+                _collections.value = oldCollections
+                runCatching { CollectionStorage.savePayload(oldPayload.orEmpty()) }
+            }
+        }
+        return saved
     }
 
     internal fun onMobileSettingsChanged() {

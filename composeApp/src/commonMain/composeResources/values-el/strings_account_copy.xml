@@ -1,0 +1,27 @@
+<resources>
+    <string name="account_copy_title">Αντιγραφή από τον λογαριασμό μου Nuvio</string>
+    <string name="account_copy_sign_in_note">Συνδεθείτε με τον λογαριασμό σας Nuvio για να αντιγράψετε από αυτόν. Τα πάρτι προβολής χρησιμοποιούν την ίδια σύνδεση, οπότε θα είστε συνδεδεμένοι και εκεί. Τίποτα από αυτό το τηλέφωνο δεν στέλνεται στον λογαριασμό σας.</string>
+    <string name="account_copy_signed_in_note">Είστε συνδεδεμένοι μέσω των πάρτι προβολής. Η αντιγραφή χρησιμοποιεί την ίδια σύνδεση και τίποτα από αυτό το τηλέφωνο δεν στέλνεται στον λογαριασμό σας.</string>
+    <string name="account_copy_reading">Ανάγνωση του λογαριασμού σας…</string>
+    <string name="account_copy_pick_profile">Από ποιο προφίλ θέλετε να αντιγράψετε;</string>
+    <string name="account_copy_choose">Επιλέξτε τι θα αντιγραφεί στο προφίλ που χρησιμοποιείτε σε αυτό το τηλέφωνο.</string>
+    <string name="account_copy_unreadable">Δεν ήταν δυνατή η ανάγνωση</string>
+    <string name="account_copy_start">Αντιγραφή</string>
+    <string name="account_copy_running">Αντιγραφή…</string>
+    <string name="account_copy_done_existing">%1$s: αντιγράφηκαν %2$d, υπήρχαν ήδη %3$d</string>
+    <string name="account_copy_failed_part">%1$s: η αντιγραφή απέτυχε. Δεν άλλαξε τίποτα.</string>
+    <string name="account_copy_not_loaded">Πρόσθετα που δεν έχουν φορτωθεί ακόμα: %1$d. Βρίσκονται στη λίστα σας μαζί με τον λόγο.</string>
+    <string name="account_copy_asks">Πρόσθετα που θέλουν να παρακολουθούν τι βλέπετε: %1$d. Θα ερωτηθείτε στη συνέχεια για το καθένα.</string>
+    <string name="account_copy_unreachable">Δεν ήταν δυνατή η ανάγνωση του λογαριασμού σας. Ελέγξτε το δίκτυό σας και δοκιμάστε ξανά.</string>
+    <string name="account_copy_part_collections">Συλλογές</string>
+    <string name="account_copy_part_rows">Σειρές αρχικής</string>
+    <string name="account_copy_done">%1$s: αντιγράφηκαν %2$d</string>
+    <string name="account_copy_rows_hidden">Σειρές που δεν εμφανίζονται επειδή το πρόσθετό τους δεν έχει φορτωθεί σε αυτό το τηλέφωνο: %1$d</string>
+    <string name="account_copy_replace_collections">Οι συλλογές σε αυτό το τηλέφωνο θα αντικατασταθούν.</string>
+    <string name="account_copy_replace_rows">Η σειρά, τα ονόματα και οι επιλογές ενεργοποίησης των σειρών της αρχικής σε αυτό το τηλέφωνο θα αντικατασταθούν. Οι σειρές σας για ζωντανή τηλεόραση, αθλητικά, κατ' απαίτηση και διακομιστές πολυμέσων παραμένουν.</string>
+    <string name="account_copy_replace">Αντικατάσταση</string>
+    <string name="account_copy_follow_order">Η αρχική ακολουθεί τη σειρά των πρόσθετων σε αυτό το τηλέφωνο. Η αντιγραμμένη σειρά θα εμφανιστεί όταν το απενεργοποιήσετε στις ρυθμίσεις της αρχικής.</string>
+    <string name="account_copy_sign_in_again">Ο λογαριασμός σας δεν δέχεται πλέον αυτή τη σύνδεση. Συνδεθείτε ξανά για να συνεχίσετε.</string>
+    <string name="account_copy_rows_none">%1$s: καμία σειρά του λογαριασμού δεν ταιριάζει σε αυτό το τηλέφωνο. Δεν άλλαξε τίποτα.</string>
+    <string name="collections_tmdb_missing_key">Λείπει το κλειδί TMDB. Εισαγάγετέ το στο %1$s, %2$s, %3$s.</string>
+</resources>

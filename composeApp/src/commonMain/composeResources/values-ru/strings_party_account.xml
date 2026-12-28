@@ -1,5 +1,5 @@
 <resources>
-    <string name="party_account_note">Войдите в аккаунт Nuvio. Он нужен только для совместного просмотра: библиотека, история и настройки остаются на этом телефоне.</string>
+    <string name="party_account_note">Войдите в аккаунт Nuvio. Он нужен для совместного просмотра и для копирования из аккаунта по вашему запросу: библиотека, история и настройки остаются на этом телефоне.</string>
     <string name="party_account_expired">Срок входа истёк. Войдите снова.</string>
     <string name="party_account_refused">Неверная почта или пароль.</string>
     <string name="party_account_unreachable">Не удалось войти. Проверьте соединение и попробуйте снова.</string>

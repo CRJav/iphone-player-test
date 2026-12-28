@@ -1,0 +1,27 @@
+<resources>
+    <string name="account_copy_title">Copier depuis mon compte Nuvio</string>
+    <string name="account_copy_sign_in_note">Connectez-vous avec votre compte Nuvio pour copier son contenu. Les watch parties utilisent la même connexion : vous y serez donc connecté aussi. Rien de ce téléphone n'est envoyé à votre compte.</string>
+    <string name="account_copy_signed_in_note">Vous êtes connecté via les watch parties. La copie utilise la même connexion, et rien de ce téléphone n'est envoyé à votre compte.</string>
+    <string name="account_copy_reading">Lecture de votre compte…</string>
+    <string name="account_copy_pick_profile">Depuis quel profil voulez-vous copier ?</string>
+    <string name="account_copy_choose">Choisissez ce qu'il faut copier dans le profil utilisé sur ce téléphone.</string>
+    <string name="account_copy_unreadable">Lecture impossible</string>
+    <string name="account_copy_start">Copier</string>
+    <string name="account_copy_running">Copie en cours…</string>
+    <string name="account_copy_done_existing">%1$s : %2$d copiés, %3$d déjà présents</string>
+    <string name="account_copy_failed_part">%1$s : copie impossible. Rien n'a été modifié.</string>
+    <string name="account_copy_not_loaded">Addons pas encore chargés : %1$d. Ils sont dans votre liste avec la raison.</string>
+    <string name="account_copy_asks">Addons qui veulent suivre ce que vous regardez : %1$d. Une question vous sera posée pour chacun.</string>
+    <string name="account_copy_unreachable">Impossible de lire votre compte. Vérifiez votre réseau et réessayez.</string>
+    <string name="account_copy_part_collections">Collections</string>
+    <string name="account_copy_part_rows">Rangées de l'accueil</string>
+    <string name="account_copy_done">%1$s : %2$d copiés</string>
+    <string name="account_copy_rows_hidden">Rangées non affichées car leur addon n'est pas chargé sur ce téléphone : %1$d</string>
+    <string name="account_copy_replace_collections">Les collections de ce téléphone seront remplacées.</string>
+    <string name="account_copy_replace_rows">L'ordre, les noms et l'activation des rangées de l'accueil de ce téléphone seront remplacés. Vos rangées TV en direct, sports, à la demande et serveurs multimédias restent.</string>
+    <string name="account_copy_replace">Remplacer</string>
+    <string name="account_copy_follow_order">L'accueil suit l'ordre des addons sur ce téléphone. L'ordre copié s'affichera quand vous désactiverez cette option dans les réglages de l'accueil.</string>
+    <string name="account_copy_sign_in_again">Votre compte n'accepte plus cette connexion. Reconnectez-vous pour continuer.</string>
+    <string name="account_copy_rows_none">%1$s : aucune des rangées du compte ne convient à ce téléphone. Rien n'a été modifié.</string>
+    <string name="collections_tmdb_missing_key">La clé TMDB est manquante. Saisissez-la dans %1$s, %2$s, %3$s.</string>
+</resources>

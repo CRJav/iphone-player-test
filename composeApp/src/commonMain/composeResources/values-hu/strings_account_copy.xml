@@ -1,0 +1,27 @@
+<resources>
+    <string name="account_copy_title">Másolás a Nuvio-fiókomból</string>
+    <string name="account_copy_sign_in_note">Jelentkezz be a Nuvio-fiókoddal, hogy másolhass belőle. A nézőpartik ugyanezt a bejelentkezést használják, így ott is be leszel jelentkezve. Erről a telefonról semmit sem küldünk a fiókodba.</string>
+    <string name="account_copy_signed_in_note">A nézőpartikon keresztül vagy bejelentkezve. A másolás ugyanezt a bejelentkezést használja, és erről a telefonról semmit sem küldünk a fiókodba.</string>
+    <string name="account_copy_reading">A fiókod beolvasása…</string>
+    <string name="account_copy_pick_profile">Melyik profilból szeretnél másolni?</string>
+    <string name="account_copy_choose">Válaszd ki, mit másoljunk az ezen a telefonon használt profilba.</string>
+    <string name="account_copy_unreadable">Nem sikerült beolvasni</string>
+    <string name="account_copy_start">Másolás</string>
+    <string name="account_copy_running">Másolás folyamatban…</string>
+    <string name="account_copy_done_existing">%1$s: %2$d átmásolva, %3$d már megvolt</string>
+    <string name="account_copy_failed_part">%1$s: nem sikerült átmásolni. Semmi sem változott.</string>
+    <string name="account_copy_not_loaded">Még be nem töltött kiegészítők: %1$d. A listádban vannak az okkal együtt.</string>
+    <string name="account_copy_asks">Kiegészítők, amelyek követnék, mit nézel: %1$d. Mindegyikről külön megkérdezünk.</string>
+    <string name="account_copy_unreachable">Nem sikerült beolvasni a fiókodat. Ellenőrizd a kapcsolatot, és próbáld újra.</string>
+    <string name="account_copy_part_collections">Gyűjtemények</string>
+    <string name="account_copy_part_rows">Kezdőlap sorai</string>
+    <string name="account_copy_done">%1$s: %2$d átmásolva</string>
+    <string name="account_copy_rows_hidden">Nem látható sorok, mert a kiegészítőjük nincs betöltve ezen a telefonon: %1$d</string>
+    <string name="account_copy_replace_collections">Az ezen a telefonon lévő gyűjtemények lecserélődnek.</string>
+    <string name="account_copy_replace_rows">A kezdőlap sorainak sorrendje, neve és be-/kikapcsolása lecserélődik ezen a telefonon. Az élő tévé, a sport, a lekérhető videók és a médiaszerverek sorai megmaradnak.</string>
+    <string name="account_copy_replace">Csere</string>
+    <string name="account_copy_follow_order">A kezdőlap ezen a telefonon a kiegészítők sorrendjét követi. Az átmásolt sorrend akkor látszik, ha ezt kikapcsolod a kezdőlap beállításaiban.</string>
+    <string name="account_copy_sign_in_again">A fiókod már nem fogadja el ezt a bejelentkezést. A folytatáshoz jelentkezz be újra.</string>
+    <string name="account_copy_rows_none">%1$s: a fiók egyik sora sem illik ehhez a telefonhoz. Semmi sem változott.</string>
+    <string name="collections_tmdb_missing_key">Hiányzik a TMDB-kulcs. Itt add meg: %1$s, %2$s, %3$s.</string>
+</resources>

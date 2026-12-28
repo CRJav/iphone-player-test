@@ -1,0 +1,27 @@
+<resources>
+    <string name="account_copy_title">النسخ من حسابي في Nuvio</string>
+    <string name="account_copy_sign_in_note">سجّل الدخول بحسابك في Nuvio للنسخ منه. تستخدم حفلات المشاهدة تسجيل الدخول نفسه، لذا ستكون مسجلاً هناك أيضًا. لا يُرسل أي شيء من هذا الهاتف إلى حسابك.</string>
+    <string name="account_copy_signed_in_note">أنت مسجّل الدخول عبر حفلات المشاهدة. يستخدم النسخ تسجيل الدخول نفسه، ولا يُرسل أي شيء من هذا الهاتف إلى حسابك.</string>
+    <string name="account_copy_reading">جارٍ قراءة حسابك…</string>
+    <string name="account_copy_pick_profile">من أي ملف شخصي تريد النسخ؟</string>
+    <string name="account_copy_choose">اختر ما تريد نسخه إلى الملف الشخصي المستخدم على هذا الهاتف.</string>
+    <string name="account_copy_unreadable">تعذرت القراءة</string>
+    <string name="account_copy_start">نسخ</string>
+    <string name="account_copy_running">جارٍ النسخ…</string>
+    <string name="account_copy_done_existing">%1$s: نُسخ %2$d، وموجود مسبقًا %3$d</string>
+    <string name="account_copy_failed_part">%1$s: تعذر النسخ. لم يتغير شيء.</string>
+    <string name="account_copy_not_loaded">إضافات لم تُحمّل بعد: %1$d. ستجدها في قائمتك مع السبب.</string>
+    <string name="account_copy_asks">إضافات تريد متابعة ما تشاهده: %1$d. ستُسأل عن كل واحدة منها بعد ذلك.</string>
+    <string name="account_copy_unreachable">تعذرت قراءة حسابك. تحقق من اتصالك وحاول مرة أخرى.</string>
+    <string name="account_copy_part_collections">المجموعات</string>
+    <string name="account_copy_part_rows">صفوف الرئيسية</string>
+    <string name="account_copy_done">%1$s: نُسخ %2$d</string>
+    <string name="account_copy_rows_hidden">صفوف رئيسية غير معروضة لأن إضافتها غير محمّلة على هذا الهاتف: %1$d</string>
+    <string name="account_copy_replace_collections">سيتم استبدال المجموعات الموجودة على هذا الهاتف.</string>
+    <string name="account_copy_replace_rows">سيتم استبدال ترتيب صفوف الرئيسية وأسمائها وخيارات تشغيلها وإيقافها على هذا الهاتف. ستبقى صفوف البث المباشر والرياضة والمشاهدة حسب الطلب وخوادم الوسائط.</string>
+    <string name="account_copy_replace">استبدال</string>
+    <string name="account_copy_follow_order">تتبع الشاشة الرئيسية ترتيب الإضافات على هذا الهاتف. سيظهر ترتيب الصفوف المنسوخ بعد إيقاف ذلك في إعدادات الشاشة الرئيسية.</string>
+    <string name="account_copy_sign_in_again">لم يعد حسابك يقبل تسجيل الدخول هذا. سجّل الدخول مرة أخرى للمتابعة.</string>
+    <string name="account_copy_rows_none">%1$s: لا يناسب أي من صفوف الحساب هذا الهاتف. لم يتغير شيء.</string>
+    <string name="collections_tmdb_missing_key">مفتاح TMDB غير موجود. أدخله في %1$s، %2$s، %3$s.</string>
+</resources>

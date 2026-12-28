@@ -1,0 +1,27 @@
+<resources>
+    <string name="account_copy_title">Kopier fra Nuvio-kontoen min</string>
+    <string name="account_copy_sign_in_note">Logg inn med Nuvio-kontoen din for å kopiere fra den. Felles visning bruker samme innlogging, så du blir logget inn der også. Ingenting fra denne telefonen sendes til kontoen din.</string>
+    <string name="account_copy_signed_in_note">Du er logget inn via felles visning. Kopieringen bruker samme innlogging, og ingenting fra denne telefonen sendes til kontoen din.</string>
+    <string name="account_copy_reading">Leser kontoen din…</string>
+    <string name="account_copy_pick_profile">Hvilken profil vil du kopiere fra?</string>
+    <string name="account_copy_choose">Velg hva som skal kopieres til profilen du bruker på denne telefonen.</string>
+    <string name="account_copy_unreadable">Kunne ikke leses</string>
+    <string name="account_copy_start">Kopier</string>
+    <string name="account_copy_running">Kopierer…</string>
+    <string name="account_copy_done_existing">%1$s: %2$d kopiert, %3$d fantes allerede</string>
+    <string name="account_copy_failed_part">%1$s: kunne ikke kopieres. Ingenting ble endret.</string>
+    <string name="account_copy_not_loaded">Tillegg som ikke er lastet inn ennå: %1$d. De står i listen din med årsaken.</string>
+    <string name="account_copy_asks">Tillegg som vil følge med på hva du ser: %1$d. Du blir spurt om hvert av dem.</string>
+    <string name="account_copy_unreachable">Kunne ikke lese kontoen din. Sjekk tilkoblingen og prøv igjen.</string>
+    <string name="account_copy_part_collections">Samlinger</string>
+    <string name="account_copy_part_rows">Rader på Hjem</string>
+    <string name="account_copy_done">%1$s: %2$d kopiert</string>
+    <string name="account_copy_rows_hidden">Rader som ikke vises fordi tillegget deres ikke er lastet inn på denne telefonen: %1$d</string>
+    <string name="account_copy_replace_collections">Samlingene på denne telefonen blir erstattet.</string>
+    <string name="account_copy_replace_rows">Rekkefølgen, navnene og av/på-valgene for radene på Hjem på denne telefonen blir erstattet. Radene dine for direkte-TV, sport, på forespørsel og medieservere blir værende.</string>
+    <string name="account_copy_replace">Erstatt</string>
+    <string name="account_copy_follow_order">Hjem følger rekkefølgen på tilleggene på denne telefonen. Den kopierte rekkefølgen vises når du slår av dette i innstillingene for Hjem.</string>
+    <string name="account_copy_sign_in_again">Kontoen din godtar ikke lenger denne innloggingen. Logg inn på nytt for å fortsette.</string>
+    <string name="account_copy_rows_none">%1$s: ingen av radene i kontoen passer til denne telefonen. Ingenting ble endret.</string>
+    <string name="collections_tmdb_missing_key">TMDB-nøkkelen mangler. Skriv den inn under %1$s, %2$s, %3$s.</string>
+</resources>

@@ -3,6 +3,7 @@ package com.nuvio.app.features.streams
 import co.touchlab.kermit.Logger
 import com.nuvio.app.features.addons.buildAddonResourceUrl
 import com.nuvio.app.features.addons.fetchAddonResponseText
+import com.nuvio.app.features.addons.messageWithoutAddresses
 import com.nuvio.app.features.debrid.LocalDebridAvailabilityService
 import com.nuvio.app.features.plugins.PluginRepository
 import com.nuvio.app.features.plugins.pluginContentId
@@ -319,7 +320,7 @@ private fun CoroutineScope.launchStreamSearchTasks(
                 type = targets.type,
                 id = targets.videoId,
             )
-            log.d { "Fetching streams from: $url" }
+            log.d { "Fetching streams from ${addon.addonName}" }
             val result = runCatchingUnlessCancelled {
                 val payload = fetchAddonResponseText(url = url, forceRefresh = forceRefresh)
                 StreamParser.parse(
@@ -341,8 +342,11 @@ private fun CoroutineScope.launchStreamSearchTasks(
                     AddonStreamGroup(addon.addonName, addon.addonId, streams, isLoading = false)
                 },
                 onFailure = { error ->
-                    log.w(error) { "Failed to fetch streams from ${addon.addonName}" }
-                    AddonStreamGroup(addon.addonName, addon.addonId, emptyList(), isLoading = false, error = error.message)
+                    // A group without a message counts as an add-on that has no streams, not as a failed one.
+                    val message = error.messageWithoutAddresses()
+                        ?: getString(Res.string.streams_failed_to_load_scraper, addon.addonName)
+                    log.w { "Failed to fetch streams from ${addon.addonName}: $message" }
+                    AddonStreamGroup(addon.addonName, addon.addonId, emptyList(), isLoading = false, error = message)
                 },
             )
             onCompletion(StreamLoadCompletion.Addon(group.withDebridAvailability()))

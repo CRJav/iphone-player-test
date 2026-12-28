@@ -1,0 +1,27 @@
+<resources>
+    <string name="account_copy_title">Salin dari akun Nuvio saya</string>
+    <string name="account_copy_sign_in_note">Masuk dengan akun Nuvio Anda untuk menyalin darinya. Nonton bareng memakai login yang sama, jadi Anda juga akan masuk di sana. Tidak ada apa pun dari ponsel ini yang dikirim ke akun Anda.</string>
+    <string name="account_copy_signed_in_note">Anda sudah masuk melalui nonton bareng. Penyalinan memakai login yang sama, dan tidak ada apa pun dari ponsel ini yang dikirim ke akun Anda.</string>
+    <string name="account_copy_reading">Membaca akun Anda…</string>
+    <string name="account_copy_pick_profile">Anda ingin menyalin dari profil mana?</string>
+    <string name="account_copy_choose">Pilih yang akan disalin ke profil yang Anda gunakan di ponsel ini.</string>
+    <string name="account_copy_unreadable">Tidak dapat dibaca</string>
+    <string name="account_copy_start">Salin</string>
+    <string name="account_copy_running">Menyalin…</string>
+    <string name="account_copy_done_existing">%1$s: %2$d disalin, %3$d sudah ada</string>
+    <string name="account_copy_failed_part">%1$s: tidak dapat disalin. Tidak ada yang diubah.</string>
+    <string name="account_copy_not_loaded">Addon yang belum dimuat: %1$d. Semuanya ada di daftar Anda beserta alasannya.</string>
+    <string name="account_copy_asks">Addon yang ingin mengikuti apa yang Anda tonton: %1$d. Anda akan ditanya satu per satu.</string>
+    <string name="account_copy_unreachable">Tidak dapat membaca akun Anda. Periksa koneksi Anda dan coba lagi.</string>
+    <string name="account_copy_part_collections">Koleksi</string>
+    <string name="account_copy_part_rows">Baris Beranda</string>
+    <string name="account_copy_done">%1$s: %2$d disalin</string>
+    <string name="account_copy_rows_hidden">Baris Beranda yang tidak ditampilkan karena addonnya belum dimuat di ponsel ini: %1$d</string>
+    <string name="account_copy_replace_collections">Koleksi di ponsel ini akan diganti.</string>
+    <string name="account_copy_replace_rows">Urutan, nama, dan pilihan aktif/nonaktif baris Beranda di ponsel ini akan diganti. Baris TV Langsung, Olahraga, On Demand, dan server media Anda tetap ada.</string>
+    <string name="account_copy_replace">Ganti</string>
+    <string name="account_copy_follow_order">Beranda di ponsel ini mengikuti urutan addon. Urutan baris yang disalin akan tampil setelah Anda mematikannya di pengaturan Beranda.</string>
+    <string name="account_copy_sign_in_again">Akun Anda tidak lagi menerima login ini. Masuk lagi untuk melanjutkan.</string>
+    <string name="account_copy_rows_none">%1$s: tidak ada baris dari akun yang cocok untuk ponsel ini. Tidak ada yang diubah.</string>
+    <string name="collections_tmdb_missing_key">Kunci TMDB belum ada. Masukkan di %1$s, %2$s, %3$s.</string>
+</resources>

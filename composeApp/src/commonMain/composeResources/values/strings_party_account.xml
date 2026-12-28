@@ -1,5 +1,5 @@
 <resources>
-    <string name="party_account_note">Sign in with your Nuvio account. It's used for watch parties only: your library, history and settings stay on this phone.</string>
+    <string name="party_account_note">Sign in with your Nuvio account. It's used for watch parties, and to copy from your account when you ask for it: your library, history and settings stay on this phone.</string>
     <string name="party_account_expired">Your sign-in has expired. Sign in again.</string>
     <string name="party_account_refused">Wrong email or password.</string>
     <string name="party_account_unreachable">Couldn't sign in. Check your connection and try again.</string>

@@ -1,5 +1,5 @@
 <resources>
-    <string name="party_account_note">Nuvio hesabınızla giriş yapın. Yalnızca birlikte izleme için kullanılır: kitaplığınız, geçmişiniz ve ayarlarınız bu telefonda kalır.</string>
+    <string name="party_account_note">Nuvio hesabınızla giriş yapın. Birlikte izleme için ve siz istediğinizde hesabınızdan kopyalamak için kullanılır: kitaplığınız, geçmişiniz ve ayarlarınız bu telefonda kalır.</string>
     <string name="party_account_expired">Oturumunuzun süresi doldu. Yeniden giriş yapın.</string>
     <string name="party_account_refused">E-posta veya parola yanlış.</string>
     <string name="party_account_unreachable">Giriş yapılamadı. Bağlantınızı kontrol edip yeniden deneyin.</string>

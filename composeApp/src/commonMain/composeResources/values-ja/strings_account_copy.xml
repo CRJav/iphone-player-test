@@ -1,0 +1,27 @@
+<resources>
+    <string name="account_copy_title">自分の Nuvio アカウントからコピー</string>
+    <string name="account_copy_sign_in_note">コピー元の Nuvio アカウントでサインインしてください。ウォッチパーティーも同じサインインを使うため、そちらにもサインインした状態になります。このスマートフォンの内容がアカウントに送信されることはありません。</string>
+    <string name="account_copy_signed_in_note">ウォッチパーティーでサインイン済みです。コピーにも同じサインインを使います。このスマートフォンの内容がアカウントに送信されることはありません。</string>
+    <string name="account_copy_reading">アカウントを読み込んでいます…</string>
+    <string name="account_copy_pick_profile">どのプロフィールからコピーしますか？</string>
+    <string name="account_copy_choose">このスマートフォンで使用中のプロフィールにコピーする内容を選んでください。</string>
+    <string name="account_copy_unreadable">読み込めませんでした</string>
+    <string name="account_copy_start">コピー</string>
+    <string name="account_copy_running">コピーしています…</string>
+    <string name="account_copy_done_existing">%1$s: %2$d 件をコピー、%3$d 件は既にあります</string>
+    <string name="account_copy_failed_part">%1$s: コピーできませんでした。何も変更されていません。</string>
+    <string name="account_copy_not_loaded">まだ読み込めていないアドオン: %1$d 件。理由とともに一覧に表示されます。</string>
+    <string name="account_copy_asks">視聴内容の追跡を希望するアドオン: %1$d 件。この後、1 件ずつ確認します。</string>
+    <string name="account_copy_unreachable">アカウントを読み込めませんでした。接続を確認して、もう一度お試しください。</string>
+    <string name="account_copy_part_collections">コレクション</string>
+    <string name="account_copy_part_rows">ホームの列</string>
+    <string name="account_copy_done">%1$s: %2$d 件をコピー</string>
+    <string name="account_copy_rows_hidden">アドオンがこのスマートフォンに読み込まれていないため表示されない列: %1$d 件</string>
+    <string name="account_copy_replace_collections">このスマートフォンのコレクションは置き換えられます。</string>
+    <string name="account_copy_replace_rows">このスマートフォンのホームの列の順序、名前、オン/オフの設定は置き換えられます。ライブ TV、スポーツ、オンデマンド、メディアサーバーの列はそのまま残ります。</string>
+    <string name="account_copy_replace">置き換える</string>
+    <string name="account_copy_follow_order">このスマートフォンのホームはアドオンの順序に従っています。ホームの設定でオフにすると、コピーした列の順序が表示されます。</string>
+    <string name="account_copy_sign_in_again">アカウントがこのサインインを受け付けなくなりました。続けるには、もう一度サインインしてください。</string>
+    <string name="account_copy_rows_none">%1$s: アカウントの列のうち、このスマートフォンに合うものはありません。何も変更されていません。</string>
+    <string name="collections_tmdb_missing_key">TMDB のキーがありません。%1$s、%2$s、%3$s で入力してください。</string>
+</resources>

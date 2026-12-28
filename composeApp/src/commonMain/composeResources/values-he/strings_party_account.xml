@@ -1,5 +1,5 @@
 <resources>
-    <string name="party_account_note">יש להתחבר עם חשבון Nuvio. הוא משמש למסיבות צפייה בלבד: הספרייה, ההיסטוריה וההגדרות נשארות בטלפון הזה.</string>
+    <string name="party_account_note">יש להתחבר עם חשבון Nuvio. הוא משמש למסיבות צפייה ולהעתקה מהחשבון כשמבקשים זאת: הספרייה, ההיסטוריה וההגדרות נשארות בטלפון הזה.</string>
     <string name="party_account_expired">תוקף ההתחברות פג. יש להתחבר שוב.</string>
     <string name="party_account_refused">האימייל או הסיסמה שגויים.</string>
     <string name="party_account_unreachable">ההתחברות נכשלה. יש לבדוק את החיבור ולנסות שוב.</string>

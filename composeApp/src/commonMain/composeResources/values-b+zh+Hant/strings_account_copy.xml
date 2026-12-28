@@ -1,0 +1,27 @@
+<resources>
+    <string name="account_copy_title">從我的 Nuvio 帳號複製</string>
+    <string name="account_copy_sign_in_note">登入您的 Nuvio 帳號以便複製。同樂派對使用相同的登入，因此您也會在那裡登入。這支手機上的任何資料都不會傳送到您的帳號。</string>
+    <string name="account_copy_signed_in_note">您已透過同樂派對登入。複製會使用相同的登入，這支手機上的任何資料都不會傳送到您的帳號。</string>
+    <string name="account_copy_reading">正在讀取您的帳號…</string>
+    <string name="account_copy_pick_profile">您要從哪個設定檔複製？</string>
+    <string name="account_copy_choose">選擇要複製到這支手機目前使用之設定檔的內容。</string>
+    <string name="account_copy_unreadable">無法讀取</string>
+    <string name="account_copy_start">複製</string>
+    <string name="account_copy_running">正在複製…</string>
+    <string name="account_copy_done_existing">%1$s：已複製 %2$d 個，已存在 %3$d 個</string>
+    <string name="account_copy_failed_part">%1$s：無法複製，未做任何變更。</string>
+    <string name="account_copy_not_loaded">尚未載入的附加元件：%1$d 個。它們已在清單中並附上原因。</string>
+    <string name="account_copy_asks">想追蹤您觀看內容的附加元件：%1$d 個。接下來會逐一詢問您。</string>
+    <string name="account_copy_unreachable">無法讀取您的帳號，請檢查網路連線後再試一次。</string>
+    <string name="account_copy_part_collections">收藏</string>
+    <string name="account_copy_part_rows">首頁列</string>
+    <string name="account_copy_done">%1$s：已複製 %2$d 個</string>
+    <string name="account_copy_rows_hidden">因附加元件未在這支手機上載入而未顯示的首頁列：%1$d</string>
+    <string name="account_copy_replace_collections">這支手機上的收藏將被取代。</string>
+    <string name="account_copy_replace_rows">這支手機上首頁列的順序、名稱和開關選擇將被取代。您的電視直播、體育、隨選和媒體伺服器列會保留。</string>
+    <string name="account_copy_replace">取代</string>
+    <string name="account_copy_follow_order">這支手機的首頁依照附加元件順序排列。在首頁設定中關閉後，才會顯示複製的列順序。</string>
+    <string name="account_copy_sign_in_again">您的帳號不再接受這次登入，請重新登入以繼續。</string>
+    <string name="account_copy_rows_none">%1$s：帳號中沒有適用於這支手機的列，未做任何變更。</string>
+    <string name="collections_tmdb_missing_key">缺少 TMDB 金鑰。請在「%1$s」、「%2$s」、「%3$s」中輸入。</string>
+</resources>

@@ -5,6 +5,7 @@ import com.nuvio.app.features.addons.ManagedAddon
 import com.nuvio.app.core.network.API_RESPONSE_MAX_BYTES
 import com.nuvio.app.features.addons.httpGetRawForPlaylistRefresh
 import com.nuvio.app.features.addons.httpRequestRaw
+import com.nuvio.app.features.addons.messageWithoutAddresses
 import com.nuvio.app.features.livetv.model.LiveChannel
 import com.nuvio.app.features.livetv.model.LiveTvClock
 import com.nuvio.app.features.livetv.model.LiveTvLoadReport
@@ -587,7 +588,7 @@ object AddonChannels {
             kind.contains("Connect") -> "couldn't connect"
             kind.contains("UnknownHost") -> "address not found"
             e is kotlinx.serialization.SerializationException -> "answer wasn't readable"
-            else -> e.message?.takeIf { it.isNotBlank() }?.take(120) ?: kind
+            else -> e.messageWithoutAddresses()?.take(120) ?: kind
         }
     }
 

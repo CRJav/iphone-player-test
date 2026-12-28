@@ -20,6 +20,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.concurrent.Volatile
+import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
 
 /** EXPIRED: there was a session and the server no longer takes it. Only the party panel says so; nothing is wiped. */
@@ -62,6 +63,9 @@ internal object PartyAccount {
     suspend fun signIn(email: String, password: String): PartySignInResult = mutex.withLock {
         val auth = open()?.auth ?: return@withLock PartySignInResult.UNREACHABLE
         try {
+            // With an expired session the library renews that one first; refused, it never sends the password.
+            val expiresAtMs = auth.currentSessionOrNull()?.expiresAt?.toEpochMilliseconds()
+            if (expiresAtMs != null && expiresAtMs <= Clock.System.now().toEpochMilliseconds()) auth.clearSession()
             auth.signInWith(Email) {
                 this.email = email.trim()
                 this.password = password

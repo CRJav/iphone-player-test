@@ -1,0 +1,27 @@
+<resources>
+    <string name="account_copy_title">Kopírovať z môjho účtu Nuvio</string>
+    <string name="account_copy_sign_in_note">Prihláste sa svojím účtom Nuvio, z ktorého chcete kopírovať. Spoločné sledovanie používa rovnaké prihlásenie, takže budete prihlásení aj tam. Z tohto telefónu sa do vášho účtu nič neposiela.</string>
+    <string name="account_copy_signed_in_note">Ste prihlásení cez spoločné sledovanie. Kopírovanie používa rovnaké prihlásenie a z tohto telefónu sa do vášho účtu nič neposiela.</string>
+    <string name="account_copy_reading">Načítava sa váš účet…</string>
+    <string name="account_copy_pick_profile">Z ktorého profilu chcete kopírovať?</string>
+    <string name="account_copy_choose">Vyberte, čo sa má skopírovať do profilu, ktorý používate v tomto telefóne.</string>
+    <string name="account_copy_unreadable">Nepodarilo sa načítať</string>
+    <string name="account_copy_start">Kopírovať</string>
+    <string name="account_copy_running">Kopíruje sa…</string>
+    <string name="account_copy_done_existing">%1$s: skopírované %2$d, už prítomné %3$d</string>
+    <string name="account_copy_failed_part">%1$s: kopírovanie zlyhalo. Nič sa nezmenilo.</string>
+    <string name="account_copy_not_loaded">Doplnky, ktoré sa ešte nenačítali: %1$d. Sú v zozname aj s dôvodom.</string>
+    <string name="account_copy_asks">Doplnky, ktoré chcú sledovať, čo pozeráte: %1$d. Na každý z nich sa vás opýtame.</string>
+    <string name="account_copy_unreachable">Váš účet sa nepodarilo načítať. Skontrolujte pripojenie a skúste to znova.</string>
+    <string name="account_copy_part_collections">Kolekcie</string>
+    <string name="account_copy_part_rows">Riadky na domovskej obrazovke</string>
+    <string name="account_copy_done">%1$s: skopírované %2$d</string>
+    <string name="account_copy_rows_hidden">Riadky, ktoré sa nezobrazujú, lebo ich doplnok nie je v tomto telefóne načítaný: %1$d</string>
+    <string name="account_copy_replace_collections">Kolekcie v tomto telefóne budú nahradené.</string>
+    <string name="account_copy_replace_rows">Poradie, názvy a zapnutie riadkov na domovskej obrazovke tohto telefónu budú nahradené. Vaše riadky živej TV, športu, videa na požiadanie a mediálnych serverov zostanú.</string>
+    <string name="account_copy_replace">Nahradiť</string>
+    <string name="account_copy_follow_order">Domovská obrazovka sa v tomto telefóne riadi poradím doplnkov. Skopírované poradie sa zobrazí, keď to vypnete v nastaveniach domovskej obrazovky.</string>
+    <string name="account_copy_sign_in_again">Váš účet už toto prihlásenie neprijíma. Ak chcete pokračovať, prihláste sa znova.</string>
+    <string name="account_copy_rows_none">%1$s: žiadny riadok z účtu sa nehodí pre tento telefón. Nič sa nezmenilo.</string>
+    <string name="collections_tmdb_missing_key">Chýba kľúč TMDB. Zadajte ho v časti %1$s, %2$s, %3$s.</string>
+</resources>

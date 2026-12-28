@@ -4,6 +4,9 @@ import android.app.Application
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.SharedPreferences
+import com.nuvio.app.features.accountcopy.AccountHomeRows
+import com.nuvio.app.features.accountcopy.applyAccountHomeRows
+import com.nuvio.app.features.accountcopy.mergeAccountHomeRows
 import com.nuvio.app.features.addons.AddonCatalog
 import com.nuvio.app.features.addons.AddonManifest
 import com.nuvio.app.features.addons.AddonRepository
@@ -31,6 +34,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
@@ -328,6 +332,119 @@ class HomeCatalogSettingsRepositoryTest {
         assertFalse(HomeCatalogSettingsRepository.moveByKey("b:movie:b1", "collection_favorites"))
         assertFalse(HomeCatalogSettingsRepository.moveByKey("collection_favorites", "a:movie:a1"))
         assertEquals(listOf("collection_favorites", "b:movie:b1", "a:movie:a1", "a:movie:a2"), itemKeys())
+    }
+
+    @Test
+    fun copiedRowsAreTheSameBeforeLiveTvHandedItsRowsToHome() = runBlocking {
+        val live = listOf(LiveHomeRowDefinition(key = "livetv_x", title = "Row", kindLabel = "Live TV row", after = "a:movie:a1"))
+        fun copy(): List<Pair<String, Int>> {
+            assertTrue(
+                HomeCatalogSettingsRepository.applyCopiedRows(ProfileRepository.activeProfileId, null, null) { phone ->
+                    mergeAccountHomeRows(
+                        phone = phone,
+                        account = listOf(SyncCatalogItem("b", "movie", "b1", order = 0), SyncCatalogItem("a", "movie", "a2", order = 1)),
+                        addons = twoAddons(),
+                        collections = emptyList(),
+                    ).rows
+                },
+            )
+            return HomeCatalogSettingsRepository.snapshot().preferences.map { it.key to it.value.order }.sortedBy { it.second }
+        }
+        try {
+            HomeCatalogSettingsRepository.syncCatalogs(twoAddons())
+            HomeCatalogSettingsRepository.syncLiveRows(live)
+            HomeCatalogSettingsRepository.setEnabled("livetv_x", false)
+            val stored = HomeCatalogSettingsStorage.loadPayload().orEmpty()
+            val withLiveRows = copy()
+            assertEquals(listOf("b:movie:b1", "livetv_x", "a:movie:a2", "a:movie:a1"), withLiveRows.map { it.first })
+
+            HomeCatalogSettingsRepository.syncLiveRows(emptyList())
+            HomeCatalogSettingsStorage.savePayload(stored)
+            HomeCatalogSettingsRepository.reloadSettings()
+
+            assertEquals(withLiveRows, copy())
+            assertFalse(HomeCatalogSettingsRepository.snapshot().preferences.getValue("livetv_x").enabled)
+        } finally {
+            HomeCatalogSettingsRepository.syncLiveRows(emptyList())
+        }
+    }
+
+    @Test
+    fun aFailedOrLateCopyLeavesTheRowsAlone() = runBlocking {
+        HomeCatalogSettingsRepository.syncCatalogs(twoAddons())
+        val stored = HomeCatalogSettingsStorage.loadPayload()
+        val other = ProfileRepository.activeProfileId + 1
+        assertFalse(HomeCatalogSettingsRepository.applyCopiedRows(other, false, true) { emptyList() })
+        assertFailsWith<IllegalStateException> {
+            HomeCatalogSettingsRepository.applyCopiedRows(ProfileRepository.activeProfileId, false, true) { error("test") }
+        }
+        assertEquals(stored, HomeCatalogSettingsStorage.loadPayload())
+        assertTrue(HomeCatalogSettingsRepository.uiState.value.showCatalogType)
+        assertEquals(listOf("a:movie:a1", "a:movie:a2", "b:movie:b1"), itemKeys())
+    }
+
+    @Test
+    fun aCopyWithoutAFittingRowChangesNothing() = runBlocking {
+        val context = RuntimeEnvironment.getApplication()
+        listOf("nuvio_addons", "nuvio_collections").forEach { name ->
+            context.getSharedPreferences(name, Context.MODE_PRIVATE).edit().clear().commit()
+        }
+        AddonStorage.initialize(context)
+        CollectionStorage.initialize(context)
+        AddonRepository.clearLocalState()
+        val profileId = ProfileRepository.activeProfileId
+        fun account(addon: String) = AccountHomeRows(
+            items = listOf(SyncCatalogItem(addon, "movie", "b1", order = 0)),
+            showCatalogType = false,
+            hideUnreleasedContent = true,
+        )
+        try {
+            assertTrue(AddonRepository.applyCopiedAddons(profileId) { twoAddons() })
+            val stored = HomeCatalogSettingsStorage.loadPayload()
+            val editCount = preferences.editCount
+
+            assertEquals(0, applyAccountHomeRows(profileId, account("gone"))?.copied)
+            assertEquals(editCount, preferences.editCount)
+            assertEquals(stored, HomeCatalogSettingsStorage.loadPayload())
+            assertTrue(HomeCatalogSettingsRepository.uiState.value.showCatalogType)
+            assertFalse(HomeCatalogSettingsRepository.uiState.value.hideUnreleasedContent)
+
+            // A freshly copied add-on has no saved row on the phone yet, and its row fits all the same.
+            assertFalse("b:movie:b1" in HomeCatalogSettingsRepository.snapshot().preferences)
+            assertEquals(1, applyAccountHomeRows(profileId, account("b"))?.copied)
+            assertTrue("b:movie:b1" in HomeCatalogSettingsRepository.snapshot().preferences)
+            assertFalse(HomeCatalogSettingsRepository.uiState.value.showCatalogType)
+        } finally {
+            AddonRepository.clearLocalState()
+        }
+    }
+
+    @Test
+    fun onlyAMoveByHandCountsAsSuch() = runBlocking {
+        HomeCatalogSettingsRepository.syncCatalogs(twoAddons())
+        HomeCatalogSettingsRepository.moveByIndex(fromIndex = 2, toIndex = 0)
+        assertEquals(itemKeys(), HomeCatalogSettingsRepository.orderSetByHand)
+
+        HomeCatalogSettingsRepository.applyCopiedRows(ProfileRepository.activeProfileId, null, null) { it.reversed() }
+
+        assertNotEquals(itemKeys(), HomeCatalogSettingsRepository.orderSetByHand)
+    }
+
+    @Test
+    fun anOwnArrangementIsNoticed() = runBlocking {
+        assertFalse(HomeCatalogSettingsRepository.hasOwnArrangement())
+        HomeCatalogSettingsRepository.syncCatalogs(twoAddons())
+        assertFalse(HomeCatalogSettingsRepository.hasOwnArrangement())
+
+        HomeCatalogSettingsRepository.setEnabled("a:movie:a2", false)
+        assertTrue(HomeCatalogSettingsRepository.hasOwnArrangement())
+        HomeCatalogSettingsRepository.setEnabled("a:movie:a2", true)
+        HomeCatalogSettingsRepository.setCustomTitle("a:movie:a2", "Mine")
+        assertTrue(HomeCatalogSettingsRepository.hasOwnArrangement())
+        HomeCatalogSettingsRepository.setCustomTitle("a:movie:a2", "")
+        assertFalse(HomeCatalogSettingsRepository.hasOwnArrangement())
+        HomeCatalogSettingsRepository.moveByIndex(fromIndex = 2, toIndex = 0)
+        assertTrue(HomeCatalogSettingsRepository.hasOwnArrangement())
     }
 
     private fun itemKeys() = HomeCatalogSettingsRepository.uiState.value.items.map { it.key }

@@ -36,6 +36,8 @@ actual object AddonStorage {
     private const val preferencesName = "nuvio_addons"
     private const val addonUrlsKey = "installed_manifest_urls"
     private const val addonEnabledStatesKey = "installed_manifest_enabled_states"
+    private const val addonNamesKey = "installed_manifest_names"
+    private const val askFirstUrlsKey = "installed_manifest_ask_first"
 
     private var preferences: SharedPreferences? = null
 
@@ -76,7 +78,50 @@ actual object AddonStorage {
             ?.putString("${addonEnabledStatesKey}_$profileId", payload)
             ?.apply()
     }
+
+    actual fun loadAddonNames(profileId: Int): Map<String, String> =
+        preferences
+            ?.getString("${addonNamesKey}_$profileId", null)
+            .orEmpty()
+            .lineSequence()
+            .mapNotNull(::parseNameLine)
+            .toMap()
+
+    actual fun saveAddonNames(profileId: Int, names: Map<String, String>) {
+        preferences
+            ?.edit()
+            ?.putString(
+                "${addonNamesKey}_$profileId",
+                names.entries.joinToString(separator = "\n") { (url, name) -> nameLine(url, name) },
+            )
+            ?.apply()
+    }
+
+    actual fun loadAskFirstUrls(profileId: Int): Set<String> =
+        preferences
+            ?.getString("${askFirstUrlsKey}_$profileId", null)
+            .orEmpty()
+            .lineSequence()
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .toSet()
+
+    actual fun saveAskFirstUrls(profileId: Int, urls: Set<String>) {
+        preferences
+            ?.edit()
+            ?.putString("${askFirstUrlsKey}_$profileId", urls.joinToString(separator = "\n"))
+            ?.apply()
+    }
 }
+
+private fun parseNameLine(line: String): Pair<String, String>? {
+    val url = line.substringBefore("\t").trim().takeIf { it.isNotEmpty() } ?: return null
+    val name = line.substringAfter("\t", "").trim().takeIf { it.isNotEmpty() } ?: return null
+    return url to name
+}
+
+private fun nameLine(url: String, name: String): String =
+    "$url\t${name.replace(Regex("\\s+"), " ").trim()}"
 
 private fun parseEnabledStateLine(line: String): Pair<String, Boolean>? {
     val url = line.substringBefore("\t").trim().takeIf { it.isNotEmpty() } ?: return null

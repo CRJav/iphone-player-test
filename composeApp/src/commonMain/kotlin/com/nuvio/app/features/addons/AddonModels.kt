@@ -74,6 +74,11 @@ data class ManagedAddon(
     val enabled: Boolean = true,
     val isRefreshing: Boolean = false,
     val errorMessage: String? = null,
+    /**
+     * Copied from the account before its manifest could be judged. If it turns out to be a tracking
+     * add-on it stays without a manifest, so unused, until the viewer agreed to it.
+     */
+    val askFirst: Boolean = false,
 ) {
     val isActive: Boolean
         get() = enabled && manifest != null

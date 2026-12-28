@@ -4,6 +4,7 @@ import androidx.compose.ui.text.intl.Locale
 import com.nuvio.app.features.addons.ManagedAddon
 import com.nuvio.app.features.collection.Collection
 import com.nuvio.app.features.collection.CollectionRepository
+import com.nuvio.app.features.profiles.ProfileRepository
 import com.nuvio.app.features.servers.ServerCatalog
 import com.nuvio.app.features.servers.ServerRepository
 import kotlinx.atomicfu.atomic
@@ -18,6 +19,7 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import nuvio.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.getString
+import kotlin.concurrent.Volatile
 
 data class HomeCatalogSettingsItem(
     val key: String,
@@ -79,7 +81,7 @@ internal data class HomeCatalogSettingsSnapshot(
 )
 
 @Serializable
-private data class StoredHomeCatalogPreference(
+internal data class StoredHomeCatalogPreference(
     val key: String,
     val customTitle: String = "",
     val enabled: Boolean = true,
@@ -126,6 +128,11 @@ object HomeCatalogSettingsRepository {
     private var showCatalogType = true
     private var hideUnreleasedContent = false
     private var followAddonsOrder = false
+
+    /** The rows' order as the viewer last left it by hand; any other order came from rows arriving, a sync or a copy. */
+    @Volatile
+    internal var orderSetByHand: List<String>? = null
+        private set
 
     fun onProfileChanged() {
         hasLoaded = false
@@ -309,6 +316,7 @@ object HomeCatalogSettingsRepository {
         if (followAddonsOrder == enabled) return
         followAddonsOrder = enabled
         publish()
+        rememberOrderSetByHand()
         persist()
         HomeRepository.applyCurrentSettings()
     }
@@ -346,6 +354,7 @@ object HomeCatalogSettingsRepository {
         preferences = emptyMap()
         normalizePreferences()
         publish()
+        rememberOrderSetByHand()
         persist()
         HomeRepository.applyCurrentSettings()
         HomeCatalogSettingsSyncService.triggerPush()
@@ -395,6 +404,7 @@ object HomeCatalogSettingsRepository {
         }
         preferences = updatedPreferences
         publish()
+        rememberOrderSetByHand()
         persist()
         HomeRepository.applyCurrentSettings()
         HomeCatalogSettingsSyncService.triggerPush()
@@ -604,16 +614,21 @@ object HomeCatalogSettingsRepository {
         preferences = updatedPreferences
 
         publish()
+        rememberOrderSetByHand()
         persist()
         HomeRepository.applyCurrentSettings()
         HomeCatalogSettingsSyncService.triggerPush()
+    }
+
+    private fun rememberOrderSetByHand() {
+        orderSetByHand = _uiState.value.items.map { it.key }
     }
 
     fun exportToSyncPayload(): SyncHomeCatalogPayload {
         ensureLoaded()
         val catalogDefinitionsByKey = definitions.associateBy { it.key }
         val collectionDefinitionsByKey = collectionDefinitions.associateBy { it.key }
-        val items = preferences.values.filterNot { ServerCatalog.isServerKey(it.key) || it.key.startsWith(LIVE_ROW_KEY_PREFIX) }.sortedBy { it.order }.map { pref ->
+        val items = preferences.values.filterNot { isPhoneRowKey(it.key) }.sortedBy { it.order }.map { pref ->
             val catalogDefinition = catalogDefinitionsByKey[pref.key]
             val collectionDefinition = collectionDefinitionsByKey[pref.key]
             val isCollection = collectionDefinition != null || pref.key.startsWith("collection_")
@@ -678,6 +693,58 @@ object HomeCatalogSettingsRepository {
         publish()
         persist()
         HomeRepository.applyCurrentSettings()
+    }
+
+    /** Whether the viewer arranged Home's rows on this phone: turned one off, named or moved one, or changed what they show. */
+    internal fun hasOwnArrangement(): Boolean {
+        ensureLoaded()
+        if (hideUnreleasedContent || !showCatalogType) return true
+        val rows = preferences.filterKeys { !isPhoneRowKey(it) }
+        if (rows.values.any { !it.enabled || it.customTitle.isNotBlank() }) return true
+        // Without the catalogs there's no usual order to compare with.
+        if (definitions.all { isPhoneRowKey(it.key) }) return rows.isNotEmpty()
+        val pinnedKeys = pinnedCollectionKeys()
+        val usual = (definitions.map { it.key } + collectionDefinitions.map { it.key })
+            .filter { it in rows && it !in pinnedKeys }
+        return usual != usual.sortedBy { rows.getValue(it).order }
+    }
+
+    /**
+     * Replaces the rows' order, names and on/off with [merge]'s (given and returned in Home's order), for
+     * a copy into [profileId], in one step and without a push. Null keeps the phone's choice. False, with
+     * nothing changed or saved, when that profile isn't in use any more or [merge] gives null; a failure
+     * restores the old rows.
+     */
+    internal fun applyCopiedRows(
+        profileId: Int,
+        copiedShowCatalogType: Boolean?,
+        copiedHideUnreleasedContent: Boolean?,
+        merge: (List<StoredHomeCatalogPreference>) -> List<StoredHomeCatalogPreference>?,
+    ): Boolean {
+        if (ProfileRepository.activeProfileId != profileId) return false
+        ensureLoaded()
+        val oldPreferences = preferences
+        val oldShowCatalogType = showCatalogType
+        val oldHideUnreleasedContent = hideUnreleasedContent
+        val merged = merge(oldPreferences.values.sortedBy { it.order }) ?: return false
+        try {
+            preferences = merged
+                .mapIndexed { index, row -> row.copy(order = index) }
+                .associateBy { it.key }
+            showCatalogType = copiedShowCatalogType ?: oldShowCatalogType
+            hideUnreleasedContent = copiedHideUnreleasedContent ?: oldHideUnreleasedContent
+            normalizePreferences()
+            persist()
+        } catch (error: Throwable) {
+            preferences = oldPreferences
+            showCatalogType = oldShowCatalogType
+            hideUnreleasedContent = oldHideUnreleasedContent
+            runCatching { persist() }
+            throw error
+        }
+        publish()
+        HomeRepository.applyCurrentSettings()
+        return true
     }
 
     private fun allOrderedKeys(): List<String> {
@@ -782,21 +849,24 @@ object HomeCatalogSettingsRepository {
         return key.removeSuffix(suffix)
     }
 
-    private fun SyncCatalogItem.preferenceKey(): String =
-        key.ifBlank {
-            if (isCollection) {
-                "collection_$collectionId"
-            } else {
-                "$addonId:$type:$catalogId"
-            }
-        }
-
     private fun String.requiresExplicitSyncKey(): Boolean =
         !startsWith("collection_") && count { it == ':' } > 2
 }
 
 /** Rows added from Add a row (Live TV channels, Sports, On Demand); their keys start with "livetv_". */
 internal const val LIVE_ROW_KEY_PREFIX = "livetv_"
+
+/** Rows made on this phone for its own sources (Live TV, Sports, On Demand, media servers): no account has them. */
+internal fun isPhoneRowKey(key: String): Boolean = key.startsWith(LIVE_ROW_KEY_PREFIX) || ServerCatalog.isServerKey(key)
+
+internal fun SyncCatalogItem.preferenceKey(): String =
+    key.ifBlank {
+        if (isCollection) {
+            "collection_$collectionId"
+        } else {
+            "$addonId:$type:$catalogId"
+        }
+    }
 
 /** A Live TV, Sports or On Demand row in Home's row list. */
 internal data class LiveHomeRowDefinition(

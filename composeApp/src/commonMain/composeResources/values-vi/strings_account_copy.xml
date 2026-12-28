@@ -1,0 +1,27 @@
+<resources>
+    <string name="account_copy_title">Sao chép từ tài khoản Nuvio của tôi</string>
+    <string name="account_copy_sign_in_note">Đăng nhập bằng tài khoản Nuvio để sao chép từ đó. Xem chung dùng cùng thông tin đăng nhập này nên bạn cũng sẽ được đăng nhập ở đó. Không có gì trên điện thoại này được gửi đến tài khoản của bạn.</string>
+    <string name="account_copy_signed_in_note">Bạn đã đăng nhập qua tính năng xem chung. Việc sao chép dùng cùng thông tin đăng nhập, và không có gì trên điện thoại này được gửi đến tài khoản của bạn.</string>
+    <string name="account_copy_reading">Đang đọc tài khoản của bạn…</string>
+    <string name="account_copy_pick_profile">Bạn muốn sao chép từ hồ sơ nào?</string>
+    <string name="account_copy_choose">Chọn nội dung cần sao chép vào hồ sơ đang dùng trên điện thoại này.</string>
+    <string name="account_copy_unreadable">Không đọc được</string>
+    <string name="account_copy_start">Sao chép</string>
+    <string name="account_copy_running">Đang sao chép…</string>
+    <string name="account_copy_done_existing">%1$s: đã sao chép %2$d, đã có sẵn %3$d</string>
+    <string name="account_copy_failed_part">%1$s: không thể sao chép. Không có gì thay đổi.</string>
+    <string name="account_copy_not_loaded">Tiện ích chưa tải được: %1$d. Chúng nằm trong danh sách của bạn kèm lý do.</string>
+    <string name="account_copy_asks">Tiện ích muốn theo dõi nội dung bạn xem: %1$d. Tiếp theo bạn sẽ được hỏi về từng tiện ích.</string>
+    <string name="account_copy_unreachable">Không thể đọc tài khoản của bạn. Hãy kiểm tra kết nối rồi thử lại.</string>
+    <string name="account_copy_part_collections">Bộ sưu tập</string>
+    <string name="account_copy_part_rows">Các hàng trên Trang chủ</string>
+    <string name="account_copy_done">%1$s: đã sao chép %2$d</string>
+    <string name="account_copy_rows_hidden">Các hàng không hiển thị vì tiện ích của chúng chưa được tải trên điện thoại này: %1$d</string>
+    <string name="account_copy_replace_collections">Các bộ sưu tập trên điện thoại này sẽ bị thay thế.</string>
+    <string name="account_copy_replace_rows">Thứ tự, tên và lựa chọn bật/tắt của các hàng trên Trang chủ ở điện thoại này sẽ bị thay thế. Các hàng TV trực tiếp, Thể thao, Theo yêu cầu và máy chủ đa phương tiện của bạn vẫn được giữ.</string>
+    <string name="account_copy_replace">Thay thế</string>
+    <string name="account_copy_follow_order">Trang chủ trên điện thoại này theo thứ tự các tiện ích. Thứ tự hàng đã sao chép sẽ hiển thị khi bạn tắt tùy chọn đó trong cài đặt Trang chủ.</string>
+    <string name="account_copy_sign_in_again">Tài khoản của bạn không còn chấp nhận lần đăng nhập này. Hãy đăng nhập lại để tiếp tục.</string>
+    <string name="account_copy_rows_none">%1$s: không có hàng nào trong tài khoản phù hợp với điện thoại này. Không có gì thay đổi.</string>
+    <string name="collections_tmdb_missing_key">Thiếu mã khóa TMDB. Hãy nhập mã trong %1$s, %2$s, %3$s.</string>
+</resources>

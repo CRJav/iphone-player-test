@@ -1,0 +1,27 @@
+<resources>
+    <string name="account_copy_title">Aus meinem Nuvio-Konto kopieren</string>
+    <string name="account_copy_sign_in_note">Melde dich mit deinem Nuvio-Konto an, um daraus zu kopieren. Watch Party nutzt dieselbe Anmeldung, du bist dann also auch dort angemeldet. Von diesem Handy wird nichts an dein Konto gesendet.</string>
+    <string name="account_copy_signed_in_note">Du bist über Watch Party angemeldet. Das Kopieren nutzt dieselbe Anmeldung, und von diesem Handy wird nichts an dein Konto gesendet.</string>
+    <string name="account_copy_reading">Dein Konto wird gelesen…</string>
+    <string name="account_copy_pick_profile">Aus welchem Profil möchtest du kopieren?</string>
+    <string name="account_copy_choose">Wähle aus, was in das Profil kopiert werden soll, das du auf diesem Handy verwendest.</string>
+    <string name="account_copy_unreadable">Konnte nicht gelesen werden</string>
+    <string name="account_copy_start">Kopieren</string>
+    <string name="account_copy_running">Wird kopiert…</string>
+    <string name="account_copy_done_existing">%1$s: %2$d kopiert, %3$d bereits vorhanden</string>
+    <string name="account_copy_failed_part">%1$s: konnte nicht kopiert werden. Es wurde nichts geändert.</string>
+    <string name="account_copy_not_loaded">Noch nicht geladene Addons: %1$d. Sie stehen mit dem Grund in deiner Liste.</string>
+    <string name="account_copy_asks">Addons, die verfolgen möchten, was du ansiehst: %1$d. Du wirst gleich zu jedem einzeln gefragt.</string>
+    <string name="account_copy_unreachable">Dein Konto konnte nicht gelesen werden. Prüfe deine Verbindung und versuche es erneut.</string>
+    <string name="account_copy_part_collections">Sammlungen</string>
+    <string name="account_copy_part_rows">Startseiten-Reihen</string>
+    <string name="account_copy_done">%1$s: %2$d kopiert</string>
+    <string name="account_copy_rows_hidden">Nicht angezeigte Reihen, weil ihr Addon auf diesem Handy nicht geladen ist: %1$d</string>
+    <string name="account_copy_replace_collections">Die Sammlungen auf diesem Handy werden ersetzt.</string>
+    <string name="account_copy_replace_rows">Reihenfolge, Namen und Ein/Aus-Auswahl der Startseiten-Reihen auf diesem Handy werden ersetzt. Deine Reihen für Live-TV, Sport, On Demand und Medienserver bleiben.</string>
+    <string name="account_copy_replace">Ersetzen</string>
+    <string name="account_copy_follow_order">Die Startseite folgt auf diesem Handy der Addon-Reihenfolge. Die kopierte Reihenfolge erscheint, sobald du das in den Startseiten-Einstellungen ausschaltest.</string>
+    <string name="account_copy_sign_in_again">Dein Konto akzeptiert diese Anmeldung nicht mehr. Melde dich erneut an, um fortzufahren.</string>
+    <string name="account_copy_rows_none">%1$s: Keine der Reihen im Konto passt zu diesem Handy. Es wurde nichts geändert.</string>
+    <string name="collections_tmdb_missing_key">Der TMDB-Schlüssel fehlt. Gib ihn unter %1$s, %2$s, %3$s ein.</string>
+</resources>

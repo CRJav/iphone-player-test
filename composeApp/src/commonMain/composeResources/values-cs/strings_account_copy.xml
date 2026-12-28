@@ -1,0 +1,27 @@
+<resources>
+    <string name="account_copy_title">Kopírovat z mého účtu Nuvio</string>
+    <string name="account_copy_sign_in_note">Přihlaste se ke svému účtu Nuvio, ze kterého chcete kopírovat. Společné sledování používá stejné přihlášení, takže budete přihlášeni i tam. Z tohoto telefonu se do vašeho účtu nic neodesílá.</string>
+    <string name="account_copy_signed_in_note">Jste přihlášeni přes společné sledování. Kopírování používá stejné přihlášení a z tohoto telefonu se do vašeho účtu nic neodesílá.</string>
+    <string name="account_copy_reading">Načítání vašeho účtu…</string>
+    <string name="account_copy_pick_profile">Ze kterého profilu chcete kopírovat?</string>
+    <string name="account_copy_choose">Vyberte, co se má zkopírovat do profilu používaného v tomto telefonu.</string>
+    <string name="account_copy_unreadable">Nepodařilo se načíst</string>
+    <string name="account_copy_start">Kopírovat</string>
+    <string name="account_copy_running">Kopírování…</string>
+    <string name="account_copy_done_existing">%1$s: zkopírováno %2$d, již přítomno %3$d</string>
+    <string name="account_copy_failed_part">%1$s: kopírování se nezdařilo. Nic se nezměnilo.</string>
+    <string name="account_copy_not_loaded">Doplňky, které se zatím nenačetly: %1$d. Jsou v seznamu i s důvodem.</string>
+    <string name="account_copy_asks">Doplňky, které chtějí sledovat, na co se díváte: %1$d. Na každý z nich budete dotázáni.</string>
+    <string name="account_copy_unreachable">Váš účet se nepodařilo načíst. Zkontrolujte připojení a zkuste to znovu.</string>
+    <string name="account_copy_part_collections">Kolekce</string>
+    <string name="account_copy_part_rows">Řady na domovské obrazovce</string>
+    <string name="account_copy_done">%1$s: zkopírováno %2$d</string>
+    <string name="account_copy_rows_hidden">Řady, které se nezobrazují, protože jejich doplněk není v tomto telefonu načtený: %1$d</string>
+    <string name="account_copy_replace_collections">Kolekce v tomto telefonu budou nahrazeny.</string>
+    <string name="account_copy_replace_rows">Pořadí, názvy a zapnutí či vypnutí řad na domovské obrazovce tohoto telefonu budou nahrazeny. Vaše řady živé TV, sportu, videa na vyžádání a mediálních serverů zůstanou.</string>
+    <string name="account_copy_replace">Nahradit</string>
+    <string name="account_copy_follow_order">Domovská obrazovka se v tomto telefonu řídí pořadím doplňků. Zkopírované pořadí řad se zobrazí, až to v nastavení domovské obrazovky vypnete.</string>
+    <string name="account_copy_sign_in_again">Váš účet už toto přihlášení nepřijímá. Pokračujte novým přihlášením.</string>
+    <string name="account_copy_rows_none">%1$s: žádná řada z účtu se nehodí pro tento telefon. Nic se nezměnilo.</string>
+    <string name="collections_tmdb_missing_key">Chybí klíč TMDB. Zadejte ho v části %1$s, %2$s, %3$s.</string>
+</resources>

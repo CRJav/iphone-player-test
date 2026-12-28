@@ -1,5 +1,5 @@
 <resources>
-    <string name="party_account_note">Zaloguj się na konto Nuvio. Służy ono tylko do wspólnego oglądania: biblioteka, historia i ustawienia zostają na tym telefonie.</string>
+    <string name="party_account_note">Zaloguj się na konto Nuvio. Służy ono do wspólnego oglądania oraz do kopiowania z konta, gdy o to poprosisz: biblioteka, historia i ustawienia zostają na tym telefonie.</string>
     <string name="party_account_expired">Logowanie wygasło. Zaloguj się ponownie.</string>
     <string name="party_account_refused">Nieprawidłowy e-mail lub hasło.</string>
     <string name="party_account_unreachable">Nie udało się zalogować. Sprawdź połączenie i spróbuj ponownie.</string>

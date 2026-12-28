@@ -1,0 +1,27 @@
+<resources>
+    <string name="account_copy_title">Copiar da minha conta Nuvio</string>
+    <string name="account_copy_sign_in_note">Entre com sua conta Nuvio para copiar dela. As sessões em grupo usam o mesmo login, então você também ficará conectado lá. Nada deste celular é enviado para sua conta.</string>
+    <string name="account_copy_signed_in_note">Você está conectado pelas sessões em grupo. A cópia usa o mesmo login, e nada deste celular é enviado para sua conta.</string>
+    <string name="account_copy_reading">Lendo sua conta…</string>
+    <string name="account_copy_pick_profile">De qual perfil você quer copiar?</string>
+    <string name="account_copy_choose">Escolha o que copiar para o perfil que você está usando neste celular.</string>
+    <string name="account_copy_unreadable">Não foi possível ler</string>
+    <string name="account_copy_start">Copiar</string>
+    <string name="account_copy_running">Copiando…</string>
+    <string name="account_copy_done_existing">%1$s: %2$d copiados, %3$d já estavam aqui</string>
+    <string name="account_copy_failed_part">%1$s: não foi possível copiar. Nada foi alterado.</string>
+    <string name="account_copy_not_loaded">Addons que ainda não carregaram: %1$d. Eles estão na sua lista com o motivo.</string>
+    <string name="account_copy_asks">Addons que querem acompanhar o que você assiste: %1$d. Você responderá sobre cada um a seguir.</string>
+    <string name="account_copy_unreachable">Não foi possível ler sua conta. Verifique sua conexão e tente novamente.</string>
+    <string name="account_copy_part_collections">Coleções</string>
+    <string name="account_copy_part_rows">Fileiras do Início</string>
+    <string name="account_copy_done">%1$s: %2$d copiados</string>
+    <string name="account_copy_rows_hidden">Fileiras não exibidas porque o addon delas não está carregado neste celular: %1$d</string>
+    <string name="account_copy_replace_collections">As coleções deste celular serão substituídas.</string>
+    <string name="account_copy_replace_rows">A ordem, os nomes e a ativação das fileiras do Início neste celular serão substituídos. Suas fileiras de TV ao vivo, esportes, sob demanda e servidores de mídia continuam.</string>
+    <string name="account_copy_replace">Substituir</string>
+    <string name="account_copy_follow_order">Neste celular, o Início segue a ordem dos addons. A ordem copiada aparece quando você desativar isso nas configurações do Início.</string>
+    <string name="account_copy_sign_in_again">Sua conta não aceita mais este login. Entre novamente para continuar.</string>
+    <string name="account_copy_rows_none">%1$s: nenhuma das fileiras da conta serve para este celular. Nada foi alterado.</string>
+    <string name="collections_tmdb_missing_key">Falta a chave do TMDB. Informe-a em %1$s, %2$s, %3$s.</string>
+</resources>

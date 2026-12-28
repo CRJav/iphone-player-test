@@ -1,0 +1,27 @@
+<resources>
+    <string name="account_copy_title">从我的 Nuvio 账号复制</string>
+    <string name="account_copy_sign_in_note">登录你的 Nuvio 账号以便从中复制。一起看使用同一登录，因此你在那里也会处于登录状态。这部手机上的任何内容都不会发送到你的账号。</string>
+    <string name="account_copy_signed_in_note">你已通过一起看登录。复制使用同一登录，这部手机上的任何内容都不会发送到你的账号。</string>
+    <string name="account_copy_reading">正在读取你的账号…</string>
+    <string name="account_copy_pick_profile">你想从哪个个人资料复制？</string>
+    <string name="account_copy_choose">选择要复制到这部手机当前所用个人资料的内容。</string>
+    <string name="account_copy_unreadable">无法读取</string>
+    <string name="account_copy_start">复制</string>
+    <string name="account_copy_running">正在复制…</string>
+    <string name="account_copy_done_existing">%1$s：已复制 %2$d 个，已存在 %3$d 个</string>
+    <string name="account_copy_failed_part">%1$s：无法复制，未做任何更改。</string>
+    <string name="account_copy_not_loaded">尚未加载的扩展：%1$d 个。它们已在列表中并附有原因。</string>
+    <string name="account_copy_asks">想跟踪你观看内容的扩展：%1$d 个。接下来会逐个询问你。</string>
+    <string name="account_copy_unreachable">无法读取你的账号，请检查网络后重试。</string>
+    <string name="account_copy_part_collections">合集</string>
+    <string name="account_copy_part_rows">首页行</string>
+    <string name="account_copy_done">%1$s：已复制 %2$d 个</string>
+    <string name="account_copy_rows_hidden">因扩展未在这部手机上加载而未显示的首页行：%1$d</string>
+    <string name="account_copy_replace_collections">这部手机上的合集将被替换。</string>
+    <string name="account_copy_replace_rows">这部手机上首页行的顺序、名称和开关选择将被替换。你的电视直播、体育、点播和媒体服务器行会保留。</string>
+    <string name="account_copy_replace">替换</string>
+    <string name="account_copy_follow_order">这部手机的首页遵循扩展顺序。在首页设置中关闭后，复制的行顺序才会显示。</string>
+    <string name="account_copy_sign_in_again">你的账号不再接受此次登录，请重新登录以继续。</string>
+    <string name="account_copy_rows_none">%1$s：账号中没有适合这部手机的行，未做任何更改。</string>
+    <string name="collections_tmdb_missing_key">缺少 TMDB 密钥。请在“%1$s”、“%2$s”、“%3$s”中输入。</string>
+</resources>

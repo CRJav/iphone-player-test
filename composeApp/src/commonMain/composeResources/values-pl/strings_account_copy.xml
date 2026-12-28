@@ -1,0 +1,27 @@
+<resources>
+    <string name="account_copy_title">Kopiuj z mojego konta Nuvio</string>
+    <string name="account_copy_sign_in_note">Zaloguj się na konto Nuvio, aby z niego kopiować. Wspólne oglądanie używa tego samego logowania, więc tam też będziesz zalogowany. Nic z tego telefonu nie jest wysyłane na twoje konto.</string>
+    <string name="account_copy_signed_in_note">Jesteś zalogowany przez wspólne oglądanie. Kopiowanie używa tego samego logowania i nic z tego telefonu nie jest wysyłane na twoje konto.</string>
+    <string name="account_copy_reading">Odczytywanie konta…</string>
+    <string name="account_copy_pick_profile">Z którego profilu chcesz kopiować?</string>
+    <string name="account_copy_choose">Wybierz, co skopiować do profilu używanego na tym telefonie.</string>
+    <string name="account_copy_unreadable">Nie udało się odczytać</string>
+    <string name="account_copy_start">Kopiuj</string>
+    <string name="account_copy_running">Kopiowanie…</string>
+    <string name="account_copy_done_existing">%1$s: skopiowano %2$d, już było %3$d</string>
+    <string name="account_copy_failed_part">%1$s: nie udało się skopiować. Nic nie zmieniono.</string>
+    <string name="account_copy_not_loaded">Dodatki, które jeszcze się nie wczytały: %1$d. Są na liście wraz z przyczyną.</string>
+    <string name="account_copy_asks">Dodatki, które chcą śledzić, co oglądasz: %1$d. Za chwilę zapytamy o każdy z nich.</string>
+    <string name="account_copy_unreachable">Nie udało się odczytać konta. Sprawdź połączenie i spróbuj ponownie.</string>
+    <string name="account_copy_part_collections">Kolekcje</string>
+    <string name="account_copy_part_rows">Wiersze ekranu głównego</string>
+    <string name="account_copy_done">%1$s: skopiowano %2$d</string>
+    <string name="account_copy_rows_hidden">Wiersze niewidoczne, bo ich dodatek nie jest wczytany na tym telefonie: %1$d</string>
+    <string name="account_copy_replace_collections">Kolekcje na tym telefonie zostaną zastąpione.</string>
+    <string name="account_copy_replace_rows">Kolejność, nazwy i włączenie wierszy ekranu głównego na tym telefonie zostaną zastąpione. Twoje wiersze telewizji na żywo, sportu, wideo na żądanie i serwerów multimediów zostają.</string>
+    <string name="account_copy_replace">Zastąp</string>
+    <string name="account_copy_follow_order">Ekran główny na tym telefonie zachowuje kolejność dodatków. Skopiowana kolejność będzie widoczna po wyłączeniu tego w ustawieniach ekranu głównego.</string>
+    <string name="account_copy_sign_in_again">Twoje konto nie przyjmuje już tego logowania. Zaloguj się ponownie, aby kontynuować.</string>
+    <string name="account_copy_rows_none">%1$s: żaden wiersz z konta nie pasuje do tego telefonu. Nic nie zmieniono.</string>
+    <string name="collections_tmdb_missing_key">Brakuje klucza TMDB. Wpisz go w: %1$s, %2$s, %3$s.</string>
+</resources>

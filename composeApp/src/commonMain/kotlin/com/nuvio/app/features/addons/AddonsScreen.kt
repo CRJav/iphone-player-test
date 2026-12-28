@@ -61,6 +61,8 @@ import com.nuvio.app.core.ui.NuvioSectionLabel
 import com.nuvio.app.core.ui.NuvioStatusModal
 import com.nuvio.app.core.ui.NuvioSurfaceCard
 import com.nuvio.app.core.ui.nuvio
+import com.nuvio.app.features.accountcopy.AccountCopyDialog
+import com.nuvio.app.features.party.net.PartyServer
 import kotlinx.coroutines.launch
 import nuvio.composeapp.generated.resources.*
 import com.nuvio.app.features.usenet.UsenetNoticeDialog
@@ -115,6 +117,8 @@ private fun AddonsPageHeader(
     var installModalState by remember { mutableStateOf<AddonInstallModalState?>(null) }
     val enterAddonUrlMessage = stringResource(Res.string.addons_error_enter_url)
     val usePersonalMediaCopy = AppFeaturePolicy.personalMediaAddonCopyEnabled
+    val accountServer = PartyServer.current
+    var copyingFromAccount by remember { mutableStateOf(false) }
 
     val overview = remember(uiState.addons) { uiState.addons.toOverview() }
 
@@ -164,13 +168,26 @@ private fun AddonsPageHeader(
             },
         )
 
+        if (accountServer != null) {
+            NuvioPrimaryButton(
+                text = stringResource(Res.string.account_copy_title),
+                onClick = { copyingFromAccount = true },
+            )
+        }
+
         SectionHeader(stringResource(Res.string.addons_section_installed))
         if (uiState.addons.isEmpty()) {
             EmptyStateCard(usePersonalMediaCopy = usePersonalMediaCopy)
         }
     }
 
+    if (copyingFromAccount && accountServer != null) {
+        AccountCopyDialog(server = accountServer, onClose = { copyingFromAccount = false })
+    }
+
+    // One question at a time, and none on top of the copy or of the last answer's result.
     val trackingConsentManifest = pendingTrackingConsent
+        .takeIf { !copyingFromAccount && installModalState == null }
     if (trackingConsentManifest != null) {
         TrackingAddonConsentDialog(
             manifest = trackingConsentManifest,

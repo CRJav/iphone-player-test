@@ -1,0 +1,27 @@
+<resources>
+    <string name="account_copy_title">Скопировать из моего аккаунта Nuvio</string>
+    <string name="account_copy_sign_in_note">Войдите в аккаунт Nuvio, чтобы скопировать из него данные. Совместный просмотр использует тот же вход, поэтому вы войдёте и там. С этого телефона в ваш аккаунт ничего не отправляется.</string>
+    <string name="account_copy_signed_in_note">Вы вошли через совместный просмотр. Копирование использует тот же вход, и с этого телефона в ваш аккаунт ничего не отправляется.</string>
+    <string name="account_copy_reading">Чтение вашего аккаунта…</string>
+    <string name="account_copy_pick_profile">Из какого профиля скопировать?</string>
+    <string name="account_copy_choose">Выберите, что скопировать в профиль, который используется на этом телефоне.</string>
+    <string name="account_copy_unreadable">Не удалось прочитать</string>
+    <string name="account_copy_start">Скопировать</string>
+    <string name="account_copy_running">Копирование…</string>
+    <string name="account_copy_done_existing">%1$s: скопировано %2$d, уже было %3$d</string>
+    <string name="account_copy_failed_part">%1$s: не удалось скопировать. Ничего не изменено.</string>
+    <string name="account_copy_not_loaded">Аддоны, которые ещё не загрузились: %1$d. Они есть в списке с указанием причины.</string>
+    <string name="account_copy_asks">Аддоны, которые хотят отслеживать, что вы смотрите: %1$d. Сейчас мы спросим о каждом из них.</string>
+    <string name="account_copy_unreachable">Не удалось прочитать ваш аккаунт. Проверьте соединение и попробуйте снова.</string>
+    <string name="account_copy_part_collections">Коллекции</string>
+    <string name="account_copy_part_rows">Ряды на главной</string>
+    <string name="account_copy_done">%1$s: скопировано %2$d</string>
+    <string name="account_copy_rows_hidden">Ряды, которые не показаны, так как их аддон не загружен на этом телефоне: %1$d</string>
+    <string name="account_copy_replace_collections">Коллекции на этом телефоне будут заменены.</string>
+    <string name="account_copy_replace_rows">Порядок, названия и включение рядов на главной на этом телефоне будут заменены. Ваши ряды прямого эфира, спорта, видео по запросу и медиасерверов останутся.</string>
+    <string name="account_copy_replace">Заменить</string>
+    <string name="account_copy_follow_order">Главная на этом телефоне следует порядку аддонов. Скопированный порядок появится, когда вы отключите это в настройках главной.</string>
+    <string name="account_copy_sign_in_again">Ваш аккаунт больше не принимает этот вход. Войдите снова, чтобы продолжить.</string>
+    <string name="account_copy_rows_none">%1$s: ни один ряд из аккаунта не подходит для этого телефона. Ничего не изменено.</string>
+    <string name="collections_tmdb_missing_key">Нет ключа TMDB. Введите его здесь: %1$s, %2$s, %3$s.</string>
+</resources>

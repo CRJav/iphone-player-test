@@ -1,5 +1,5 @@
 <resources>
-    <string name="party_account_note">Log in met je Nuvio-account. Het wordt alleen gebruikt om samen te kijken: je bibliotheek, geschiedenis en instellingen blijven op deze telefoon.</string>
+    <string name="party_account_note">Log in met je Nuvio-account. Het wordt gebruikt om samen te kijken en om uit je account te kopiëren als je daarom vraagt: je bibliotheek, geschiedenis en instellingen blijven op deze telefoon.</string>
     <string name="party_account_expired">Je bent niet meer ingelogd. Log opnieuw in.</string>
     <string name="party_account_refused">Verkeerd e-mailadres of wachtwoord.</string>
     <string name="party_account_unreachable">Inloggen is niet gelukt. Controleer je verbinding en probeer het opnieuw.</string>

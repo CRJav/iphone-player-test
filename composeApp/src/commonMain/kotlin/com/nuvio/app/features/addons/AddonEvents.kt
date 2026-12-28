@@ -144,11 +144,11 @@ object AddonEventDispatcher {
                 )
             }
         } catch (error: TimeoutCancellationException) {
-            log.w(error) { "${delivery.addonId} ${delivery.resource} event timed out" }
+            log.w { "${delivery.addonId} ${delivery.resource} event timed out" }
         } catch (error: CancellationException) {
             throw error
         } catch (error: Throwable) {
-            log.w(error) { "${delivery.addonId} ${delivery.resource} event failed" }
+            log.w { "${delivery.addonId} ${delivery.resource} event failed: ${error.messageWithoutAddresses().orEmpty()}" }
         }
     }
 }

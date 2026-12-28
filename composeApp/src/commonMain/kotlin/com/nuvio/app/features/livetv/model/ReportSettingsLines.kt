@@ -35,7 +35,8 @@ internal object ReportSettingsLines {
         val onDemandLine = "On Demand view: Tidy View ${onOff(user.vodTidy)} · Hide Non-English Titles ${onOff(settings.vodHideNonEnglish)}" +
             " · playlist picker: $pickedText · hidden groups: ${user.vodHiddenCategories.size}"
 
-        listOf("Profile: $profile", playlistLine, onDemandLine)
+        // A playlist can be named after its address.
+        listOf("Profile: $profile", playlistLine, onDemandLine).map(::withoutLogins)
     }.getOrElse { listOf("Settings: couldn't be read (${it::class.simpleName})") }
 
     private fun onOff(on: Boolean) = if (on) "on" else "off"

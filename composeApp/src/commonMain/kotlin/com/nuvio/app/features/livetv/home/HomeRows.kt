@@ -333,6 +333,9 @@ internal object HomeLiveRows {
                     }.toMap()
                     val seen = seenAnchors
                     seenAnchors = anchors
+                    // A row also gets another one above it when a copy, a sync or an add-on loading late
+                    // brings rows. That is no move, and saving it would send it to the Live TV sync.
+                    if (order != HomeCatalogSettingsRepository.orderSetByHand) return@collect
                     val moved = anchors.filter { (id, at) -> seen[id]?.let { it != at } == true }
                     if (list.any { r -> moved[r.id]?.let { it != r.after } == true }) {
                         edit { rows -> rows.map { r -> moved[r.id]?.let { r.copy(after = it) } ?: r } }

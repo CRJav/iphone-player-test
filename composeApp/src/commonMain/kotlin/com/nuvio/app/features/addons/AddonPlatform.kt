@@ -5,6 +5,12 @@ internal expect object AddonStorage {
     fun saveInstalledAddonUrls(profileId: Int, urls: List<String>)
     fun loadAddonEnabledStates(profileId: Int): Map<String, Boolean>
     fun saveAddonEnabledStates(profileId: Int, states: Map<String, Boolean>)
+    /** Names given to add-ons, by manifest URL. */
+    fun loadAddonNames(profileId: Int): Map<String, String>
+    fun saveAddonNames(profileId: Int, names: Map<String, String>)
+    /** Manifest URLs of copied add-ons that may be tracking ones and haven't been asked about yet. */
+    fun loadAskFirstUrls(profileId: Int): Set<String>
+    fun saveAskFirstUrls(profileId: Int, urls: Set<String>)
 }
 
 data class RawHttpResponse(

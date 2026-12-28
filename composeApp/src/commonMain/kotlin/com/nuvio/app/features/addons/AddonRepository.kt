@@ -9,6 +9,8 @@ import com.nuvio.app.features.profiles.ProfileRepository
 import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.query.Order
 import io.github.jan.supabase.postgrest.rpc
+import kotlinx.atomicfu.locks.SynchronizedObject
+import kotlinx.atomicfu.locks.synchronized
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
@@ -65,6 +67,7 @@ object AddonRepository {
     private val _uiState = MutableStateFlow(AddonsUiState())
     val uiState: StateFlow<AddonsUiState> = _uiState.asStateFlow()
 
+    private val persistLock = SynchronizedObject()
     private var initialized = false
     private var currentProfileId: Int = 1
     private val activeRefreshJobs = AddonRefreshJobs()
@@ -83,6 +86,8 @@ object AddonRepository {
 
         val storedUrls = dedupeManifestUrls(AddonStorage.loadInstalledAddonUrls(currentProfileId))
         val enabledByUrl = loadLocalEnabledStates()
+        val namesByUrl = AddonStorage.loadAddonNames(currentProfileId).mapKeys { (url, _) -> ensureManifestSuffix(url) }
+        val askFirstUrls = AddonStorage.loadAskFirstUrls(currentProfileId).mapTo(mutableSetOf(), ::ensureManifestSuffix)
         log.d { "initialize() — local addon count: ${storedUrls.size}" }
         if (storedUrls.isEmpty()) return
 
@@ -91,8 +96,9 @@ object AddonRepository {
             addons = storedUrls.map { manifestUrl ->
                 existingByUrl[manifestUrl].toPendingAddon(
                     manifestUrl = manifestUrl,
+                    userSetName = namesByUrl[manifestUrl],
                     enabled = enabledByUrl[manifestUrl],
-                )
+                ).copy(askFirst = manifestUrl in askFirstUrls)
             },
         )
 
@@ -109,6 +115,7 @@ object AddonRepository {
         val effectiveProfileId = resolveEffectiveProfileId(profileId)
         if (effectiveProfileId == currentProfileId && initialized) return
         activeRefreshJobs.cancelAll()
+        clearTrackingConsents()
         currentProfileId = effectiveProfileId
         initialized = false
         _uiState.value = AddonsUiState()
@@ -119,6 +126,7 @@ object AddonRepository {
 
     fun clearLocalState() {
         activeRefreshJobs.cancelAll()
+        clearTrackingConsents()
         pushJobsByProfile.values.forEach(Job::cancel)
         pushJobsByProfile.clear()
         currentProfileId = 1
@@ -148,7 +156,6 @@ object AddonRepository {
 
             val urls = rowsByUrl.keys.toList()
             log.i { "pullFromServer() — server returned ${rows.size} addons" }
-            urls.forEachIndexed { i, u -> log.d { "  server[$i]: $u" } }
 
             val existingByUrl = _uiState.value.addons.associateBy(ManagedAddon::manifestUrl)
             _uiState.value = AddonsUiState(
@@ -172,7 +179,7 @@ object AddonRepository {
             initialized = true
             log.i { "pullFromServer() — applied ${urls.size} addons to state" }
         }.onFailure { e ->
-            log.e(e) { "pullFromServer() — FAILED" }
+            log.e { "pullFromServer() — FAILED: ${e::class.simpleName}" }
         }
     }
 
@@ -185,21 +192,62 @@ object AddonRepository {
         }
     }
 
+    /** Tracking add-ons still to be asked about, one after another. */
+    private val trackingConsents = MutableStateFlow<List<AddonManifest>>(emptyList())
     private val _pendingTrackingConsent = MutableStateFlow<AddonManifest?>(null)
     val pendingTrackingConsent: StateFlow<AddonManifest?> = _pendingTrackingConsent.asStateFlow()
 
     fun requestTrackingConsent(manifest: AddonManifest) {
-        _pendingTrackingConsent.value = manifest
+        trackingConsents.update { waiting ->
+            if (waiting.any { it.transportUrl == manifest.transportUrl }) waiting else waiting + manifest
+        }
+        _pendingTrackingConsent.value = trackingConsents.value.firstOrNull()
     }
 
     fun dismissTrackingConsent() {
+        val manifest = _pendingTrackingConsent.value ?: return
+        finishTrackingConsent(manifest)
+        if (isUsingPrimaryAddonsFromSecondaryProfile()) return
+        // A copied add-on that was only waiting for this answer goes out of the list again. It isn't
+        // pushed: a no on this phone must not take the add-on out of the account.
+        val remaining = _uiState.value.addons.filterNot { it.askFirst && it.manifestUrl == manifest.transportUrl }
+        if (remaining.size == _uiState.value.addons.size) return
+        _uiState.update { current ->
+            current.copy(addons = current.addons.filterNot { it.askFirst && it.manifestUrl == manifest.transportUrl })
+        }
+        persist()
+    }
+
+    private fun finishTrackingConsent(manifest: AddonManifest) {
+        trackingConsents.update { waiting -> waiting.filterNot { it.transportUrl == manifest.transportUrl } }
+        _pendingTrackingConsent.value = trackingConsents.value.firstOrNull()
+    }
+
+    private fun clearTrackingConsents() {
+        trackingConsents.value = emptyList()
         _pendingTrackingConsent.value = null
     }
 
     suspend fun installWithTrackingConsent(manifest: AddonManifest): AddAddonResult {
-        _pendingTrackingConsent.value = null
+        finishTrackingConsent(manifest)
         if (isUsingPrimaryAddonsFromSecondaryProfile()) {
             return AddAddonResult.Error(getString(Res.string.profile_primary_addons_required))
+        }
+        if (_uiState.value.addons.any { it.askFirst && it.manifestUrl == manifest.transportUrl }) {
+            // Already at its place in the list, with its name and state. Part of a copy, so not pushed.
+            _uiState.update { current ->
+                current.copy(
+                    addons = current.addons.map { addon ->
+                        if (addon.manifestUrl != manifest.transportUrl) {
+                            addon
+                        } else {
+                            addon.copy(manifest = manifest, isRefreshing = false, errorMessage = null, askFirst = false)
+                        }
+                    },
+                )
+            }
+            persist()
+            return AddAddonResult.Success(manifest)
         }
         if (_uiState.value.addons.any { it.manifestUrl == manifest.transportUrl }) {
             return AddAddonResult.Error(getString(Res.string.addon_already_installed))
@@ -211,7 +259,7 @@ object AddonRepository {
         if (isUsingPrimaryAddonsFromSecondaryProfile()) {
             return AddAddonResult.Error(getString(Res.string.profile_primary_addons_required))
         }
-        log.i { "addAddon() — rawUrl=$rawUrl" }
+        log.i { "addAddon()" }
         val manifestUrl = try {
             normalizeManifestUrl(rawUrl)
         } catch (error: IllegalArgumentException) {
@@ -231,7 +279,7 @@ object AddonRepository {
                 )
             }
         } catch (error: Throwable) {
-            return AddAddonResult.Error(error.message ?: getString(Res.string.addon_load_manifest_failed))
+            return AddAddonResult.Error(error.messageWithoutAddresses() ?: getString(Res.string.addon_load_manifest_failed))
         }
 
         if (manifest.isTrackingAddon) {
@@ -256,9 +304,32 @@ object AddonRepository {
         return AddAddonResult.Success(manifest)
     }
 
+    /**
+     * Replaces the list with [merge]'s in one step and saves it, for a copy into [profileId]. Never
+     * pushes. False when that profile isn't the one in use any more; a failed save restores the old list.
+     */
+    internal fun applyCopiedAddons(
+        profileId: Int,
+        merge: (List<ManagedAddon>) -> List<ManagedAddon>,
+    ): Boolean {
+        if (ProfileRepository.activeProfileId != profileId || isUsingPrimaryAddonsFromSecondaryProfile()) return false
+        initialize()
+        if (currentProfileId != profileId) return false
+        val before = _uiState.value
+        try {
+            _uiState.update { it.copy(addons = merge(it.addons)) }
+            persist()
+        } catch (error: Throwable) {
+            _uiState.value = before
+            runCatching { persist() }
+            throw error
+        }
+        return true
+    }
+
     fun removeAddon(manifestUrl: String) {
         if (isUsingPrimaryAddonsFromSecondaryProfile()) return
-        log.i { "removeAddon() — $manifestUrl" }
+        log.i { "removeAddon()" }
         var changed = false
         _uiState.update { current ->
             val updatedAddons = current.addons.filterNot { it.manifestUrl == manifestUrl }
@@ -349,7 +420,11 @@ object AddonRepository {
             }
 
             context.ensureActive()
+            var toAsk: AddonManifest? = null
+            var judged = false
             _uiState.update { current ->
+                toAsk = null
+                judged = false
                 if (!activeRefreshJobs.isCurrent(manifestUrl, job)) return@update current
                 current.copy(
                     addons = current.addons.map { addon ->
@@ -358,16 +433,24 @@ object AddonRepository {
                         } else {
                             result.fold(
                                 onSuccess = { manifest ->
-                                    addon.copy(
-                                        manifest = manifest,
-                                        isRefreshing = false,
-                                        errorMessage = null,
-                                    )
+                                    if (addon.askFirst && manifest.isTrackingAddon) {
+                                        if (addon.enabled) toAsk = manifest
+                                        addon.copy(manifest = null, isRefreshing = false, errorMessage = null)
+                                    } else {
+                                        judged = addon.askFirst
+                                        addon.copy(
+                                            manifest = manifest,
+                                            isRefreshing = false,
+                                            errorMessage = null,
+                                            askFirst = false,
+                                        )
+                                    }
                                 },
                                 onFailure = { error ->
                                     addon.copy(
                                         isRefreshing = false,
-                                        errorMessage = error.message ?: getString(Res.string.addon_load_manifest_failed),
+                                        errorMessage = error.messageWithoutAddresses()
+                                            ?: getString(Res.string.addon_load_manifest_failed),
                                     )
                                 },
                             )
@@ -375,6 +458,8 @@ object AddonRepository {
                     },
                 )
             }
+            if (judged) persist()
+            toAsk?.let { if (!isUsingPrimaryAddonsFromSecondaryProfile()) requestTrackingConsent(it) }
         }
         activeRefreshJobs.start(manifestUrl, refreshJob)
     }
@@ -416,7 +501,7 @@ object AddonRepository {
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Throwable) {
-                log.e(error) { "pushToServer() — FAILED" }
+                log.e { "pushToServer() — FAILED: ${error::class.simpleName}" }
             } finally {
                 if (pushJobsByProfile[profileId] === pushJob) {
                     pushJobsByProfile.remove(profileId)
@@ -444,15 +529,26 @@ object AddonRepository {
         }
     }
 
-    private fun persist() {
+    /** One at a time, reading the list included: an older list saved last could drop a mark. */
+    private fun persist() = synchronized(persistLock) {
         val addons = _uiState.value.addons
-        AddonStorage.saveInstalledAddonUrls(
-            currentProfileId,
-            dedupeManifestUrls(addons.map { it.manifestUrl }),
-        )
+        val urls = dedupeManifestUrls(addons.map { it.manifestUrl })
+        val askFirst = addons.filter { it.askFirst }.mapTo(mutableSetOf()) { it.manifestUrl }
+        // The app can be closed between two of these saves, and no address may be left without its mark:
+        // new marks go before the addresses, those of add-ons that leave the list go after them.
+        val leaving = AddonStorage.loadAskFirstUrls(currentProfileId).filter { ensureManifestSuffix(it) !in urls }
+        AddonStorage.saveAskFirstUrls(currentProfileId, askFirst + leaving)
+        AddonStorage.saveInstalledAddonUrls(currentProfileId, urls)
+        if (leaving.isNotEmpty()) AddonStorage.saveAskFirstUrls(currentProfileId, askFirst)
         AddonStorage.saveAddonEnabledStates(
             currentProfileId,
             addons.associate { it.manifestUrl to it.enabled },
+        )
+        AddonStorage.saveAddonNames(
+            currentProfileId,
+            addons.mapNotNull { addon ->
+                addon.userSetName?.takeIf { it.isNotBlank() }?.let { addon.manifestUrl to it }
+            }.toMap(),
         )
     }
 
@@ -539,7 +635,7 @@ private fun ensureManifestSuffix(url: String): String {
     return if (query.isEmpty()) withSuffix else "$withSuffix?$query"
 }
 
-private fun normalizeManifestUrl(rawUrl: String): String {
+internal fun normalizeManifestUrl(rawUrl: String): String {
     val trimmed = rawUrl.trim()
     require(trimmed.isNotEmpty()) { runBlocking { getString(Res.string.addons_error_enter_url) } }
 

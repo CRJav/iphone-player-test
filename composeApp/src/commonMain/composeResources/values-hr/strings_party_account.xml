@@ -1,5 +1,5 @@
 <resources>
-    <string name="party_account_note">Prijavite se svojim Nuvio računom. Koristi se samo za zajedničko gledanje: vaša biblioteka, povijest i postavke ostaju na ovom telefonu.</string>
+    <string name="party_account_note">Prijavite se svojim Nuvio računom. Koristi se za zajedničko gledanje i za kopiranje s vašeg računa kada to zatražite: vaša biblioteka, povijest i postavke ostaju na ovom telefonu.</string>
     <string name="party_account_expired">Vaša je prijava istekla. Prijavite se ponovno.</string>
     <string name="party_account_refused">Pogrešna e-pošta ili lozinka.</string>
     <string name="party_account_unreachable">Prijava nije uspjela. Provjerite vezu i pokušajte ponovno.</string>
