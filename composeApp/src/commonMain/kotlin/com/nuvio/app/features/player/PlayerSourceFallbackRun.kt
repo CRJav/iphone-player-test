@@ -57,8 +57,54 @@ internal suspend fun <T : Any, F : Any> resolveWithSourceFallback(
     }
 }
 
-/** The error of the source at [url]. [isDue]: the app no longer looks for another one, as the viewer has chosen something. */
-internal data class HeldBackError(val url: String, val message: String?, val isDue: Boolean = false)
+/**
+ * The error of the source at [url]. [isDue]: the app no longer looks for another one, as the viewer has chosen something.
+ * [timedOut]: the source took too long to start, so it may only be slow. Any other error is one of the engine.
+ */
+internal data class HeldBackError(
+    val url: String,
+    val message: String?,
+    val isDue: Boolean = false,
+    val timedOut: Boolean = false,
+)
+
+/** A time that runs out doesn't take the place of an error the engine has told of this source. */
+internal fun PlayerScreenRuntime.holdBackError(
+    failedUrl: String,
+    message: String?,
+    isDue: Boolean = false,
+    timedOut: Boolean = false,
+) {
+    val engineError = heldBackError?.takeIf { timedOut && it.url == failedUrl && !it.timedOut }
+    heldBackError = engineError?.copy(isDue = isDue) ?: HeldBackError(failedUrl, message, isDue, timedOut)
+}
+
+/**
+ * The source on screen, whose error is held back, plays. After a time that ran out it is also enough that it has loaded
+ * and is paused or buffers. Not after an error of the engine: the length stays known when a source breaks.
+ */
+internal fun PlayerScreenRuntime.hasStartedAfterAll(
+    timedOut: Boolean = heldBackError?.let { it.url == activeSourceUrl && it.timedOut } == true,
+): Boolean = playbackSnapshot.isPlaying || (timedOut && initialLoadCompleted && playbackSnapshot.durationMs > 0L)
+
+/**
+ * Shows [message] for a source that didn't start, unless it [hasStartedAfterAll]. Should it play later,
+ * [clearStartErrorOncePlaying] takes it away.
+ */
+internal fun PlayerScreenRuntime.showStartError(message: String?, timedOut: Boolean) {
+    if (hasStartedAfterAll(timedOut)) return
+    errorMessage = message
+    shownStartError = message
+    controlsVisible = !playerControlsLocked
+}
+
+/** With every answer of the player. An error that came later is another one and stays. */
+internal fun PlayerScreenRuntime.clearStartErrorOncePlaying() {
+    val shown = shownStartError ?: return
+    if (!playbackSnapshot.isPlaying || playbackSnapshot.isLoading) return
+    shownStartError = null
+    if (errorMessage == shown) errorMessage = null
+}
 
 /**
  * With every choice of the viewer, as they make it, and every switch: what the app looks for in place of a source that
@@ -79,9 +125,9 @@ internal val PlayerScreenRuntime.isViewersChoiceOnItsWay: Boolean
     get() = sourcePreparation != null || (isNextEpisodeOnItsWay && !nextEpisodeAutoPlayAutomatic)
 
 /** True when no fallback may start for [failedUrl], as the viewer's choice comes first. */
-internal fun PlayerScreenRuntime.waitsForViewersChoice(failedUrl: String, message: String?): Boolean {
+internal fun PlayerScreenRuntime.waitsForViewersChoice(failedUrl: String, message: String?, timedOut: Boolean = false): Boolean {
     if (!isViewersChoiceOnItsWay) return false
-    heldBackError = HeldBackError(failedUrl, message, isDue = true)
+    holdBackError(failedUrl, message, isDue = true, timedOut = timedOut)
     return true
 }
 
@@ -90,8 +136,8 @@ internal fun PlayerScreenRuntime.showHeldBackError() {
     val error = heldBackError?.takeIf { it.isDue } ?: return
     if (isViewersChoiceOnItsWay) return
     heldBackError = null
-    // It can play after all, when it was only slow to start.
     if (error.url != activeSourceUrl || errorMessage != null || playbackSnapshot.isPlaying) return
+    if (error.timedOut) return showStartError(error.message, timedOut = true)
     errorMessage = error.message
     controlsVisible = !playerControlsLocked
 }

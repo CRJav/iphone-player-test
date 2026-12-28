@@ -52,6 +52,7 @@ internal fun PlayerScreenRuntime.updatePlaybackSnapshot(
     if (!playbackSnapshot.isLoading) placeRelease.answer(playbackSnapshot.positionMs, playbackSnapshot.isPlaying)
     if (placeRelease.hasJustStartedOver()) PlayerStartOver.used()
     if (nextEpisodeSeek?.hasLanded(playbackSnapshot) == true) nextEpisodeSeek = null
+    clearStartErrorOncePlaying()
     if (playbackSnapshot.isEnded) noteRecordingRetentionProgress()
     val targetPositionMs = scrubbingPositionMs ?: return true
     if (!isScrubbingTimeline && (

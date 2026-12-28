@@ -341,6 +341,8 @@ internal class PlayerScreenRuntime(
     var linkRefreshJob: Job? = null
     /** Not shown while the app looks for another source by itself. */
     var heldBackError by mutableStateOf<HeldBackError?>(null)
+    /** The [errorMessage] of a source that hadn't started, while that source can still play after all. */
+    var shownStartError: String? = null
 
     var showAudioModal by mutableStateOf(false)
     var showSubtitleModal by mutableStateOf(false)

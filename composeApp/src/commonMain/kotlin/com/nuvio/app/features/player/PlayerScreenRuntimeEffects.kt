@@ -129,6 +129,7 @@ internal fun PlayerScreenRuntime.BindPlayerRuntimeEffects() {
         cancelLiveEndReconnect(resetAttempts = true)
         errorMessage = null
         heldBackError = null
+        shownStartError = null
         playerController = null
         playerControllerSourceUrl = null
         playbackSnapshot = PlayerPlaybackSnapshot(isLoading = windowStopped == null)
@@ -190,6 +191,7 @@ internal fun PlayerScreenRuntime.BindPlayerRuntimeEffects() {
         if (!initialLoadCompleted && errorMessage == null) {
             tryFallbackToNextSourceAfterError(
                 getString(Res.string.player_error_source_startup_timeout, startupTimeoutSeconds),
+                timedOut = true,
             )
         }
     }
@@ -1093,7 +1095,7 @@ internal fun PlayerScreenRuntime.tryRefreshExpiredLinkAfterError(message: String
     val episode = activeEpisodeNumber
 
     errorMessage = null
-    heldBackError = HeldBackError(failedUrl, message)
+    holdBackError(failedUrl, message)
     controlsVisible = !playerControlsLocked
 
     credentialRefreshJob = scope.launch {
@@ -1178,7 +1180,7 @@ private fun PlayerScreenRuntime.retryOnDemandPortalAfterError(message: String?):
     if (credentialRefreshJob?.isActive == true) return true
     val failedUrl = activeSourceUrl
     val position = playbackSnapshot.positionMs.coerceAtLeast(0)
-    heldBackError = HeldBackError(failedUrl, message)
+    holdBackError(failedUrl, message)
     credentialRefreshJob = scope.launch {
         try {
             val request = com.nuvio.app.features.livetv.ondemand.OnDemandPlayback.fallbackFor(failedUrl)
@@ -1331,7 +1333,7 @@ private fun PlayerScreenRuntime.retryServerSourceAfterError(message: String?): B
     credentialRefreshAttemptedSourceUrl = failedUrl
     val savedPositionMs = playbackSnapshot.positionMs.coerceAtLeast(0L)
     errorMessage = null
-    heldBackError = HeldBackError(failedUrl, message)
+    holdBackError(failedUrl, message)
     credentialRefreshJob = scope.launch {
         val playback = ServerPlayback.fallback(failedUrl)
         // Not stopped: a session that never played would report 0:00 and could clear the place on the server.

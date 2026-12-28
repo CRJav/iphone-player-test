@@ -91,7 +91,7 @@ internal fun PlayerScreenRuntime.tryNextUsenetReleaseAfterError(message: String?
     if (waitsForViewersChoice(failedUrl, message)) return true
     session.playbackFailed()
     errorMessage = null
-    heldBackError = HeldBackError(failedUrl, message)
+    holdBackError(failedUrl, message)
 
     usenetFallbackJob = scope.launch {
         val next = session.resolveNext { candidate, attempt ->
@@ -120,10 +120,15 @@ internal fun PlayerScreenRuntime.tryNextUsenetReleaseAfterError(message: String?
  * auto source selection would pick, up to the configured number of further sources. It never
  * applies to a source the user picked, and it excludes the engine switch on error.
  *
- * Returns `true` when a fallback was started and the error must not be shown yet.
+ * Returns `true` when a fallback was started and the error must not be shown yet. [timedOut]: there is
+ * no error, the source takes too long to start.
  */
-internal fun PlayerScreenRuntime.tryFallbackToNextSourceAfterError(message: String?): Boolean {
-    if (sourceFallbackJob?.isActive == true) return true
+internal fun PlayerScreenRuntime.tryFallbackToNextSourceAfterError(message: String?, timedOut: Boolean = false): Boolean {
+    if (sourceFallbackJob?.isActive == true) {
+        // The source was slow, and now it is broken: the search goes on, and at its end this error shows.
+        if (!timedOut) holdBackError(activeSourceUrl, message)
+        return true
+    }
     val settings = playerSettingsUiState
     if (!settings.streamAutoPlayFallbackActive) return false
     if (!isIos && settings.autoSwitchPlaybackEngineOnError) return false
@@ -132,7 +137,7 @@ internal fun PlayerScreenRuntime.tryFallbackToNextSourceAfterError(message: Stri
     if (failedUrl.isBlank() || failedUrl != autoSelectedSourceUrl) return false
     if (sourceFallbackAttempts >= settings.streamAutoPlayFallbackMaxSources) return false
     val videoId = activeVideoId ?: return false
-    if (waitsForViewersChoice(failedUrl, message)) return true
+    if (waitsForViewersChoice(failedUrl, message, timedOut)) return true
 
     activeStream?.playerSourceIdentityKey()?.let(sourceFallbackTriedKeys::add)
     val failedInfoHash = activeStream?.p2pInfoHash ?: currentStreamInfoHash
@@ -140,7 +145,7 @@ internal fun PlayerScreenRuntime.tryFallbackToNextSourceAfterError(message: Stri
     val season = activeSeasonNumber
     val episode = activeEpisodeNumber
     errorMessage = null
-    heldBackError = HeldBackError(failedUrl, message)
+    holdBackError(failedUrl, message, timedOut = timedOut)
 
     sourceFallbackJob = scope.launch {
         try {
@@ -153,7 +158,7 @@ internal fun PlayerScreenRuntime.tryFallbackToNextSourceAfterError(message: Stri
                 episode = episode,
             )
             var polls = 0
-            while (activeSourceUrl == failedUrl && sourceFallbackAttempts < playerSettingsUiState.streamAutoPlayFallbackMaxSources) {
+            while (activeSourceUrl == failedUrl && !hasStartedAfterAll() && sourceFallbackAttempts < playerSettingsUiState.streamAutoPlayFallbackMaxSources) {
                 val state = PlayerStreamsRepository.sourceState.value
                 val next = nextSourceFallbackCandidate(
                     streams = state.groups.flatMap { it.streams },
@@ -194,8 +199,10 @@ internal fun PlayerScreenRuntime.tryFallbackToNextSourceAfterError(message: Stri
                     log.d { "Fallback source from ${next.addonName} has no playable link, trying the next one" }
                     continue
                 }
+                // The Usenet engine keeps one session: preparing this one has closed that of the source on screen.
+                val playsOnlyBuffer = UsenetPlayback.isEngineUrl(url) && UsenetPlayback.isEngineUrl(failedUrl)
                 openOrDrop(url, drop = UsenetPlayback::drop) {
-                    if (activeSourceUrl == failedUrl) {
+                    if (activeSourceUrl == failedUrl && (playsOnlyBuffer || !hasStartedAfterAll())) {
                         log.i { "Source failed to start, falling back to ${playable.streamLabel} from ${playable.addonName}" }
                         playReplacementSource(playable, url, videoId)
                     }
@@ -205,14 +212,19 @@ internal fun PlayerScreenRuntime.tryFallbackToNextSourceAfterError(message: Stri
         } finally {
             PlayerStreamsRepository.stopSourcesLoading()
         }
-        // Something else plays by now.
-        if (activeSourceUrl != failedUrl) return@launch
-        // The last source that failed may have been saved for reuse.
-        removeFailedStreamFromCache()
-        errorMessage = message
-        controlsVisible = !playerControlsLocked
+        endSourceFallback(failedUrl, message)
     }
     return true
+}
+
+/** No other source was found for the one at [failedUrl]. The error held back last counts, else [message]. */
+internal fun PlayerScreenRuntime.endSourceFallback(failedUrl: String, message: String?) {
+    // Something else plays by now, or this one after all.
+    if (activeSourceUrl != failedUrl || hasStartedAfterAll()) return
+    // The last source that failed may have been saved for reuse.
+    removeFailedStreamFromCache()
+    val error = heldBackError?.takeIf { it.url == failedUrl }
+    showStartError(if (error != null) error.message else message, timedOut = error?.timedOut == true)
 }
 
 /**

@@ -448,6 +448,37 @@ class PlayerScreenRuntimeStateTest {
 
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test
+    fun aSeekThatFailsAtTheEndHoldsTheNextEpisodeForTenSeconds() = runTest {
+        val ended = inTheCredits.copy(isPlaying = false, isEnded = true, positionMs = 1_200_000L)
+        val runtime = runtimeWithNextEpisodeOnItsWay(Job()).apply { scope = backgroundScope }
+        runtime.playerSettingsUiState = runtime.playerSettingsUiState.copy(streamAutoPlayNextEpisodeEnabled = true)
+        runtime.hears(ended)
+        fun dragBack() {
+            runtime.scrubTimeline(60_000L, usenetOnScreen = true)
+            runtime.finishTimelineScrub(60_000L)
+            runtime.nextEpisodeFollowsSeek(60_000L, usenetOnScreen = true)
+        }
+        dragBack()
+        runtime.hears(ended)
+        advanceTimeBy(6_000L)
+        // A second try has its own ten seconds.
+        dragBack()
+        advanceTimeBy(6_000L)
+        assertTrue(runtime.holdsNextEpisode)
+        assertFalse(runtime.nextEpisodeAutoPlayAutomatic)
+
+        // No new answer of the player.
+        advanceTimeBy(NEXT_EPISODE_SEEK_LIMIT_MS - 6_000L + 1L)
+        assertFalse(runtime.holdsNextEpisode)
+        assertTrue(runtime.nextEpisodeAutoPlayAutomatic)
+        // A late one doesn't hold it again.
+        runtime.updatePlaybackSnapshot(ended)
+        assertFalse(runtime.holdsNextEpisode)
+        assertFalse(runtime.nextEpisodeHeld)
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
     fun aTappedNextEpisodeGoesOnWhenTheViewerSeeksOnUsenet() = runTest {
         val runtime = runtimeWithNextEpisodeOnItsWay(Job()).apply { scope = backgroundScope }
         val tapped = runtime.preparesNextByItself(CompletableDeferred()) {}
@@ -845,6 +876,60 @@ class PlayerScreenRuntimeStateTest {
         plays.updatePlaybackSnapshot(inTheCredits)
         plays.showHeldBackError()
         assertNull(plays.errorMessage)
+    }
+
+    @Test
+    fun onlyASourceThatWasSlowCountsAsStartedOnceItHasLoaded() {
+        val paused = inTheCredits.copy(isPlaying = false)
+        fun loadedRuntimeWithError(timedOut: Boolean) = PlayerScreenRuntime(testPlayerScreenArgs()).apply {
+            holdBackError(failedUrl, "failed", isDue = true, timedOut = timedOut)
+            initialLoadCompleted = true
+        }
+        for (now in listOf(paused, paused.copy(isLoading = true))) {
+            // Slow to start; since then paused, or buffering.
+            val slow = loadedRuntimeWithError(timedOut = true)
+            slow.updatePlaybackSnapshot(now)
+            slow.showHeldBackError()
+            assertNull(slow.errorMessage)
+            assertNull(slow.heldBackError)
+
+            // It told its length and then broke, before or after the first picture.
+            val broken = loadedRuntimeWithError(timedOut = false)
+            broken.updatePlaybackSnapshot(now)
+            broken.showHeldBackError()
+            assertEquals("failed", broken.errorMessage)
+        }
+
+        // Slow, and still without a length.
+        val waits = loadedRuntimeWithError(timedOut = true)
+        waits.updatePlaybackSnapshot(PlayerPlaybackSnapshot(isLoading = false, isPlaying = false))
+        waits.showHeldBackError()
+        assertEquals("failed", waits.errorMessage)
+    }
+
+    @Test
+    fun aTimeThatRunsOutDoesNotHideAnErrorOfTheEngine() {
+        val runtime = PlayerScreenRuntime(testPlayerScreenArgs())
+        runtime.holdBackError(failedUrl, "too slow", timedOut = true)
+        runtime.holdBackError(failedUrl, "broken")
+        runtime.holdBackError(failedUrl, "too slow", isDue = true, timedOut = true)
+        assertEquals(HeldBackError(failedUrl, "broken", isDue = true), runtime.heldBackError)
+    }
+
+    @Test
+    fun aShownStartErrorGoesOnceTheSourcePlays() {
+        val runtime = PlayerScreenRuntime(testPlayerScreenArgs())
+        runtime.holdBackError(failedUrl, "too slow", isDue = true, timedOut = true)
+        runtime.showHeldBackError()
+        runtime.updatePlaybackSnapshot(PlayerPlaybackSnapshot(isLoading = true))
+        assertEquals("too slow", runtime.errorMessage)
+        runtime.updatePlaybackSnapshot(inTheCredits)
+        assertNull(runtime.errorMessage)
+
+        // One that comes later stays.
+        runtime.errorMessage = "broke off"
+        runtime.updatePlaybackSnapshot(inTheCredits)
+        assertEquals("broke off", runtime.errorMessage)
     }
 
     @Test

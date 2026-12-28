@@ -75,6 +75,9 @@ private fun PlayerScreenRuntime.isPastNextEpisodeThreshold(positionMs: Long): Bo
 
 private const val SEEK_LANDED_MS = 2_000L
 
+/** A seek that hasn't landed by then has failed, or never will: it no longer holds the next episode. */
+internal const val NEXT_EPISODE_SEEK_LIMIT_MS = 10_000L
+
 /** A seek of the viewer, or of a party, from [fromMs] to [targetMs]. The player tells of the old place until it has landed. */
 internal class NextEpisodeSeek(private val fromMs: Long, private val targetMs: Long, private val fromEnd: Boolean) {
     /** Nearer to the target than to where it began: a source can land beside it, and one that can't seek plays on. */
@@ -107,7 +110,10 @@ internal fun PlayerScreenRuntime.scrubTimeline(
     if (usenetOnScreen) holdNextEpisodeByItself()
 }
 
-/** As in [scrubTimeline], for a seek to before the credits. What is held then waits until the seek has landed. */
+/**
+ * As in [scrubTimeline], for a seek to before the credits. What is held then waits until the seek has landed, or for
+ * [NEXT_EPISODE_SEEK_LIMIT_MS]; an episode that has ended may give no new answer, so it is decided again right then.
+ */
 internal fun PlayerScreenRuntime.nextEpisodeFollowsSeek(
     targetMs: Long,
     usenetOnScreen: Boolean = UsenetPlayback.isEngineUrl(activeSourceUrl),
@@ -115,7 +121,15 @@ internal fun PlayerScreenRuntime.nextEpisodeFollowsSeek(
     if (!usenetOnScreen) return
     if (!isPastNextEpisodeThreshold(targetMs)) holdNextEpisodeByItself()
     if (!nextEpisodeHeld) return
-    nextEpisodeSeek = NextEpisodeSeek(playbackSnapshot.positionMs, targetMs, fromEnd = playbackSnapshot.isEnded)
+    val seek = NextEpisodeSeek(playbackSnapshot.positionMs, targetMs, fromEnd = playbackSnapshot.isEnded)
+    nextEpisodeSeek = seek
+    scope.launch {
+        delay(NEXT_EPISODE_SEEK_LIMIT_MS)
+        // It has landed, or a later one has its own time.
+        if (nextEpisodeSeek !== seek) return@launch
+        nextEpisodeSeek = null
+        followNextEpisodeThreshold()
+    }
 }
 
 /** Its source is searched for, its countdown runs, or the source chosen is being prepared. */

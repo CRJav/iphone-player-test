@@ -11,6 +11,7 @@ import com.nuvio.app.features.watchprogress.WatchProgressStorage
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
@@ -177,6 +178,38 @@ class PlayerSourceFallbackTest {
         runtime.cancelSourcePreparation()
         runtime.showHeldBackError()
         assertEquals("failed", runtime.errorMessage)
+    }
+
+    /** A search for another source runs, and the first one has told its length since, but shows no picture. */
+    private fun runtimeInFallback(timedOut: Boolean) = runtime().apply {
+        sourceFallbackJob = Job()
+        holdBackError(failedUrl, if (timedOut) "too slow" else "broken", timedOut = timedOut)
+        initialLoadCompleted = true
+        updatePlaybackSnapshot(halfway.copy(isPlaying = false))
+    }
+
+    @Test
+    fun aSourceThatBrokeAfterItToldItsLengthFallsBackAndShowsItsErrorAtTheEnd() {
+        val broken = runtimeInFallback(timedOut = false)
+        assertFalse(broken.hasStartedAfterAll())
+        broken.endSourceFallback(failedUrl, "broken")
+        assertEquals("broken", broken.errorMessage)
+
+        // Slow first, and then broken while the search runs.
+        val slowThenBroken = runtimeInFallback(timedOut = true)
+        assertTrue(slowThenBroken.tryFallbackToNextSourceAfterError("broken"))
+        assertFalse(slowThenBroken.hasStartedAfterAll())
+        slowThenBroken.endSourceFallback(failedUrl, "too slow")
+        assertEquals("broken", slowThenBroken.errorMessage)
+    }
+
+    @Test
+    fun aSlowSourceThatHasLoadedAndIsPausedIsLeftAlone() {
+        val slow = runtimeInFallback(timedOut = true)
+        assertTrue(slow.hasStartedAfterAll())
+        slow.endSourceFallback(failedUrl, "too slow")
+        assertNull(slow.errorMessage)
+        assertEquals(failedUrl, slow.activeSourceUrl)
     }
 
     private val halfway = PlayerPlaybackSnapshot(isLoading = false, isPlaying = true, positionMs = 3_600_000L, durationMs = 7_200_000L)
