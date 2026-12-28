@@ -9,6 +9,7 @@
     <string name="livetv_sports_leagues_all_on">Uključi sve (%1$d)</string>
     <string name="livetv_sports_leagues_all_off">Isključi sve (%1$d)</string>
     <string name="livetv_sports_autoplay_finding">Traži se kanal za ovu utakmicu. Počet će čim se pronađe.</string>
+    <string name="livetv_sports_updating_channel_list">Ažurira se vaš popis kanala…</string>
     <string name="livetv_recent_clear">Očisti nedavno gledano</string>
     <string name="livetv_recent_cleared">Nedavno gledano očišćeno</string>
     <string name="livetv_recent_remove">Ukloni iz nedavno gledanog</string>

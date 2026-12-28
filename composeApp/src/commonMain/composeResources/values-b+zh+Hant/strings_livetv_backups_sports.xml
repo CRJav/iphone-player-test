@@ -9,6 +9,7 @@
     <string name="livetv_sports_leagues_all_on">全部開啟（%1$d）</string>
     <string name="livetv_sports_leagues_all_off">全部關閉（%1$d）</string>
     <string name="livetv_sports_autoplay_finding">正在為這場比賽尋找頻道，找到後會立即播放。</string>
+    <string name="livetv_sports_updating_channel_list">正在更新你的頻道清單…</string>
     <string name="livetv_recent_clear">清除最近觀看</string>
     <string name="livetv_recent_cleared">已清除最近觀看</string>
     <string name="livetv_recent_remove">從最近觀看中移除</string>

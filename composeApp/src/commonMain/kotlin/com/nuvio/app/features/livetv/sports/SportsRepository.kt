@@ -50,9 +50,12 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.distinctUntilChangedBy
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -578,6 +581,8 @@ internal object SportsRepository {
         openedListingIds.update { it - eventId }
         addonJobs.remove(eventId)?.cancel()
         findJobs.remove(eventId)?.cancel()
+        // Only the search: the playlists are read to the end.
+        listJobs.remove(eventId)?.cancel()
     }
 
     /** Whether the game's page is open now. */
@@ -611,6 +616,80 @@ internal object SportsRepository {
                 delay(60_000L)
             }
         }
+    }
+
+    // ---- a game without a channel: the playlists read again for it (see LiveTvRepository.readAgainForGame)
+
+    private val _listUpdating = MutableStateFlow<Set<String>>(emptySet())
+    /** Games the playlists are being read again for right now (event ids): their page and Fix channel say so. */
+    val listUpdating: StateFlow<Set<String>> = _listUpdating.asStateFlow()
+    private val listJobs = SyncMap<String, Job>()
+
+    /**
+     * A tap was to play [ev] and there is no channel for it: the playlists may be from before its channel got its name.
+     * Those due are read again and the game is searched for in them. What is found goes into [matches]; with nothing to
+     * read, [findChannelsNow] goes on looking in what is there.
+     */
+    fun findInFreshList(ev: SportsEvent) {
+        if (listJobs[ev.id]?.isActive == true) return
+        listJobs[ev.id] = scope.launch {
+            try {
+                searchFreshList(ev, fixChannel = false)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Throwable) {
+                // The open page looks again every minute.
+            }
+        }
+    }
+
+    /** Fix channel's search: in the playlists read again first when those are due, else in what is there. */
+    suspend fun findChannelsAgain(ev: SportsEvent): Int = searchFreshList(ev, fixChannel = true) ?: searchSettled(ev)
+
+    /** Null: there was nothing to read again. Names alone often do, so it searches once the new channels are in and again when the guide is done. */
+    private suspend fun searchFreshList(ev: SportsEvent, fixChannel: Boolean): Int? {
+        val read = liveRepo.channels.value
+        val shown = liveRepo.allDisplayChannels.value
+        val reading = liveRepo.readAgainForGame(ev.title, fixChannel) ?: return null
+        _listUpdating.update { it + ev.id }
+        reading.invokeOnCompletion { _listUpdating.update { ids -> ids - ev.id } }
+        var searched = shown
+        while (true) {
+            merge(
+                flow { reading.join(); emit(Unit) },
+                liveRepo.allDisplayChannels.filter { it !== searched }.map { },
+            ).first()
+            if (reading.isCompleted) break
+            searched = liveRepo.allDisplayChannels.value
+            val found = try {
+                searchSettled(ev)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Throwable) {
+                0
+            }
+            // Fix channel is done with a real channel; the search for all games follows the guide.
+            if (fixChannel && found > 0 && _matches.value[ev.id].orEmpty().any { !it.teamChannelOnly }) return found
+        }
+        // The channels as shown follow the ones read a moment later.
+        if (liveRepo.channels.value !== read) withTimeoutOrNull(5_000L) { liveRepo.allDisplayChannels.first { it !== shown } }
+        return searchSettled(ev)
+    }
+
+    /** [findChannelsForGame], again when the channels or the guide changed under it; the last time after a running update. */
+    private suspend fun searchSettled(ev: SportsEvent): Int {
+        repeat(3) {
+            try {
+                return findChannelsForGame(ev)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                // One is an IllegalStateException too.
+                throw e
+            } catch (_: IllegalStateException) {
+                delay(2_000L)
+            }
+        }
+        withTimeoutOrNull(10 * MINUTE) { liveRepo.status.first { !it.loading } }
+        return findChannelsForGame(ev)
     }
 
     private val backupOn: StateFlow<Boolean> = prefs.settings.map { it.autoBackupChannel }.distinctUntilChanged()

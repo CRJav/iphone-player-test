@@ -9,6 +9,7 @@
     <string name="livetv_sports_leagues_all_on">سب آن کریں (%1$d)</string>
     <string name="livetv_sports_leagues_all_off">سب آف کریں (%1$d)</string>
     <string name="livetv_sports_autoplay_finding">اس میچ کے لیے چینل تلاش کیا جا رہا ہے۔ ملتے ہی چل پڑے گا۔</string>
+    <string name="livetv_sports_updating_channel_list">آپ کی چینل فہرست اپ ڈیٹ ہو رہی ہے…</string>
     <string name="livetv_recent_clear">حال ہی میں دیکھے گئے صاف کریں</string>
     <string name="livetv_recent_cleared">حال ہی میں دیکھے گئے صاف کر دیے گئے</string>
     <string name="livetv_recent_remove">حال ہی میں دیکھے گئے سے ہٹائیں</string>

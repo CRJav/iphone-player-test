@@ -9,6 +9,7 @@
     <string name="livetv_sports_leagues_all_on">সব চালু করুন (%1$d)</string>
     <string name="livetv_sports_leagues_all_off">সব বন্ধ করুন (%1$d)</string>
     <string name="livetv_sports_autoplay_finding">এই খেলার জন্য চ্যানেল খোঁজা হচ্ছে। পাওয়া মাত্রই চালু হবে।</string>
+    <string name="livetv_sports_updating_channel_list">আপনার চ্যানেল তালিকা আপডেট হচ্ছে…</string>
     <string name="livetv_recent_clear">সম্প্রতি দেখা মুছুন</string>
     <string name="livetv_recent_cleared">সম্প্রতি দেখা মুছে ফেলা হয়েছে</string>
     <string name="livetv_recent_remove">সম্প্রতি দেখা থেকে সরান</string>

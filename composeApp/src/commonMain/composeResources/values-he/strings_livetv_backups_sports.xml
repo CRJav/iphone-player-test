@@ -9,6 +9,7 @@
     <string name="livetv_sports_leagues_all_on">להפעיל הכול (%1$d)</string>
     <string name="livetv_sports_leagues_all_off">לכבות הכול (%1$d)</string>
     <string name="livetv_sports_autoplay_finding">מחפשים ערוץ למשחק הזה. הוא יתחיל ברגע שיימצא ערוץ.</string>
+    <string name="livetv_sports_updating_channel_list">מעדכנים את רשימת הערוצים שלך…</string>
     <string name="livetv_recent_clear">ניקוי הנצפים לאחרונה</string>
     <string name="livetv_recent_cleared">הנצפים לאחרונה נוקו</string>
     <string name="livetv_recent_remove">הסרה מהנצפים לאחרונה</string>

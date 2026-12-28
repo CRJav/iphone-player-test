@@ -9,6 +9,7 @@
     <string name="livetv_sports_leagues_all_on">Tümünü aç (%1$d)</string>
     <string name="livetv_sports_leagues_all_off">Tümünü kapat (%1$d)</string>
     <string name="livetv_sports_autoplay_finding">Bu maç için kanal aranıyor. Bulunur bulunmaz oynatılacak.</string>
+    <string name="livetv_sports_updating_channel_list">Kanal listen güncelleniyor…</string>
     <string name="livetv_recent_clear">Son izlenenleri temizle</string>
     <string name="livetv_recent_cleared">Son izlenenler temizlendi</string>
     <string name="livetv_recent_remove">Son izlenenlerden kaldır</string>

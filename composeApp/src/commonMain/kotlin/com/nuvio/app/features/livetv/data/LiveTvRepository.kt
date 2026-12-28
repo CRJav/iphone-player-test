@@ -45,7 +45,11 @@ import com.nuvio.app.features.livetv.model.LiveTvSettings
 import com.nuvio.app.features.livetv.model.PlaylistGroupOrder
 import com.nuvio.app.features.livetv.model.PlaylistSource
 import com.nuvio.app.features.livetv.model.filterOrSame
+import com.nuvio.app.features.player.PlayerWindow
+import com.nuvio.app.features.player.WindowKind
 import io.ktor.http.Url
+import kotlinx.atomicfu.locks.SynchronizedObject
+import kotlinx.atomicfu.locks.synchronized
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -629,7 +633,7 @@ internal object LiveTvRepository {
                     if (request.rebuildChannels) rebuildLocked(matchGuide = false)
                     routineRun = routine
                     if (request.download) {
-                        val error = refreshBody(request.forcePlaylists, request.forceEpg, request.forceIds, routine)
+                        val error = refreshBody(request.forcePlaylists, request.forceEpg, request.forceIds, routine, request.readAgain)
                         if (firstError == null) firstError = error
                     }
                     val next = drain() ?: break
@@ -651,40 +655,133 @@ internal object LiveTvRepository {
     private suspend fun refreshInternal(
         forcePlaylists: Boolean, forceEpg: Boolean, forceIds: Set<String> = emptySet(),
         routine: Boolean = false, rebuildChannels: Boolean = false, discardSources: Set<String> = emptySet(),
+        readAgain: Set<String> = emptySet(),
     ) {
         refreshQueue.submit(GuideRefreshRequest(
             rebuildChannels = rebuildChannels, forcePlaylists = forcePlaylists,
             forceEpg = forceEpg, forceIds = forceIds, quiet = routine, discardSources = discardSources,
+            readAgain = readAgain,
         ))
     }
 
-    /** When a playlist file was last read early (see [namesOutOfDate]), so a failing download isn't tried at every check. */
+    /** When a playlist file was last read early (see [namesOutOfDate], [readAgainForGame]), so a failing download isn't tried at every check or tap. */
     private val earlyTriedAt = HashMap<String, Long>()
+    /** Checks run under [mutex], taps don't. */
+    private val earlyTriedLock = SynchronizedObject()
+
+    private fun lastEarlyTry(files: List<String>): Long? = synchronized(earlyTriedLock) { files.mapNotNull { earlyTriedAt[it] }.maxOrNull() }
+
+    /** Notes that [files] are read early from [now]. False: one of them was a moment ago, so not again. */
+    private fun noteEarlyTry(files: List<String>, now: Long): Boolean = synchronized(earlyTriedLock) {
+        if (files.any { now - (earlyTriedAt[it] ?: 0L) < PlaylistReadAgain.AFTER_MS }) false
+        else {
+            files.forEach { earlyTriedAt[it] = now }
+            true
+        }
+    }
+
+    /** The files a playlist's channels come from: its own, and an Xtream login's lineup. */
+    private fun channelFiles(pl: PlaylistSource): List<String> = listOfNotNull(playlistFile(pl.id), xtreamLineupFile(pl))
 
     /** The playlist's event channels are named for other days, none for today: its new names are due (see [PlaylistNameDates]). */
     private suspend fun namesOutOfDate(pl: PlaylistSource, file: String, now: Long): Boolean {
-        if (now - (earlyTriedAt[file] ?: 0L) < EARLY_RETRY_MS) return false
+        if (now - (lastEarlyTry(listOf(file)) ?: 0L) < PlaylistReadAgain.AFTER_MS) return false
         val t = CivilTime.at(now, LiveTvTimeZones.SYSTEM)
-        val due = withContext(Dispatchers.Default) {
+        val series = withContext(Dispatchers.Default) {
             PlaylistNameDates.dueEarly(
-                names = _channels.value.asSequence().filter { it.sourceId == pl.id }.map { it.name },
+                channels = _channels.value.asSequence().filter { it.sourceId == pl.id },
                 fileMs = LiveTvFiles.lastModified(LiveTvDirs.PLAYLISTS, file),
                 now = now,
                 todayStartMs = CivilTime.toEpochMs(t.year, t.month, t.day, 0, 0, 0, LiveTvTimeZones.SYSTEM),
                 today = PlaylistNameDates.NameDate(t.year, t.month, t.day),
             )
         }
-        if (due) {
-            earlyTriedAt[file] = now
-            REPORT.add("Playlist \"${pl.name}\": its channel names have dates but none for today; reading it again early")
-        }
-        return due
+        if (series.isEmpty() || !noteEarlyTry(listOf(file), now)) return false
+        REPORT.add("Playlist \"${pl.name}\": no channel name for today in ${series.take(3).joinToString(", ")}" +
+            (if (series.size > 3) " and ${series.size - 3} more" else "") + "; reading it again early")
+        return true
     }
 
-    private suspend fun refreshBody(forcePlaylists: Boolean, forceEpg: Boolean, forceIds: Set<String>, routine: Boolean): String? {
+    /** A video is open, also as the small window over other apps or this one. */
+    private fun videoPlays(): Boolean =
+        VideoPlaying.open.value > 0 || VideoPlaying.movieOpen.value || PlayerWindow.kind.value != WindowKind.NONE
+
+    /** The read for one game that is going on (see [readAgainForGame]). */
+    private var gameRead: Job? = null
+    private val gameReadLock = Mutex()
+
+    /**
+     * No channel is known for the game [title]: reads the playlists that are older than half an hour again, with their
+     * own guides, whatever their update time. Returns the read to wait for (one already going on is shared), or null
+     * when there is nothing to read: all new enough, just tried, or a video plays. It runs here, so whoever stops
+     * waiting doesn't cut a download short. [fixChannel]: asked for in Fix channel, not by a tap on the game.
+     */
+    suspend fun readAgainForGame(title: String, fixChannel: Boolean): Job? = withContext(Dispatchers.Default) {
+        gameReadLock.withLock {
+            val running = gameRead
+            if (running != null && running.isActive) return@withLock running
+            val now = LiveTvClock.nowMs()
+            val playing = videoPlays()
+            val due = HashSet<String>()
+            val skipped = ArrayList<String>()
+            for (pl in prefs.currentPlaylists().filter { it.liveEnabled }) {
+                val files = channelFiles(pl)
+                // The older one counts; a lineup that never came is asked for at every check anyway.
+                val fileMs = files.map { LiveTvFiles.lastModified(LiveTvDirs.PLAYLISTS, it) }.filter { it > 0L }.minOrNull() ?: 0L
+                val triedMs = lastEarlyTry(files)
+                when (PlaylistReadAgain.answer(fileMs, triedMs, now, playing)) {
+                    PlaylistReadAgain.Answer.NEW_ENOUGH -> Unit
+                    PlaylistReadAgain.Answer.VIDEO_PLAYING -> skipped += "\"${pl.name}\" (a video is playing)"
+                    PlaylistReadAgain.Answer.JUST_TRIED -> skipped += "\"${pl.name}\" (tried ${(now - (triedMs ?: now)) / MINUTE} min ago)"
+                    // Noted before the download, so one that fails counts too.
+                    PlaylistReadAgain.Answer.READ -> if (noteEarlyTry(files, now)) {
+                        due += pl.id
+                        REPORT.add("Playlist \"${pl.name}\": " + (if (fixChannel) "Fix channel for $title" else "no channel for $title") +
+                            (if (fileMs > 0L) ", list ${(now - fileMs) / MINUTE} min old" else ", list never read") + "; reading it again")
+                    }
+                }
+            }
+            if (skipped.isNotEmpty()) REPORT.add("Not read again for $title: ${skipped.joinToString(", ")}")
+            if (due.isEmpty()) return@withLock null
+            scope.launch {
+                runCatching { refreshInternal(forcePlaylists = false, forceEpg = false, routine = true, readAgain = due) }
+            }.also { gameRead = it }
+        }
+    }
+
+    /**
+     * Whether [target] is the own guide of one of the playlists [ids]: its built-in one, also where that is the same as a
+     * guide you added (see [collectEpgTargets]), or one you added from the playlist's own server. Not the other added
+     * guides: those don't follow the playlist's names, and can be very large.
+     */
+    private fun isOwnGuide(target: EpgTarget, ids: Set<String>): Boolean {
+        if (target.playlistId != null && target.playlistId in ids) return true
+        if (target.stalkerSource != null || target.addonSource != null || target.url.isBlank() || GuideFiles.isUpload(target.url)) return false
+        val key = guideKey(target.url)
+        val host = hostOf(target.url)?.takeIf { it.isNotBlank() }
+        return prefs.currentPlaylists().any { pl ->
+            pl.id in ids && guideFor(target.fileId, pl.id) && (
+                (pl.useEmbeddedEpg && (listOfNotNull(pl.xtreamEpgUrl()) + embeddedEpgUrls[pl.id].orEmpty()).any { guideKey(it) == key }) ||
+                    (target.sourceId != null && host != null && hostOf(if (pl.isXtream) pl.xtreamBase() else pl.url) == host)
+                )
+        }
+    }
+
+    private suspend fun refreshBody(
+        forcePlaylists: Boolean, forceEpg: Boolean, forceIds: Set<String>, routine: Boolean, readAgain: Set<String> = emptySet(),
+    ): String? {
         val settings = prefs.currentSettings()
         val now = LiveTvClock.nowMs()
         val playlists = prefs.currentPlaylists().filter { it.liveEnabled }
+        // For one game: not when a video was opened while this waited for its turn, and that doesn't count as tried.
+        val again: Set<String> = if (readAgain.isNotEmpty() && videoPlays()) {
+            REPORT.add("Playlists not read again for a game: a video is playing by now")
+            val files = playlists.filter { it.id in readAgain }.flatMap { channelFiles(it) }
+            synchronized(earlyTriedLock) { files.forEach { earlyTriedAt.remove(it) } }
+            emptySet()
+        } else readAgain
+        // What an update just before this one has read isn't read twice.
+        fun old(dir: String, name: String) = now - LiveTvFiles.lastModified(dir, name) >= PlaylistReadAgain.AFTER_MS
         var changed = false
         var firstError: String? = null
         // Playlists downloaded for the first time (just added): the channel list is still made
@@ -697,7 +794,7 @@ internal object LiveTvRepository {
             if (lineup != null) {
                 val maxAge = settings.playlistRefreshHours.coerceAtLeast(1) * HOUR
                 val staleLineup = now - LiveTvFiles.lastModified(LiveTvDirs.PLAYLISTS, lineup) > maxAge || namesOutOfDate(pl, lineup, now)
-                if (forcePlaylists || pl.id in forceIds || staleLineup || !LiveTvFiles.exists(LiveTvDirs.PLAYLISTS, lineup)) {
+                if (forcePlaylists || pl.id in forceIds || staleLineup || (pl.id in again && old(LiveTvDirs.PLAYLISTS, lineup)) || !LiveTvFiles.exists(LiveTvDirs.PLAYLISTS, lineup)) {
                     try {
                         val updated = LiveTvFiles.download(
                             pl.lineupM3uUrl.orEmpty(), LiveTvDirs.PLAYLISTS, lineup,
@@ -717,7 +814,7 @@ internal object LiveTvRepository {
             val exists = LiveTvFiles.exists(LiveTvDirs.PLAYLISTS, file)
             val stale = !exists || now - LiveTvFiles.lastModified(LiveTvDirs.PLAYLISTS, file) > settings.playlistRefreshHours.coerceAtLeast(1) * HOUR ||
                 namesOutOfDate(pl, file, now)
-            if (!(forcePlaylists || stale || pl.id in forceIds)) {
+            if (!(forcePlaylists || stale || pl.id in forceIds || (pl.id in again && old(LiveTvDirs.PLAYLISTS, file)))) {
                 if (pl.isM3u && pl.m3uLogin == null && !pl.vodInPlaylist && exists && linkLoginChecked.add(pl.id)) {
                     // Playlists saved before movies, series and logins were read from their links:
                     // looked at once per start, so On Demand doesn't wait for the next playlist update.
@@ -767,7 +864,8 @@ internal object LiveTvRepository {
             val file = epgFile(target.fileId)
             val exists = LiveTvFiles.exists(LiveTvDirs.EPG, file)
             val stale = !exists || now - LiveTvFiles.lastModified(LiveTvDirs.EPG, file) > settings.epgRefreshHours.coerceAtLeast(1) * HOUR
-            val forcedHere = target.sourceId in forceIds || target.playlistId in forceIds
+            val forcedHere = target.sourceId in forceIds || target.playlistId in forceIds ||
+                (again.isNotEmpty() && old(LiveTvDirs.EPG, file) && isOwnGuide(target, again))
             if (!(forceEpg || stale || forcedHere)) continue
             if (routine && _channels.value.isNotEmpty()) VideoPlaying.awaitLiveTune()
             setStatus(loading = true, message = getString(Res.string.livetv_repository_downloading_guide, target.name))
@@ -2682,8 +2780,6 @@ internal object LiveTvRepository {
     private const val STALE_CHECK_MS = 30L * 60L * 1000L
     /** Opening Live TV doesn't check again this soon after the last automatic check. */
     private const val RECHECK_GAP_MS = 5L * 60L * 1000L
-    /** An early playlist update that failed is tried again after this (see [namesOutOfDate]). */
-    private const val EARLY_RETRY_MS = 30L * 60L * 1000L
     private const val GUIDE_VERSION = 2
     /** Tried for M3U links that don't send channels to the default user agent (see [downloadM3u]). */
     private const val PLAYER_UA = "VLC/3.0.20 LibVLC/3.0.20"

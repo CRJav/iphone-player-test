@@ -1,10 +1,15 @@
 package com.nuvio.app.features.livetv.data
 
+import com.nuvio.app.features.livetv.model.LiveChannel
+
 /**
  * The dates providers write in their event channels' names ("NBA 01: Trail Blazers vs. Wizards
- * (12.26 1:00 PM ET)"). Such channels are renamed every day, so a playlist whose names carry dates
- * but none for today is read again before its normal update time. Names also carry dates weeks ahead
- * and left-over old ones, so the newest date says nothing. A name without a date is no reason for anything.
+ * (12.26 1:00 PM ET)"). Such channels are renamed every day, so a playlist with a series of channels
+ * whose names carry dates but none for today is read again before its normal update time. Judged per
+ * series ("NBA 01", "NBA 02"… is one): today's NFL names say nothing about yesterday's NBA names.
+ * Names also carry dates weeks ahead and left-over old ones, so the newest date says nothing. A name
+ * without a date is no reason for anything. A league without a game today can't be told from names that
+ * are late: the waits below keep that from being a download at every check.
  */
 internal object PlaylistNameDates {
     private const val HOUR = 60L * 60L * 1000L
@@ -53,19 +58,49 @@ internal object PlaylistNameDates {
         return false
     }
 
-    /** Some of [names] carry a date and none of them is [today] (which has its year). */
-    fun noneForToday(names: Sequence<String>, today: NameDate): Boolean {
-        var dated = false
-        for (name in names) for (d in datesIn(name)) {
-            if (d.month == today.month && d.day == today.day && (d.year == null || d.year == today.year)) return false
-            dated = true
-        }
-        return dated
+    // The channel number of a series: with a separator or the end after it ("NBA 04:", "NBA 01 (") or one before it
+    // ("NFL | 05 Bears"). Not a time, and not the number in a team's name ("Philadelphia 76ers").
+    private val NUMBERED = Regex(
+        """^(.{1,40}?)(?:[\s|#:\-(\[]+\d{1,3}(?=\s*(?:$|[|)\](]|:(?!\d)|\s[-–]))|\s*(?:[|#]\s*|:\s+)\d{1,3}(?![\w:.]))""",
+    )
+    private val VERSUS = Regex("""\s(?:vs?\.?|at|@)\s""", RegexOption.IGNORE_CASE)
+
+    /** What [name] has before its channel number: "NBA" of "NBA 04: Nets vs. Knicks (12.27 6:00 PM ET)". Null without one. */
+    fun prefixOf(name: String): String? {
+        // Only what comes before the date: its numbers aren't the channel's.
+        val end = listOf(YEAR_FIRST, DAY_FIRST, DOTTED, NAMED).mapNotNull { it.find(name)?.range?.first }.minOrNull() ?: name.length
+        val prefix = NUMBERED.find(name.substring(0, end))?.groupValues?.get(1)
+            ?.trim { !it.isLetterOrDigit() && it != '+' } ?: return null
+        // "Bayern vs Mainz 05" is a game, not a series.
+        return prefix.takeIf { p -> p.any { it.isLetter() } && !VERSUS.containsMatchIn(p) }
     }
 
-    /** Whether a playlist file from [fileMs] should be read again now, before its normal update time. */
-    fun dueEarly(names: Sequence<String>, fileMs: Long, now: Long, todayStartMs: Long, today: NameDate): Boolean {
+    /**
+     * The series of [channels] with dates in their names but none for [today] (which has its year), as they are called.
+     * A series is a prefix within a group, or the whole group for names without a channel number.
+     */
+    fun seriesWithoutToday(channels: Sequence<LiveChannel>, today: NameDate): List<String> {
+        val without = LinkedHashMap<String, String>()
+        val withToday = HashSet<String>()
+        for (ch in channels) {
+            val dates = datesIn(ch.name)
+            if (dates.isEmpty()) continue
+            val prefix = prefixOf(ch.name)
+            val series = ch.groupId + "\n" + prefix.orEmpty().lowercase()
+            if (series in withToday) continue
+            if (dates.any { it.month == today.month && it.day == today.day && (it.year == null || it.year == today.year) }) {
+                withToday += series
+                without.remove(series)
+            } else if (series !in without) {
+                without[series] = prefix ?: ch.group
+            }
+        }
+        return without.values.distinct()
+    }
+
+    /** The series for which a playlist file from [fileMs] should be read again now, before its normal update time; empty: not due. */
+    fun dueEarly(channels: Sequence<LiveChannel>, fileMs: Long, now: Long, todayStartMs: Long, today: NameDate): List<String> {
         val wait = if (fileMs >= todayStartMs) EARLY_AGAIN_AFTER_MS else EARLY_AFTER_MS
-        return now - fileMs >= wait && noneForToday(names, today)
+        return if (now - fileMs >= wait) seriesWithoutToday(channels, today) else emptyList()
     }
 }

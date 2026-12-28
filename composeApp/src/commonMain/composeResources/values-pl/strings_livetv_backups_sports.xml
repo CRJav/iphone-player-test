@@ -9,6 +9,7 @@
     <string name="livetv_sports_leagues_all_on">Włącz wszystkie (%1$d)</string>
     <string name="livetv_sports_leagues_all_off">Wyłącz wszystkie (%1$d)</string>
     <string name="livetv_sports_autoplay_finding">Szukam kanału dla tego meczu. Zacznie się, gdy tylko zostanie znaleziony.</string>
+    <string name="livetv_sports_updating_channel_list">Aktualizowanie Twojej listy kanałów…</string>
     <string name="livetv_recent_clear">Wyczyść ostatnio oglądane</string>
     <string name="livetv_recent_cleared">Ostatnio oglądane wyczyszczone</string>
     <string name="livetv_recent_remove">Usuń z ostatnio oglądanych</string>

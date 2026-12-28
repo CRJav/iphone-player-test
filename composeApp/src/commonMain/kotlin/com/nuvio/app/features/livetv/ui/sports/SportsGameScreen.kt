@@ -295,6 +295,7 @@ import nuvio.composeapp.generated.resources.livetv_sports_match_overview
 import nuvio.composeapp.generated.resources.livetv_sports_match_stats
 import nuvio.composeapp.generated.resources.livetv_sports_match_table
 import nuvio.composeapp.generated.resources.livetv_sports_match_win_chance
+import nuvio.composeapp.generated.resources.livetv_sports_updating_channel_list
 import nuvio.composeapp.generated.resources.iptv_sports_network_no_guide_info
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -454,6 +455,7 @@ private fun GameBody(ev: SportsEvent, gameActions: SportsActions, active: Boolea
     val follows by repo.follows.collectAsStateWithLifecycle()
     val allMatches by repo.matches.collectAsStateWithLifecycle()
     val matching by repo.matching.collectAsStateWithLifecycle()
+    val listUpdating = ev.id in repo.listUpdating.collectAsStateWithLifecycle().value
     val known by repo.listingKnown.collectAsStateWithLifecycle()
     val schedules by SportsRecordings.scheduled.collectAsStateWithLifecycle()
     val hasChannels = LiveTvRepository.channels.collectAsStateWithLifecycle().value.isNotEmpty()
@@ -939,7 +941,7 @@ private fun GameBody(ev: SportsEvent, gameActions: SportsActions, active: Boolea
                 if (suggestedRows.isEmpty()) {
                     item(key = "channels-none") {
                         Text(
-                            if (!hasChannels) stringResource(Res.string.iptv_sports_add_playlist_hint) else if (matching) stringResource(Res.string.iptv_sports_looking_through_channels) else stringResource(Res.string.livetv_sports_no_channels),
+                            if (!hasChannels) stringResource(Res.string.iptv_sports_add_playlist_hint) else if (listUpdating) stringResource(Res.string.livetv_sports_updating_channel_list) else if (matching) stringResource(Res.string.iptv_sports_looking_through_channels) else stringResource(Res.string.livetv_sports_no_channels),
                             style = MaterialTheme.typography.bodyMedium, color = tokens.colors.textMuted,
                         )
                     }
@@ -1027,7 +1029,7 @@ private fun GameBody(ev: SportsEvent, gameActions: SportsActions, active: Boolea
         val subtitle = ev.displaySubtitle()
         RecordDialog(ev, ownChannels, use24h, onRecord = { m, minutes -> askRecord = false; NuvioToastController.show(SportsRecordings.record(ev, m, minutes, subtitle = subtitle)) }, onDismiss = { askRecord = false })
     }
-    if (fixing) FixChannelDialog(ev, ownChannels, onDismiss = { fixing = false })
+    if (fixing) FixChannelDialog(ev, ownChannels, onDismiss = { fixing = false }, listUpdating = listUpdating)
     if (regionPick) {
         RegionDialog(gameMatches.map { SportsMatcher.channelRegionCode(it.channel) }, settings.channelRegion, onPick = { repo.updateSettings { s -> s.copy(channelRegion = it) }; regionPick = false }, onDismiss = { regionPick = false })
     }
@@ -1381,7 +1383,9 @@ internal fun FixChannelDialog(
     ev: SportsEvent,
     matches: List<ChannelMatch>,
     onDismiss: () -> Unit,
-    findChannels: suspend (SportsEvent) -> Int = { SportsRepository.findChannelsForGame(it) },
+    /** The playlists are being read again for this game: said while it searches. */
+    listUpdating: Boolean = false,
+    findChannels: suspend (SportsEvent) -> Int = { SportsRepository.findChannelsAgain(it) },
 ) {
     var picking by remember(ev.id) { mutableStateOf(false) }
     var chosen by remember { mutableStateOf<LiveChannel?>(null) }
@@ -1446,7 +1450,11 @@ internal fun FixChannelDialog(
     }
     DialogSurface(onDismissRequest = onDismiss, title = stringResource(Res.string.livetv_sports_fix_channel), message = stringResource(message)) {
         DialogOption(
-            text = stringResource(if (searching) Res.string.livetv_sports_finding_channels else Res.string.livetv_sports_find_channels),
+            text = stringResource(when {
+                searching && listUpdating -> Res.string.livetv_sports_updating_channel_list
+                searching -> Res.string.livetv_sports_finding_channels
+                else -> Res.string.livetv_sports_find_channels
+            }),
             selected = false,
             enabled = !searching,
             role = androidx.compose.ui.semantics.Role.Button,

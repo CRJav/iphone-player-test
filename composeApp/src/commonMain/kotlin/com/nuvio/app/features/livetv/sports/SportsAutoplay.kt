@@ -121,7 +121,9 @@ internal object SportsAutoplay {
             if (pageMatches == null) actions.onOpenGame(ev)
             // No channel found for it yet: its page looks for one right away, and the game you
             // asked for plays as soon as its channel turns up (while its page is still open).
+            // A playlist that isn't new any more is read again for it; stopLooking ends only the wait.
             if (candidates.isEmpty() && pageMatches == null) {
+                SportsRepository.findInFreshList(ev)
                 NuvioToastController.show(getString(Res.string.livetv_sports_autoplay_finding))
                 val found = withTimeoutOrNull(FIND_WAIT_MS) {
                     SportsRepository.matches.first { all -> all[ev.id].orEmpty().any { !it.teamChannelOnly } }

@@ -18,6 +18,8 @@ internal data class GuideRefreshRequest(
     val automatic: Boolean = false,
     val quiet: Boolean = false,
     val discardSources: Set<String> = emptySet(),
+    /** Playlists read again for one game, with their guides: only the files still old when their turn comes (see [PlaylistReadAgain]). */
+    val readAgain: Set<String> = emptySet(),
 ) {
     fun merge(other: GuideRefreshRequest) = GuideRefreshRequest(
         download || other.download, rebuildChannels || other.rebuildChannels,
@@ -25,6 +27,7 @@ internal data class GuideRefreshRequest(
         forceIds + other.forceIds, automatic && other.automatic,
         (quiet || automatic) && (other.quiet || other.automatic),
         discardSources + other.discardSources,
+        readAgain + other.readAgain,
     )
 }
 

@@ -9,6 +9,7 @@
     <string name="livetv_sports_leagues_all_on">Ativar todas (%1$d)</string>
     <string name="livetv_sports_leagues_all_off">Desativar todas (%1$d)</string>
     <string name="livetv_sports_autoplay_finding">A procurar um canal para este jogo. Começa assim que for encontrado.</string>
+    <string name="livetv_sports_updating_channel_list">A atualizar a sua lista de canais…</string>
     <string name="livetv_recent_clear">Limpar vistos recentemente</string>
     <string name="livetv_recent_cleared">Vistos recentemente limpos</string>
     <string name="livetv_recent_remove">Remover de vistos recentemente</string>

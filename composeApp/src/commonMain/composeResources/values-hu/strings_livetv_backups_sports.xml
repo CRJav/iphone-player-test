@@ -9,6 +9,7 @@
     <string name="livetv_sports_leagues_all_on">Mind bekapcsolása (%1$d)</string>
     <string name="livetv_sports_leagues_all_off">Mind kikapcsolása (%1$d)</string>
     <string name="livetv_sports_autoplay_finding">Csatornát keresünk ehhez a meccshez. Amint találunk egyet, elindul.</string>
+    <string name="livetv_sports_updating_channel_list">A csatornalistád frissítése folyamatban…</string>
     <string name="livetv_recent_clear">Nemrég nézettek törlése</string>
     <string name="livetv_recent_cleared">Nemrég nézettek törölve</string>
     <string name="livetv_recent_remove">Eltávolítás a nemrég nézettek közül</string>

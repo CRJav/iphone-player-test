@@ -9,6 +9,7 @@
     <string name="livetv_sports_leagues_all_on">Aktifkan semua (%1$d)</string>
     <string name="livetv_sports_leagues_all_off">Matikan semua (%1$d)</string>
     <string name="livetv_sports_autoplay_finding">Mencari saluran untuk pertandingan ini. Akan diputar begitu ditemukan.</string>
+    <string name="livetv_sports_updating_channel_list">Memperbarui daftar saluran Anda…</string>
     <string name="livetv_recent_clear">Hapus yang baru ditonton</string>
     <string name="livetv_recent_cleared">Yang baru ditonton dihapus</string>
     <string name="livetv_recent_remove">Hapus dari yang baru ditonton</string>

@@ -9,6 +9,7 @@
     <string name="livetv_sports_leagues_all_on">Ενεργοποίηση όλων (%1$d)</string>
     <string name="livetv_sports_leagues_all_off">Απενεργοποίηση όλων (%1$d)</string>
     <string name="livetv_sports_autoplay_finding">Αναζητείται κανάλι για αυτόν τον αγώνα. Θα παίξει μόλις βρεθεί.</string>
+    <string name="livetv_sports_updating_channel_list">Ενημέρωση της λίστας καναλιών σας…</string>
     <string name="livetv_recent_clear">Εκκαθάριση πρόσφατων</string>
     <string name="livetv_recent_cleared">Τα πρόσφατα εκκαθαρίστηκαν</string>
     <string name="livetv_recent_remove">Αφαίρεση από τα πρόσφατα</string>

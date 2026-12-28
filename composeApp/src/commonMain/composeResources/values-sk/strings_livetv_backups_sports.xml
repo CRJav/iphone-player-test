@@ -9,6 +9,7 @@
     <string name="livetv_sports_leagues_all_on">Zapnúť všetky (%1$d)</string>
     <string name="livetv_sports_leagues_all_off">Vypnúť všetky (%1$d)</string>
     <string name="livetv_sports_autoplay_finding">Hľadá sa kanál pre tento zápas. Spustí sa, hneď ako sa nájde.</string>
+    <string name="livetv_sports_updating_channel_list">Aktualizuje sa váš zoznam kanálov…</string>
     <string name="livetv_recent_clear">Vymazať nedávno sledované</string>
     <string name="livetv_recent_cleared">Nedávno sledované vymazané</string>
     <string name="livetv_recent_remove">Odstrániť z nedávno sledovaných</string>

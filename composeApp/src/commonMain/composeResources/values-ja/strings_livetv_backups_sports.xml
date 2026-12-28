@@ -9,6 +9,7 @@
     <string name="livetv_sports_leagues_all_on">すべてオン（%1$d）</string>
     <string name="livetv_sports_leagues_all_off">すべてオフ（%1$d）</string>
     <string name="livetv_sports_autoplay_finding">この試合のチャンネルを探しています。見つかり次第再生します。</string>
+    <string name="livetv_sports_updating_channel_list">チャンネルリストを更新しています…</string>
     <string name="livetv_recent_clear">最近見たものを消去</string>
     <string name="livetv_recent_cleared">最近見たものを消去しました</string>
     <string name="livetv_recent_remove">最近見たものから削除</string>

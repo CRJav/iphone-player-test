@@ -9,6 +9,7 @@
     <string name="livetv_sports_leagues_all_on">Alle %1$d aanzetten</string>
     <string name="livetv_sports_leagues_all_off">Alle %1$d uitzetten</string>
     <string name="livetv_sports_autoplay_finding">Er wordt een kanaal voor deze wedstrijd gezocht. Hij start zodra er een gevonden is.</string>
+    <string name="livetv_sports_updating_channel_list">Je zenderlijst wordt bijgewerkt…</string>
     <string name="livetv_recent_clear">Recent bekeken wissen</string>
     <string name="livetv_recent_cleared">Recent bekeken gewist</string>
     <string name="livetv_recent_remove">Verwijderen uit recent bekeken</string>
