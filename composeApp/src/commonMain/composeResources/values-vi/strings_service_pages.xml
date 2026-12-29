@@ -3,9 +3,11 @@
     <string name="service_pages_title">Trang dịch vụ phát trực tuyến</string>
     <string name="service_pages_description">Mở thư mục của dịch vụ phát trực tuyến thành một trang theo phong cách của dịch vụ đó. Cần khóa TMDB. Tắt để quay lại trang trước đây.</string>
     <string name="service_row_continue_watching">Tiếp tục xem</string>
+    <string name="service_row_keep_watching">Xem tiếp</string>
     <string name="service_row_top10_films">Top 10 phim lẻ trên %1$s</string>
     <string name="service_row_top10_shows">Top 10 phim bộ trên %1$s</string>
     <string name="service_row_popular">Phổ biến trên %1$s</string>
+    <string name="service_row_next_watch">Xem gì tiếp theo</string>
     <string name="service_row_my_list">Danh sách của tôi</string>
     <string name="service_row_new">Phim mới phát hành trên %1$s</string>
     <string name="service_row_own_series">Phim bộ của %1$s</string>
@@ -23,5 +25,10 @@
     <string name="service_label_rank_films">Hạng %1$d về phim lẻ</string>
     <string name="service_label_rank_shows">Hạng %1$d về phim bộ</string>
     <string name="service_more_info">Thông tin thêm</string>
+    <string name="service_section_also_like">Có thể bạn cũng thích</string>
+    <string name="service_section_suggested">Gợi ý</string>
+    <string name="service_section_related">Liên quan</string>
+    <string name="service_section_extras">Nội dung thêm</string>
+    <string name="service_section_about">Giới thiệu</string>
     <string name="service_my_list_empty">Các phim đã lưu có trên %1$s sẽ hiện ở đây.</string>
 </resources>

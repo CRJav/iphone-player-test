@@ -3,9 +3,11 @@
     <string name="service_pages_title">Yayın hizmeti sayfaları</string>
     <string name="service_pages_description">Bir yayın hizmetinin klasörünü o hizmetin tarzında bir sayfa olarak açar. TMDB anahtarı gerekir. Önceki sayfaya dönmek için kapatın.</string>
     <string name="service_row_continue_watching">İzlemeye devam</string>
+    <string name="service_row_keep_watching">İzlemeye devam et</string>
     <string name="service_row_top10_films">%1$s: İlk 10 film</string>
     <string name="service_row_top10_shows">%1$s: İlk 10 dizi</string>
     <string name="service_row_popular">%1$s: Popüler</string>
+    <string name="service_row_next_watch">Sırada ne izlesen?</string>
     <string name="service_row_my_list">Listem</string>
     <string name="service_row_new">%1$s: Yeni çıkanlar</string>
     <string name="service_row_own_series">%1$s dizileri</string>
@@ -23,5 +25,10 @@
     <string name="service_label_rank_films">Filmlerde %1$d numara</string>
     <string name="service_label_rank_shows">Dizilerde %1$d numara</string>
     <string name="service_more_info">Daha fazla bilgi</string>
+    <string name="service_section_also_like">Bunları da beğenebilirsiniz</string>
+    <string name="service_section_suggested">Önerilenler</string>
+    <string name="service_section_related">İlgili</string>
+    <string name="service_section_extras">Ekstralar</string>
+    <string name="service_section_about">Hakkında</string>
     <string name="service_my_list_empty">%1$s üzerinde bulunan kayıtlı yapımlar burada görünür.</string>
 </resources>

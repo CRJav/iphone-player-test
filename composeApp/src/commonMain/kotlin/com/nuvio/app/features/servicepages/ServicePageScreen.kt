@@ -69,6 +69,7 @@ internal fun ServicePageScreen(
     var pages by remember(service) { mutableStateOf(ServicePageRepository.open(service)) }
     var opening by remember(service) { mutableIntStateOf(0) }
     var retries by remember { mutableIntStateOf(0) }
+    var answeredRetries by remember { mutableIntStateOf(0) }
     var owner by remember { mutableStateOf(pageOwner()) }
     val resumed = LocalLifecycleOwner.current.lifecycle.currentStateAsState().value.isAtLeast(Lifecycle.State.RESUMED)
     val cleared by ServicePageRepository.cleared.collectAsState()
@@ -77,7 +78,8 @@ internal fun ServicePageScreen(
     // After another profile or language the rows belong to a new page, which only a new opening gives.
     LaunchedEffect(service, resumed, layer.isOpen, cleared, retries) {
         if (!resumed) return@LaunchedEffect
-        pages = ServicePageRepository.open(service)
+        pages = ServicePageRepository.open(service, isRetry = retries != answeredRetries)
+        answeredRetries = retries
         opening++
         val now = pageOwner()
         if (now != owner) {

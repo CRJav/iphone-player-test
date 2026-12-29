@@ -81,7 +81,7 @@ internal fun AppleTvTitleLayer(
     calm: Boolean,
     titlePage: @Composable (route: DetailRoute, onBack: () -> Unit, top: DetailTop) -> Unit,
 ) {
-    InPageBackGesture(enabled = state.isOpen, onBack = state::close)
+    InPageBackGesture(enabled = state.isOpen, onBack = state::closeBySwipe)
     val scope = rememberCoroutineScope()
     val motion = remember(state) { AppleTvTitleMotion(state, places, scope, calm) }
     val title = state.title ?: return
@@ -239,7 +239,7 @@ internal fun AppleTvTitleLayer(
                 }
             }
             if (motion.hasEntered && !state.isLeaving) {
-                ServiceTitleCloseButton(onClick = state::close, modifier = Modifier.align(Alignment.TopEnd))
+                ServiceTitleCloseButton(state, modifier = Modifier.align(Alignment.TopEnd))
             }
         }
     }
@@ -388,6 +388,8 @@ private class AppleTvTitleMotion(
 
     fun beginDrag() {
         dragged = 0f
+        // The finger was down before the X was tapped.
+        if (state.isLeaving) return
         isSliding = true
         revealJob?.cancel()
         if (!calm) revealJob = scope.launch { wide.animateTo(0f, tween(NARROW_MILLIS)) }
@@ -396,7 +398,8 @@ private class AppleTvTitleMotion(
     /** [pages]: how much further towards the next title. */
     fun dragBy(pages: Float, hasPrevious: Boolean, hasNext: Boolean) {
         dragged += pages
-        if (!calm) position = steps + heldSlide(dragged, hasPrevious, hasNext)
+        // The X can be tapped while a finger still holds the page; from then on [leave] has the position.
+        if (!calm && !state.isLeaving) position = steps + heldSlide(dragged, hasPrevious, hasNext)
     }
 
     /** [velocity] in pages per second towards the next title. */

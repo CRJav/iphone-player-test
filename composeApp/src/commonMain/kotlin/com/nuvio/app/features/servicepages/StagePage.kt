@@ -59,6 +59,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
 import com.nuvio.app.core.ui.NuvioBackButton
+import com.nuvio.app.core.ui.isVoiceOverRunning
 import com.nuvio.app.core.ui.nuvioSafeBottomPadding
 import com.nuvio.app.features.home.MetaPreview
 import com.nuvio.app.features.watchprogress.CurrentDateProvider
@@ -199,7 +200,8 @@ private fun StageRows(scope: ServicePageScope, settings: StagePageSettings, tab:
     val listState = rememberLazyListState()
     val rowStates = rowIds.associateWith { id -> key(id) { rememberLazyListState() } }
 
-    val chosen = remember(rows) { topTitlesOf(rows) }
+    val openness = rememberRowOpenness(service, rows, scope.calm)
+    val chosen = remember(rows, openness.closed) { topTitlesOf(rows, openness.closed) }
     val titles: List<MetaPreview>? = visit.topTitlesOn(tab).toList().ifEmpty { chosen }
     LaunchedEffect(titles) {
         val kept = visit.topTitlesOn(tab)
@@ -273,16 +275,19 @@ private fun StageRows(scope: ServicePageScope, settings: StagePageSettings, tab:
 
     val isInFront = LocalLifecycleOwner.current.lifecycle.currentStateAsState().value.isAtLeast(Lifecycle.State.RESUMED)
     TopChanges(
-        mayChange = mayTopChange(
-            changesByItself = settings.changesByItself,
-            titles = titles?.size ?: 0,
-            calm = scope.calm,
-            wasTouched = wasTouched,
-            mayPreview = scope.mayPreview,
-            isInFront = isInFront,
-            isTopInView = previewPlace == StagePreviewPlace.TOP,
-            hasTrailer = topTrailer?.source != null,
-        ),
+        mayChange = { hasVoiceOver ->
+            mayTopChange(
+                changesByItself = settings.changesByItself,
+                titles = titles?.size ?: 0,
+                calm = scope.calm,
+                wasTouched = wasTouched,
+                mayPreview = scope.mayPreview,
+                isInFront = isInFront,
+                isTopInView = previewPlace == StagePreviewPlace.TOP,
+                hasTrailer = topTrailer?.source != null,
+                hasVoiceOver = hasVoiceOver,
+            )
+        },
         state = topState,
         count = titles?.size ?: 0,
         widthPx = with(density) { scope.width.toPx() },
@@ -296,10 +301,9 @@ private fun StageRows(scope: ServicePageScope, settings: StagePageSettings, tab:
         ServiceNothingToShow(style, scope.onRetry)
         return
     }
-    val heights = remember(rows, topPx, rowPx) {
-        listOf(topPx) + rows.map { if (it.state == ServiceRowState.Hidden) 0 else rowPx }
-    }
+    // As drawn at this moment, also while a row opens or closes.
     val stops = {
+        val heights = listOf(topPx) + rows.map { drawnRowHeight(rowPx, openness.part(it.row.id)) }
         val seen = listState.layoutInfo.visibleItemsInfo.filter { it.size > 0 }.minByOrNull { abs(it.offset - upperPx) }
         if (seen == null || seen.index > heights.lastIndex) {
             emptyList<Float>()
@@ -307,11 +311,17 @@ private fun StageRows(scope: ServicePageScope, settings: StagePageSettings, tab:
             stageStops(heights, seen.index, seen.offset, upperPx)
         }
     }
+    val latestStops by rememberUpdatedState(stops)
     val swipePx = with(density) { SWIPE_PER_SECOND.toPx() }
-    val fling = remember(listState, heights, upperPx, scope.calm, swipePx) {
-        RestingFling(restAnimation(scope.calm)) { velocity, travel -> nextStop(stops(), travel, abs(velocity) > swipePx) }
+    val fling = remember(listState, scope.calm, swipePx) {
+        RestingFling(restAnimation(scope.calm)) { velocity, travel ->
+            nextStop(latestStops(), travel, abs(velocity) > swipePx)
+        }
     }
-    KeepAtRest(listState, scope.calm) { nextStop(stops(), travel = 0f, isSwipe = false) }
+    // A row that opens or closes moves the others until it is done.
+    KeepAtRest(listState, scope.calm) {
+        if (openness.isMoving) 0f else nextStop(stops(), travel = 0f, isSwipe = false)
+    }
 
     LazyColumn(
         state = listState,
@@ -338,6 +348,7 @@ private fun StageRows(scope: ServicePageScope, settings: StagePageSettings, tab:
                 scope = scope,
                 settings = settings,
                 pageRow = pageRow,
+                openness = openness,
                 listState = rowStates.getValue(pageRow.row.id),
                 geometry = rowGeometry,
                 resting = resting,
@@ -364,15 +375,19 @@ private fun StageRows(scope: ServicePageScope, settings: StagePageSettings, tab:
     )
 }
 
-/** Goes on to the next title by itself, and from the last to the first. */
+/**
+ * Goes on to the next title by itself, and from the last to the first. VoiceOver can be turned on at any time and
+ * announces itself to no state, so it is asked for before each change.
+ */
 @Composable
-private fun TopChanges(mayChange: Boolean, state: WideRowState, count: Int, widthPx: Float) {
+private fun TopChanges(mayChange: (hasVoiceOver: Boolean) -> Boolean, state: WideRowState, count: Int, widthPx: Float) {
     val latestMayChange by rememberUpdatedState(mayChange)
     val coroutines = rememberCoroutineScope()
     LaunchedEffect(state, count, widthPx) {
-        snapshotFlow { latestMayChange }.collectLatest { may ->
+        snapshotFlow { latestMayChange(false) }.collectLatest { may ->
             while (may) {
                 delay(CHANGE_AFTER_MILLIS)
+                if (!latestMayChange(isVoiceOverRunning())) continue
                 // Outside of this coroutine: a touch elsewhere must not leave the picture halfway.
                 coroutines.launch {
                     val next = (state.selected(count) + 1) % count

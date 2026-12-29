@@ -86,11 +86,14 @@ internal fun servicePageRows(service: StreamingService, today: String): List<Ser
     val shows = popularOn(service, TmdbCollectionMediaType.TV)
     // Netflix publishes its own Top 10. For the others it is the first ten by popularity.
     val hasOwnTopTen = service == StreamingService.NETFLIX
+    val popular = ServiceRow("popular", ServiceRowKind.POPULAR, listOf(films, shows))
+    // Netflix begins with a row whose first card is wide, and has its Top 10 after that.
+    val beginsWithPopular = service == StreamingService.NETFLIX
     return buildList {
-        add(ServiceRow("continue", ServiceRowKind.CONTINUE_WATCHING))
+        if (beginsWithPopular) add(popular)
         add(ServiceRow("top10-films", ServiceRowKind.TOP_FILMS, if (hasOwnTopTen) emptyList() else listOf(films)))
         add(ServiceRow("top10-shows", ServiceRowKind.TOP_SHOWS, if (hasOwnTopTen) emptyList() else listOf(shows)))
-        add(ServiceRow("popular", ServiceRowKind.POPULAR, listOf(films, shows)))
+        if (!beginsWithPopular) add(popular)
         add(ServiceRow("because-1", ServiceRowKind.BECAUSE_YOU_WATCHED))
         add(
             ServiceRow(
@@ -129,8 +132,23 @@ internal fun servicePageRows(service: StreamingService, today: String): List<Ser
             )
         }
         add(ServiceRow("my-list", ServiceRowKind.MY_LIST))
+        add(service.rowsBeforeContinueWatching, ServiceRow("continue", ServiceRowKind.CONTINUE_WATCHING))
     }
 }
+
+/**
+ * How many rows stand above Continue watching. Netflix, Disney+ and Hulu are recognized by their large first row, and
+ * Paramount+ has "Keep watching" third as well.
+ */
+private val StreamingService.rowsBeforeContinueWatching: Int
+    get() = when (this) {
+        StreamingService.NETFLIX, StreamingService.DISNEY_PLUS -> 1
+        StreamingService.HULU, StreamingService.PARAMOUNT_PLUS -> 2
+        StreamingService.APPLE_TV,
+        StreamingService.HBO_MAX,
+        StreamingService.PEACOCK,
+        StreamingService.PRIME_VIDEO -> 0
+    }
 
 internal fun popularOn(service: StreamingService, mediaType: TmdbCollectionMediaType) = ServiceQuery(service, mediaType)
 

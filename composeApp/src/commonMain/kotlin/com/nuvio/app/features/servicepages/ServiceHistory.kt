@@ -5,10 +5,13 @@ import com.nuvio.app.features.home.MetaPreview
 import com.nuvio.app.features.home.filterEntriesForContinueWatchingWindow
 import com.nuvio.app.features.library.LibraryItem
 import com.nuvio.app.features.library.toMetaPreview
+import com.nuvio.app.features.simkl.simklLibraryStatusDefinition
 import com.nuvio.app.features.tmdb.TmdbService
+import com.nuvio.app.features.tracking.TrackingListStatus
 import com.nuvio.app.features.watched.WatchedItem
 import com.nuvio.app.features.watchprogress.WatchProgressEntry
 import com.nuvio.app.features.watchprogress.continueWatchingEntries
+import com.nuvio.app.features.watchprogress.shouldUseAsCompletedSeedForContinueWatching
 
 /** The active profile's history at one moment, with the limits Home's Continue Watching has. */
 internal class ServiceHistory(
@@ -19,10 +22,17 @@ internal class ServiceHistory(
     /** Titles last watched before this don't show in Continue Watching. */
     private val cutoffEpochMs: Long? = null,
     private val isDropped: (contentId: String) -> Boolean = { false },
+    private val nextUp: SavedNextUp = SavedNextUp(),
+    private val nowEpochMs: Long = 0L,
+    /** Whether a finished episode decides which one is next. */
+    private val isNextUpSeed: (WatchProgressEntry, Long) -> Boolean = { entry, _ ->
+        entry.shouldUseAsCompletedSeedForContinueWatching()
+    },
 ) {
-    /** The newest saved films and shows that can have a TMDB id, one per title. */
+    /** The newest saved films and shows that can have a TMDB id, one per title, without completed and dropped ones. */
     val savedTitles: List<SavedTitle> by lazy {
-        saved.sortedByDescending { it.savedAtEpochMs }
+        saved.filterNot { it.isCompletedOrDropped }
+            .sortedByDescending { it.savedAtEpochMs }
             .mapNotNull { item ->
                 SavedTitle(
                     id = item.tmdbId?.takeIf { it > 0 }?.let { TitleId.Tmdb(it) }
@@ -45,11 +55,28 @@ internal class ServiceHistory(
     fun isSameAs(other: ServiceHistory): Boolean =
         progress === other.progress && watched === other.watched && hiddenIds == other.hiddenIds
 
-    /** What Home counts as in progress: newest first, one per title, only films and shows that can have a TMDB id. */
-    fun inProgress(): List<WatchProgressEntry> {
-        val visible = progress.filterNot { it.parentMetaId in hiddenIds || isDropped(it.parentMetaId) }
-        return filterEntriesForContinueWatchingWindow(visible, cutoffEpochMs)
+    /** The same for Continue Watching, which also shows the next episodes Home has saved. */
+    fun hasSameContinueWatchingAs(other: ServiceHistory): Boolean = isSameAs(other) && nextUp == other.nextUp
+
+    /**
+     * What Home counts as in progress and the next episodes it has saved: newest first, one per title, only films and
+     * shows that can have a TMDB id. A next episode has position 0. It never counts as watched, so it isn't in [progress].
+     */
+    val continueWatching: List<WatchProgressEntry> by lazy {
+        val isHidden = { contentId: String -> contentId in hiddenIds || isDropped(contentId) }
+        val inProgress = filterEntriesForContinueWatchingWindow(progress.filterNot { isHidden(it.parentMetaId) }, cutoffEpochMs)
             .continueWatchingEntries(limit = Int.MAX_VALUE)
+        val next = nextUp.validEntries(
+            progress = progress,
+            watched = watched,
+            inProgress = inProgress,
+            cutoffEpochMs = cutoffEpochMs,
+            nowEpochMs = nowEpochMs,
+            isSeed = isNextUpSeed,
+            isHidden = isHidden,
+        )
+        (inProgress + next)
+            .sortedByDescending { it.lastUpdatedEpochMs }
             .filter { historyMediaType(it.parentMetaType) != null && TitleId.of(it.parentMetaId) != null }
             .distinctBy { historyMediaType(it.parentMetaType) to TitleId.of(it.parentMetaId) }
             .take(MAX_HISTORY_TITLES)
@@ -80,6 +107,11 @@ internal class ServiceHistory(
             .distinctBy { Triple(it.mediaType, it.id, it.name.takeIf { _ -> it.id == null }) }
     }
 }
+
+/** Simkl's titles have no status of their own: there it is the list they are in. */
+private val LibraryItem.isCompletedOrDropped: Boolean
+    get() = status in COMPLETED_OR_DROPPED ||
+        listKeys.any { simklLibraryStatusDefinition(it)?.trackingStatus in COMPLETED_OR_DROPPED }
 
 internal data class WatchedTitle(
     val id: TitleId?,
@@ -167,6 +199,8 @@ internal fun withoutWatched(
 
 /** Continue watching titles checked for one page, and history titles looked up for the "because" rows. */
 internal const val MAX_HISTORY_TITLES = 20
+
+private val COMPLETED_OR_DROPPED = setOf(TrackingListStatus.COMPLETED, TrackingListStatus.DROPPED)
 
 /** Saved titles checked for one page, the newest ones. */
 internal const val MAX_SAVED_TITLES = 40

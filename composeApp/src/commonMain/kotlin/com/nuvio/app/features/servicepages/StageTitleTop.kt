@@ -3,6 +3,7 @@ package com.nuvio.app.features.servicepages
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -84,8 +86,8 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * The opening of a title page, see [StageTitleLayer]: a large picture that gets dark while it scrolls away, and over its lower
- * half the logo and the service's parts in its own order. Without [page] the title is still loading: the same picture,
- * logo and text stand in the same places.
+ * half the logo and the service's parts in its own order, and last the links to the page's sections. Without [page] the
+ * title is still loading: the same picture, logo and text stand in the same places.
  *
  * [pictureGrowth] is how far the picture has grown from [pictureFrom] to its own height, [textAlpha] that of all text.
  * Where the style says so, everything but the logo and the buttons goes away some seconds after the trailer has begun.
@@ -107,6 +109,7 @@ internal fun StageTitleTop(
     pictureFrom: Dp,
     pictureGrowth: () -> Float,
     textAlpha: () -> Float,
+    tabsScroll: ScrollState,
     episode: StageTitleEpisode? = null,
     artColor: HomePageColor? = null,
 ) {
@@ -217,78 +220,89 @@ internal fun StageTitleTop(
                 ),
             )
         }
-        Column(
-            Modifier
-                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
-                .widthIn(max = 560.dp)
-                .fillMaxWidth()
-                .padding(start = 18.dp, end = 18.dp, bottom = 18.dp)
-                .graphicsLayer { alpha = textAlpha() },
-        ) {
-            Spacer(Modifier.fillMaxWidth().heroStretchHeight(logoTop, stretchPx))
-            Box(Modifier.fillMaxWidth().height(LOGO_HEIGHT), contentAlignment = Alignment.BottomStart) {
-                ServiceTitleLogo(
-                    logo = details?.logo ?: title.logo ?: page?.meta?.logo,
-                    name = title.name,
-                    width = 260.dp,
-                    height = LOGO_HEIGHT,
-                    style = serviceTextStyle(36, FontWeight.Black, lineHeight = 1.05f),
-                    modifier = Modifier.graphicsLayer {
-                        transformOrigin = TransformOrigin(if (isRtl) 1f else 0f, 1f)
-                        scaleX = logoScale.value
-                        scaleY = logoScale.value
-                    },
-                )
-            }
-            val showsOverview = page == null || page.showOverview
-            val canGo = Modifier.graphicsLayer { alpha = quietAlpha.value }
-            settings.parts.forEach { part ->
-                when (part) {
-                    StageTitlePart.NEWS -> StageNews(news, style, canGo.padding(top = 10.dp))
-                    StageTitlePart.INFO -> if (showsOverview) {
-                        Text(
-                            text = serviceInfo(title, details, page?.meta),
-                            modifier = canGo.padding(top = 10.dp),
-                            style = serviceTextStyle(13),
-                            color = style.softText,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    StageTitlePart.TEXT -> {
-                        val text = details?.overview ?: title.description ?: page?.meta?.description
-                        if (showsOverview && !text.isNullOrBlank()) {
+        Column(Modifier.fillMaxWidth().graphicsLayer { alpha = textAlpha() }) {
+            Column(
+                Modifier
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+                    .widthIn(max = 560.dp)
+                    .fillMaxWidth()
+                    .padding(start = 18.dp, end = 18.dp, bottom = 18.dp),
+            ) {
+                Spacer(Modifier.fillMaxWidth().heroStretchHeight(logoTop, stretchPx))
+                Box(Modifier.fillMaxWidth().height(LOGO_HEIGHT), contentAlignment = Alignment.BottomStart) {
+                    ServiceTitleLogo(
+                        logo = details?.logo ?: title.logo ?: page?.meta?.logo,
+                        name = title.name,
+                        width = 260.dp,
+                        height = LOGO_HEIGHT,
+                        style = serviceTextStyle(36, FontWeight.Black, lineHeight = 1.05f),
+                        modifier = Modifier.graphicsLayer {
+                            transformOrigin = TransformOrigin(if (isRtl) 1f else 0f, 1f)
+                            scaleX = logoScale.value
+                            scaleY = logoScale.value
+                        },
+                    )
+                }
+                val showsOverview = page == null || page.showOverview
+                val canGo = Modifier.graphicsLayer { alpha = quietAlpha.value }
+                settings.parts.forEach { part ->
+                    when (part) {
+                        StageTitlePart.NEWS -> StageNews(news, style, canGo.padding(top = 10.dp))
+                        StageTitlePart.INFO -> if (showsOverview) {
                             Text(
-                                text = text,
-                                modifier = canGo.padding(top = 5.dp),
-                                style = serviceTextStyle(14, lineHeight = 1.4f),
-                                color = style.text,
+                                text = serviceInfo(title, details, page?.meta),
+                                modifier = canGo.padding(top = 10.dp),
+                                style = serviceTextStyle(13),
+                                color = style.softText,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
-                    }
-                    // Its line is kept free from the start, so that the buttons don't move.
-                    StageTitlePart.EPISODE -> if (episode?.isShow == true) {
-                        Text(
-                            text = nextEpisode?.line.orEmpty(),
-                            modifier = Modifier.padding(top = 10.dp).graphicsLayer { alpha = episodeAlpha.value },
-                            style = serviceTextStyle(14, FontWeight.SemiBold),
-                            color = style.progress,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    StageTitlePart.BUTTONS -> if (settings.stacksButtons) {
-                        StackedTitleButtons(page, playIsPending, style, settings)
-                    } else {
-                        TitleButtonsInOneRow(page, playIsPending, style, settings)
+                        StageTitlePart.TEXT -> {
+                            val text = details?.overview ?: title.description ?: page?.meta?.description
+                            if (showsOverview && !text.isNullOrBlank()) {
+                                Text(
+                                    text = text,
+                                    modifier = canGo.padding(top = 5.dp),
+                                    style = serviceTextStyle(14, lineHeight = 1.4f),
+                                    color = style.text,
+                                )
+                            }
+                        }
+                        // Its line is kept free from the start, so that the buttons don't move.
+                        StageTitlePart.EPISODE -> if (episode?.isShow == true) {
+                            Text(
+                                text = nextEpisode?.line.orEmpty(),
+                                modifier = Modifier.padding(top = 10.dp).graphicsLayer { alpha = episodeAlpha.value },
+                                style = serviceTextStyle(14, FontWeight.SemiBold),
+                                color = style.progress,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        StageTitlePart.BUTTONS -> if (settings.stacksButtons) {
+                            StackedTitleButtons(page, playIsPending, style, settings)
+                        } else {
+                            TitleButtonsInOneRow(page, playIsPending, style, settings)
+                        }
                     }
                 }
             }
+            // It stays when the text goes away.
+            StageTitleTabs(
+                page = page,
+                playIsPending = playIsPending,
+                style = style,
+                settings = settings,
+                scroll = tabsScroll,
+                isPinned = false,
+                modifier = Modifier.padding(top = 4.dp, bottom = 14.dp),
+            )
         }
     }
 }
 
-/** Play and the round ones beside it. */
+/** Play, unless it stands with the section tabs, and the round ones beside it. Their line is there from the start. */
 @Composable
 private fun TitleButtonsInOneRow(
     page: DetailTopState?,
@@ -297,11 +311,11 @@ private fun TitleButtonsInOneRow(
     settings: StageTitleSettings,
 ) {
     if (page != null && !page.showActions) return
-    Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (page == null && !playIsPending) {
-            EmptyButton(style, Modifier.size(132.dp, 44.dp))
-        } else {
-            ServicePlayButton(
+    Row(Modifier.padding(top = 12.dp).heightIn(min = 44.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        when {
+            settings.playIsInTabs -> Unit
+            page == null && !playIsPending -> EmptyButton(style, Modifier.size(132.dp, 44.dp))
+            else -> ServicePlayButton(
                 page = page,
                 isStarting = playIsPending,
                 style = remember(style, settings) { style.copy(progress = settings.playProgress) },
@@ -390,13 +404,13 @@ private fun StackedPlayButton(
 
 /** Says what a press on "My list" would do. */
 @Composable
-private fun Modifier.savedState(isSaved: Boolean): Modifier {
+internal fun Modifier.savedState(isSaved: Boolean): Modifier {
     val action = stringResource(if (isSaved) Res.string.hero_remove_from_library else Res.string.hero_add_to_library)
     return semantics { stateDescription = action }
 }
 
 @Composable
-private fun EmptyButton(style: ServicePageStyle, modifier: Modifier) {
+internal fun EmptyButton(style: ServicePageStyle, modifier: Modifier) {
     Box(modifier.clip(RoundedCornerShape(style.buttonRadius)).background(style.quietButton))
 }
 

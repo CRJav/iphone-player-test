@@ -3,9 +3,11 @@
     <string name="service_pages_title">Stranice streaming usluga</string>
     <string name="service_pages_description">Otvara mapu streaming usluge kao stranicu u stilu te usluge. Potreban je TMDB ključ. Isključite za povratak na prethodnu stranicu.</string>
     <string name="service_row_continue_watching">Nastavi gledati</string>
+    <string name="service_row_keep_watching">Gledaj dalje</string>
     <string name="service_row_top10_films">Top 10 filmova na %1$s</string>
     <string name="service_row_top10_shows">Top 10 serija na %1$s</string>
     <string name="service_row_popular">Popularno na %1$s</string>
+    <string name="service_row_next_watch">Što gledati sljedeće</string>
     <string name="service_row_my_list">Moj popis</string>
     <string name="service_row_new">Nova izdanja na %1$s</string>
     <string name="service_row_own_series">Serije od %1$s</string>
@@ -23,5 +25,10 @@
     <string name="service_label_rank_films">Br. %1$d među filmovima</string>
     <string name="service_label_rank_shows">Br. %1$d među serijama</string>
     <string name="service_more_info">Više informacija</string>
+    <string name="service_section_also_like">Možda će vam se svidjeti</string>
+    <string name="service_section_suggested">Prijedlozi</string>
+    <string name="service_section_related">Povezano</string>
+    <string name="service_section_extras">Dodaci</string>
+    <string name="service_section_about">O naslovu</string>
     <string name="service_my_list_empty">Ovdje se prikazuju spremljeni naslovi koji su na %1$s.</string>
 </resources>

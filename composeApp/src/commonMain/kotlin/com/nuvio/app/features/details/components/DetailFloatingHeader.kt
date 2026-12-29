@@ -54,6 +54,22 @@ import nuvio.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
+private fun headerTopInset(): Dp {
+    val safeAreaTop = if (LocalUseNativeNavigation.current) {
+        platformPhysicalTopInset()
+    } else {
+        WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    }
+    return (safeAreaTop - 6.dp).coerceAtLeast(safeAreaTop * 0.8f)
+}
+
+/** How far down the header reaches when it is there. */
+@Composable
+internal fun detailFloatingHeaderHeight(): Dp = headerTopInset() + HEADER_ROW_HEIGHT
+
+private val HEADER_ROW_HEIGHT = 56.dp
+
+@Composable
 fun DetailFloatingHeader(
     meta: MetaDetails,
     isSaved: Boolean,
@@ -65,12 +81,7 @@ fun DetailFloatingHeader(
     modifier: Modifier = Modifier,
 ) {
     val useNativeNavigation = LocalUseNativeNavigation.current
-    val safeAreaTop = if (useNativeNavigation) {
-        platformPhysicalTopInset()
-    } else {
-        WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    }
-    val headerTopPadding = (safeAreaTop - 6.dp).coerceAtLeast(safeAreaTop * 0.8f)
+    val headerTopPadding = headerTopInset()
     val interactive = progress > 0.05f
     val surfaceColor = backgroundColor ?: if (isIos) {
         MaterialTheme.colorScheme.surface.copy(alpha = 1.0f)
@@ -118,7 +129,7 @@ fun DetailFloatingHeader(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = headerTopPadding, start = 16.dp, end = 16.dp)
-                    .height(56.dp)
+                    .height(HEADER_ROW_HEIGHT)
                     .graphicsLayer { alpha = progress },
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,

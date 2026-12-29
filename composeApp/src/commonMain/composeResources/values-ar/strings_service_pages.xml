@@ -3,9 +3,11 @@
     <string name="service_pages_title">صفحات خدمات البث</string>
     <string name="service_pages_description">تفتح مجلد خدمة البث كصفحة بأسلوب تلك الخدمة. تحتاج إلى مفتاح TMDB. أوقفها لاستعادة الصفحة السابقة.</string>
     <string name="service_row_continue_watching">متابعة المشاهدة</string>
+    <string name="service_row_keep_watching">واصل المشاهدة</string>
     <string name="service_row_top10_films">أفضل 10 أفلام على %1$s</string>
     <string name="service_row_top10_shows">أفضل 10 مسلسلات على %1$s</string>
     <string name="service_row_popular">الرائج على %1$s</string>
+    <string name="service_row_next_watch">ما ستشاهده تاليًا</string>
     <string name="service_row_my_list">قائمتي</string>
     <string name="service_row_new">إصدارات جديدة على %1$s</string>
     <string name="service_row_own_series">مسلسلات من إنتاج %1$s</string>
@@ -23,5 +25,10 @@
     <string name="service_label_rank_films">رقم %1$d في الأفلام</string>
     <string name="service_label_rank_shows">رقم %1$d في المسلسلات</string>
     <string name="service_more_info">مزيد من المعلومات</string>
+    <string name="service_section_also_like">قد يعجبك أيضًا</string>
+    <string name="service_section_suggested">مقترحات</string>
+    <string name="service_section_related">ذات صلة</string>
+    <string name="service_section_extras">إضافات</string>
+    <string name="service_section_about">نبذة</string>
     <string name="service_my_list_empty">تظهر هنا العناوين المحفوظة المتوفرة على %1$s.</string>
 </resources>

@@ -4,6 +4,10 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import nuvio.composeapp.generated.resources.Res
+import nuvio.composeapp.generated.resources.meta_section_details_title
+import nuvio.composeapp.generated.resources.service_section_also_like
+import nuvio.composeapp.generated.resources.service_section_suggested
 
 /** How the cards of a row look, and how high the row is with its name. */
 internal enum class ShelfCards(val rowHeight: Dp) {
@@ -47,19 +51,21 @@ internal val StreamingService.shelfSettings: ShelfPageSettings?
 private val DisneyPlusSettings = ShelfPageSettings(
     style = DisneyPlusStyle,
     gap = 12,
-    top = StageTopSettings(moreInfo = StageMoreInfo.ROUND),
+    top = StageTopSettings(moreInfo = StageMoreInfo.ROUND, savesTitles = true),
     firstRow = ShelfCards.WIDE_FIRST,
     title = StageTitleSettings(
         // The text comes 800 ms after the picture has begun to show.
         opening = StageOpening.ThroughBlack(groundMillis = 300, titleMillis = 400, textAfterMillis = 400L),
         parts = listOf(StageTitlePart.INFO, StageTitlePart.TEXT, StageTitlePart.BUTTONS),
         playProgress = DisneyPlusStyle.progress,
+        tabs = StageTabSettings(StageTabLook.LINE, moreLikeThis = Res.string.service_section_suggested),
     ),
 )
 
 private val HuluSettings = ShelfPageSettings(
     style = HuluStyle,
     gap = 14,
+    top = StageTopSettings(moreInfoText = Res.string.meta_section_details_title),
     firstRow = ShelfCards.LARGE,
     heldCard = 1.06f,
     hasPreviews = false,
@@ -70,5 +76,6 @@ private val HuluSettings = ShelfPageSettings(
         playIsLowest = true,
         playProgress = Color(0xFF2E9E60),
         takesColorFromArt = true,
+        tabs = StageTabSettings(StageTabLook.BAR, moreLikeThis = Res.string.service_section_also_like),
     ),
 )

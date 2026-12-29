@@ -3,9 +3,11 @@
     <string name="service_pages_title">Pagina’s van streamingdiensten</string>
     <string name="service_pages_description">Opent de map van een streamingdienst als een pagina in de stijl van die dienst. Heeft een TMDB-sleutel nodig. Zet uit om de vorige pagina terug te krijgen.</string>
     <string name="service_row_continue_watching">Verder kijken</string>
+    <string name="service_row_keep_watching">Kijk verder</string>
     <string name="service_row_top10_films">Top 10 films op %1$s</string>
     <string name="service_row_top10_shows">Top 10 series op %1$s</string>
     <string name="service_row_popular">Populair op %1$s</string>
+    <string name="service_row_next_watch">Wat je hierna kunt kijken</string>
     <string name="service_row_my_list">Mijn lijst</string>
     <string name="service_row_new">Nieuwe releases op %1$s</string>
     <string name="service_row_own_series">Series van %1$s</string>
@@ -23,5 +25,10 @@
     <string name="service_label_rank_films">Nr. %1$d bij films</string>
     <string name="service_label_rank_shows">Nr. %1$d bij series</string>
     <string name="service_more_info">Meer info</string>
+    <string name="service_section_also_like">Misschien ook iets voor jou</string>
+    <string name="service_section_suggested">Aanbevolen</string>
+    <string name="service_section_related">Gerelateerd</string>
+    <string name="service_section_extras">Extra’s</string>
+    <string name="service_section_about">Over</string>
     <string name="service_my_list_empty">Hier verschijnen opgeslagen titels die op %1$s staan.</string>
 </resources>

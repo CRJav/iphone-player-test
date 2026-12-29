@@ -7,9 +7,12 @@ import com.nuvio.app.features.addons.messageWithoutAddresses
 import com.nuvio.app.features.collection.TmdbCollectionMediaType
 import com.nuvio.app.features.collection.TmdbCollectionSourceResolver
 import com.nuvio.app.features.collection.TmdbNamedTitle
+import com.nuvio.app.features.home.ContinueWatchingRewatchMarks
 import com.nuvio.app.features.home.MetaPreview
+import com.nuvio.app.features.home.isHomeNextUpSeedSourceLoaded
 import com.nuvio.app.features.library.LibraryRepository
 import com.nuvio.app.features.profiles.ProfileRepository
+import com.nuvio.app.features.simkl.SimklSyncRepository
 import com.nuvio.app.features.tmdb.TmdbService
 import com.nuvio.app.features.tmdb.TmdbSettingsRepository
 import com.nuvio.app.features.tmdb.TmdbWatchProvidersResponse
@@ -17,9 +20,12 @@ import com.nuvio.app.features.tmdb.buildTmdbUrl
 import com.nuvio.app.features.tmdb.normalizeTmdbLanguage
 import com.nuvio.app.features.tracking.TrackingSettingsRepository
 import com.nuvio.app.features.watched.WatchedRepository
+import com.nuvio.app.features.watchprogress.ContinueWatchingEnrichmentCache
+import com.nuvio.app.features.watchprogress.ContinueWatchingPreferencesRepository
 import com.nuvio.app.features.watchprogress.CurrentDateProvider
 import com.nuvio.app.features.watchprogress.WatchProgressClock
 import com.nuvio.app.features.watchprogress.WatchProgressRepository
+import com.nuvio.app.features.watchprogress.WatchProgressUiState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -38,6 +44,9 @@ internal interface ServicePageSource {
     fun now(): Long
     /** ISO date */
     fun today(): String
+    /** Loads the history and brings it up to date. This can start requests, so only the opening of a page calls it. */
+    fun loadHistory()
+    /** The history as it is now. Starts nothing. */
     fun history(): ServiceHistory
 
     suspend fun discover(query: ServiceQuery): List<MetaPreview>?
@@ -62,17 +71,23 @@ internal object LiveServicePageSource : ServicePageSource {
     private val json = Json { ignoreUnknownKeys = true }
     private val genreLock = Mutex()
     private val genreNames = mutableMapOf<Pair<TmdbCollectionMediaType, String>, Map<Int, String>>()
+    private val genresFailedAt = mutableMapOf<Pair<TmdbCollectionMediaType, String>, Long>()
 
     override val profileId: Int get() = ProfileRepository.activeProfileId
     override val language: String get() = normalizeTmdbLanguage(TmdbSettingsRepository.snapshot().language)
     override fun now(): Long = WatchProgressClock.nowEpochMs()
     override fun today(): String = CurrentDateProvider.todayIsoDate()
 
-    override fun history(): ServiceHistory {
+    override fun loadHistory() {
         WatchProgressRepository.ensureLoaded()
         WatchedRepository.ensureLoaded()
         LibraryRepository.ensureLoaded()
+        ContinueWatchingPreferencesRepository.ensureLoaded()
+    }
+
+    override fun history(): ServiceHistory {
         val progress = WatchProgressRepository.uiState.value
+        val nowEpochMs = now()
         return ServiceHistory(
             progress = progress.entries,
             watched = WatchedRepository.uiState.value.items,
@@ -80,9 +95,31 @@ internal object LiveServicePageSource : ServicePageSource {
             hiddenIds = progress.hiddenContentIds,
             cutoffEpochMs = WatchProgressRepository.activeProviderContinueWatchingCutoffEpochMs(
                 daysCap = TrackingSettingsRepository.uiState.value.continueWatchingDaysCap,
-                nowEpochMs = now(),
+                nowEpochMs = nowEpochMs,
             ),
             isDropped = WatchProgressRepository::isDroppedShow,
+            nextUp = savedNextUp(progress),
+            nowEpochMs = nowEpochMs,
+            isNextUpSeed = WatchProgressRepository::shouldUseAsNextUpSeed,
+        )
+    }
+
+    private fun savedNextUp(progress: WatchProgressUiState): SavedNextUp {
+        val watched = WatchedRepository.uiState.value
+        val preferences = ContinueWatchingPreferencesRepository.uiState.value
+        val providerOwnsHistory = WatchProgressRepository.activeProviderOwnsCompletedHistoryProjection()
+        return SavedNextUp(
+            items = ContinueWatchingEnrichmentCache.getNextUpSnapshot(profileId, progress.source),
+            dismissedKeys = preferences.dismissedNextUpKeys,
+            fromFurthestEpisode = preferences.upNextFromFurthestEpisode,
+            providerOwnsHistory = providerOwnsHistory,
+            historyIsLoaded = isHomeNextUpSeedSourceLoaded(
+                providerOwnsCompletedHistory = providerOwnsHistory,
+                hasLoadedRemoteProgress = progress.hasLoadedRemoteProgress,
+                hasLoadedWatchedItems = watched.isLoaded,
+                hasLoadedRemoteWatchedItems = watched.hasLoadedRemoteItems,
+            ),
+            rewatchRuns = ContinueWatchingRewatchMarks.rowRuns(SimklSyncRepository.state.value.snapshot.rewatchRuns),
         )
     }
 
@@ -91,17 +128,24 @@ internal object LiveServicePageSource : ServicePageSource {
         return TmdbCollectionSourceResolver.discover(query.mediaType, query.parameters(language), genreNames = names).items
     }
 
-    /** One request for films and one for shows, kept while the app runs. Without them the titles show no genre. */
+    /**
+     * One request for films and one for shows, kept while the app runs. Without them the titles show no genre. After a
+     * failure the next rows don't wait for another one.
+     */
     private suspend fun genreNames(mediaType: TmdbCollectionMediaType): Map<Int, String> = genreLock.withLock {
         val key = mediaType to language
-        genreNames[key] ?: try {
-            TmdbCollectionSourceResolver.genres(mediaType).also { if (it.isNotEmpty()) genreNames[key] = it }
+        genreNames[key]?.let { return@withLock it }
+        genresFailedAt[key]?.let { if (now() - it in 0 until FAILURE_WAIT_MS) return@withLock emptyMap() }
+        val names: Map<Int, String> = try {
+            TmdbCollectionSourceResolver.genres(mediaType)
         } catch (error: CancellationException) {
             throw error
         } catch (error: Throwable) {
             log.w { "Genre names failed: ${error.messageWithoutAddresses() ?: error::class.simpleName}" }
             emptyMap()
         }
+        if (names.isEmpty()) genresFailedAt[key] = now() else genreNames[key] = names
+        names
     }
 
     override suspend fun search(mediaType: TmdbCollectionMediaType, name: String): List<TmdbNamedTitle> =

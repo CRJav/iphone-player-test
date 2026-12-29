@@ -229,6 +229,11 @@ private fun NetflixRows(
         ServiceNothingToShow(style, scope.onRetry, Modifier.padding(top = barHeight))
         return
     }
+    val openness = rememberRowOpenness(service, rows, scope.calm)
+    // A closed row that is asked for again may have nothing once more.
+    val mayGetTopCard = rows.any {
+        it.row.kind != ServiceRowKind.CONTINUE_WATCHING && it.state == ServiceRowState.Loading && openness.isOpen(it.row.id)
+    }
     // In landscape it has to leave room for a row below it.
     val topHeight = minOf(style.topCardHeight, maxOf(scope.height * 0.8f, 300.dp))
     LazyColumn(
@@ -249,7 +254,7 @@ private fun NetflixRows(
                     onPlay = { scope.onPlay(topCard) },
                     onLongClick = { scope.onLongClick(topCard) },
                 )
-            } else if (rows.any { it.row.kind != ServiceRowKind.CONTINUE_WATCHING && it.state == ServiceRowState.Loading }) {
+            } else if (mayGetTopCard) {
                 Box(
                     Modifier.padding(horizontal = 16.dp, vertical = 4.dp).fillMaxWidth().height(topHeight)
                         .clip(RoundedCornerShape(style.topCardRadius)).background(style.card.copy(alpha = 0.6f)),
@@ -259,9 +264,9 @@ private fun NetflixRows(
         items(rows, key = { it.row.id }, contentType = { it.row.kind.cards }) { pageRow ->
             val row = pageRow.row
             ServiceRowSlot(
-                state = pageRow.state,
+                pageRow = pageRow,
                 height = row.kind.cards.height,
-                calm = scope.calm,
+                openness = openness,
                 placeholder = { NetflixPlaceholder(row.kind.cards, scope.width, style) },
             ) { ready ->
                 Column {

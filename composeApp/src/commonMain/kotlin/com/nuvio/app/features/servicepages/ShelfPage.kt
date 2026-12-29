@@ -52,7 +52,8 @@ internal fun ShelfPage(scope: ServicePageScope, settings: ShelfPageSettings) {
     val rowIds = remember(service, rows.map { it.row.id }) { rows.map { it.row.id } }
     val listState = rememberLazyListState()
 
-    val chosen = remember(rows) { topTitlesOf(rows) }
+    val openness = rememberRowOpenness(service, rows, scope.calm)
+    val chosen = remember(rows, openness.closed) { topTitlesOf(rows, openness.closed) }
     val titles: List<MetaPreview>? = visit.topTitles.toList().ifEmpty { chosen }
     LaunchedEffect(titles) {
         if (visit.topTitles.isEmpty() && titles != null) visit.topTitles.addAll(titles)
@@ -65,7 +66,7 @@ internal fun ShelfPage(scope: ServicePageScope, settings: ShelfPageSettings) {
 
     // Once its cards are there it stays the large one, also when a row above it comes back after a failure.
     var keptRow by rememberSaveable(service) { mutableStateOf<String?>(null) }
-    val largeRow = remember(rows, keptRow) { largeRowOf(rows, keptRow) }
+    val largeRow = remember(rows, keptRow, openness.closed) { largeRowOf(rows, keptRow, openness.closed) }
     val largeItems = (rows.firstOrNull { it.row.id == largeRow }?.state as? ServiceRowState.Ready)?.items
     LaunchedEffect(largeRow, largeItems != null) { if (largeItems != null) keptRow = largeRow }
     val largeState = remember(visit, largeRow) { visit.wideRow(ServicePageTab.HOME, largeRow.orEmpty()) }
@@ -86,6 +87,7 @@ internal fun ShelfPage(scope: ServicePageScope, settings: ShelfPageSettings) {
         delay(TOP_STILL_MILLIS)
         titles?.getOrNull(topIndex + 1)?.let(ServiceCardRepository::request)
     }
+    val saving = if (settings.top.savesTitles) rememberServiceSaving() else null
     // Only two places have a preview, so one that is half gone may have no rival.
     val inView by remember(listState) {
         derivedStateOf {
@@ -99,7 +101,7 @@ internal fun ShelfPage(scope: ServicePageScope, settings: ShelfPageSettings) {
     }
     val preview = rememberServicePreview(
         listState = listState,
-        allowed = scope.mayPreview && settings.hasPreviews,
+        allowed = scope.mayPreview && settings.hasPreviews && saving?.pendingRemoval == null,
         details = scope.details,
         isRowMoving = isRowMoving,
         titleOf = { itemKey -> if (inView.any { it == itemKey }) titleOf(itemKey) else null },
@@ -130,7 +132,7 @@ internal fun ShelfPage(scope: ServicePageScope, settings: ShelfPageSettings) {
                                 .height(SERVICE_BAR_HEIGHT),
                         )
                         else -> StageTop(
-                            scope, style, settings.top, titles, topState, topHeight, preview.of(STAGE_TOP), label,
+                            scope, style, settings.top, titles, topState, topHeight, preview.of(STAGE_TOP), label, saving,
                         )
                     }
                 }
@@ -143,6 +145,7 @@ internal fun ShelfPage(scope: ServicePageScope, settings: ShelfPageSettings) {
                         scope = scope,
                         settings = settings,
                         pageRow = pageRow,
+                        openness = openness,
                         cards = if (pageRow.row.id == largeRow) settings.firstRow else ShelfCards.WITH_TEXT,
                         largeState = largeState,
                         trailer = preview.of(pageRow.row.id),
@@ -160,6 +163,7 @@ private fun ShelfRow(
     scope: ServicePageScope,
     settings: ShelfPageSettings,
     pageRow: ServicePageRow,
+    openness: ServiceRowOpenness,
     cards: ShelfCards,
     largeState: WideRowState,
     trailer: AutoTrailer?,
@@ -171,9 +175,9 @@ private fun ShelfRow(
     // Beyond the usual margin, for the camera of a phone that lies on its side.
     val extra = (inset - 16.dp).coerceAtLeast(0.dp)
     ServiceRowSlot(
-        state = pageRow.state,
+        pageRow = pageRow,
         height = cards.rowHeight,
-        calm = scope.calm,
+        openness = openness,
         placeholder = { Box(Modifier.padding(start = extra)) { ShelfPlaceholder(cards, settings, scope.width - extra) } },
     ) { ready ->
         Column {

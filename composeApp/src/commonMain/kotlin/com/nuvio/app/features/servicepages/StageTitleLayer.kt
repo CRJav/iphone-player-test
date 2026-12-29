@@ -7,6 +7,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -54,7 +55,7 @@ internal fun StageTitleLayer(
     titlePage: @Composable (route: DetailRoute, onBack: () -> Unit, top: DetailTop) -> Unit,
     rowHeight: Dp = 0.dp,
 ) {
-    InPageBackGesture(enabled = state.isOpen, onBack = state::close)
+    InPageBackGesture(enabled = state.isOpen, onBack = state::closeBySwipe)
     val title = state.title ?: return
     val ranks = remember(page) { page.topTenRanks() }
     key(title.stableKey()) {
@@ -81,6 +82,7 @@ internal fun StageTitleLayer(
             state.onClosed()
         }
 
+        val tabsScroll = rememberScrollState()
         val colors = MaterialTheme.colorScheme
         MaterialTheme(colorScheme = remember(colors, shownStyle) { colors.copy(background = shownStyle.titlePage) }) {
             BoxWithConstraints(
@@ -113,14 +115,25 @@ internal fun StageTitleLayer(
                                 pictureFrom = if (state.rowId == STAGE_TOP) sizes.top else sizes.upperHalf,
                                 pictureGrowth = { motion.growth.value },
                                 textAlpha = { motion.text.value },
+                                tabsScroll = tabsScroll,
                                 episode = episode,
                                 artColor = artColor,
                             )
                         },
                         titlePage = titlePage,
                         mayPlayTrailer = episode == null || episode.change == TitlePictureChange.TRAILER,
+                        pinnedTabs = { loaded ->
+                            StageTitleTabs(
+                                page = loaded,
+                                playIsPending = state.playIsPending,
+                                style = shownStyle,
+                                settings = settings,
+                                scroll = tabsScroll,
+                                isPinned = true,
+                            )
+                        },
                     )
-                    ServiceTitleCloseButton(onClick = state::close, modifier = Modifier.align(Alignment.TopEnd))
+                    ServiceTitleCloseButton(state, modifier = Modifier.align(Alignment.TopEnd))
                 }
             }
         }

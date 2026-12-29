@@ -3,9 +3,11 @@
     <string name="service_pages_title">Sider for strømmetjenester</string>
     <string name="service_pages_description">Åpner mappen til en strømmetjeneste som en side i tjenestens stil. Krever en TMDB-nøkkel. Slå av for å få tilbake den forrige siden.</string>
     <string name="service_row_continue_watching">Fortsett å se</string>
+    <string name="service_row_keep_watching">Se videre</string>
     <string name="service_row_top10_films">Topp 10 filmer på %1$s</string>
     <string name="service_row_top10_shows">Topp 10 serier på %1$s</string>
     <string name="service_row_popular">Populært på %1$s</string>
+    <string name="service_row_next_watch">Se dette neste gang</string>
     <string name="service_row_my_list">Min liste</string>
     <string name="service_row_new">Nye utgivelser på %1$s</string>
     <string name="service_row_own_series">Serier fra %1$s</string>
@@ -23,6 +25,11 @@
     <string name="service_label_rank_films">Nr. %1$d blant filmer</string>
     <string name="service_label_rank_shows">Nr. %1$d blant serier</string>
     <string name="service_more_info">Mer info</string>
+    <string name="service_section_also_like">Du liker kanskje også</string>
+    <string name="service_section_suggested">Forslag</string>
+    <string name="service_section_related">Relatert</string>
+    <string name="service_section_extras">Ekstra</string>
+    <string name="service_section_about">Om</string>
     <string name="service_my_list_empty">Lagrede titler som finnes på %1$s, vises her.</string>
     <plurals name="details_season_count">
         <item quantity="one">%1$d sesong</item>

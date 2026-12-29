@@ -3,9 +3,11 @@
     <string name="service_pages_title">Strony serwisów streamingowych</string>
     <string name="service_pages_description">Otwiera folder serwisu streamingowego jako stronę w stylu tego serwisu. Wymaga klucza TMDB. Wyłącz, aby przywrócić poprzednią stronę.</string>
     <string name="service_row_continue_watching">Kontynuuj oglądanie</string>
+    <string name="service_row_keep_watching">Oglądaj dalej</string>
     <string name="service_row_top10_films">Top 10 filmów w %1$s</string>
     <string name="service_row_top10_shows">Top 10 seriali w %1$s</string>
     <string name="service_row_popular">Popularne w %1$s</string>
+    <string name="service_row_next_watch">Co obejrzeć dalej</string>
     <string name="service_row_my_list">Moja lista</string>
     <string name="service_row_new">Nowe premiery w %1$s</string>
     <string name="service_row_own_series">Seriale od %1$s</string>
@@ -23,5 +25,10 @@
     <string name="service_label_rank_films">Nr %1$d wśród filmów</string>
     <string name="service_label_rank_shows">Nr %1$d wśród seriali</string>
     <string name="service_more_info">Więcej informacji</string>
+    <string name="service_section_also_like">Może Ci się też spodobać</string>
+    <string name="service_section_suggested">Proponowane</string>
+    <string name="service_section_related">Powiązane</string>
+    <string name="service_section_extras">Dodatki</string>
+    <string name="service_section_about">O tytule</string>
     <string name="service_my_list_empty">Tu pojawiają się zapisane tytuły dostępne w %1$s.</string>
 </resources>

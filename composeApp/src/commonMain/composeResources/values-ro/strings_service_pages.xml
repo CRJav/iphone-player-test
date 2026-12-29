@@ -3,9 +3,11 @@
     <string name="service_pages_title">Paginile serviciilor de streaming</string>
     <string name="service_pages_description">Deschide dosarul unui serviciu de streaming ca pagină în stilul acelui serviciu. Necesită o cheie TMDB. Dezactivați pentru a reveni la pagina anterioară.</string>
     <string name="service_row_continue_watching">Continuă vizionarea</string>
+    <string name="service_row_keep_watching">Continuă să vizionezi</string>
     <string name="service_row_top10_films">Top 10 filme pe %1$s</string>
     <string name="service_row_top10_shows">Top 10 seriale pe %1$s</string>
     <string name="service_row_popular">Populare pe %1$s</string>
+    <string name="service_row_next_watch">Ce urmează să vezi</string>
     <string name="service_row_my_list">Lista mea</string>
     <string name="service_row_new">Lansări noi pe %1$s</string>
     <string name="service_row_own_series">Seriale de la %1$s</string>
@@ -23,6 +25,11 @@
     <string name="service_label_rank_films">Nr. %1$d la filme</string>
     <string name="service_label_rank_shows">Nr. %1$d la seriale</string>
     <string name="service_more_info">Mai multe informații</string>
+    <string name="service_section_also_like">S-ar putea să-ți placă și</string>
+    <string name="service_section_suggested">Sugestii</string>
+    <string name="service_section_related">Similare</string>
+    <string name="service_section_extras">Extra</string>
+    <string name="service_section_about">Despre</string>
     <string name="service_my_list_empty">Aici apar titlurile salvate care sunt pe %1$s.</string>
     <plurals name="details_season_count">
         <item quantity="one">%1$d sezon</item>

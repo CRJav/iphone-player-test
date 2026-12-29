@@ -76,6 +76,7 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.Dp
@@ -127,6 +128,7 @@ import com.nuvio.app.features.details.components.DetailWhereToWatchSection
 import com.nuvio.app.features.details.components.EpisodeWatchedActionSheet
 import com.nuvio.app.features.details.components.RatingSheet
 import com.nuvio.app.features.details.components.ReviewDetailSheet
+import com.nuvio.app.features.details.components.detailFloatingHeaderHeight
 import com.nuvio.app.features.details.components.formatRating
 import com.nuvio.app.features.details.components.hasAdditionalInfo
 import com.nuvio.app.features.details.components.ratingReference
@@ -1264,6 +1266,25 @@ internal fun MetaDetailsScreen(
                     val episodeFocusScroll = episodeFocus?.let {
                         rememberEpisodeFocusScroll(listState, it, focusedItemIndex, detailHeaderInset)
                     }
+                    val detailTabs = if (phoneTop?.pinnedTabs == null) {
+                        null
+                    } else {
+                        rememberDetailTabs(
+                            listState = listState,
+                            titleId = meta.id,
+                            groups = sectionGroups,
+                            episodeListItems = if (sectionSettings.episodeCardStyle == MetaEpisodeCardStyle.List) {
+                                // With the season header; see addLazyEpisodeListItems.
+                                val episodes = episodeListGroupedEpisodes[currentEpisodeListSeason].orEmpty().size
+                                if (episodes == 0) 0 else episodes + 1
+                            } else {
+                                null
+                            },
+                            startsWithEpisodes = focusedEpisode != null,
+                            headerPx = with(density) { detailFloatingHeaderHeight().roundToPx() },
+                            onLeave = { episodeFocusScroll?.release() },
+                        )
+                    }
                     val screenHeight = maxHeight
                     val isTablet = useTabletLayout || maxWidth >= 720.dp
                     val contentHorizontalPadding = if (isTablet) 32.dp else 18.dp
@@ -1356,6 +1377,35 @@ internal fun MetaDetailsScreen(
                         metaScreenSettingsUiState.items.any { it.key == key && it.enabled }
                     }
 
+                    val topState = if (phoneTop == null) {
+                        null
+                    } else {
+                        DetailTopState(
+                            meta = meta,
+                            showActions = isSectionEnabled(MetaScreenSectionKey.ACTIONS),
+                            showOverview = isSectionEnabled(MetaScreenSectionKey.OVERVIEW),
+                            playLabel = if (isPrimaryPlayEnabled) {
+                                playButtonLabel
+                            } else {
+                                stringResource(Res.string.playback_unavailable)
+                            },
+                            playEnabled = isPrimaryPlayEnabled,
+                            playProgress = playProgress,
+                            onPlayClick = onPrimaryPlayClick,
+                            onPlayLongClick = onPrimaryPlayLongClick,
+                            onStartOverClick = onStartOverClick.takeIf { isPrimaryPlayEnabled },
+                            isSaved = isSaved,
+                            onSaveClick = toggleSaved,
+                            onSaveLongClick = openLibraryListPicker,
+                            trailer = autoTrailer.takeUnless { isLeavingDetails || isTopLeaving },
+                            nextEpisode = seriesActionVideo
+                                .takeUnless { metaScreenSettingsUiState.blurUnwatchedEpisodes },
+                            stretchPx = { heroStretchState.stretchPx },
+                            onPictureHeight = { heroHeightPx.intValue = it },
+                            tabs = detailTabs,
+                        )
+                    }
+
                     Box(modifier = Modifier.fillMaxSize()) {
                         Box(Modifier.fillMaxSize().detailsContentReveal(metaScreenSettingsUiState.posterTransitionEnabled)) {
                             if (useTabletLayout) {
@@ -1433,38 +1483,18 @@ internal fun MetaDetailsScreen(
                                                     null
                                                 },
                                             )
-                                        } else if (phoneTop != null) {
+                                        } else if (phoneTop != null && topState != null) {
                                             // One item with what is left of the buttons and the overview: the first
                                             // section stays the list's second item.
-                                            Column(modifier = Modifier.fillMaxWidth()) {
+                                            Column(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .then(detailTabs?.let { Modifier.onPlaced(it.onTopPlaced) } ?: Modifier),
+                                            ) {
                                                 val showActions = isSectionEnabled(MetaScreenSectionKey.ACTIONS)
                                                 val showOverview = isSectionEnabled(MetaScreenSectionKey.OVERVIEW)
                                                 val leftoverMaxWidth = if (isTablet) contentMaxWidth else Dp.Unspecified
-                                                phoneTop.content(
-                                                    DetailTopState(
-                                                        meta = meta,
-                                                        showActions = showActions,
-                                                        showOverview = showOverview,
-                                                        playLabel = if (isPrimaryPlayEnabled) {
-                                                            playButtonLabel
-                                                        } else {
-                                                            stringResource(Res.string.playback_unavailable)
-                                                        },
-                                                        playEnabled = isPrimaryPlayEnabled,
-                                                        playProgress = playProgress,
-                                                        onPlayClick = onPrimaryPlayClick,
-                                                        onPlayLongClick = onPrimaryPlayLongClick,
-                                                        onStartOverClick = onStartOverClick.takeIf { isPrimaryPlayEnabled },
-                                                        isSaved = isSaved,
-                                                        onSaveClick = toggleSaved,
-                                                        onSaveLongClick = openLibraryListPicker,
-                                                        trailer = autoTrailer.takeUnless { isLeavingDetails || isTopLeaving },
-                                                        nextEpisode = seriesActionVideo
-                                                            .takeUnless { metaScreenSettingsUiState.blurUnwatchedEpisodes },
-                                                        stretchPx = { heroStretchState.stretchPx },
-                                                        onPictureHeight = { heroHeightPx.intValue = it },
-                                                    ),
-                                                )
+                                                phoneTop.content(topState)
                                                 if (showActions) {
                                                     DetailSectionContainer(
                                                         horizontalPadding = contentHorizontalPadding,
@@ -1628,6 +1658,7 @@ internal fun MetaDetailsScreen(
                                         onCompanyClick = onCompanyClick,
                                         sharedTransitionScope = sharedTransitionScope,
                                         animatedVisibilityScope = animatedVisibilityScope,
+                                        tabChoiceIn = detailTabs?.choiceIn,
                                     )
 
                                     item(key = "detail-bottom-spacer") {
@@ -1684,6 +1715,9 @@ internal fun MetaDetailsScreen(
                             onBack = onBackFromDetails,
                             onToggleSaved = toggleSaved,
                             showBackButton = phoneTop == null,
+                            tabs = detailTabs,
+                            pinnedTabs = phoneTop?.pinnedTabs,
+                            topState = topState,
                         )
 
                         selectedEpisodeForActions
@@ -1983,6 +2017,7 @@ internal fun MetaDetailsScreen(
         val selectedEpisode = selectedEpisodeForActions
         val zoomAnchor = selectedEpisodeZoomAnchor
         if (meta != null && selectedEpisode != null && zoomAnchor != null) {
+            top?.ReportOpenMenu()
             val todayIsoDate = CurrentDateProvider.todayIsoDate()
             val isSelectedEpisodeWatched = remember(meta, selectedEpisode, watchedUiState.watchedKeys, progressByVideoId) {
                 isEpisodeWatchedForActions(
@@ -2205,6 +2240,9 @@ private fun DetailHeaderOverlay(
     onBack: () -> Unit,
     onToggleSaved: () -> Unit,
     showBackButton: Boolean,
+    tabs: DetailTabs?,
+    pinnedTabs: (@Composable (DetailTopState) -> Unit)?,
+    topState: DetailTopState?,
 ) {
     val headerTarget = if (isHeroCollapsed.value) 1f else 0f
     val headerProgress by animateFloatAsState(
@@ -2242,6 +2280,21 @@ private fun DetailHeaderOverlay(
             onToggleSaved = onToggleSaved,
             modifier = Modifier.zIndex(2f),
         )
+    }
+
+    // The row in the page lies in the same place below it, so it comes and goes with the header without a gap.
+    if (tabs != null && pinnedTabs != null && topState != null && tabs.arePinned.value && headerProgress > 0f) {
+        val hasHeader = verticalBarWidth() == 0.dp
+        Box(
+            modifier = Modifier
+                .zIndex(1.5f)
+                .fillMaxWidth()
+                .graphicsLayer { alpha = headerProgress }
+                .then(if (hasHeader) Modifier else Modifier.background(MaterialTheme.colorScheme.background))
+                .padding(top = detailFloatingHeaderHeight()),
+        ) {
+            pinnedTabs(topState)
+        }
     }
 }
 
@@ -2326,22 +2379,12 @@ private fun rememberEpisodeFocusScroll(
     episodeFocus: DetailEpisodeFocus,
     itemIndex: Int?,
     headerInset: Int,
-): NestedScrollConnection {
+): EpisodeFocusScroll {
     var didFocus by rememberSaveable(episodeFocus) { mutableStateOf(false) }
-    var keepInView by remember(listState, episodeFocus) { mutableStateOf(!didFocus) }
-    val scrollObserver = remember(listState, episodeFocus) {
-        object : NestedScrollConnection {
-            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                if (source == NestedScrollSource.UserInput && available.y != 0f) {
-                    keepInView = false
-                }
-                return Offset.Zero
-            }
-        }
-    }
+    val focusScroll = remember(listState, episodeFocus) { EpisodeFocusScroll(!didFocus) }
 
-    LaunchedEffect(listState, episodeFocus, itemIndex, headerInset, keepInView) {
-        if (itemIndex == null || !keepInView) return@LaunchedEffect
+    LaunchedEffect(listState, episodeFocus, itemIndex, headerInset, focusScroll.keepInView) {
+        if (itemIndex == null || !focusScroll.keepInView) return@LaunchedEffect
         fun focusedOffset(): Int? =
             listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == itemIndex }?.offset
 
@@ -2350,9 +2393,9 @@ private fun rememberEpisodeFocusScroll(
         var positionedOffset = focusedOffset()
         // Section insertions and remeasurement can move the target before the user starts browsing.
         snapshotFlow { focusedOffset() }.collect { offset ->
-            if (keepInView && offset != positionedOffset) {
+            if (focusScroll.keepInView && offset != positionedOffset) {
                 if (listState.isScrollInProgress) {
-                    keepInView = false
+                    focusScroll.release()
                 } else {
                     listState.scrollToItem(itemIndex, scrollOffset = -headerInset)
                     positionedOffset = focusedOffset()
@@ -2360,10 +2403,23 @@ private fun rememberEpisodeFocusScroll(
             }
         }
     }
-    return scrollObserver
+    return focusScroll
 }
 
-private data class DetailSectionGroup(val key: String, val sections: List<MetaScreenSectionItem>)
+/** Keeps the episode the page was opened for in view until the user scrolls, or a section tab does. */
+private class EpisodeFocusScroll(keepInView: Boolean) : NestedScrollConnection {
+    var keepInView by mutableStateOf(keepInView)
+        private set
+
+    fun release() {
+        keepInView = false
+    }
+
+    override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+        if (source == NestedScrollSource.UserInput && available.y != 0f) release()
+        return Offset.Zero
+    }
+}
 
 private fun configuredMetaSectionGroups(
     settings: MetaScreenSettingsUiState,
@@ -2450,6 +2506,7 @@ private fun LazyListScope.configuredMetaSectionItems(
     onCompanyClick: ((MetaCompany, String) -> Unit)?,
     sharedTransitionScope: SharedTransitionScope?,
     animatedVisibilityScope: AnimatedVisibilityScope?,
+    tabChoiceIn: ((groupKey: String) -> DetailTabChoice)?,
 ) {
     fun addSectionItem(group: DetailSectionGroup) {
         item(key = group.key) {
@@ -2514,6 +2571,7 @@ private fun LazyListScope.configuredMetaSectionItems(
                     onCompanyClick = onCompanyClick,
                     sharedTransitionScope = sharedTransitionScope,
                     animatedVisibilityScope = animatedVisibilityScope,
+                    tabChoice = tabChoiceIn?.invoke(group.key),
                 )
             }
         }
@@ -2701,6 +2759,7 @@ private fun ConfiguredMetaSections(
     onCompanyClick: ((MetaCompany, String) -> Unit)?,
     sharedTransitionScope: SharedTransitionScope?,
     animatedVisibilityScope: AnimatedVisibilityScope?,
+    tabChoice: DetailTabChoice?,
 ) {
     @Composable
     fun RenderSection(key: MetaScreenSectionKey, showHeader: Boolean = true) {
@@ -2864,6 +2923,7 @@ private fun ConfiguredMetaSections(
             initialTab = MetaScreenSectionKey.EPISODES.takeIf { key ->
                 focusedEpisode != null && sections.any { it.key == key }
             },
+            choice = tabChoice,
         ) { activeKey ->
             RenderSection(activeKey, showHeader = false)
         }
@@ -2874,12 +2934,14 @@ private fun ConfiguredMetaSections(
 private fun TabbedSectionGroup(
     tabs: List<Pair<MetaScreenSectionKey, String>>,
     initialTab: MetaScreenSectionKey?,
+    /** Null: the group keeps its choice itself. */
+    choice: DetailTabChoice? = null,
     content: @Composable (MetaScreenSectionKey) -> Unit,
 ) {
     if (tabs.isEmpty()) return
 
     var selectedTab by rememberSaveable { mutableStateOf<String?>(null) }
-    val activeTab = selectedTab ?: initialTab?.name
+    val activeTab = (if (choice == null) selectedTab else choice.chosen()) ?: initialTab?.name
     val selectedIndex = tabs.indexOfFirst { it.first.name == activeTab }.coerceAtLeast(0)
 
     val headerColor = MaterialTheme.colorScheme.onBackground
@@ -2920,7 +2982,7 @@ private fun TabbedSectionGroup(
                             .clickable(
                                 interactionSource = remember { MutableInteractionSource() },
                                 indication = null,
-                            ) { selectedTab = key.name },
+                            ) { if (choice == null) selectedTab = key.name else choice.choose(key.name) },
                     )
                 }
             }

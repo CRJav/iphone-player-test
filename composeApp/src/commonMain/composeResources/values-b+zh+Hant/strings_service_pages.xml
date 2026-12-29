@@ -3,9 +3,11 @@
     <string name="service_pages_title">串流服務頁面</string>
     <string name="service_pages_description">以該服務的風格開啟串流服務資料夾。需要 TMDB 金鑰。關閉即可恢復先前的頁面。</string>
     <string name="service_row_continue_watching">繼續觀看</string>
+    <string name="service_row_keep_watching">接著看</string>
     <string name="service_row_top10_films">%1$s 十大電影</string>
     <string name="service_row_top10_shows">%1$s 十大影集</string>
     <string name="service_row_popular">%1$s 熱門內容</string>
+    <string name="service_row_next_watch">接下來看什麼</string>
     <string name="service_row_my_list">我的片單</string>
     <string name="service_row_new">%1$s 上的新片</string>
     <string name="service_row_own_series">%1$s 自製影集</string>
@@ -23,5 +25,10 @@
     <string name="service_label_rank_films">電影第 %1$d 名</string>
     <string name="service_label_rank_shows">影集第 %1$d 名</string>
     <string name="service_more_info">更多資訊</string>
+    <string name="service_section_also_like">你可能也喜歡</string>
+    <string name="service_section_suggested">推薦</string>
+    <string name="service_section_related">相關</string>
+    <string name="service_section_extras">花絮</string>
+    <string name="service_section_about">關於</string>
     <string name="service_my_list_empty">%1$s 上有的已儲存作品會顯示在這裡。</string>
 </resources>

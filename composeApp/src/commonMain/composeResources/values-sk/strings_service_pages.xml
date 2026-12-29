@@ -3,9 +3,11 @@
     <string name="service_pages_title">Stránky streamovacích služieb</string>
     <string name="service_pages_description">Otvorí priečinok streamovacej služby ako stránku v štýle tejto služby. Vyžaduje kľúč TMDB. Vypnutím sa vráti predchádzajúca stránka.</string>
     <string name="service_row_continue_watching">Pokračovať v sledovaní</string>
+    <string name="service_row_keep_watching">Pozerať ďalej</string>
     <string name="service_row_top10_films">Top 10 filmov na %1$s</string>
     <string name="service_row_top10_shows">Top 10 seriálov na %1$s</string>
     <string name="service_row_popular">Obľúbené na %1$s</string>
+    <string name="service_row_next_watch">Čo si pozrieť ďalej</string>
     <string name="service_row_my_list">Môj zoznam</string>
     <string name="service_row_new">Nové premiéry na %1$s</string>
     <string name="service_row_own_series">Seriály od %1$s</string>
@@ -23,5 +25,10 @@
     <string name="service_label_rank_films">Č. %1$d medzi filmami</string>
     <string name="service_label_rank_shows">Č. %1$d medzi seriálmi</string>
     <string name="service_more_info">Viac informácií</string>
+    <string name="service_section_also_like">Mohlo by sa vám páčiť</string>
+    <string name="service_section_suggested">Odporúčané</string>
+    <string name="service_section_related">Súvisiace</string>
+    <string name="service_section_extras">Bonusy</string>
+    <string name="service_section_about">O titule</string>
     <string name="service_my_list_empty">Tu sa zobrazia uložené tituly, ktoré sú na %1$s.</string>
 </resources>

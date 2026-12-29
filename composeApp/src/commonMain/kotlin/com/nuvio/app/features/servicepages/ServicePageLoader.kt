@@ -72,9 +72,10 @@ internal object ServicePageRepository {
     /** Counts the times everything was cleared. A page that is on the screen then has to call [open] again. */
     val cleared: StateFlow<Int> = _cleared.asStateFlow()
 
-    fun open(service: StreamingService): StateFlow<ServicePageState> {
+    /** [isRetry]: the user asks for what has failed. */
+    fun open(service: StreamingService, isRetry: Boolean = false): StateFlow<ServicePageState> {
         ServiceCardRepository.open()
-        return loader.open(service)
+        return loader.open(service, isRetry)
     }
 
     fun request(service: StreamingService, rowId: String) = loader.request(service, rowId)
@@ -89,11 +90,12 @@ internal object ServicePageRepository {
 }
 
 /**
- * Loads the rows of the service pages and keeps them while the app runs.
+ * Loads the rows of the service pages and keeps them for a day, or until the app ends.
  *
  * The screen calls [open] every time it comes to the front, also when it returns from a title, and [request] for each
  * row that comes near the screen. Calling either again costs nothing. A row that failed is asked for once more after the
- * next [open], never by itself in between. Everything belongs to one profile and one language, and [clear] ends it.
+ * next [open], never by itself in between; only Netflix's Top 10 waits [FAILURE_WAIT_MS] first. That a row is too old is
+ * noticed by [open] as well. Everything belongs to one profile and one language, and [clear] ends it.
  */
 internal class ServicePageLoader(
     private val source: ServicePageSource,
@@ -112,12 +114,34 @@ internal class ServicePageLoader(
         val pages = mutableMapOf<StreamingService, Page>()
 
         /** Requests under way and answered ones, so that no row sends one a second time. Failed ones are taken out. */
-        val answers = mutableMapOf<Any, Deferred<Any?>>()
+        val answers = mutableMapOf<Any, Answer>()
+
+        val isCurrent: Boolean get() = profileId == source.profileId && language == source.language
     }
 
-    private class Page(val service: StreamingService, val rows: List<ServiceRow>) {
+    /** An answer, or the request for it while that is under way. */
+    private class Answer(val askedAt: Long) {
+        lateinit var result: Deferred<Any?>
+
+        /** It can't become wrong, so it doesn't end after a day. */
+        var lasts = false
+
+        fun isValid(now: Long): Boolean = lasts || now < askedAt + ANSWER_AGE_MS
+    }
+
+    private class Page(val service: StreamingService, private var day: String) {
+        var rows: List<ServiceRow> = servicePageRows(service, day)
+            private set
         val state = MutableStateFlow(ServicePageState(service, rows.map { ServicePageRow(it) }))
         val loads = mutableMapOf<String, Load>()
+
+        /** The same rows, but the newest releases are asked for up to [today]. */
+        fun beginDay(today: String) {
+            if (day == today) return
+            day = today
+            rows = servicePageRows(service, today)
+            state.update { page -> page.copy(rows = page.rows.zip(rows) { shown, row -> shown.copy(row = row) }) }
+        }
 
         fun show(rowId: String, rowState: ServiceRowState, hasFailed: Boolean = false) = state.update { page ->
             page.copy(
@@ -127,9 +151,19 @@ internal class ServicePageLoader(
     }
 
     /** One loading of a row; [result] is null while it runs. */
-    private class Load(val history: ServiceHistory) {
+    private class Load(val session: Session, val row: ServiceRow, val history: ServiceHistory) {
         var job: Job? = null
         var result: RowResult? = null
+        var endedAt = 0L
+
+        /** What the row was made from. */
+        val answers = mutableListOf<Answer>()
+
+        /** When the oldest of them was asked for, without those that last. */
+        val oldestAnswerAt: Long? get() = answers.filterNot { it.lasts }.minOfOrNull { it.askedAt }
+
+        /** A row ends with the first of its answers. */
+        val validUntil: Long? get() = result?.validUntil ?: oldestAnswerAt?.let { it + ANSWER_AGE_MS }
     }
 
     private data class RowResult(
@@ -137,18 +171,23 @@ internal class ServicePageLoader(
         /** False when a request failed. What did load is shown. */
         val isComplete: Boolean = true,
         val seedTitle: String? = null,
+        /** Only for a list that was kept and so has no answers. */
         val validUntil: Long? = null,
     ) {
         fun toState(): ServiceRowState =
             if (items.isEmpty()) ServiceRowState.Hidden else ServiceRowState.Ready(items, seedTitle)
     }
 
-    fun open(service: StreamingService): StateFlow<ServicePageState> {
+    /** [isRetry]: the user asks for what has failed, so nothing waits. */
+    fun open(service: StreamingService, isRetry: Boolean = false): StateFlow<ServicePageState> {
+        source.loadHistory()
         val history = source.history()
         return synchronized(lock) {
             val current = sessionNow()
-            val page = current.pages.getOrPut(service) { Page(service, servicePageRows(service, source.today())) }
-            page.rows.forEach { row -> renewIfNeeded(current, page, row, history) }
+            val today = source.today()
+            val page = current.pages.getOrPut(service) { Page(service, today) }
+            page.beginDay(today)
+            page.rows.forEach { row -> renewIfNeeded(current, page, row, history, isRetry) }
             page.state.asStateFlow()
         }
     }
@@ -156,8 +195,8 @@ internal class ServicePageLoader(
     fun request(service: StreamingService, rowId: String) {
         val history = source.history()
         synchronized(lock) {
-            // Without a page of this profile the call comes from a screen that is on its way out.
-            val current = session?.takeIf { it.profileId == source.profileId } ?: return@synchronized
+            // Without a page of this profile and language the call comes from a screen that hasn't opened it yet.
+            val current = session?.takeIf { it.isCurrent } ?: return@synchronized
             val page = current.pages[service] ?: return@synchronized
             val row = page.rows.firstOrNull { it.id == rowId } ?: return@synchronized
             startOnce(current, page, row, history)
@@ -178,24 +217,33 @@ internal class ServicePageLoader(
     }
 
     private fun sessionNow(): Session {
-        val profileId = source.profileId
-        val language = source.language
-        session?.takeIf { it.profileId == profileId && it.language == language }?.let { return it }
+        session?.takeIf { it.isCurrent }?.let { return it }
         clear()
-        return Session(profileId, language).also { session = it }
+        return Session(source.profileId, source.language).also { session = it }
     }
 
     /** Lets a row load again whose requests failed, whose list is too old or whose history has changed. */
-    private fun renewIfNeeded(session: Session, page: Page, row: ServiceRow, history: ServiceHistory) {
+    private fun renewIfNeeded(
+        session: Session,
+        page: Page,
+        row: ServiceRow,
+        history: ServiceHistory,
+        isRetry: Boolean,
+    ) {
         val load = page.loads[row.id] ?: return
         val result = load.result
-        val isExpired = result?.validUntil?.let { source.now() >= it } == true
+        val now = source.now()
+        // Its queries change with the day.
+        val isExpired = load.row != row || (result != null && load.validUntil?.let { now >= it } == true)
         val isOutdated = when (row.kind) {
-            ServiceRowKind.CONTINUE_WATCHING, ServiceRowKind.BECAUSE_YOU_WATCHED -> !load.history.isSameAs(history)
+            ServiceRowKind.CONTINUE_WATCHING -> !load.history.hasSameContinueWatchingAs(history)
+            ServiceRowKind.BECAUSE_YOU_WATCHED -> !load.history.isSameAs(history)
             ServiceRowKind.MY_LIST -> !load.history.hasSameSavedTitlesAs(history)
             else -> false
         }
-        if (!isExpired && !isOutdated && result?.isComplete != false) return
+        val isWaiting = !isRetry && isNetflixTopTen(page.service, row) && now - load.endedAt in 0 until FAILURE_WAIT_MS
+        val asksAgain = result?.isComplete == false && !isWaiting
+        if (!isExpired && !isOutdated && !asksAgain) return
         load.job?.cancel()
         page.loads.remove(row.id)
         if (!isExpired && result != null && result.items.isNotEmpty()) {
@@ -208,13 +256,13 @@ internal class ServicePageLoader(
 
     private fun startOnce(session: Session, page: Page, row: ServiceRow, history: ServiceHistory) {
         if (row.id in page.loads) return
-        val load = Load(history)
+        val load = Load(session, row, history)
         page.loads[row.id] = load
         load.job = session.scope.launch {
-            val result = orNull { loadRow(session, page.service, row, history) }
-                ?: RowResult(emptyList(), isComplete = false)
+            val result = orNull { loadRow(load, page.service) } ?: RowResult(emptyList(), isComplete = false)
             synchronized(lock) {
                 if (page.loads[row.id] === load) {
+                    load.endedAt = source.now()
                     load.result = result
                     page.show(row.id, result.toState(), hasFailed = result.items.isEmpty() && !result.isComplete)
                 }
@@ -222,31 +270,29 @@ internal class ServicePageLoader(
         }
     }
 
-    private suspend fun loadRow(
-        session: Session,
-        service: StreamingService,
-        row: ServiceRow,
-        history: ServiceHistory,
-    ): RowResult = when (row.kind) {
-        ServiceRowKind.CONTINUE_WATCHING -> continueWatching(session, service, history)
-        ServiceRowKind.BECAUSE_YOU_WATCHED -> becauseYouWatched(session, service, row.seedIndex, history)
-        ServiceRowKind.MY_LIST -> myList(session, service, history)
-        ServiceRowKind.TOP_FILMS -> topTen(session, service, row, TmdbCollectionMediaType.MOVIE)
-        ServiceRowKind.TOP_SHOWS -> topTen(session, service, row, TmdbCollectionMediaType.TV)
+    private fun isNetflixTopTen(service: StreamingService, row: ServiceRow): Boolean =
+        service == StreamingService.NETFLIX &&
+            (row.kind == ServiceRowKind.TOP_FILMS || row.kind == ServiceRowKind.TOP_SHOWS)
+
+    private suspend fun loadRow(load: Load, service: StreamingService): RowResult = when (load.row.kind) {
+        ServiceRowKind.CONTINUE_WATCHING -> continueWatching(load, service)
+        ServiceRowKind.BECAUSE_YOU_WATCHED -> becauseYouWatched(load, service)
+        ServiceRowKind.MY_LIST -> myList(load, service)
+        ServiceRowKind.TOP_FILMS -> topTen(load, service, TmdbCollectionMediaType.MOVIE)
+        ServiceRowKind.TOP_SHOWS -> topTen(load, service, TmdbCollectionMediaType.TV)
         ServiceRowKind.POPULAR -> discovered(
-            session = session,
-            queries = row.queries,
+            load = load,
             // Netflix's Top 10 isn't made from this list, so there is nothing to take out.
             skip = if (service == StreamingService.NETFLIX) 0 else TOP_TEN,
         )
         ServiceRowKind.NEW_RELEASES,
         ServiceRowKind.OWN_SERIES,
-        ServiceRowKind.GENRE -> discovered(session, row.queries)
+        ServiceRowKind.GENRE -> discovered(load)
     }
 
-    /** The answers to [queries] in turn, each without its first [skip] titles. */
-    private suspend fun discovered(session: Session, queries: List<ServiceQuery>, skip: Int = 0): RowResult {
-        val lists = queries.map { discover(session, it) }.awaitAll()
+    /** The answers to the row's queries in turn, each without its first [skip] titles. */
+    private suspend fun discovered(load: Load, skip: Int = 0): RowResult {
+        val lists = load.row.queries.map { discover(load, it) }.awaitAll()
         return RowResult(
             items = inTurn(lists.map { it.orEmpty().drop(skip) }).map { ServiceRowItem(it) },
             isComplete = null !in lists,
@@ -254,124 +300,128 @@ internal class ServicePageLoader(
     }
 
     private suspend fun topTen(
-        session: Session,
+        load: Load,
         service: StreamingService,
-        row: ServiceRow,
         mediaType: TmdbCollectionMediaType,
     ): RowResult {
-        if (service == StreamingService.NETFLIX) return netflixTopTen(session, mediaType)
-        val loaded = discovered(session, row.queries)
+        if (service == StreamingService.NETFLIX) return netflixTopTen(load, mediaType)
+        val loaded = discovered(load)
         return loaded.copy(
             items = loaded.items.take(TOP_TEN).mapIndexed { index, item -> item.copy(rank = index + 1) },
         )
     }
 
-    private suspend fun netflixTopTen(session: Session, mediaType: TmdbCollectionMediaType): RowResult {
-        val now = source.now()
+    /** Netflix's page is an answer like the others, so when a match has failed only that one is asked for again. */
+    private suspend fun netflixTopTen(load: Load, mediaType: TmdbCollectionMediaType): RowResult {
+        val language = load.session.language
         source.keptNetflixTopTen(mediaType)?.let { kept ->
-            kept.itemsAt(now, session.language)?.let { items ->
+            kept.itemsAt(source.now(), language)?.let { items ->
                 return RowResult(items, validUntil = kept.readAt + NETFLIX_TOP_TEN_AGE_MS)
             }
         }
-        val entries = orNull { requests.withPermit { source.netflixTopTenPage(mediaType) } }
-            ?.let { parseNetflixTopTen(it, mediaType) }
+        val entries = shared(load, "netflix:${mediaType.value}") {
+            source.netflixTopTenPage(mediaType)?.let { parseNetflixTopTen(it, mediaType) }
+        }.await()
         if (entries == null) {
             log.w { "Netflix's Top 10 (${mediaType.value}) can't be read" }
             return RowResult(emptyList(), isComplete = false)
         }
-        val popular = discover(session, popularOn(StreamingService.NETFLIX, mediaType)).await().orEmpty()
+        val popular = discover(load, popularOn(StreamingService.NETFLIX, mediaType)).await().orEmpty()
         val matches = coroutineScope {
-            entries.map { entry -> async { matchOnNetflix(session, mediaType, entry, popular) } }.awaitAll()
+            entries.map { entry -> async { matchOnNetflix(load, mediaType, entry, popular) } }.awaitAll()
         }
         val items = matches.mapNotNull { it.item }
         val isComplete = matches.none { it.hasFailed }
         if (isComplete && items.isNotEmpty()) {
+            val readAt = synchronized(lock) { load.oldestAnswerAt } ?: source.now()
             source.keepNetflixTopTen(
                 mediaType,
-                KeptNetflixTopTen(now, session.language, items.mapNotNull { it.toKeptNetflixTitle() }),
+                KeptNetflixTopTen(readAt, language, items.mapNotNull { it.toKeptNetflixTitle() }),
             )
         }
-        return RowResult(items, isComplete, validUntil = now + NETFLIX_TOP_TEN_AGE_MS)
+        return RowResult(items, isComplete)
     }
 
     private data class NetflixMatch(val item: ServiceRowItem? = null, val hasFailed: Boolean = false)
 
-    /** The one title on Netflix with exactly this name. With none, or more than one, the place stays empty. */
+    /**
+     * The one title on Netflix with exactly this name. With none, or more than one, the place stays empty. Also when a
+     * title of this name has just come out: it may be the one, and TMDB doesn't know yet that Netflix has it.
+     */
     private suspend fun matchOnNetflix(
-        session: Session,
+        load: Load,
         mediaType: TmdbCollectionMediaType,
         entry: NetflixTopTenEntry,
         popular: List<MetaPreview>,
     ): NetflixMatch {
-        fun matched(titles: List<MetaPreview>) =
-            NetflixMatch(titles.singleOrNull()?.let { ServiceRowItem(it, rank = entry.rank, season = entry.season) })
-
-        val known = popular.filter { isSameName(entry.name, it.name) }
-        if (known.isNotEmpty()) return matched(known)
-        val found = shared(session, "search:${mediaType.value}:${comparableName(entry.name)}") {
+        val found = shared(load, "search:${mediaType.value}:${comparableName(entry.name)}") {
             source.search(mediaType, entry.name)
         }.await() ?: return NetflixMatch(hasFailed = true)
-        val candidates = found.filter { isSameName(entry.name, it.title.name, it.originalName) }
+        // Popular on Netflix, so it is there.
+        val known = popular.filter { isSameName(entry.name, it.name) }.distinctBy { it.id }
+        val others = found.filter { isSameName(entry.name, it.title.name, it.originalName) }
             .map { it.title }
             .distinctBy { it.id }
-        val checks = candidates.map { candidate ->
+            .filter { other -> known.none { it.id == other.id } }
+        val checks = others.map { candidate ->
             val id = (TitleId.of(candidate.id) as? TitleId.Tmdb)?.id ?: return NetflixMatch()
-            includedOn(session, mediaType, id)
+            includedOn(load, mediaType, id)
         }.awaitAll()
         // One of them unchecked could be the right one.
         if (null in checks) return NetflixMatch(hasFailed = true)
-        return matched(candidates.filterIndexed { index, _ -> checks[index].includes(StreamingService.NETFLIX) })
+        val (onNetflix, elsewhere) = others.zip(checks).partition { (_, services) ->
+            services.includes(StreamingService.NETFLIX)
+        }
+        if (elsewhere.any { (title, _) -> hasJustComeOut(title, source.today()) }) return NetflixMatch()
+        val title = (known + onNetflix.map { (title, _) -> title }).singleOrNull() ?: return NetflixMatch()
+        return NetflixMatch(ServiceRowItem(title, rank = entry.rank, season = entry.season))
     }
 
-    private suspend fun continueWatching(session: Session, service: StreamingService, history: ServiceHistory): RowResult {
+    private suspend fun continueWatching(load: Load, service: StreamingService): RowResult {
         val checks = coroutineScope {
-            history.inProgress().map { entry ->
+            load.history.continueWatching.map { entry ->
                 async {
                     val mediaType = historyMediaType(entry.parentMetaType)
-                    checked(session, service, entry, mediaType, TitleId.of(entry.parentMetaId))
+                    checked(load, service, entry, mediaType, TitleId.of(entry.parentMetaId))
                 }
             }.awaitAll()
         }
         return RowResult(continueWatchingOnService(checks), isComplete = checks.none { it.isOnService == null })
     }
 
-    private suspend fun myList(session: Session, service: StreamingService, history: ServiceHistory): RowResult {
+    private suspend fun myList(load: Load, service: StreamingService): RowResult {
         val checks = coroutineScope {
-            history.savedTitles.map { saved ->
-                async { checked(session, service, saved, saved.mediaType, saved.id) }
+            load.history.savedTitles.map { saved ->
+                async { checked(load, service, saved, saved.mediaType, saved.id) }
             }.awaitAll()
         }
         return RowResult(savedOnService(checks), isComplete = checks.none { it.isOnService == null })
     }
 
     private suspend fun <T> checked(
-        session: Session,
+        load: Load,
         service: StreamingService,
         title: T,
         mediaType: TmdbCollectionMediaType?,
         id: TitleId?,
     ): ServiceCheck<T> {
         if (mediaType == null) return ServiceCheck(title, tmdbId = null, isOnService = null)
-        val knownId = tmdbId(session, mediaType, id)
+        val knownId = tmdbId(load, mediaType, id)
         // Answered: a title TMDB doesn't know is on no service.
         if (knownId == NOT_ON_TMDB) return ServiceCheck(title, tmdbId = null, isOnService = false)
-        val providers = knownId?.let { includedOn(session, mediaType, it).await() }
+        val providers = knownId?.let { includedOn(load, mediaType, it).await() }
         return ServiceCheck(title, knownId, providers?.includes(service))
     }
 
     /**
-     * The row of the watched title number [seedIndex]. The rows before it are worked out as well, from the same answers,
-     * because two watched titles of one kind can lead to the same list.
+     * The row of the watched title number [ServiceRow.seedIndex]. The rows before it are worked out as well, from the
+     * same answers, because two watched titles of one kind can lead to the same list.
      */
-    private suspend fun becauseYouWatched(
-        session: Session,
-        service: StreamingService,
-        seedIndex: Int,
-        history: ServiceHistory,
-    ): RowResult {
-        val watched = history.watchedTitles()
+    private suspend fun becauseYouWatched(load: Load, service: StreamingService): RowResult {
+        val seedIndex = load.row.seedIndex
+        val watched = load.history.watchedTitles()
         val newest = watched.filter { it.id != null }.take(MAX_HISTORY_TITLES)
-        val ids = coroutineScope { newest.map { async { tmdbId(session, it.mediaType, it.id) } }.awaitAll() }
+        val ids = coroutineScope { newest.map { async { tmdbId(load, it.mediaType, it.id) } }.awaitAll() }
         val known = newest.zip(ids).mapNotNull { (title, id) -> id?.takeIf { it != NOT_ON_TMDB }?.let { title to it } }
             .distinctBy { (title, id) -> title.mediaType to id }
         val seeds = known.take(seedIndex + 1)
@@ -380,12 +430,13 @@ internal class ServicePageLoader(
         var items = emptyList<MetaPreview>()
         var isComplete = null !in ids
         for ((title, id) in seeds) {
-            val genres = shared(session, "genres:${title.mediaType.value}:$id") { source.genres(title.mediaType, id) }
-                .await()
+            val genres = shared<List<Int>>(load, "genres:${title.mediaType.value}:$id", lasts = { true }) {
+                source.genres(title.mediaType, id)
+            }.await()
             if (genres == null) isComplete = false
             var found = emptyList<MetaPreview>()
             for (query in queriesLike(service, title.mediaType, genres.orEmpty())) {
-                val answer = discover(session, query).await()
+                val answer = discover(load, query).await()
                 if (answer == null) isComplete = false
                 found = answer.orEmpty()
                 if (found.isNotEmpty()) break
@@ -401,36 +452,69 @@ internal class ServicePageLoader(
     }
 
     /** As [ServicePageSource.tmdbId]. */
-    private suspend fun tmdbId(session: Session, mediaType: TmdbCollectionMediaType, id: TitleId?): Int? = when (id) {
+    private suspend fun tmdbId(load: Load, mediaType: TmdbCollectionMediaType, id: TitleId?): Int? = when (id) {
         null -> null
         is TitleId.Tmdb -> id.id
-        is TitleId.Imdb -> shared(session, "id:${mediaType.value}:${id.id}") { source.tmdbId(mediaType, id.id) }.await()
+        // TMDB can get to know the title later, but an id it has given stays.
+        is TitleId.Imdb -> shared<Int>(load, "id:${mediaType.value}:${id.id}", lasts = { it != NOT_ON_TMDB }) {
+            source.tmdbId(mediaType, id.id)
+        }.await()
     }
 
-    private fun discover(session: Session, query: ServiceQuery): Deferred<List<MetaPreview>?> =
-        shared(session, query) { source.discover(query) }
+    private fun discover(load: Load, query: ServiceQuery): Deferred<List<MetaPreview>?> =
+        shared(load, query) { source.discover(query) }
 
-    private fun includedOn(session: Session, mediaType: TmdbCollectionMediaType, tmdbId: Int): Deferred<Set<Int>?> =
-        shared(session, "providers:${mediaType.value}:$tmdbId") { source.includedOn(mediaType, tmdbId) }
+    private fun includedOn(load: Load, mediaType: TmdbCollectionMediaType, tmdbId: Int): Deferred<Set<Int>?> =
+        shared(load, "providers:${mediaType.value}:$tmdbId") { source.includedOn(mediaType, tmdbId) }
 
     private fun Set<Int>?.includes(service: StreamingService): Boolean =
         this != null && service.providerIds.any { it in this }
 
-    /** One request for everyone who asks with the same [key] in this session. [ask] sends exactly one. */
+    /**
+     * One request for everyone who asks with the same [key] in this session within a day, or for good when the answer
+     * [lasts]. [ask] sends exactly one.
+     */
     @Suppress("UNCHECKED_CAST")
-    private fun <T : Any> shared(session: Session, key: Any, ask: suspend () -> T?): Deferred<T?> {
+    private fun <T : Any> shared(
+        load: Load,
+        key: Any,
+        lasts: (T) -> Boolean = { false },
+        ask: suspend () -> T?,
+    ): Deferred<T?> {
+        val session = load.session
         val answer = synchronized(lock) {
-            session.answers.getOrPut(key) {
-                // Lazy, so that it can't end before it is in the map.
-                session.scope.async(start = CoroutineStart.LAZY) {
-                    val result = orNull { requests.withPermit { ask() } }
-                    if (result == null) synchronized(lock) { session.answers.remove(key) }
-                    result
+            val now = source.now()
+            val answer = session.answers[key]?.takeIf { it.isValid(now) }
+                ?: newAnswer(session, key, now, lasts, ask).also { session.answers[key] = it }
+            load.answers += answer
+            answer
+        }
+        answer.result.start()
+        return answer.result as Deferred<T?>
+    }
+
+    private fun <T : Any> newAnswer(
+        session: Session,
+        key: Any,
+        now: Long,
+        lasts: (T) -> Boolean,
+        ask: suspend () -> T?,
+    ): Answer {
+        val answer = Answer(askedAt = now)
+        // Lazy, so that it can't end before it is in the map.
+        answer.result = session.scope.async(start = CoroutineStart.LAZY) {
+            // After another profile or language it would be an answer for that one.
+            val result = orNull { requests.withPermit { if (session.isCurrent) ask() else null } }
+            synchronized(lock) {
+                if (result != null) {
+                    answer.lasts = lasts(result)
+                } else if (session.answers[key] === answer) {
+                    session.answers.remove(key)
                 }
             }
+            result
         }
-        answer.start()
-        return answer as Deferred<T?>
+        return answer
     }
 
     /** Null for a failure. A cancelled caller stays cancelled; a request that was cancelled by itself has failed. */
@@ -450,6 +534,12 @@ internal class ServicePageLoader(
         const val TOP_TEN = 10
     }
 }
+
+/** How long an answer counts, and with it the rows made from it. */
+internal const val ANSWER_AGE_MS = 24L * 60L * 60L * 1000L
+
+/** After a failure Netflix's Top 10 and the names of the genres aren't asked for again before this has passed. */
+internal const val FAILURE_WAIT_MS = 5L * 60L * 1000L
 
 /** The first of each list, then the second of each, and so on; every title once. */
 internal fun inTurn(lists: List<List<MetaPreview>>): List<MetaPreview> =

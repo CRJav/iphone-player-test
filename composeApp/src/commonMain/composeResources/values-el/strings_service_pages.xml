@@ -3,9 +3,11 @@
     <string name="service_pages_title">Σελίδες υπηρεσιών streaming</string>
     <string name="service_pages_description">Ανοίγει τον φάκελο μιας υπηρεσίας streaming ως σελίδα στο στυλ της. Χρειάζεται κλειδί TMDB. Απενεργοποιήστε το για να επιστρέψει η προηγούμενη σελίδα.</string>
     <string name="service_row_continue_watching">Συνέχεια παρακολούθησης</string>
+    <string name="service_row_keep_watching">Συνεχίστε να βλέπετε</string>
     <string name="service_row_top10_films">Top 10 ταινίες στο %1$s</string>
     <string name="service_row_top10_shows">Top 10 σειρές στο %1$s</string>
     <string name="service_row_popular">Δημοφιλή στο %1$s</string>
+    <string name="service_row_next_watch">Τι να δείτε μετά</string>
     <string name="service_row_my_list">Η λίστα μου</string>
     <string name="service_row_new">Νέες κυκλοφορίες στο %1$s</string>
     <string name="service_row_own_series">Σειρές από %1$s</string>
@@ -23,5 +25,10 @@
     <string name="service_label_rank_films">Νο. %1$d στις ταινίες</string>
     <string name="service_label_rank_shows">Νο. %1$d στις σειρές</string>
     <string name="service_more_info">Περισσότερα</string>
+    <string name="service_section_also_like">Ίσως σας αρέσουν</string>
+    <string name="service_section_suggested">Προτάσεις</string>
+    <string name="service_section_related">Σχετικά</string>
+    <string name="service_section_extras">Έξτρα</string>
+    <string name="service_section_about">Πληροφορίες</string>
     <string name="service_my_list_empty">Εδώ εμφανίζονται οι αποθηκευμένοι τίτλοι που υπάρχουν στο %1$s.</string>
 </resources>

@@ -4,6 +4,12 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import nuvio.composeapp.generated.resources.Res
+import nuvio.composeapp.generated.resources.service_more_info
+import nuvio.composeapp.generated.resources.service_section_about
+import nuvio.composeapp.generated.resources.service_section_also_like
+import nuvio.composeapp.generated.resources.service_section_related
+import org.jetbrains.compose.resources.StringResource
 
 /** Which card of a row is the selected one. */
 internal enum class StageSelection {
@@ -57,6 +63,9 @@ internal data class StageTopSettings(
     val showsNextPosters: Boolean = false,
     val showsText: Boolean = true,
     val moreInfo: StageMoreInfo = StageMoreInfo.WITH_TEXT,
+    val moreInfoText: StringResource = Res.string.service_more_info,
+    /** The last button saves the title, see [ServiceSaving]. */
+    val savesTitles: Boolean = false,
 )
 
 /** A title page over the service's page, see [StageTitleLayer] and [StageTitleTop]. */
@@ -72,7 +81,11 @@ internal data class StageTitleSettings(
     val playProgress: Color,
     /** The title page has a dark shade of the picture's color instead of the style's own. */
     val takesColorFromArt: Boolean = false,
+    /** The links to the page's sections, under everything else. */
+    val tabs: StageTabSettings,
 ) {
+    /** Play is the first button of the row of tabs instead of standing with the others. */
+    val playIsInTabs: Boolean get() = tabs.look == StageTabLook.BUTTON
     val showsNextEpisode: Boolean get() = StageTitlePart.EPISODE in parts
 }
 
@@ -136,6 +149,7 @@ private val HboMaxSettings = StagePageSettings(
         opening = StageOpening.ThroughBlack(groundMillis = 350, titleMillis = 350),
         parts = listOf(StageTitlePart.INFO, StageTitlePart.TEXT, StageTitlePart.BUTTONS),
         playProgress = Color(0xFF8A8690),
+        tabs = StageTabSettings(StageTabLook.PILL, moreLikeThis = Res.string.service_section_also_like),
     ),
 )
 
@@ -151,6 +165,11 @@ private val ParamountPlusSettings = StagePageSettings(
         opening = StageOpening.ThroughBlack(groundMillis = 250, titleMillis = 350),
         parts = listOf(StageTitlePart.NEWS, StageTitlePart.BUTTONS, StageTitlePart.INFO, StageTitlePart.TEXT),
         playProgress = ParamountPlusStyle.progress,
+        tabs = StageTabSettings(
+            look = StageTabLook.PILL,
+            moreLikeThis = Res.string.service_section_also_like,
+            details = Res.string.service_section_about,
+        ),
     ),
 )
 
@@ -168,6 +187,7 @@ private val PeacockSettings = StagePageSettings(
         parts = listOf(StageTitlePart.INFO, StageTitlePart.TEXT, StageTitlePart.BUTTONS),
         // Yellow wouldn't show on the yellow button.
         playProgress = Color(0xFF8A5A00),
+        tabs = StageTabSettings(StageTabLook.BUTTON, moreLikeThis = Res.string.service_section_also_like),
     ),
 )
 
@@ -187,5 +207,6 @@ private val PrimeVideoSettings = StagePageSettings(
         parts = listOf(StageTitlePart.NEWS, StageTitlePart.BUTTONS, StageTitlePart.INFO, StageTitlePart.TEXT),
         stacksButtons = true,
         playProgress = Color(0xFF2E9E60),
+        tabs = StageTabSettings(StageTabLook.LINE, moreLikeThis = Res.string.service_section_related),
     ),
 )

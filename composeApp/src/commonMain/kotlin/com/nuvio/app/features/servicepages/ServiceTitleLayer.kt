@@ -81,6 +81,9 @@ internal class ServiceTitleLayerState(
     var isLeaving by mutableStateOf(false)
         private set
 
+    /** The menu of a held episode lies over the title page. The page tells it, so it isn't saved. */
+    var menuIsOpen by mutableStateOf(false)
+
     val alpha = Animatable(if (title == null) 0f else 1f)
 
     val isOpen: Boolean get() = title != null
@@ -110,6 +113,11 @@ internal class ServiceTitleLayerState(
         if (!isOpen) return
         playIsPending = false
         isLeaving = true
+    }
+
+    /** The swipe from the edge. Under an open menu the title stays, as the X isn't there either. */
+    fun closeBySwipe() {
+        if (!menuIsOpen) close()
     }
 
     fun onClosed() {
@@ -160,7 +168,7 @@ internal fun ServiceTitleLayer(
     top: @Composable (title: MetaPreview, state: DetailTopState?, playIsPending: Boolean) -> Unit,
     titlePage: @Composable (route: DetailRoute, onBack: () -> Unit, top: DetailTop) -> Unit,
 ) {
-    InPageBackGesture(enabled = state.isOpen, onBack = state::close)
+    InPageBackGesture(enabled = state.isOpen, onBack = state::closeBySwipe)
     val title = state.title ?: return
     val fade = tween<Float>(if (calm) CALM_FADE_MILLIS else style.openMillis)
     key(title.stableKey()) {
@@ -188,7 +196,7 @@ internal fun ServiceTitleLayer(
                     .pointerInput(Unit) { },
             ) {
                 ServiceTitleContent(state, title, hasEntered = hasEntered, top = top, titlePage = titlePage)
-                ServiceTitleCloseButton(onClick = state::close, modifier = Modifier.align(Alignment.TopEnd))
+                ServiceTitleCloseButton(state, modifier = Modifier.align(Alignment.TopEnd))
             }
         }
     }
@@ -197,7 +205,7 @@ internal fun ServiceTitleLayer(
 /**
  * [title] with the app's title page in it, for a layer of any movement. The page is loaded and shown only for the title
  * that [isCurrent], because the app holds one at a time; it appears once the layer [hasEntered]. Until then, and for
- * any other title, only [top] shows, without the page's state.
+ * any other title, only [top] shows, without the page's state. [pinnedTabs]: see [DetailTop.pinnedTabs].
  */
 @Composable
 internal fun ServiceTitleContent(
@@ -208,6 +216,7 @@ internal fun ServiceTitleContent(
     titlePage: @Composable (route: DetailRoute, onBack: () -> Unit, top: DetailTop) -> Unit,
     isCurrent: Boolean = true,
     mayPlayTrailer: Boolean = true,
+    pinnedTabs: (@Composable (DetailTopState) -> Unit)? = null,
 ) {
     val resumed = LocalLifecycleOwner.current.lifecycle.currentStateAsState().value.isAtLeast(Lifecycle.State.RESUMED)
     // Also when another page returns to this one: it may have loaded another title in the meantime.
@@ -230,6 +239,8 @@ internal fun ServiceTitleContent(
                 isLeaving = state.isLeaving,
                 mayPlayTrailer = mayPlayTrailer,
                 drawnButtons = DRAWN_BUTTONS,
+                pinnedTabs = pinnedTabs,
+                onMenuOpenChange = { state.menuIsOpen = it },
                 loading = { top(title, null, state.playIsPending) },
                 content = { page ->
                     CarryOutPlay(state, page)
@@ -242,11 +253,15 @@ internal fun ServiceTitleContent(
     }
 }
 
-/** The way out at the top right; the page itself draws none. */
+/**
+ * The way out at the top right; the page itself draws none. Not there while the menu of an episode is open: it would lie
+ * above the menu, and a tap would close the whole title.
+ */
 @Composable
-internal fun ServiceTitleCloseButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+internal fun ServiceTitleCloseButton(state: ServiceTitleLayerState, modifier: Modifier = Modifier) {
+    if (state.menuIsOpen) return
     NuvioBackButton(
-        onClick = onClick,
+        onClick = state::close,
         modifier = modifier.padding(
             top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 6.dp,
             end = 14.dp,

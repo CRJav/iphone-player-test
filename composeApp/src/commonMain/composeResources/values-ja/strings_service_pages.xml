@@ -3,9 +3,11 @@
     <string name="service_pages_title">配信サービスのページ</string>
     <string name="service_pages_description">配信サービスのフォルダを、そのサービス風のページで開きます。TMDB キーが必要です。オフにすると以前のページに戻ります。</string>
     <string name="service_row_continue_watching">視聴を続ける</string>
+    <string name="service_row_keep_watching">続きを見る</string>
     <string name="service_row_top10_films">%1$sの映画トップ10</string>
     <string name="service_row_top10_shows">%1$sのシリーズ トップ10</string>
     <string name="service_row_popular">%1$sで人気</string>
+    <string name="service_row_next_watch">次に観る作品</string>
     <string name="service_row_my_list">マイリスト</string>
     <string name="service_row_new">%1$sの新作</string>
     <string name="service_row_own_series">%1$s制作のシリーズ</string>
@@ -23,5 +25,10 @@
     <string name="service_label_rank_films">映画 %1$d位</string>
     <string name="service_label_rank_shows">シリーズ %1$d位</string>
     <string name="service_more_info">詳細情報</string>
+    <string name="service_section_also_like">こちらもおすすめ</string>
+    <string name="service_section_suggested">おすすめ</string>
+    <string name="service_section_related">関連作品</string>
+    <string name="service_section_extras">特典</string>
+    <string name="service_section_about">作品情報</string>
     <string name="service_my_list_empty">%1$sにある保存済みの作品がここに表示されます。</string>
 </resources>

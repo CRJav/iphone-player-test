@@ -34,12 +34,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -81,7 +79,6 @@ import com.nuvio.app.features.details.formatRuntimeFromMinutes
 import com.nuvio.app.features.home.MetaPreview
 import com.nuvio.app.features.trailer.AutoTrailer
 import com.nuvio.app.features.trailer.TrailerSoundButton
-import kotlin.math.roundToInt
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.action_play
 import nuvio.composeapp.generated.resources.action_retry
@@ -240,29 +237,18 @@ internal fun ServiceRowTitle(text: String, style: ServicePageStyle, height: Dp =
 }
 
 /**
- * The place of a row in the page's list, [height] high from the start, so that nothing moves when the row has loaded. A
- * row with nothing to show closes, and stays closed while it is asked for again.
+ * The place of a row in the page's list, [height] high from the start, so that nothing moves when the row has loaded.
+ * [openness] says whether it is closed.
  */
 @Composable
 internal fun ServiceRowSlot(
-    state: ServiceRowState,
+    pageRow: ServicePageRow,
     height: Dp,
-    calm: Boolean,
+    openness: ServiceRowOpenness,
     placeholder: @Composable () -> Unit,
     content: @Composable (ServiceRowState.Ready) -> Unit,
 ) {
-    var wasClosed by rememberSaveable { mutableStateOf(false) }
-    val isOpen = when (state) {
-        is ServiceRowState.Ready -> true
-        ServiceRowState.Hidden -> false
-        ServiceRowState.Loading -> !wasClosed
-    }
-    SideEffect { wasClosed = !isOpen }
-    val openness = animateFloatAsState(
-        targetValue = if (isOpen) 1f else 0f,
-        animationSpec = tween(if (calm) CALM_FADE_MILLIS else SLOT_MILLIS),
-        label = "service_page_row",
-    )
+    val rowId = pageRow.row.id
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -270,12 +256,12 @@ internal fun ServiceRowSlot(
             .layout { measurable, constraints ->
                 val full = height.roundToPx()
                 val placeable = measurable.measure(constraints.copy(minHeight = full, maxHeight = full))
-                layout(placeable.width, (full * openness.value).roundToInt()) { placeable.place(0, 0) }
+                layout(placeable.width, drawnRowHeight(full, openness.part(rowId))) { placeable.place(0, 0) }
             },
     ) {
-        when (state) {
+        when (val state = pageRow.state) {
             is ServiceRowState.Ready -> content(state)
-            ServiceRowState.Loading -> if (isOpen) placeholder()
+            ServiceRowState.Loading -> if (openness.isOpen(rowId)) placeholder()
             ServiceRowState.Hidden -> Unit
         }
     }
@@ -513,6 +499,5 @@ internal fun Modifier.growWhilePressed(calm: Boolean, grown: Float = 1.05f): Mod
 internal val SERVICE_ROW_TITLE_HEIGHT = 56.dp
 internal val SERVICE_BAR_HEIGHT = 48.dp
 private const val TRAILER_FADE_MILLIS = 300
-private const val SLOT_MILLIS = 300
 private const val DOT_MILLIS = 300
 private const val PRESS_MILLIS = 200

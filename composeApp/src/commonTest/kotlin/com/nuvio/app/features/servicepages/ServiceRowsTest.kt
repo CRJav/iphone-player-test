@@ -81,4 +81,27 @@ class ServiceRowsTest {
         )
         assertEquals("flatrate|free|ads|rent|buy", query["with_watch_monetization_types"])
     }
+
+    @Test
+    fun continueWatchingStandsWhereTheServiceHasIt() {
+        val places = StreamingService.entries.associateWith { service ->
+            servicePageRows(service, "2026-12-29").indexOfFirst { it.kind == ServiceRowKind.CONTINUE_WATCHING }
+        }
+        assertEquals(1, places[StreamingService.NETFLIX])
+        assertEquals(1, places[StreamingService.DISNEY_PLUS])
+        assertEquals(2, places[StreamingService.HULU])
+        assertEquals(2, places[StreamingService.PARAMOUNT_PLUS])
+        val first = listOf(
+            StreamingService.APPLE_TV, StreamingService.HBO_MAX, StreamingService.PEACOCK, StreamingService.PRIME_VIDEO,
+        )
+        assertEquals(listOf<Int?>(0, 0, 0, 0), first.map { places[it] })
+    }
+
+    @Test
+    fun netflixBeginsWithTheWideCardAndHasItsTopTenAfterContinueWatching() {
+        assertEquals(
+            listOf("popular", "continue", "top10-films", "top10-shows"),
+            servicePageRows(StreamingService.NETFLIX, "2026-12-29").take(4).map { it.id },
+        )
+    }
 }

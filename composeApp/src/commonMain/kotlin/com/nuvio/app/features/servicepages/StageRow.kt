@@ -76,6 +76,7 @@ internal fun StageRow(
     scope: ServicePageScope,
     settings: StagePageSettings,
     pageRow: ServicePageRow,
+    openness: ServiceRowOpenness,
     listState: LazyListState,
     geometry: StageRowGeometry,
     resting: State<String?>,
@@ -93,9 +94,9 @@ internal fun StageRow(
     val density = LocalDensity.current
     val start = with(density) { geometry.start.toDp() }
     ServiceRowSlot(
-        state = pageRow.state,
+        pageRow = pageRow,
         height = settings.rowHeight,
-        calm = scope.calm,
+        openness = openness,
         placeholder = {
             ServiceRowPlaceholder(
                 style = style,

@@ -3,9 +3,11 @@
     <string name="service_pages_title">Страницы стриминговых сервисов</string>
     <string name="service_pages_description">Открывает папку стримингового сервиса как страницу в его стиле. Нужен ключ TMDB. Отключите, чтобы вернуть прежнюю страницу.</string>
     <string name="service_row_continue_watching">Продолжить просмотр</string>
+    <string name="service_row_keep_watching">Смотреть дальше</string>
     <string name="service_row_top10_films">Топ-10 фильмов на %1$s</string>
     <string name="service_row_top10_shows">Топ-10 сериалов на %1$s</string>
     <string name="service_row_popular">Популярное на %1$s</string>
+    <string name="service_row_next_watch">Что посмотреть дальше</string>
     <string name="service_row_my_list">Мой список</string>
     <string name="service_row_new">Новые релизы на %1$s</string>
     <string name="service_row_own_series">Сериалы от %1$s</string>
@@ -23,5 +25,10 @@
     <string name="service_label_rank_films">№ %1$d среди фильмов</string>
     <string name="service_label_rank_shows">№ %1$d среди сериалов</string>
     <string name="service_more_info">Подробнее</string>
+    <string name="service_section_also_like">Вам также может понравиться</string>
+    <string name="service_section_suggested">Рекомендации</string>
+    <string name="service_section_related">Похожее</string>
+    <string name="service_section_extras">Дополнительно</string>
+    <string name="service_section_about">О проекте</string>
     <string name="service_my_list_empty">Здесь появляются сохранённые названия, которые есть на %1$s.</string>
 </resources>

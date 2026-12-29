@@ -80,7 +80,8 @@ internal fun AppleTvPage(scope: ServicePageScope) {
         rowStates.forEach { (id, state) -> places.setRow(id, state) }
         onDispose { rowStates.keys.forEach { places.setRow(it, null) } }
     }
-    val chosen = remember(rows) { topTitlesOf(rows) }
+    val openness = rememberRowOpenness(service, rows, scope.calm)
+    val chosen = remember(rows, openness.closed) { topTitlesOf(rows, openness.closed) }
     val titles: List<MetaPreview>? = visit.topTitles.toList().ifEmpty { chosen }
     LaunchedEffect(titles) {
         if (visit.topTitles.isEmpty() && titles != null) visit.topTitles.addAll(titles)
@@ -156,7 +157,7 @@ internal fun AppleTvPage(scope: ServicePageScope) {
                     }
                 }
                 items(rows, key = { it.row.id }, contentType = { it.row.kind.appleTvCards }) { pageRow ->
-                    AppleTvRow(scope, pageRow, rowStates.getValue(pageRow.row.id), style)
+                    AppleTvRow(scope, pageRow, openness, rowStates.getValue(pageRow.row.id), style)
                 }
             }
         }
@@ -322,13 +323,19 @@ private fun topPlaceholder(style: ServicePageStyle): Brush =
     remember(style) { Brush.verticalGradient(0f to style.card, 1f to style.pageMiddle) }
 
 @Composable
-private fun AppleTvRow(scope: ServicePageScope, pageRow: ServicePageRow, listState: LazyListState, style: ServicePageStyle) {
+private fun AppleTvRow(
+    scope: ServicePageScope,
+    pageRow: ServicePageRow,
+    openness: ServiceRowOpenness,
+    listState: LazyListState,
+    style: ServicePageStyle,
+) {
     val row = pageRow.row
     val cards = row.kind.appleTvCards
     ServiceRowSlot(
-        state = pageRow.state,
+        pageRow = pageRow,
         height = SERVICE_ROW_TITLE_HEIGHT + cards.cardHeight + ROW_END,
-        calm = scope.calm,
+        openness = openness,
         placeholder = { ServiceRowPlaceholder(style, cards.cardHeight, List(4) { cards.cardWidth }, CARD_GAP.dp) },
     ) { ready ->
         Column {

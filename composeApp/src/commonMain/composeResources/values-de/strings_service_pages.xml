@@ -3,9 +3,11 @@
     <string name="service_pages_title">Seiten der Streamingdienste</string>
     <string name="service_pages_description">Öffnet den Ordner eines Streamingdienstes als Seite im Stil dieses Dienstes. Braucht einen TMDB-Schlüssel. Ausschalten, um die bisherige Seite zurückzuholen.</string>
     <string name="service_row_continue_watching">Weiterschauen</string>
+    <string name="service_row_keep_watching">Weiter ansehen</string>
     <string name="service_row_top10_films">Top 10 Filme auf %1$s</string>
     <string name="service_row_top10_shows">Top 10 Serien auf %1$s</string>
     <string name="service_row_popular">Beliebt auf %1$s</string>
+    <string name="service_row_next_watch">Als Nächstes ansehen</string>
     <string name="service_row_my_list">Meine Liste</string>
     <string name="service_row_new">Neuerscheinungen auf %1$s</string>
     <string name="service_row_own_series">Serien von %1$s</string>
@@ -23,6 +25,11 @@
     <string name="service_label_rank_films">Nr. %1$d bei Filmen</string>
     <string name="service_label_rank_shows">Nr. %1$d bei Serien</string>
     <string name="service_more_info">Mehr Infos</string>
+    <string name="service_section_also_like">Das könnte dir auch gefallen</string>
+    <string name="service_section_suggested">Vorschläge</string>
+    <string name="service_section_related">Ähnliches</string>
+    <string name="service_section_extras">Extras</string>
+    <string name="service_section_about">Info</string>
     <string name="service_my_list_empty">Hier erscheinen gespeicherte Titel, die es auf %1$s gibt.</string>
     <plurals name="details_season_count">
         <item quantity="one">%1$d Staffel</item>

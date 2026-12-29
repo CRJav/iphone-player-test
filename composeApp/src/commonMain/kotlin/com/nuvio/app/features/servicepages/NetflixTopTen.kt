@@ -81,7 +81,7 @@ internal fun isSameName(name: String, title: String, originalName: String? = nul
         (comparableName(title) == wanted || originalName?.let(::comparableName) == wanted)
 }
 
-/** The kept list of films or of shows, already matched to TMDB. [readAt] is when Netflix's page was read. */
+/** The kept list of films or of shows, already matched to TMDB. [readAt] is when the oldest answer in it was asked for. */
 @Serializable
 internal data class KeptNetflixTopTen(
     val readAt: Long,

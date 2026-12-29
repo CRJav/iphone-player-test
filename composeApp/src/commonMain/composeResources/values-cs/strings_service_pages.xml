@@ -3,9 +3,11 @@
     <string name="service_pages_title">Stránky streamovacích služeb</string>
     <string name="service_pages_description">Otevře složku streamovací služby jako stránku ve stylu této služby. Vyžaduje klíč TMDB. Vypnutím se vrátí předchozí stránka.</string>
     <string name="service_row_continue_watching">Pokračovat ve sledování</string>
+    <string name="service_row_keep_watching">Sledovat dál</string>
     <string name="service_row_top10_films">Top 10 filmů na %1$s</string>
     <string name="service_row_top10_shows">Top 10 seriálů na %1$s</string>
     <string name="service_row_popular">Oblíbené na %1$s</string>
+    <string name="service_row_next_watch">Na co se podívat dál</string>
     <string name="service_row_my_list">Můj seznam</string>
     <string name="service_row_new">Nové premiéry na %1$s</string>
     <string name="service_row_own_series">Seriály od %1$s</string>
@@ -23,6 +25,11 @@
     <string name="service_label_rank_films">Č. %1$d mezi filmy</string>
     <string name="service_label_rank_shows">Č. %1$d mezi seriály</string>
     <string name="service_more_info">Další informace</string>
+    <string name="service_section_also_like">Mohlo by se vám líbit</string>
+    <string name="service_section_suggested">Doporučené</string>
+    <string name="service_section_related">Související</string>
+    <string name="service_section_extras">Bonusy</string>
+    <string name="service_section_about">O titulu</string>
     <string name="service_my_list_empty">Zde se zobrazí uložené tituly, které jsou na %1$s.</string>
     <plurals name="details_season_count">
         <item quantity="one">%1$d řada</item>

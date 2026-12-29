@@ -3,9 +3,11 @@
     <string name="service_pages_title">Halaman layanan streaming</string>
     <string name="service_pages_description">Membuka folder layanan streaming sebagai halaman dengan gaya layanan tersebut. Memerlukan kunci TMDB. Matikan untuk mengembalikan halaman sebelumnya.</string>
     <string name="service_row_continue_watching">Lanjutkan Menonton</string>
+    <string name="service_row_keep_watching">Lanjut Menonton</string>
     <string name="service_row_top10_films">10 film teratas di %1$s</string>
     <string name="service_row_top10_shows">10 serial teratas di %1$s</string>
     <string name="service_row_popular">Populer di %1$s</string>
+    <string name="service_row_next_watch">Tontonan Anda berikutnya</string>
     <string name="service_row_my_list">Daftar Saya</string>
     <string name="service_row_new">Rilis baru di %1$s</string>
     <string name="service_row_own_series">Serial dari %1$s</string>
@@ -23,6 +25,11 @@
     <string name="service_label_rank_films">No. %1$d di Film</string>
     <string name="service_label_rank_shows">No. %1$d di Serial</string>
     <string name="service_more_info">Info lainnya</string>
+    <string name="service_section_also_like">Anda mungkin juga suka</string>
+    <string name="service_section_suggested">Saran</string>
+    <string name="service_section_related">Terkait</string>
+    <string name="service_section_extras">Ekstra</string>
+    <string name="service_section_about">Tentang</string>
     <string name="service_my_list_empty">Judul tersimpan yang ada di %1$s muncul di sini.</string>
     <plurals name="details_season_count">
         <item quantity="other">%1$d musim</item>

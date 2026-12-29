@@ -3,9 +3,11 @@
     <string name="service_pages_title">Страници на стрийминг услугите</string>
     <string name="service_pages_description">Отваря папката на стрийминг услуга като страница в нейния стил. Нужен е ключ за TMDB. Изключете, за да върнете предишната страница.</string>
     <string name="service_row_continue_watching">Продължи гледането</string>
+    <string name="service_row_keep_watching">Гледайте нататък</string>
     <string name="service_row_top10_films">Топ 10 филми в %1$s</string>
     <string name="service_row_top10_shows">Топ 10 сериали в %1$s</string>
     <string name="service_row_popular">Популярно в %1$s</string>
+    <string name="service_row_next_watch">Какво да гледате след това</string>
     <string name="service_row_my_list">Моят списък</string>
     <string name="service_row_new">Нови премиери в %1$s</string>
     <string name="service_row_own_series">Сериали на %1$s</string>
@@ -23,6 +25,11 @@
     <string name="service_label_rank_films">№ %1$d при филмите</string>
     <string name="service_label_rank_shows">№ %1$d при сериалите</string>
     <string name="service_more_info">Повече информация</string>
+    <string name="service_section_also_like">Може да ви хареса</string>
+    <string name="service_section_suggested">Предложения</string>
+    <string name="service_section_related">Свързани</string>
+    <string name="service_section_extras">Екстри</string>
+    <string name="service_section_about">Относно</string>
     <string name="service_my_list_empty">Тук се показват запазените заглавия, които са в %1$s.</string>
     <plurals name="details_season_count">
         <item quantity="one">%1$d сезон</item>

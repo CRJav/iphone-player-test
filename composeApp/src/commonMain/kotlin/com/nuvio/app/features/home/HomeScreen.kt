@@ -2049,7 +2049,7 @@ private fun MetaDetails.videoForSeriesAction(action: SeriesPrimaryAction): MetaV
     }
 }
 
-private fun shouldTreatAsActiveInProgressForNextUpSuppression(
+internal fun shouldTreatAsActiveInProgressForNextUpSuppression(
     progress: WatchProgressEntry,
     latestCompletedAt: Long?,
 ): Boolean {

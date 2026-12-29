@@ -1,6 +1,9 @@
 package com.nuvio.app.features.details
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import com.nuvio.app.features.details.components.DetailSmallButton
 import com.nuvio.app.features.trailer.AutoTrailer
 
@@ -18,6 +21,8 @@ import com.nuvio.app.features.trailer.AutoTrailer
  * - The background is `MaterialTheme.colorScheme.background`, whatever background the user chose for the usual page. For
  *   another color, put a MaterialTheme around the page.
  *
+ * With [pinnedTabs] the page offers tabs for its sections, [DetailTopState.tabs].
+ *
  * The page finds and starts the trailer; [content] only shows it, see [DetailTopState.trailer].
  */
 internal class DetailTop(
@@ -30,10 +35,30 @@ internal class DetailTop(
     val mayPlayTrailer: Boolean = true,
     /** The small buttons [content] draws itself, so that they don't come twice. Play is always its own. */
     val drawnButtons: Set<DetailSmallButton> = emptySet(),
+    /**
+     * The row of section tabs once more, for the time the one in [content] has gone under the page's header: it stands
+     * directly under that header and needs its own ground. Null: no tabs.
+     */
+    val pinnedTabs: (@Composable (DetailTopState) -> Unit)? = null,
+    /**
+     * True while the menu of a held episode lies over the page, so that the caller can take away what it has put on top.
+     * False again when the menu has closed or the page has gone.
+     */
+    val onMenuOpenChange: (Boolean) -> Unit = {},
     /** Fills the page until the title has loaded. After a failure the page shows its message and Retry instead. */
     val loading: @Composable () -> Unit,
     val content: @Composable (DetailTopState) -> Unit,
 )
+
+/** Belongs into the menu: it is open for as long as this is there. */
+@Composable
+internal fun DetailTop.ReportOpenMenu() {
+    val latestOnChange by rememberUpdatedState(onMenuOpenChange)
+    DisposableEffect(Unit) {
+        latestOnChange(true)
+        onDispose { latestOnChange(false) }
+    }
+}
 
 /** What a [DetailTop] shows and what its buttons do. */
 internal class DetailTopState(
@@ -79,4 +104,6 @@ internal class DetailTopState(
      * the header slides in.
      */
     val onPictureHeight: (Int) -> Unit,
+    /** Null without [DetailTop.pinnedTabs]. Its list is empty when the title has none of the sections. */
+    val tabs: DetailTabs?,
 )

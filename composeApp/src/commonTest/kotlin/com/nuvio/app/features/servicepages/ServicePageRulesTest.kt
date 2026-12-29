@@ -8,7 +8,7 @@ import kotlin.test.assertNull
 class ServicePageRulesTest {
     private fun rows(vararg states: Pair<String, ServiceRowState>): List<ServicePageRow> {
         val byId = states.toMap()
-        return servicePageRows(StreamingService.NETFLIX, "2026-12-29")
+        return servicePageRows(StreamingService.APPLE_TV, "2026-12-29")
             .map { ServicePageRow(it, byId[it.id] ?: ServiceRowState.Loading) }
     }
 
@@ -16,14 +16,16 @@ class ServicePageRulesTest {
         ServiceRowState.Ready(ids.map { ServiceRowItem(MetaPreview(id = it, type = "movie", name = it)) })
 
     @Test
-    fun theTopCardIsTheFirstTitleOfTheFirstRowThatIsThere() {
+    fun theTopCardComesFromTheFirstRowThatIsThere() {
         assertNull(topCardOf(rows()))
         assertNull(topCardOf(rows("continue" to ready("tmdb:1"), "my-list" to ready("tmdb:2"))))
-        assertEquals("tmdb:3", topCardOf(rows("continue" to ready("tmdb:1"), "popular" to ready("tmdb:3", "tmdb:4")))?.id)
+        // The row shows its first title large itself.
+        assertEquals("tmdb:4", topCardOf(rows("continue" to ready("tmdb:1"), "popular" to ready("tmdb:3", "tmdb:4")))?.id)
+        assertEquals("tmdb:3", topCardOf(rows("popular" to ready("tmdb:3")))?.id)
         assertEquals(
             "tmdb:5",
             topCardOf(
-                rows("top10-films" to ServiceRowState.Hidden, "top10-shows" to ready("tmdb:5"), "popular" to ready("tmdb:3")),
+                rows("top10-films" to ServiceRowState.Hidden, "top10-shows" to ready("tmdb:5", "tmdb:6"), "popular" to ready("tmdb:3")),
             )?.id,
         )
     }
@@ -62,6 +64,21 @@ class ServicePageRulesTest {
         assertEquals("top10-shows", largeRowOf(withoutFilms, kept = "top10-films"), "a closed row can't keep them")
         val closed = servicePageRows(StreamingService.HULU, "2026-12-29").map { ServicePageRow(it, ServiceRowState.Hidden) }
         assertNull(largeRowOf(closed, kept = "popular"))
+    }
+
+    @Test
+    fun aClosedRowStaysClosedWhileItIsAskedForAgain() {
+        val hidden = rows("top10-films" to ServiceRowState.Hidden, "top10-shows" to ready("tmdb:2"))
+        val closed = closedRows(hidden, before = emptySet())
+        assertEquals(setOf("top10-films"), closed, "a row that is asked for the first time is open")
+        assertEquals(closed, closedRows(rows(), before = closed))
+        assertEquals(emptySet(), closedRows(rows("top10-films" to ready("tmdb:1")), before = closed))
+        assertEquals(emptySet(), closedRows(rows(), before = emptySet()))
+
+        assertEquals("top10-shows", largeRowOf(rows(), kept = null, closed = closed))
+        val all = rows().mapTo(mutableSetOf()) { it.row.id }
+        assertEquals(emptyList<MetaPreview>(), topTitlesOf(rows(), closed = all))
+        assertNull(topTitlesOf(rows(), closed = closed))
     }
 
     @Test

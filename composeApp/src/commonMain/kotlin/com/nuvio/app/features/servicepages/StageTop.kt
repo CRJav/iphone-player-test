@@ -21,6 +21,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.Text
@@ -60,13 +62,13 @@ import com.nuvio.app.features.trailer.AutoTrailer
 import kotlinx.coroutines.launch
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.action_play
-import nuvio.composeapp.generated.resources.service_more_info
+import nuvio.composeapp.generated.resources.service_row_my_list
 import org.jetbrains.compose.resources.stringResource
 
 /**
  * The large pictures on top of a page. One position moves everything: the pictures fade or slide, the text changes, the
  * small posters move up. It is read while drawing, so a swipe composes only the next title. The trailer is the lowest
- * thing and belongs to the title that stands.
+ * thing and belongs to the title that stands. [saving] is for the button that saves, where the service has one.
  */
 @Composable
 internal fun StageTop(
@@ -78,6 +80,7 @@ internal fun StageTop(
     height: Dp,
     trailer: AutoTrailer?,
     label: @Composable (MetaPreview) -> String?,
+    saving: ServiceSaving? = null,
 ) {
     val last = titles.lastIndex
     val widthPx = with(LocalDensity.current) { scope.width.toPx() }.coerceAtLeast(1f)
@@ -246,7 +249,7 @@ internal fun StageTop(
                 when (settings.moreInfo) {
                     StageMoreInfo.NONE -> Unit
                     StageMoreInfo.WITH_TEXT -> ServiceButton(
-                        text = stringResource(Res.string.service_more_info),
+                        text = stringResource(settings.moreInfoText),
                         icon = Icons.Rounded.Info,
                         color = style.quietButton,
                         onColor = style.text,
@@ -255,9 +258,19 @@ internal fun StageTop(
                     )
                     StageMoreInfo.ROUND -> StageRoundButton(
                         icon = Icons.Rounded.Info,
-                        description = stringResource(Res.string.service_more_info),
+                        description = stringResource(settings.moreInfoText),
                         style = style,
                         onClick = { scope.onOpenFrom(STAGE_TOP, title.stableKey(), title, false) },
+                    )
+                }
+                if (saving != null) {
+                    val isSaved = isServiceTitleSaved(title)
+                    StageRoundButton(
+                        icon = if (isSaved) Icons.Rounded.Check else Icons.Rounded.Add,
+                        description = stringResource(Res.string.service_row_my_list),
+                        style = style,
+                        onClick = { saving.toggle(title) },
+                        modifier = Modifier.savedState(isSaved),
                     )
                 }
             }

@@ -3,9 +3,11 @@
     <string name="service_pages_title">اسٹریمنگ سروس کے صفحات</string>
     <string name="service_pages_description">اسٹریمنگ سروس کا فولڈر اسی سروس کے انداز کے صفحے کے طور پر کھولتا ہے۔ TMDB کلید درکار ہے۔ پچھلا صفحہ واپس لانے کے لیے بند کریں۔</string>
     <string name="service_row_continue_watching">دیکھنا جاری رکھیں</string>
+    <string name="service_row_keep_watching">دیکھنا جاری رکھیں</string>
     <string name="service_row_top10_films">%1$s پر ٹاپ 10 فلمیں</string>
     <string name="service_row_top10_shows">%1$s پر ٹاپ 10 سیریز</string>
     <string name="service_row_popular">%1$s پر مقبول</string>
+    <string name="service_row_next_watch">آپ کا اگلا انتخاب</string>
     <string name="service_row_my_list">میری فہرست</string>
     <string name="service_row_new">%1$s پر نئی ریلیز</string>
     <string name="service_row_own_series">%1$s کی اپنی سیریز</string>
@@ -23,6 +25,11 @@
     <string name="service_label_rank_films">فلموں میں نمبر %1$d</string>
     <string name="service_label_rank_shows">سیریز میں نمبر %1$d</string>
     <string name="service_more_info">مزید معلومات</string>
+    <string name="service_section_also_like">آپ کو یہ بھی پسند آ سکتا ہے</string>
+    <string name="service_section_suggested">تجاویز</string>
+    <string name="service_section_related">متعلقہ</string>
+    <string name="service_section_extras">اضافی</string>
+    <string name="service_section_about">تعارف</string>
     <string name="service_my_list_empty">%1$s پر موجود محفوظ کردہ عنوانات یہاں نظر آتے ہیں۔</string>
     <plurals name="details_season_count">
         <item quantity="one">%1$d سیزن</item>

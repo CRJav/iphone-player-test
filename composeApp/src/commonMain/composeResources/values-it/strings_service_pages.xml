@@ -3,9 +3,11 @@
     <string name="service_pages_title">Pagine dei servizi di streaming</string>
     <string name="service_pages_description">Apre la cartella di un servizio di streaming come pagina nello stile di quel servizio. Serve una chiave TMDB. Disattiva per riavere la pagina precedente.</string>
     <string name="service_row_continue_watching">Continua a guardare</string>
+    <string name="service_row_keep_watching">Riprendi la visione</string>
     <string name="service_row_top10_films">Top 10 film su %1$s</string>
     <string name="service_row_top10_shows">Top 10 serie su %1$s</string>
     <string name="service_row_popular">Popolari su %1$s</string>
+    <string name="service_row_next_watch">Cosa guardare dopo</string>
     <string name="service_row_my_list">La mia lista</string>
     <string name="service_row_new">Nuove uscite su %1$s</string>
     <string name="service_row_own_series">Serie di %1$s</string>
@@ -23,5 +25,10 @@
     <string name="service_label_rank_films">N. %1$d tra i film</string>
     <string name="service_label_rank_shows">N. %1$d tra le serie</string>
     <string name="service_more_info">Altre info</string>
+    <string name="service_section_also_like">Potrebbe piacerti anche</string>
+    <string name="service_section_suggested">Suggeriti</string>
+    <string name="service_section_related">Correlati</string>
+    <string name="service_section_extras">Extra</string>
+    <string name="service_section_about">Informazioni</string>
     <string name="service_my_list_empty">Qui compaiono i titoli salvati presenti su %1$s.</string>
 </resources>

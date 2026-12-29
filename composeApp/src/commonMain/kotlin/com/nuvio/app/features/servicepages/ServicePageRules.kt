@@ -3,18 +3,30 @@ package com.nuvio.app.features.servicepages
 import com.nuvio.app.features.home.MetaPreview
 import com.nuvio.app.features.home.stableKey
 
-/** The title of the large card on top: the first of the first list row that has loaded. */
-internal fun topCardOf(rows: List<ServicePageRow>): MetaPreview? = rows
-    .filter { it.row.kind != ServiceRowKind.CONTINUE_WATCHING && it.row.kind != ServiceRowKind.MY_LIST }
-    .firstNotNullOfOrNull { it.state as? ServiceRowState.Ready }
-    ?.items?.firstOrNull()?.title
+/**
+ * The title of the large card on top, from the first list row that has loaded: number one of a Top 10, else the second
+ * title, because the row right below shows its first one large as well.
+ */
+internal fun topCardOf(rows: List<ServicePageRow>): MetaPreview? {
+    val row = rows.firstOrNull {
+        it.row.kind != ServiceRowKind.CONTINUE_WATCHING && it.row.kind != ServiceRowKind.MY_LIST &&
+            it.state is ServiceRowState.Ready
+    } ?: return null
+    val items = (row.state as? ServiceRowState.Ready)?.items.orEmpty()
+    val isTopTen = row.row.kind == ServiceRowKind.TOP_FILMS || row.row.kind == ServiceRowKind.TOP_SHOWS
+    return (items.getOrNull(if (isTopTen) 0 else 1) ?: items.firstOrNull())?.title
+}
 
 /**
  * The titles of a top that shows several: from the first list rows in turn, so that films and shows take turns. Null
  * while the first two of them, usually the Top 10 of films and of shows, are still loading, because the choice stays for
- * the whole visit. Empty when no row has anything.
+ * the whole visit. Empty when no row has anything, also while all are [closed] and asked for again.
  */
-internal fun topTitlesOf(rows: List<ServicePageRow>, count: Int = TOP_TITLES): List<MetaPreview>? {
+internal fun topTitlesOf(
+    rows: List<ServicePageRow>,
+    closed: Set<String> = emptySet(),
+    count: Int = TOP_TITLES,
+): List<MetaPreview>? {
     val lists = rows.filter { it.row.kind != ServiceRowKind.CONTINUE_WATCHING && it.row.kind != ServiceRowKind.MY_LIST }
     val known = lists.takeWhile { it.state != ServiceRowState.Loading }
     val titles = known.mapNotNull { it.state as? ServiceRowState.Ready }
@@ -25,6 +37,7 @@ internal fun topTitlesOf(rows: List<ServicePageRow>, count: Int = TOP_TITLES): L
         .take(count)
     return when {
         known.size == lists.size -> titles
+        lists.all { it.row.id in closed } -> emptyList()
         known.size < 2 || titles.isEmpty() -> null
         else -> titles
     }
@@ -32,12 +45,12 @@ internal fun topTitlesOf(rows: List<ServicePageRow>, count: Int = TOP_TITLES): L
 
 /**
  * The id of the one row with large cards: the first list row that isn't closed. [kept] is the one that had them before
- * and keeps them while it is there. Null when no such row is left.
+ * and keeps them while it is there. Null when no such row is left. [closed]: see [closedRows].
  */
-internal fun largeRowOf(rows: List<ServicePageRow>, kept: String?): String? {
+internal fun largeRowOf(rows: List<ServicePageRow>, kept: String?, closed: Set<String> = emptySet()): String? {
     val open = rows.filter {
         it.row.kind != ServiceRowKind.CONTINUE_WATCHING && it.row.kind != ServiceRowKind.MY_LIST &&
-            it.state != ServiceRowState.Hidden
+            it.state != ServiceRowState.Hidden && it.row.id !in closed
     }.map { it.row.id }
     return kept?.takeIf { it in open } ?: open.firstOrNull()
 }

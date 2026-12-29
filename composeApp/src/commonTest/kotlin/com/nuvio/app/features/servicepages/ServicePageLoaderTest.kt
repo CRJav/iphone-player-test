@@ -6,7 +6,13 @@ import com.nuvio.app.features.collection.TmdbCollectionMediaType.TV
 import com.nuvio.app.features.collection.TmdbNamedTitle
 import com.nuvio.app.features.home.MetaPreview
 import com.nuvio.app.features.library.LibraryItem
+import com.nuvio.app.features.simkl.simklLibraryStatusDefinition
+import com.nuvio.app.features.tmdb.TmdbRegionWatchProviders
+import com.nuvio.app.features.tmdb.TmdbWatchProvider
+import com.nuvio.app.features.tmdb.TmdbWatchProvidersResponse
+import com.nuvio.app.features.tracking.TrackingListStatus
 import com.nuvio.app.features.watched.WatchedItem
+import com.nuvio.app.features.watchprogress.CachedNextUpItem
 import com.nuvio.app.features.watchprogress.WatchProgressEntry
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -24,8 +30,10 @@ import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ServicePageLoaderTest {
-    private fun title(id: Int, type: String = "movie", name: String = "T$id") =
-        MetaPreview(id = "tmdb:$id", type = type, name = name)
+    private fun title(id: Int, type: String = "movie", name: String = "T$id", date: String? = null) =
+        MetaPreview(id = "tmdb:$id", type = type, name = name, rawReleaseDate = date)
+
+    private fun named(vararg titles: MetaPreview) = titles.map { TmdbNamedTitle(it, null) }
 
     private fun started(id: String, at: Long, type: String = "movie", videoId: String = id) = WatchProgressEntry(
         contentType = type,
@@ -43,10 +51,13 @@ class ServicePageLoaderTest {
 
     private class FakeSource : ServicePageSource {
         override var profileId = 1
-        override val language = "en"
+        override var language = "en"
         var time = 1_000L
+        var day = "2026-12-29"
         var saved = ServiceHistory()
+        var historyLoads = 0
         var asked = mutableListOf<String>()
+        val queries = mutableListOf<ServiceQuery>()
         var lists: (ServiceQuery) -> List<MetaPreview>? = { emptyList() }
         var providers = mapOf<Int, Set<Int>>()
         var found = mapOf<String, List<TmdbNamedTitle>>()
@@ -56,11 +67,15 @@ class ServicePageLoaderTest {
         val kept = mutableMapOf<TmdbCollectionMediaType, KeptNetflixTopTen>()
 
         override fun now() = time
-        override fun today() = "2026-12-29"
+        override fun today() = day
+        override fun loadHistory() {
+            historyLoads++
+        }
         override fun history() = saved
 
         override suspend fun discover(query: ServiceQuery): List<MetaPreview>? {
             asked += "discover"
+            queries += query
             return lists(query)
         }
 
@@ -204,6 +219,41 @@ class ServicePageLoaderTest {
     }
 
     @Test
+    fun aNextEpisodeIsCheckedAndComesWithTheNextOpening() = runTest {
+        val source = FakeSource()
+        source.providers = mapOf(1 to setOf(15), 2 to setOf(8), 3 to setOf(15))
+        val progress = listOf(started("tmdb:1", at = 10))
+        source.saved = ServiceHistory(progress = progress)
+        val loader = loader(source)
+        assertEquals(1, opened(loader, StreamingService.HULU, "continue").single().items().size)
+
+        // Home has saved two; 2 is somewhere else.
+        source.saved = ServiceHistory(
+            progress = progress,
+            nextUp = SavedNextUp(
+                listOf(2, 3).map { id ->
+                    CachedNextUpItem(
+                        contentId = "tmdb:$id",
+                        contentType = "series",
+                        name = "Show $id",
+                        videoId = "tmdb:$id:1:2",
+                        season = 1,
+                        episode = 2,
+                        lastWatched = 20,
+                        sortTimestamp = 20,
+                        seedSeason = 1,
+                        seedEpisode = 1,
+                    )
+                },
+            ),
+        )
+        val items = opened(loader, StreamingService.HULU, "continue").single().items()
+        assertEquals(listOf("tmdb:3", "tmdb:1"), items.map { it.title.id })
+        assertEquals(listOf(2, null), items.map { it.progress?.episodeNumber })
+        assertEquals(List(3) { "providers" }, source.asked, "one check for each title and nothing else")
+    }
+
+    @Test
     fun atMostTwentyTitlesAreChecked() = runTest {
         val source = FakeSource()
         source.saved = ServiceHistory(progress = (1..30).map { started("tmdb:$it", at = it.toLong()) })
@@ -331,6 +381,7 @@ class ServicePageLoaderTest {
         source.page = netflixTable(listOf("Known: Season 2", "Nobody", "Twice", "Single", "Known: Season 1"))
         source.lists = { listOf(title(1, "series", "KNOWN"), title(2, "series", "Else")) }
         source.found = mapOf(
+            "Known" to emptyList(),
             "Nobody" to listOf(TmdbNamedTitle(title(9, "series", "Nobody Else"), null)),
             "Twice" to listOf(10, 11).map { TmdbNamedTitle(title(it, "series", "Twice"), null) },
             "Single" to listOf(12, 13).map { TmdbNamedTitle(title(it, "series", "Other"), "Single") },
@@ -361,10 +412,215 @@ class ServicePageLoaderTest {
         val source = FakeSource()
         source.page = netflixTable(listOf("A", "B", "C", "D", "E"))
         source.lists = { listOf(title(1, name = "A")) }
-        source.found = listOf("B", "C", "D").associateWith { emptyList<TmdbNamedTitle>() }
+        source.found = listOf("A", "B", "C", "D").associateWith { emptyList<TmdbNamedTitle>() }
         val items = opened(loader(source), StreamingService.NETFLIX, "top10-films").single().items()
         assertEquals(listOf(1), items.map { it.rank })
         assertTrue(source.kept.isEmpty())
+    }
+
+    @Test
+    fun aSecondTitleOfTheSameNameLeavesThePlaceEmpty() = runTest {
+        fun ranks(vararg found: MetaPreview, providers: Map<Int, Set<Int>>): List<Pair<Int?, String>> {
+            val source = FakeSource()
+            source.page = netflixTable(listOf("Same", "B", "C", "D", "Other"))
+            source.lists = { listOf(title(1, name = "Same"), title(9, name = "Other")) }
+            source.found = listOf("B", "C", "D", "Other").associateWith { emptyList<TmdbNamedTitle>() } +
+                ("Same" to named(*found))
+            source.providers = providers
+            return opened(loader(source), StreamingService.NETFLIX, "top10-films").single().items()
+                .map { it.rank to it.title.id }
+        }
+        val other = 5 to "tmdb:9"
+        val both = listOf(1 to "tmdb:1", other)
+        val second = title(2, name = "Same", date = "2020-01-01")
+
+        assertEquals(both, ranks(title(1, name = "Same"), providers = emptyMap()), "the same title, known to be there")
+        assertEquals(listOf(other), ranks(second, providers = mapOf(2 to setOf(8))), "both are on Netflix")
+        assertEquals(both, ranks(second, providers = mapOf(2 to setOf(9))), "the second is elsewhere")
+        assertEquals(both, ranks(title(2, name = "Same"), providers = mapOf(2 to emptySet())), "no date isn't recent")
+        for (date in listOf("2026-10-30", "2026-12-29", "2027-01-05")) {
+            val recent = title(2, name = "Same", date = date)
+            assertEquals(listOf(other), ranks(recent, providers = mapOf(2 to emptySet())), "$date may be the one")
+        }
+        for (date in listOf("2026-10-29", "2027-01-06")) {
+            assertEquals(both, ranks(title(2, name = "Same", date = date), providers = mapOf(2 to emptySet())), date)
+        }
+    }
+
+    @Test
+    fun netflixsPageIsAskedForAgainOnlyAfterAWhileOrByTheUser() = runTest {
+        val source = FakeSource()
+        val loader = loader(source)
+        val hidden = listOf<ServiceRowState>(ServiceRowState.Hidden)
+        fun pages() = source.asked.count { it == "netflix" }
+        assertEquals(hidden, opened(loader, StreamingService.NETFLIX, "top10-films"))
+        assertEquals(1, pages())
+
+        source.time += FAILURE_WAIT_MS - 1
+        val page = loader.open(StreamingService.NETFLIX)
+        assertEquals(ServiceRowState.Hidden, page.value.rows.single { it.row.id == "top10-films" }.state, "it stays as it is")
+        assertEquals(hidden, opened(loader, StreamingService.NETFLIX, "top10-films"))
+        assertEquals(1, pages())
+
+        source.time += 1
+        opened(loader, StreamingService.NETFLIX, "top10-films")
+        assertEquals(2, pages())
+
+        loader.open(StreamingService.NETFLIX, isRetry = true)
+        loader.request(StreamingService.NETFLIX, "top10-films")
+        advanceUntilIdle()
+        assertEquals(3, pages(), "the user doesn't wait")
+    }
+
+    @Test
+    fun onlyTheNetflixMatchThatFailedIsRepeated() = runTest {
+        val source = FakeSource()
+        source.page = netflixTable(listOf("A", "B", "C", "D", "E"))
+        source.lists = { listOf(title(1, name = "A")) }
+        val noMatch = listOf("A", "B", "C", "D").associateWith { emptyList<TmdbNamedTitle>() }
+        source.found = noMatch
+        source.providers = mapOf(5 to setOf(8))
+        val loader = loader(source)
+        assertEquals(listOf(1), opened(loader, StreamingService.NETFLIX, "top10-films").single().items().map { it.rank })
+
+        source.asked.clear()
+        source.found = noMatch + ("E" to named(title(5, name = "E")))
+        source.time += FAILURE_WAIT_MS - 1
+        assertEquals(listOf(1), opened(loader, StreamingService.NETFLIX, "top10-films").single().items().map { it.rank })
+        assertTrue(source.asked.isEmpty())
+
+        source.time += 1
+        assertEquals(listOf(1, 5), opened(loader, StreamingService.NETFLIX, "top10-films").single().items().map { it.rank })
+        assertEquals(listOf("search", "providers"), source.asked)
+        assertEquals(1_000L, source.kept.getValue(MOVIE).readAt, "as old as its oldest answer")
+    }
+
+    @Test
+    fun aRowEndsWithTheOldestAnswerItWasMadeFrom() = runTest {
+        val hour = ANSWER_AGE_MS / 24
+        val source = FakeSource()
+        source.lists = { query -> (1..12).map { title(it, if (query.mediaType == MOVIE) "movie" else "series") } }
+        val loader = loader(source)
+        opened(loader, StreamingService.HULU, "top10-films")
+        source.time += 23 * hour
+        // The films are from the first hour, the shows are new.
+        opened(loader, StreamingService.HULU, "popular")
+        assertEquals(2, source.asked.size)
+
+        source.time += hour
+        val page = loader.open(StreamingService.HULU)
+        advanceUntilIdle()
+        assertTrue(page.value.rows.all { it.state == ServiceRowState.Loading })
+        assertEquals(2, source.asked.size, "nothing is asked before a row is near")
+
+        opened(loader, StreamingService.HULU, "popular", "top10-films", "top10-shows").forEach { it.items() }
+        assertEquals(listOf(MOVIE, TV, MOVIE), source.queries.map { it.mediaType }, "the shows are still good")
+    }
+
+    @Test
+    fun anIdStaysButATitleUnknownToTmdbIsLookedUpAgain() = runTest {
+        val source = FakeSource()
+        source.saved = ServiceHistory(saved = listOf(saved("tt1", at = 1), saved("tt1000", at = 2)))
+        source.providers = mapOf(1 to setOf(15))
+        val loader = loader(source)
+        opened(loader, StreamingService.HULU, "my-list")
+        assertEquals(mapOf("id" to 2, "providers" to 1), source.asked.groupingBy { it }.eachCount())
+
+        source.time += ANSWER_AGE_MS
+        opened(loader, StreamingService.HULU, "my-list")
+        assertEquals(mapOf("id" to 3, "providers" to 2), source.asked.groupingBy { it }.eachCount())
+    }
+
+    @Test
+    fun onANewDayOnlyTheNewReleasesAreAskedForAnew() = runTest {
+        val source = FakeSource().apply { lists = { listOf(title(1, "series")) } }
+        val loader = loader(source)
+        opened(loader, StreamingService.HULU, "new", "own-series")
+        val before = loader.open(StreamingService.HULU).value.rows.map { it.row.id }
+        assertEquals(3, source.queries.size)
+
+        source.day = "2026-12-30"
+        source.time += 1
+        val rows = loader.open(StreamingService.HULU).value.rows
+        assertEquals(before, rows.map { it.row.id })
+        assertEquals(ServiceRowState.Loading, rows.single { it.row.id == "new" }.state)
+        assertIs<ServiceRowState.Ready>(rows.single { it.row.id == "own-series" }.state)
+
+        opened(loader, StreamingService.HULU, "new", "own-series")
+        assertEquals(listOf<String?>("2026-12-30", "2026-12-30"), source.queries.drop(3).map { it.releasedUpTo })
+    }
+
+    @Test
+    fun onlyAnOpeningNoticesAnotherProfileOrLanguage() = runTest {
+        for (change in listOf<(FakeSource) -> Unit>({ it.profileId = 2 }, { it.language = "de" })) {
+            val source = FakeSource().apply { lists = { listOf(title(1, "series")) } }
+            val loader = loader(source)
+            val first = loader.open(StreamingService.HULU)
+            loader.request(StreamingService.HULU, "popular")
+            // Before the request has been sent.
+            change(source)
+            loader.request(StreamingService.HULU, "own-series")
+            advanceUntilIdle()
+            assertTrue(source.asked.isEmpty(), "nothing is asked for the page of the first one")
+            assertTrue(first.value.rows.none { it.state is ServiceRowState.Ready })
+
+            val second = loader.open(StreamingService.HULU)
+            assertTrue(second.value.rows.all { it.state == ServiceRowState.Loading })
+            loader.request(StreamingService.HULU, "own-series")
+            advanceUntilIdle()
+            assertIs<ServiceRowState.Ready>(second.value.rows.single { it.row.id == "own-series" }.state)
+            assertTrue(first.value.rows.none { it.state is ServiceRowState.Ready })
+        }
+    }
+
+    @Test
+    fun aRequestReadsTheHistoryButDoesNotLoadIt() = runTest {
+        val source = FakeSource()
+        source.providers = mapOf(1 to setOf(15))
+        val loader = loader(source)
+        val page = loader.open(StreamingService.HULU)
+        assertEquals(1, source.historyLoads)
+
+        // The library has become ready after the opening.
+        source.saved = ServiceHistory(saved = listOf(saved("tmdb:1", at = 1)))
+        loader.request(StreamingService.HULU, "my-list")
+        advanceUntilIdle()
+        assertEquals(1, page.value.rows.single { it.row.id == "my-list" }.state.items().size)
+        assertEquals(1, source.historyLoads)
+    }
+
+    @Test
+    fun completedAndDroppedTitlesTakeNoPlaceInMyList() {
+        fun simkl(id: Int, status: TrackingListStatus) =
+            saved("tmdb:$id", at = id.toLong()).copy(listKeys = setOf(simklLibraryStatusDefinition(status)!!.key))
+        val done = (101..150).map { id ->
+            when (id % 4) {
+                0 -> simkl(id, TrackingListStatus.COMPLETED)
+                1 -> simkl(id, TrackingListStatus.DROPPED)
+                2 -> saved("tmdb:$id", at = id.toLong()).copy(status = TrackingListStatus.COMPLETED)
+                else -> saved("tmdb:$id", at = id.toLong()).copy(status = TrackingListStatus.DROPPED)
+            }
+        }
+        val open = listOf(
+            simkl(4, TrackingListStatus.PLAN_TO_WATCH),
+            saved("tmdb:3", at = 3).copy(status = TrackingListStatus.WATCHING),
+            saved("tmdb:2", at = 2).copy(listKeys = setOf("trakt:watchlist")),
+            saved("tmdb:1", at = 1),
+        )
+        assertEquals(
+            listOf(4, 3, 2, 1).map { TitleId.Tmdb(it) },
+            ServiceHistory(saved = done + open).savedTitles.map { it.id },
+        )
+    }
+
+    @Test
+    fun rentingAndBuyingAreNotPartOfAService() {
+        fun offers(vararg ids: Int) = ids.map { TmdbWatchProvider(id = it) }
+        val onlyToPayFor = TmdbRegionWatchProviders(rent = offers(8), buy = offers(8, 9))
+        val both = TmdbRegionWatchProviders(flatrate = offers(8), free = offers(1), ads = offers(2), rent = offers(3), buy = offers(4))
+        assertEquals(emptySet(), TmdbWatchProvidersResponse(mapOf("US" to onlyToPayFor, "DE" to both)).includedIn("US"))
+        assertEquals(setOf(8, 1, 2), TmdbWatchProvidersResponse(mapOf("US" to both)).includedIn("US"))
+        assertEquals(emptySet(), TmdbWatchProvidersResponse().includedIn("US"))
     }
 
     @Test

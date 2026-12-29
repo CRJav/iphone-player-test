@@ -71,6 +71,15 @@ class StageRulesTest {
     }
 
     @Test
+    fun aRowCountsWithTheHeightItIsDrawnWith() {
+        fun stops(vararg parts: Float) =
+            stageStops(listOf(580) + parts.map { drawnRowHeight(240, it) }, seen = 0, seenOffset = 0, upperHalf = 330)
+        assertEquals(listOf(0f, 250f, 490f), stops(1f, 0f, 1f), "closed, also while it is asked for again")
+        assertEquals(listOf(0f, 250f, 490f, 550f), stops(1f, 0.25f, 1f), "on its way")
+        assertEquals(listOf(0f, 250f, 490f, 730f), stops(1f, 1f, 1f))
+    }
+
+    @Test
     fun aSwipeNeverGoesBack() {
         val stops = listOf(-250f, 0f, 240f, 480f)
         assertEquals(0f, nextStop(stops, travel = 60f, isSwipe = false))
@@ -114,14 +123,16 @@ class StageRulesTest {
             front: Boolean = true,
             view: Boolean = true,
             trailer: Boolean = false,
-        ) = mayTopChange(changes, titles, calm, touched, preview, front, view, trailer)
+            voiceOver: Boolean = false,
+        ) = mayTopChange(changes, titles, calm, touched, preview, front, view, trailer, voiceOver)
 
         assertTrue(may())
         assertEquals(
-            List(8) { false },
+            List(9) { false },
             listOf(
                 may(changes = false), may(titles = 1), may(calm = true), may(touched = true),
                 may(preview = false), may(front = false), may(view = false), may(trailer = true),
+                may(voiceOver = true),
             ),
         )
     }

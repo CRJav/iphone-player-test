@@ -3,9 +3,11 @@
     <string name="service_pages_title">דפי שירותי סטרימינג</string>
     <string name="service_pages_description">פותח תיקייה של שירות סטרימינג כדף בסגנון השירות. נדרש מפתח TMDB. כבו כדי להחזיר את הדף הקודם.</string>
     <string name="service_row_continue_watching">המשך צפייה</string>
+    <string name="service_row_keep_watching">המשך צפייה</string>
     <string name="service_row_top10_films">10 הסרטים המובילים ב-%1$s</string>
     <string name="service_row_top10_shows">10 הסדרות המובילות ב-%1$s</string>
     <string name="service_row_popular">פופולרי ב-%1$s</string>
+    <string name="service_row_next_watch">הצפייה הבאה שלך</string>
     <string name="service_row_my_list">הרשימה שלי</string>
     <string name="service_row_new">יציאות חדשות ב-%1$s</string>
     <string name="service_row_own_series">סדרות של %1$s</string>
@@ -23,5 +25,10 @@
     <string name="service_label_rank_films">מקום %1$d בסרטים</string>
     <string name="service_label_rank_shows">מקום %1$d בסדרות</string>
     <string name="service_more_info">מידע נוסף</string>
+    <string name="service_section_also_like">אולי תאהבו גם</string>
+    <string name="service_section_suggested">הצעות</string>
+    <string name="service_section_related">קשורים</string>
+    <string name="service_section_extras">תוספות</string>
+    <string name="service_section_about">אודות</string>
     <string name="service_my_list_empty">כאן יופיעו כותרים שמורים שזמינים ב-%1$s.</string>
 </resources>

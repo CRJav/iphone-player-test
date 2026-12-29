@@ -111,7 +111,9 @@ internal fun mayTopChange(
     isInFront: Boolean,
     isTopInView: Boolean,
     hasTrailer: Boolean,
-): Boolean = changesByItself && titles > 1 && !calm && !wasTouched && mayPreview && isInFront && isTopInView && !hasTrailer
+    hasVoiceOver: Boolean,
+): Boolean = changesByItself && titles > 1 && !calm && !wasTouched && mayPreview && isInFront && isTopInView &&
+    !hasTrailer && !hasVoiceOver
 
 /** One title further for a swipe, never more. [position] in titles, [velocity] and the result in titles too. */
 internal fun topStep(position: Float, velocity: Float, last: Int): Float {

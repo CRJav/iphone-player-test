@@ -3,9 +3,11 @@
     <string name="service_pages_title">流媒体服务页面</string>
     <string name="service_pages_description">以该服务的风格打开流媒体服务文件夹。需要 TMDB 密钥。关闭即可恢复之前的页面。</string>
     <string name="service_row_continue_watching">继续观看</string>
+    <string name="service_row_keep_watching">接着看</string>
     <string name="service_row_top10_films">%1$s 十大电影</string>
     <string name="service_row_top10_shows">%1$s 十大剧集</string>
     <string name="service_row_popular">%1$s 热门内容</string>
+    <string name="service_row_next_watch">接下来看什么</string>
     <string name="service_row_my_list">我的片单</string>
     <string name="service_row_new">%1$s 上的新片</string>
     <string name="service_row_own_series">%1$s 自制剧集</string>
@@ -23,5 +25,10 @@
     <string name="service_label_rank_films">电影第 %1$d 名</string>
     <string name="service_label_rank_shows">剧集第 %1$d 名</string>
     <string name="service_more_info">更多信息</string>
+    <string name="service_section_also_like">你可能也喜欢</string>
+    <string name="service_section_suggested">推荐</string>
+    <string name="service_section_related">相关</string>
+    <string name="service_section_extras">花絮</string>
+    <string name="service_section_about">关于</string>
     <string name="service_my_list_empty">%1$s 上有的已保存作品会显示在这里。</string>
 </resources>
