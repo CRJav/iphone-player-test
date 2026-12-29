@@ -175,7 +175,7 @@ private fun StageText(
             height = if (isLow) 34.dp else 58.dp,
             style = serviceTextStyle(if (isLow) 22 else 30, FontWeight.Black, lineHeight = 1.05f),
         )
-        StageNews(news, settings, Modifier.padding(top = 6.dp))
+        StageNews(news, style, Modifier.padding(top = 6.dp))
         Text(
             text = continueLine(item).ifEmpty { serviceInfo(title, details) },
             modifier = Modifier.padding(top = 6.dp),

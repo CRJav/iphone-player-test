@@ -27,4 +27,17 @@ class PreviewChoiceTest {
         assertNull(choose(PreviewCandidate("a", 400, 100), isScrolling = true))
         assertNull(choose())
     }
+
+    @Test
+    fun anItemCountsAsInViewWithItsMiddle() {
+        val items = listOf(
+            PreviewCandidate("top", -400, 580),
+            PreviewCandidate("closed", 180, 0),
+            PreviewCandidate("row", 180, 300),
+            PreviewCandidate("next", 900, 300),
+        )
+        assertEquals(listOf("row"), centersInView(items, 0, 1000))
+        assertEquals(listOf("row", "next"), centersInView(items, 0, 1051))
+        assertEquals(listOf("top"), centersInView(listOf(PreviewCandidate("top", -290, 580)), 0, 800))
+    }
 }

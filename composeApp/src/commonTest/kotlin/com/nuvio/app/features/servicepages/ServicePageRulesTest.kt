@@ -53,6 +53,18 @@ class ServicePageRulesTest {
     }
 
     @Test
+    fun theFirstListRowHasTheLargeCardsAndKeepsThem() {
+        assertEquals("top10-films", largeRowOf(rows("continue" to ready("tmdb:1")), kept = null), "not Continue watching")
+        val withoutFilms = rows("top10-films" to ServiceRowState.Hidden, "top10-shows" to ready("tmdb:2"))
+        assertEquals("top10-shows", largeRowOf(withoutFilms, kept = null))
+        val filmsAreBack = rows("top10-films" to ready("tmdb:1"), "top10-shows" to ready("tmdb:2"))
+        assertEquals("top10-shows", largeRowOf(filmsAreBack, kept = "top10-shows"))
+        assertEquals("top10-shows", largeRowOf(withoutFilms, kept = "top10-films"), "a closed row can't keep them")
+        val closed = servicePageRows(StreamingService.HULU, "2026-12-29").map { ServicePageRow(it, ServiceRowState.Hidden) }
+        assertNull(largeRowOf(closed, kept = "popular"))
+    }
+
+    @Test
     fun aPendingPlayIsPressedOnceTheTitleCanBePlayed() {
         fun next(pending: Boolean = true, canPlay: Boolean, show: Boolean = false, episodes: Boolean = false, loading: Boolean) =
             pendingPlay(pending, canPlay, show, episodes, loading)

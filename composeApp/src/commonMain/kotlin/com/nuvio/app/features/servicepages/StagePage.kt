@@ -330,7 +330,7 @@ private fun StageRows(scope: ServicePageScope, settings: StagePageSettings, tab:
                 )
                 // Only Continue watching has something: the upper half is there from the start.
                 titles.isEmpty() -> Spacer(Modifier.height(sizes.top))
-                else -> StageTop(scope, settings, titles, topState, sizes.top, topTrailer, label)
+                else -> StageTop(scope, style, settings.top, titles, topState, sizes.top, topTrailer, label)
             }
         }
         items(rows, key = { it.row.id }, contentType = { "row" }) { pageRow ->

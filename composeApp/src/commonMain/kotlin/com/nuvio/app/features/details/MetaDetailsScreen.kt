@@ -1459,6 +1459,8 @@ internal fun MetaDetailsScreen(
                                                         onSaveClick = toggleSaved,
                                                         onSaveLongClick = openLibraryListPicker,
                                                         trailer = autoTrailer.takeUnless { isLeavingDetails || isTopLeaving },
+                                                        nextEpisode = seriesActionVideo
+                                                            .takeUnless { metaScreenSettingsUiState.blurUnwatchedEpisodes },
                                                         stretchPx = { heroStretchState.stretchPx },
                                                         onPictureHeight = { heroHeightPx.intValue = it },
                                                     ),

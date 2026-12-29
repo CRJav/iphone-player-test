@@ -20,4 +20,8 @@ internal fun previewKey(
     return candidates.sortedBy { it.offset }.minByOrNull { abs(it.offset + it.size / 2f - line) }?.key
 }
 
+/** The items whose middle is on the screen. A closed row has none. */
+internal fun centersInView(items: List<PreviewCandidate>, viewportStart: Int, viewportEnd: Int): List<String> =
+    items.filter { it.size > 0 && it.offset + it.size / 2 in viewportStart until viewportEnd }.map { it.key }
+
 private const val PREVIEW_LINE = 0.45f

@@ -5,18 +5,27 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -43,6 +52,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -59,6 +69,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
+import com.nuvio.app.core.ui.NuvioBackButton
 import com.nuvio.app.core.ui.NuvioLoadingIndicator
 import com.nuvio.app.features.collection.TmdbCollectionMediaType
 import com.nuvio.app.features.details.DetailTopState
@@ -439,7 +450,69 @@ internal fun ServicePosterPicture(title: MetaPreview, style: ServicePageStyle, m
     }
 }
 
+/** The way back and the name. A dark ground comes in behind them when the rows get there. */
+@Composable
+internal fun ServicePageBar(
+    style: ServicePageStyle,
+    listState: LazyListState,
+    topHeightPx: Float,
+    name: String,
+    onBack: () -> Unit,
+) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .drawBehind {
+                val scrolled = if (listState.firstVisibleItemIndex > 0) topHeightPx else listState.firstVisibleItemScrollOffset.toFloat()
+                val ground = ((scrolled / topHeightPx - 0.6f) / 0.3f).coerceIn(0f, 1f)
+                if (ground > 0f) drawRect(style.bar, alpha = 0.92f * ground)
+            }
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+            .height(SERVICE_BAR_HEIGHT)
+            .padding(horizontal = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        NuvioBackButton(
+            onClick = onBack,
+            containerColor = Color.Transparent,
+            contentColor = style.text,
+            buttonSize = 44.dp,
+        )
+        Text(
+            text = name,
+            modifier = Modifier.semantics { heading() },
+            style = serviceTextStyle(20, FontWeight.Bold).onPicture(),
+            color = style.text,
+            maxLines = 1,
+        )
+    }
+}
+
+/** A little larger under the finger; the cards beside it stay where they are. No trailer runs in these cards. */
+@Composable
+internal fun Modifier.growWhilePressed(calm: Boolean, grown: Float = 1.05f): Modifier {
+    if (calm) return this
+    var isPressed by remember { mutableStateOf(false) }
+    val scale = animateFloatAsState(if (isPressed) grown else 1f, tween(PRESS_MILLIS), label = "service_card_press")
+    return graphicsLayer {
+        scaleX = scale.value
+        scaleY = scale.value
+    }.pointerInput(Unit) {
+        awaitEachGesture {
+            awaitFirstDown(requireUnconsumed = false)
+            isPressed = true
+            try {
+                waitForUpOrCancellation()
+            } finally {
+                isPressed = false
+            }
+        }
+    }
+}
+
 internal val SERVICE_ROW_TITLE_HEIGHT = 56.dp
+internal val SERVICE_BAR_HEIGHT = 48.dp
 private const val TRAILER_FADE_MILLIS = 300
 private const val SLOT_MILLIS = 300
 private const val DOT_MILLIS = 300
+private const val PRESS_MILLIS = 200

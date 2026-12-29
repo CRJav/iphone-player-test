@@ -272,7 +272,6 @@ import com.nuvio.app.navigation.*
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
 import com.nuvio.app.features.servers.ServerRepository
-import com.nuvio.app.features.servicepages.hasPage
 import com.nuvio.app.features.servicepages.servicePageFor
 import com.nuvio.app.features.tmdb.TmdbSettingsRepository
 import kotlinx.coroutines.Dispatchers
@@ -2271,7 +2270,7 @@ internal fun MainAppContent(
                                             enabled = PlayerSettingsRepository.uiState.value.streamingServicePages,
                                             hasTmdbKey = TmdbSettingsRepository.effectiveApiKey().isNotBlank(),
                                         )
-                                    }?.takeIf { it.hasPage }
+                                    }
                                     navController.navigate(
                                         FolderDetailRoute(
                                             collectionId = collectionId,

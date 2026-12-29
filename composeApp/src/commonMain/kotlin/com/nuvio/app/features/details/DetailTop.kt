@@ -67,6 +67,11 @@ internal class DetailTopState(
      * surface may have an alpha of its own, so the picture has 1 minus the trailer's alpha.
      */
     val trailer: AutoTrailer?,
+    /**
+     * The episode Play leads to, as the title's own data has it. Null for a film, when it isn't among the episodes, and
+     * when the user wants the pictures of unwatched episodes blurred.
+     */
+    val nextEpisode: MetaVideo?,
     /** How far the list is pulled down at its top, in px, for `heroStretchHeight` and `heroStretchZoom`. */
     val stretchPx: () -> Float,
     /**

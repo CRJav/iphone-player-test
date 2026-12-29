@@ -30,6 +30,18 @@ internal fun topTitlesOf(rows: List<ServicePageRow>, count: Int = TOP_TITLES): L
     }
 }
 
+/**
+ * The id of the one row with large cards: the first list row that isn't closed. [kept] is the one that had them before
+ * and keeps them while it is there. Null when no such row is left.
+ */
+internal fun largeRowOf(rows: List<ServicePageRow>, kept: String?): String? {
+    val open = rows.filter {
+        it.row.kind != ServiceRowKind.CONTINUE_WATCHING && it.row.kind != ServiceRowKind.MY_LIST &&
+            it.state != ServiceRowState.Hidden
+    }.map { it.row.id }
+    return kept?.takeIf { it in open } ?: open.firstOrNull()
+}
+
 private fun <T> List<List<T>>.interleaved(): List<T> =
     (0 until (maxOfOrNull { it.size } ?: 0)).flatMap { index -> mapNotNull { it.getOrNull(index) } }
 

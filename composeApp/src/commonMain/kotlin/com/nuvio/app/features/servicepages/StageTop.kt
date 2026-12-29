@@ -64,21 +64,21 @@ import nuvio.composeapp.generated.resources.service_more_info
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The large pictures of a [StagePage]. One position moves everything: the pictures fade or slide, the text changes, the
+ * The large pictures on top of a page. One position moves everything: the pictures fade or slide, the text changes, the
  * small posters move up. It is read while drawing, so a swipe composes only the next title. The trailer is the lowest
  * thing and belongs to the title that stands.
  */
 @Composable
 internal fun StageTop(
     scope: ServicePageScope,
-    settings: StagePageSettings,
+    style: ServicePageStyle,
+    settings: StageTopSettings,
     titles: List<MetaPreview>,
     state: WideRowState,
     height: Dp,
     trailer: AutoTrailer?,
     label: @Composable (MetaPreview) -> String?,
 ) {
-    val style = settings.style
     val last = titles.lastIndex
     val widthPx = with(LocalDensity.current) { scope.width.toPx() }.coerceAtLeast(1f)
     SideEffect { state.fit(last.toFloat(), widthPx) }
@@ -149,8 +149,8 @@ internal fun StageTop(
                         contentDescription = null,
                         modifier = Modifier.matchParentSize().graphicsLayer {
                             val distance = index - state.position
-                            alpha = topPictureAlpha(distance, settings.topMovement) * (if (index == current) still() else 1f)
-                            if (settings.topMovement == StageTopMovement.SLIDE) {
+                            alpha = topPictureAlpha(distance, settings.movement) * (if (index == current) still() else 1f)
+                            if (settings.movement == StageTopMovement.SLIDE) {
                                 translationX = distance * size.width * towardsEnd
                             }
                         },
@@ -205,7 +205,7 @@ internal fun StageTop(
                 .padding(start = 18.dp, end = 18.dp, bottom = 44.dp)
                 .graphicsLayer { alpha = topTextAlpha(current - state.position) },
         ) {
-            StageNews(news, settings, Modifier.padding(bottom = 6.dp).clearAndSetSemantics { })
+            StageNews(news, style, Modifier.padding(bottom = 6.dp).clearAndSetSemantics { })
             ServiceTitleLogo(
                 logo = details?.logo ?: title.logo,
                 name = title.name,
@@ -223,7 +223,7 @@ internal fun StageTop(
                 overflow = TextOverflow.Ellipsis,
             )
             val text = details?.overview ?: title.description
-            if (settings.showsTopText && !text.isNullOrBlank()) {
+            if (settings.showsText && !text.isNullOrBlank()) {
                 Text(
                     text = text,
                     modifier = Modifier.padding(top = 5.dp),
@@ -243,12 +243,19 @@ internal fun StageTop(
                     onClick = { scope.onOpenFrom(STAGE_TOP, title.stableKey(), title, true) },
                     modifier = Modifier.widthIn(min = 120.dp),
                 )
-                if (settings.hasMoreInfo) {
-                    ServiceButton(
+                when (settings.moreInfo) {
+                    StageMoreInfo.NONE -> Unit
+                    StageMoreInfo.WITH_TEXT -> ServiceButton(
                         text = stringResource(Res.string.service_more_info),
                         icon = Icons.Rounded.Info,
                         color = style.quietButton,
                         onColor = style.text,
+                        style = style,
+                        onClick = { scope.onOpenFrom(STAGE_TOP, title.stableKey(), title, false) },
+                    )
+                    StageMoreInfo.ROUND -> StageRoundButton(
+                        icon = Icons.Rounded.Info,
+                        description = stringResource(Res.string.service_more_info),
                         style = style,
                         onClick = { scope.onOpenFrom(STAGE_TOP, title.stableKey(), title, false) },
                     )
@@ -261,8 +268,8 @@ internal fun StageTop(
 
 /** The line of news; nothing when there is none, or when the service has no such line. */
 @Composable
-internal fun StageNews(text: String?, settings: StagePageSettings, modifier: Modifier = Modifier) {
-    val color = settings.newsColor ?: return
+internal fun StageNews(text: String?, style: ServicePageStyle, modifier: Modifier = Modifier) {
+    val color = style.news ?: return
     if (text == null) return
     Text(
         text = text,

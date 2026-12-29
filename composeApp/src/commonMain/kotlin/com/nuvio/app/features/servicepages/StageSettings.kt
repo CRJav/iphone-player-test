@@ -18,16 +18,62 @@ internal enum class StageSelection {
 internal enum class StageTopMovement { CROSSFADE, SLIDE }
 
 /** What stands under the logo of a title page, in the service's order. */
-internal enum class StageTitlePart { NEWS, INFO, TEXT, BUTTONS }
+internal enum class StageTitlePart {
+    NEWS, INFO, TEXT,
+
+    /** The next episode of a show, whose picture takes the place of the title's, see [StageTitleEpisode]. */
+    EPISODE,
+    BUTTONS,
+}
 
 /** How a title page comes in. All of them fade out in the style's `openMillis`. */
 @Immutable
 internal sealed interface StageOpening {
-    /** First the ground covers the page, then the title fades in on it. */
-    data class ThroughBlack(val groundMillis: Int, val titleMillis: Int) : StageOpening
+    /** The text follows this long after the picture is there; 0: it comes with the picture. */
+    val textAfterMillis: Long
 
-    /** The picture grows from the size it has on the page; the text follows [textAfterMillis] later. */
-    data class PictureGrows(val growMillis: Int, val textAfterMillis: Long) : StageOpening
+    /** All of the title page fades in over the page. */
+    data class Fades(val millis: Int, override val textAfterMillis: Long) : StageOpening
+
+    /** First the ground covers the page, then the title fades in on it. */
+    data class ThroughBlack(
+        val groundMillis: Int,
+        val titleMillis: Int,
+        override val textAfterMillis: Long = 0L,
+    ) : StageOpening
+
+    /** The picture grows from the size it has on the page. */
+    data class PictureGrows(val growMillis: Int, override val textAfterMillis: Long) : StageOpening
+}
+
+/** The second button of the large pictures, which opens the title. */
+internal enum class StageMoreInfo { NONE, WITH_TEXT, ROUND }
+
+/** The large pictures of a page, see [StageTop]. */
+@Immutable
+internal data class StageTopSettings(
+    val movement: StageTopMovement = StageTopMovement.CROSSFADE,
+    /** The next titles stand at the lower right as small posters; else there are dots. */
+    val showsNextPosters: Boolean = false,
+    val showsText: Boolean = true,
+    val moreInfo: StageMoreInfo = StageMoreInfo.WITH_TEXT,
+)
+
+/** A title page over the service's page, see [StageTitleLayer] and [StageTitleTop]. */
+@Immutable
+internal data class StageTitleSettings(
+    val opening: StageOpening,
+    val parts: List<StageTitlePart>,
+    /** The buttons stand under each other in full width; else Play and round ones in one row. */
+    val stacksButtons: Boolean = false,
+    /** Of the stacked buttons Play is the lowest instead of the first. */
+    val playIsLowest: Boolean = false,
+    /** How far Play has come: a color that shows on the button. */
+    val playProgress: Color,
+    /** The title page has a dark shade of the picture's color instead of the style's own. */
+    val takesColorFromArt: Boolean = false,
+) {
+    val showsNextEpisode: Boolean get() = StageTitlePart.EPISODE in parts
 }
 
 /**
@@ -55,24 +101,13 @@ internal data class StagePageSettings(
     /** The rows that aren't at rest under the upper half are darker. */
     val dimsOtherRows: Boolean = false,
 
-    val topMovement: StageTopMovement = StageTopMovement.CROSSFADE,
-    /** The next titles stand at the lower right as small posters; else there are dots. */
-    val showsNextPosters: Boolean = false,
+    val top: StageTopSettings = StageTopSettings(),
     /** The top changes by itself until the first touch. */
     val changesByItself: Boolean = false,
-    val showsTopText: Boolean = true,
-    val hasMoreInfo: Boolean = true,
-    /** The color of the line of news, which holds only what the app knows; null: the service has none. */
-    val newsColor: Color? = null,
     /** With one there is no menu, only the service's name. */
     val tabs: List<ServicePageTab> = listOf(ServicePageTab.HOME),
 
-    val opening: StageOpening,
-    val titleParts: List<StageTitlePart>,
-    /** The title page's buttons stand under each other in full width; else Play and round ones in one row. */
-    val stacksTitleButtons: Boolean = false,
-    /** How far Play has come: a color that shows on the button. */
-    val playProgress: Color = style.progress,
+    val title: StageTitleSettings,
 ) {
     /** All rows of a page are equally high. There is room under the cards for the selected one to grow. */
     val rowHeight: Dp get() = STAGE_ROW_TITLE_HEIGHT + cardHeight + 14.dp
@@ -80,7 +115,7 @@ internal data class StagePageSettings(
 
 internal val STAGE_ROW_TITLE_HEIGHT = 44.dp
 
-/** Null for a service with another arrangement, or without a page yet. */
+/** Null for a service with another arrangement. */
 internal val StreamingService.stageSettings: StagePageSettings?
     get() = when (this) {
         StreamingService.HBO_MAX -> HboMaxSettings
@@ -97,9 +132,11 @@ private val HboMaxSettings = StagePageSettings(
     gap = 10,
     selection = StageSelection.LEFT_EDGE,
     hasFrame = true,
-    opening = StageOpening.ThroughBlack(groundMillis = 350, titleMillis = 350),
-    titleParts = listOf(StageTitlePart.INFO, StageTitlePart.TEXT, StageTitlePart.BUTTONS),
-    playProgress = Color(0xFF8A8690),
+    title = StageTitleSettings(
+        opening = StageOpening.ThroughBlack(groundMillis = 350, titleMillis = 350),
+        parts = listOf(StageTitlePart.INFO, StageTitlePart.TEXT, StageTitlePart.BUTTONS),
+        playProgress = Color(0xFF8A8690),
+    ),
 )
 
 private val ParamountPlusSettings = StagePageSettings(
@@ -109,12 +146,12 @@ private val ParamountPlusSettings = StagePageSettings(
     gap = 10,
     selection = StageSelection.LEFT_EDGE,
     grownCard = 1.08f,
-    showsNextPosters = true,
-    showsTopText = false,
-    hasMoreInfo = false,
-    newsColor = Color(0xFF4FD07A),
-    opening = StageOpening.ThroughBlack(groundMillis = 250, titleMillis = 350),
-    titleParts = listOf(StageTitlePart.NEWS, StageTitlePart.BUTTONS, StageTitlePart.INFO, StageTitlePart.TEXT),
+    top = StageTopSettings(showsNextPosters = true, showsText = false, moreInfo = StageMoreInfo.NONE),
+    title = StageTitleSettings(
+        opening = StageOpening.ThroughBlack(groundMillis = 250, titleMillis = 350),
+        parts = listOf(StageTitlePart.NEWS, StageTitlePart.BUTTONS, StageTitlePart.INFO, StageTitlePart.TEXT),
+        playProgress = ParamountPlusStyle.progress,
+    ),
 )
 
 private val PeacockSettings = StagePageSettings(
@@ -124,14 +161,14 @@ private val PeacockSettings = StagePageSettings(
     gap = 12,
     selection = StageSelection.WALKS,
     grownCard = 1.1f,
-    topMovement = StageTopMovement.SLIDE,
-    showsNextPosters = true,
+    top = StageTopSettings(movement = StageTopMovement.SLIDE, showsNextPosters = true, showsText = false),
     changesByItself = true,
-    showsTopText = false,
-    opening = StageOpening.ThroughBlack(groundMillis = 300, titleMillis = 700),
-    titleParts = listOf(StageTitlePart.INFO, StageTitlePart.TEXT, StageTitlePart.BUTTONS),
-    // Yellow wouldn't show on the yellow button.
-    playProgress = Color(0xFF8A5A00),
+    title = StageTitleSettings(
+        opening = StageOpening.ThroughBlack(groundMillis = 300, titleMillis = 700),
+        parts = listOf(StageTitlePart.INFO, StageTitlePart.TEXT, StageTitlePart.BUTTONS),
+        // Yellow wouldn't show on the yellow button.
+        playProgress = Color(0xFF8A5A00),
+    ),
 )
 
 private val PrimeVideoSettings = StagePageSettings(
@@ -144,10 +181,11 @@ private val PrimeVideoSettings = StagePageSettings(
     selection = StageSelection.WALKS,
     grownCard = 1.1f,
     dimsOtherRows = true,
-    newsColor = Color(0xFF6FDC9B),
     tabs = listOf(ServicePageTab.HOME, ServicePageTab.MOVIES, ServicePageTab.SHOWS),
-    opening = StageOpening.PictureGrows(growMillis = 500, textAfterMillis = 900L),
-    titleParts = listOf(StageTitlePart.NEWS, StageTitlePart.BUTTONS, StageTitlePart.INFO, StageTitlePart.TEXT),
-    stacksTitleButtons = true,
-    playProgress = Color(0xFF2E9E60),
+    title = StageTitleSettings(
+        opening = StageOpening.PictureGrows(growMillis = 500, textAfterMillis = 900L),
+        parts = listOf(StageTitlePart.NEWS, StageTitlePart.BUTTONS, StageTitlePart.INFO, StageTitlePart.TEXT),
+        stacksButtons = true,
+        playProgress = Color(0xFF2E9E60),
+    ),
 )

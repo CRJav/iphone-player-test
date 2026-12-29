@@ -3,13 +3,9 @@ package com.nuvio.app.features.servicepages
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -39,30 +35,24 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
-import com.nuvio.app.core.ui.NuvioBackButton
 import com.nuvio.app.core.ui.nuvioSafeBottomPadding
 import com.nuvio.app.core.ui.posterCardClickable
 import com.nuvio.app.features.home.MetaPreview
@@ -137,7 +127,7 @@ internal fun AppleTvPage(scope: ServicePageScope) {
                         Spacer(
                             Modifier
                                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
-                                .height(BAR_HEIGHT),
+                                .height(SERVICE_BAR_HEIGHT),
                         )
                         return@item
                     }
@@ -170,45 +160,7 @@ internal fun AppleTvPage(scope: ServicePageScope) {
                 }
             }
         }
-        AppleTvBar(style, listState, topHeightPx, service.title, scope.onBack)
-    }
-}
-
-/** The way back and the name. A dark ground comes in behind them when the rows get there. */
-@Composable
-private fun AppleTvBar(
-    style: ServicePageStyle,
-    listState: LazyListState,
-    topHeightPx: Float,
-    name: String,
-    onBack: () -> Unit,
-) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .drawBehind {
-                val scrolled = if (listState.firstVisibleItemIndex > 0) topHeightPx else listState.firstVisibleItemScrollOffset.toFloat()
-                val ground = ((scrolled / topHeightPx - 0.6f) / 0.3f).coerceIn(0f, 1f)
-                if (ground > 0f) drawRect(style.bar, alpha = 0.92f * ground)
-            }
-            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
-            .height(BAR_HEIGHT)
-            .padding(horizontal = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        NuvioBackButton(
-            onClick = onBack,
-            containerColor = Color.Transparent,
-            contentColor = style.text,
-            buttonSize = 44.dp,
-        )
-        Text(
-            text = name,
-            modifier = Modifier.semantics { heading() },
-            style = serviceTextStyle(20, FontWeight.Bold).onPicture(),
-            color = style.text,
-            maxLines = 1,
-        )
+        ServicePageBar(style, listState, topHeightPx, service.title, scope.onBack)
     }
 }
 
@@ -475,28 +427,6 @@ private fun AppleTvPosterCard(
     }
 }
 
-/** A little larger under the finger; the cards beside it stay where they are. No trailer runs in these cards. */
-@Composable
-private fun Modifier.growWhilePressed(calm: Boolean): Modifier {
-    if (calm) return this
-    var isPressed by remember { mutableStateOf(false) }
-    val scale = animateFloatAsState(if (isPressed) 1.05f else 1f, tween(PRESS_MILLIS), label = "service_card_press")
-    return graphicsLayer {
-        scaleX = scale.value
-        scaleY = scale.value
-    }.pointerInput(Unit) {
-        awaitEachGesture {
-            awaitFirstDown(requireUnconsumed = false)
-            isPressed = true
-            try {
-                waitForUpOrCancellation()
-            } finally {
-                isPressed = false
-            }
-        }
-    }
-}
-
 private enum class AppleTvCards(val cardWidth: Dp, val cardHeight: Dp) {
     CONTINUE(240.dp, 135.dp),
     POSTER(146.dp, 219.dp),
@@ -505,7 +435,6 @@ private enum class AppleTvCards(val cardWidth: Dp, val cardHeight: Dp) {
 private val ServiceRowKind.appleTvCards: AppleTvCards
     get() = if (this == ServiceRowKind.CONTINUE_WATCHING) AppleTvCards.CONTINUE else AppleTvCards.POSTER
 
-private val BAR_HEIGHT = 48.dp
 private val ROW_OVERLAP = 26.dp
 
 /** Room for a pressed card. */
@@ -513,4 +442,3 @@ private val ROW_END = 8.dp
 private const val CARD_GAP = 10
 private const val TOP_TEXT_MILLIS = 350
 private const val TOP_STILL_MILLIS = 250L
-private const val PRESS_MILLIS = 200

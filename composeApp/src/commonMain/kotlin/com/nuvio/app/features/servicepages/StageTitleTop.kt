@@ -47,6 +47,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
@@ -64,10 +65,14 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import com.nuvio.app.core.ui.collectMappedAsState
 import com.nuvio.app.core.ui.heroStretchHeight
 import com.nuvio.app.core.ui.heroStretchZoom
 import com.nuvio.app.features.details.DetailTopState
+import com.nuvio.app.features.details.MetaDetailsRepository
 import com.nuvio.app.features.home.MetaPreview
+import com.nuvio.app.features.home.components.HomePageColor
+import com.nuvio.app.features.home.components.HomePageColorEffect
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import nuvio.composeapp.generated.resources.Res
@@ -78,12 +83,14 @@ import nuvio.composeapp.generated.resources.service_row_my_list
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The opening of a title page over a [StagePage]: a large picture that gets dark while it scrolls away, and over its lower
+ * The opening of a title page, see [StageTitleLayer]: a large picture that gets dark while it scrolls away, and over its lower
  * half the logo and the service's parts in its own order. Without [page] the title is still loading: the same picture,
  * logo and text stand in the same places.
  *
  * [pictureGrowth] is how far the picture has grown from [pictureFrom] to its own height, [textAlpha] that of all text.
  * Where the style says so, everything but the logo and the buttons goes away some seconds after the trailer has begun.
+ *
+ * With [episode] the picture goes over to that of the next episode once it is due. [artColor] is told the picture's color.
  */
 @Composable
 internal fun StageTitleTop(
@@ -91,7 +98,8 @@ internal fun StageTitleTop(
     details: ServiceCardDetails?,
     page: DetailTopState?,
     playIsPending: Boolean,
-    settings: StagePageSettings,
+    style: ServicePageStyle,
+    settings: StageTitleSettings,
     news: String?,
     calm: Boolean,
     pageHeight: Dp,
@@ -99,14 +107,38 @@ internal fun StageTitleTop(
     pictureFrom: Dp,
     pictureGrowth: () -> Float,
     textAlpha: () -> Float,
+    episode: StageTitleEpisode? = null,
+    artColor: HomePageColor? = null,
 ) {
-    val style = settings.style
     val density = LocalDensity.current
     val height = minOf(style.titlePictureHeight, maxOf(pageHeight, 240.dp))
     val logoTop = height * (if (isPortrait) 0.53f else 0.3f)
     val stretchPx = page?.stretchPx ?: { 0f }
     val picture = title.banner ?: page?.meta?.background ?: title.poster ?: page?.meta?.poster
     val still = stillAlpha(page?.trailer)
+    var artPainter by remember(picture) { mutableStateOf<Painter?>(null) }
+    if (artColor != null) {
+        HomePageColorEffect(artColor, picture, artPainter, ART_GROUND)
+        // Only a picture whose color is there: until then the one before keeps its color.
+        val isKnown = picture != null && artColor.isKnown(picture)
+        LaunchedEffect(artColor, picture, isKnown) { if (isKnown) artColor.picture = picture }
+    }
+    val nextEpisode = if (episode != null) shownEpisode(page?.nextEpisode) else null
+    var hasEpisodePicture by remember(nextEpisode?.picture) { mutableStateOf(false) }
+    val showsEpisode = episode != null && episode.isDue && hasEpisodePicture &&
+        episode.change == TitlePictureChange.TO_EPISODE
+    val episodeAlpha = animateFloatAsState(
+        targetValue = if (showsEpisode) 1f else 0f,
+        animationSpec = tween(if (calm) CALM_FADE_MILLIS else EPISODE_FADE_MILLIS),
+        label = "service_title_episode",
+    )
+    if (episode != null) {
+        val isLoading by MetaDetailsRepository.uiState.collectMappedAsState { it.isLoading }
+        LaunchedEffect(episode, page != null, nextEpisode != null, isLoading) {
+            episode.update(hasEpisode = nextEpisode != null, isLoading = page == null || isLoading)
+        }
+        LaunchedEffect(episode, showsEpisode) { if (showsEpisode) episode.shown() }
+    }
     val shade = remember(style) {
         Brush.verticalGradient(
             0f to Color.Black.copy(alpha = 0.27f),
@@ -144,21 +176,33 @@ internal fun StageTitleTop(
     Box(Modifier.fillMaxWidth().onGloballyPositioned { topPx = it.positionInRoot().y }) {
         Box(Modifier.fillMaxWidth().heroStretchHeight(height, stretchPx).clipToBounds()) {
             PreviewSurface(page?.trailer, Modifier.fillMaxWidth().heroStretchHeight(height, stretchPx))
+            val picturePlace = Modifier
+                .fillMaxWidth()
+                .layout { measurable, constraints ->
+                    val from = pictureFrom.toPx()
+                    val now = (from + (height.toPx() - from) * pictureGrowth()).roundToInt()
+                    val placeable = measurable.measure(constraints.copy(minHeight = now, maxHeight = now))
+                    layout(placeable.width, now) { placeable.place(0, 0) }
+                }
+                .heroStretchZoom(stretchPx)
             AsyncImage(
                 model = picture,
                 contentDescription = null,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .layout { measurable, constraints ->
-                        val from = pictureFrom.toPx()
-                        val now = (from + (height.toPx() - from) * pictureGrowth()).roundToInt()
-                        val placeable = measurable.measure(constraints.copy(minHeight = now, maxHeight = now))
-                        layout(placeable.width, now) { placeable.place(0, 0) }
-                    }
-                    .heroStretchZoom(stretchPx)
-                    .graphicsLayer { alpha = still() },
+                modifier = picturePlace.graphicsLayer { alpha = still() },
                 contentScale = ContentScale.Crop,
+                onSuccess = { if (artColor != null) artPainter = it.painter },
             )
+            // No trailer plays where this one comes, so it may lie over the surface.
+            if (nextEpisode != null && episode?.change == TitlePictureChange.TO_EPISODE) {
+                AsyncImage(
+                    model = nextEpisode.picture,
+                    contentDescription = null,
+                    modifier = picturePlace.graphicsLayer { alpha = episodeAlpha.value },
+                    contentScale = ContentScale.Crop,
+                    onSuccess = { hasEpisodePicture = true },
+                    onError = { episode.failed() },
+                )
+            }
             Box(
                 Modifier.matchParentSize().background(shade).drawBehind {
                     val dark = (-topPx / DARK_AFTER.toPx()).coerceIn(0f, 1f)
@@ -198,9 +242,9 @@ internal fun StageTitleTop(
             }
             val showsOverview = page == null || page.showOverview
             val canGo = Modifier.graphicsLayer { alpha = quietAlpha.value }
-            settings.titleParts.forEach { part ->
+            settings.parts.forEach { part ->
                 when (part) {
-                    StageTitlePart.NEWS -> StageNews(news, settings, canGo.padding(top = 10.dp))
+                    StageTitlePart.NEWS -> StageNews(news, style, canGo.padding(top = 10.dp))
                     StageTitlePart.INFO -> if (showsOverview) {
                         Text(
                             text = serviceInfo(title, details, page?.meta),
@@ -222,10 +266,21 @@ internal fun StageTitleTop(
                             )
                         }
                     }
-                    StageTitlePart.BUTTONS -> if (settings.stacksTitleButtons) {
-                        StackedTitleButtons(page, playIsPending, settings)
+                    // Its line is kept free from the start, so that the buttons don't move.
+                    StageTitlePart.EPISODE -> if (episode?.isShow == true) {
+                        Text(
+                            text = nextEpisode?.line.orEmpty(),
+                            modifier = Modifier.padding(top = 10.dp).graphicsLayer { alpha = episodeAlpha.value },
+                            style = serviceTextStyle(14, FontWeight.SemiBold),
+                            color = style.progress,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    StageTitlePart.BUTTONS -> if (settings.stacksButtons) {
+                        StackedTitleButtons(page, playIsPending, style, settings)
                     } else {
-                        TitleButtonsInOneRow(page, playIsPending, settings)
+                        TitleButtonsInOneRow(page, playIsPending, style, settings)
                     }
                 }
             }
@@ -235,8 +290,12 @@ internal fun StageTitleTop(
 
 /** Play and the round ones beside it. */
 @Composable
-private fun TitleButtonsInOneRow(page: DetailTopState?, playIsPending: Boolean, settings: StagePageSettings) {
-    val style = settings.style
+private fun TitleButtonsInOneRow(
+    page: DetailTopState?,
+    playIsPending: Boolean,
+    style: ServicePageStyle,
+    settings: StageTitleSettings,
+) {
     if (page != null && !page.showActions) return
     Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         if (page == null && !playIsPending) {
@@ -245,13 +304,13 @@ private fun TitleButtonsInOneRow(page: DetailTopState?, playIsPending: Boolean, 
             ServicePlayButton(
                 page = page,
                 isStarting = playIsPending,
-                style = remember(settings) { settings.playStyle() },
+                style = remember(style, settings) { style.copy(progress = settings.playProgress) },
                 // The round ones keep their place beside a long label.
                 modifier = Modifier.weight(1f, fill = false).widthIn(min = 132.dp),
             )
         }
         page?.onStartOverClick?.let { onStartOver ->
-            RoundButton(
+            StageRoundButton(
                 icon = Icons.Rounded.Replay,
                 description = stringResource(Res.string.cw_action_start_from_beginning),
                 style = style,
@@ -259,7 +318,7 @@ private fun TitleButtonsInOneRow(page: DetailTopState?, playIsPending: Boolean, 
             )
         }
         if (page != null) {
-            RoundButton(
+            StageRoundButton(
                 icon = if (page.isSaved) Icons.Rounded.Check else Icons.Rounded.Add,
                 description = stringResource(Res.string.service_row_my_list),
                 style = style,
@@ -272,20 +331,15 @@ private fun TitleButtonsInOneRow(page: DetailTopState?, playIsPending: Boolean, 
 }
 
 @Composable
-private fun StackedTitleButtons(page: DetailTopState?, playIsPending: Boolean, settings: StagePageSettings) {
-    val style = settings.style
+private fun StackedTitleButtons(
+    page: DetailTopState?,
+    playIsPending: Boolean,
+    style: ServicePageStyle,
+    settings: StageTitleSettings,
+) {
     if (page != null && !page.showActions) return
     Column(Modifier.fillMaxWidth().padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-        if (page == null && !playIsPending) {
-            EmptyButton(style, Modifier.fillMaxWidth().height(44.dp))
-        } else {
-            ServicePlayButton(
-                page = page,
-                isStarting = playIsPending,
-                style = remember(settings) { settings.playStyle() },
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
+        if (!settings.playIsLowest) StackedPlayButton(page, playIsPending, style, settings)
         page?.onStartOverClick?.let { onStartOver ->
             ServiceButton(
                 text = stringResource(Res.string.cw_action_start_from_beginning),
@@ -311,10 +365,28 @@ private fun StackedTitleButtons(page: DetailTopState?, playIsPending: Boolean, s
                 onLongClick = page.onSaveLongClick,
             )
         }
+        if (settings.playIsLowest) StackedPlayButton(page, playIsPending, style, settings)
     }
 }
 
-private fun StagePageSettings.playStyle(): ServicePageStyle = style.copy(progress = playProgress)
+@Composable
+private fun StackedPlayButton(
+    page: DetailTopState?,
+    playIsPending: Boolean,
+    style: ServicePageStyle,
+    settings: StageTitleSettings,
+) {
+    if (page == null && !playIsPending) {
+        EmptyButton(style, Modifier.fillMaxWidth().height(44.dp))
+    } else {
+        ServicePlayButton(
+            page = page,
+            isStarting = playIsPending,
+            style = remember(style, settings) { style.copy(progress = settings.playProgress) },
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+}
 
 /** Says what a press on "My list" would do. */
 @Composable
@@ -328,9 +400,10 @@ private fun EmptyButton(style: ServicePageStyle, modifier: Modifier) {
     Box(modifier.clip(RoundedCornerShape(style.buttonRadius)).background(style.quietButton))
 }
 
+/** 44 dp, with [description] for VoiceOver. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun RoundButton(
+internal fun StageRoundButton(
     icon: ImageVector,
     description: String,
     style: ServicePageStyle,
@@ -351,6 +424,7 @@ private fun RoundButton(
     }
 }
 
+private const val EPISODE_FADE_MILLIS = 450
 private val LOGO_HEIGHT = 88.dp
 
 /** The picture is dark when this much has scrolled away. */

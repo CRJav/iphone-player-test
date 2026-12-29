@@ -60,6 +60,8 @@ internal fun ServiceWideRow(
     label: @Composable (ServiceRowItem) -> String?,
     onOpen: (ServiceRowItem) -> Unit,
     onLongClick: (ServiceRowItem) -> Unit,
+    /** Else only the line of facts stands under the row. */
+    showsText: Boolean = true,
 ) {
     val row = remember(screenWidth, items.size) {
         WideFirstRow(minOf(screenWidth, WIDE_ROW_MAX_WIDTH).value, items.size)
@@ -88,7 +90,7 @@ internal fun ServiceWideRow(
                 onLongClick = { onLongClick(item) },
             )
         }
-        WideCardText(items[selected], details, state, style)
+        WideCardText(items[selected], details, state, style, showsText)
     }
 }
 
@@ -98,12 +100,13 @@ private fun WideCardText(
     details: Map<ServiceTitleKey, ServiceCardDetails>,
     state: WideRowState,
     style: ServicePageStyle,
+    showsText: Boolean,
 ) {
     val known = item.title.serviceTitleKey()?.let { details[it] }
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .height(WIDE_CARD_TEXT_HEIGHT)
+            .height(if (showsText) WIDE_CARD_TEXT_HEIGHT else WIDE_CARD_INFO_HEIGHT)
             .graphicsLayer {
                 val position = state.position
                 alpha = (1f - abs(position - position.roundToInt()) * 3f).coerceIn(0f, 1f)
@@ -117,14 +120,16 @@ private fun WideCardText(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        Text(
-            text = known?.overview ?: item.title.description.orEmpty(),
-            modifier = Modifier.padding(top = 4.dp),
-            style = serviceTextStyle(14, lineHeight = 1.4f),
-            color = style.text,
-            maxLines = 3,
-            overflow = TextOverflow.Ellipsis,
-        )
+        if (showsText) {
+            Text(
+                text = known?.overview ?: item.title.description.orEmpty(),
+                modifier = Modifier.padding(top = 4.dp),
+                style = serviceTextStyle(14, lineHeight = 1.4f),
+                color = style.text,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 
@@ -243,3 +248,6 @@ private fun WideCard(
 
 /** An info line and three lines of text. */
 internal val WIDE_CARD_TEXT_HEIGHT = 92.dp
+
+/** The info line alone. */
+internal val WIDE_CARD_INFO_HEIGHT = 40.dp
