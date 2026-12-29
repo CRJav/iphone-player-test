@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="service_pages_title">Pagina’s van streamingdiensten</string>
+    <string name="service_pages_description">Opent de map van een streamingdienst als een pagina in de stijl van die dienst. Heeft een TMDB-sleutel nodig. Zet uit om de vorige pagina terug te krijgen.</string>
+    <string name="service_row_continue_watching">Verder kijken</string>
+    <string name="service_row_top10_films">Top 10 films op %1$s</string>
+    <string name="service_row_top10_shows">Top 10 series op %1$s</string>
+    <string name="service_row_popular">Populair op %1$s</string>
+    <string name="service_row_my_list">Mijn lijst</string>
+    <string name="service_row_new">Nieuwe releases op %1$s</string>
+    <string name="service_row_own_series">Series van %1$s</string>
+    <string name="service_row_because">Omdat je %1$s hebt gekeken</string>
+    <string name="service_genre_action_films">Actiefilms</string>
+    <string name="service_genre_comedy_films">Komische films</string>
+    <string name="service_genre_thriller_films">Thrillers</string>
+    <string name="service_genre_family_films">Familiefilms</string>
+    <string name="service_genre_drama_shows">Dramaseries</string>
+    <string name="service_genre_comedy_shows">Komische series</string>
+    <string name="service_genre_crime_shows">Misdaadseries</string>
+    <string name="service_genre_sci_fi_shows">Sciencefiction- en fantasyseries</string>
+    <string name="service_tab_shows">Series</string>
+    <string name="service_label_new">Nieuw</string>
+    <string name="service_label_rank_films">Nr. %1$d bij films</string>
+    <string name="service_label_rank_shows">Nr. %1$d bij series</string>
+    <string name="service_more_info">Meer info</string>
+    <string name="service_my_list_empty">Hier verschijnen opgeslagen titels die op %1$s staan.</string>
+</resources>

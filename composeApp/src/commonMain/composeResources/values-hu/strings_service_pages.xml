@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="service_pages_title">Streamingszolgáltatások oldalai</string>
+    <string name="service_pages_description">A streamingszolgáltatás mappáját az adott szolgáltatás stílusában nyitja meg. TMDB-kulcs szükséges. Kikapcsolva a korábbi oldal tér vissza.</string>
+    <string name="service_row_continue_watching">Nézés folytatása</string>
+    <string name="service_row_top10_films">Top 10 film itt: %1$s</string>
+    <string name="service_row_top10_shows">Top 10 sorozat itt: %1$s</string>
+    <string name="service_row_popular">Népszerű itt: %1$s</string>
+    <string name="service_row_my_list">Saját listám</string>
+    <string name="service_row_new">Új megjelenések itt: %1$s</string>
+    <string name="service_row_own_series">%1$s-sorozatok</string>
+    <string name="service_row_because">Mert megnézted: %1$s</string>
+    <string name="service_genre_action_films">Akciófilmek</string>
+    <string name="service_genre_comedy_films">Vígjátékok</string>
+    <string name="service_genre_thriller_films">Thrillerek</string>
+    <string name="service_genre_family_films">Családi filmek</string>
+    <string name="service_genre_drama_shows">Drámasorozatok</string>
+    <string name="service_genre_comedy_shows">Vígjátéksorozatok</string>
+    <string name="service_genre_crime_shows">Krimisorozatok</string>
+    <string name="service_genre_sci_fi_shows">Sci-fi és fantasy sorozatok</string>
+    <string name="service_tab_shows">Sorozatok</string>
+    <string name="service_label_new">Új</string>
+    <string name="service_label_rank_films">%1$d. a filmek között</string>
+    <string name="service_label_rank_shows">%1$d. a sorozatok között</string>
+    <string name="service_more_info">További információ</string>
+    <string name="service_my_list_empty">Itt jelennek meg a mentett címek, amelyek elérhetők itt: %1$s.</string>
+</resources>

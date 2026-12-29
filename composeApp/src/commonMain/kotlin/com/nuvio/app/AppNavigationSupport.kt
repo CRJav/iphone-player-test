@@ -96,7 +96,8 @@ internal fun disposeRouteResources(route: AppRoute) {
                 .getOrNull()
                 ?.let(::disposeCollectionEditorPage)
         }
-        is FolderDetailRoute -> FolderDetailRepository.clear()
+        // A service page doesn't use it: clearing would empty a folder that is still open elsewhere.
+        is FolderDetailRoute -> if (route.servicePage == null) FolderDetailRepository.clear()
         else -> Unit
     }
 }

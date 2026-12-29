@@ -1833,7 +1833,7 @@ private fun Double.formatRating(): String =
 
 private fun Int.formatRuntime(): String = "${this}m"
 
-private fun List<TmdbMovieReleaseDateCountry>.selectMovieAgeRating(normalizedLanguage: String): String? {
+internal fun List<TmdbMovieReleaseDateCountry>.selectMovieAgeRating(normalizedLanguage: String): String? {
     val preferredRegions = preferredAgeRatingRegions(normalizedLanguage)
     val byRegion = associateBy { it.iso31661?.uppercase() }
     preferredRegions.forEach { region ->
@@ -1850,7 +1850,7 @@ private fun List<TmdbMovieReleaseDateCountry>.selectMovieAgeRating(normalizedLan
         .firstOrNull(String::isNotBlank)
 }
 
-private fun List<TmdbTvContentRating>.selectTvAgeRating(normalizedLanguage: String): String? {
+internal fun List<TmdbTvContentRating>.selectTvAgeRating(normalizedLanguage: String): String? {
     val preferredRegions = preferredAgeRatingRegions(normalizedLanguage)
     val byRegion = associateBy { it.iso31661?.uppercase() }
     preferredRegions.forEach { region ->
@@ -1904,12 +1904,12 @@ private data class TmdbDetailsResponse(
 )
 
 @Serializable
-private data class TmdbVideosResponse(
+internal data class TmdbVideosResponse(
     val results: List<TmdbVideoResult> = emptyList(),
 )
 
 @Serializable
-private data class TmdbVideoResult(
+internal data class TmdbVideoResult(
     val id: String? = null,
     val key: String? = null,
     val name: String? = null,
@@ -1921,7 +1921,7 @@ private data class TmdbVideoResult(
     @SerialName("iso_639_1") val iso6391: String? = null,
 )
 
-private fun TmdbVideoResult.toMetaTrailer(
+internal fun TmdbVideoResult.toMetaTrailer(
     seasonNumber: Int?,
     displayName: String?,
 ): MetaTrailer {
@@ -1945,7 +1945,7 @@ private fun TmdbVideoResult.toMetaTrailer(
 }
 
 @Serializable
-private data class TmdbNamedItem(
+internal data class TmdbNamedItem(
     val name: String? = null,
 )
 
@@ -2043,28 +2043,28 @@ private data class TmdbCrewMember(
 )
 
 @Serializable
-private data class TmdbMovieReleaseDatesResponse(
+internal data class TmdbMovieReleaseDatesResponse(
     val results: List<TmdbMovieReleaseDateCountry> = emptyList(),
 )
 
 @Serializable
-private data class TmdbMovieReleaseDateCountry(
+internal data class TmdbMovieReleaseDateCountry(
     @SerialName("iso_3166_1") val iso31661: String? = null,
     @SerialName("release_dates") val releaseDates: List<TmdbReleaseDate> = emptyList(),
 )
 
 @Serializable
-private data class TmdbReleaseDate(
+internal data class TmdbReleaseDate(
     val certification: String? = null,
 )
 
 @Serializable
-private data class TmdbTvContentRatingsResponse(
+internal data class TmdbTvContentRatingsResponse(
     val results: List<TmdbTvContentRating> = emptyList(),
 )
 
 @Serializable
-private data class TmdbTvContentRating(
+internal data class TmdbTvContentRating(
     @SerialName("iso_3166_1") val iso31661: String? = null,
     val rating: String? = null,
 )

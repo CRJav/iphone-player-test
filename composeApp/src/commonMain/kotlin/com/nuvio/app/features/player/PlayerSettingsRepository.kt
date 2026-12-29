@@ -36,6 +36,8 @@ data class PlayerSettingsUiState(
     val useLegacyPlayerLayout: Boolean = false,
     /** iPhone only, see [usesNewPlayerDesign]. */
     val newPlayerDesign: Boolean = true,
+    /** iPhone only, see [com.nuvio.app.features.servicepages.servicePageFor]. */
+    val streamingServicePages: Boolean = true,
     val showLoadingOverlay: Boolean = true,
     val showPlayerLoadingStatus: Boolean = true,
     val pauseOverlayEnabled: Boolean = true,
@@ -158,6 +160,7 @@ object PlayerSettingsRepository {
     private var hasLoaded = false
     private var useLegacyPlayerLayout = false
     private var newPlayerDesign = true
+    private var streamingServicePages = true
     private var showLoadingOverlay = true
     private var showPlayerLoadingStatus = true
     private var pauseOverlayEnabled = true
@@ -267,6 +270,7 @@ object PlayerSettingsRepository {
         hasLoaded = false
         useLegacyPlayerLayout = false
         newPlayerDesign = true
+        streamingServicePages = true
         showLoadingOverlay = true
         showPlayerLoadingStatus = true
         pauseOverlayEnabled = true
@@ -370,6 +374,7 @@ object PlayerSettingsRepository {
         hasLoaded = true
         useLegacyPlayerLayout = PlayerSettingsStorage.loadUseLegacyPlayerLayout() ?: false
         newPlayerDesign = PlayerSettingsStorage.loadNewPlayerDesign() ?: true
+        streamingServicePages = PlayerSettingsStorage.loadStreamingServicePages() ?: true
         showLoadingOverlay = PlayerSettingsStorage.loadShowLoadingOverlay() ?: true
         showPlayerLoadingStatus = PlayerSettingsStorage.loadShowPlayerLoadingStatus() ?: true
         pauseOverlayEnabled = PlayerSettingsStorage.loadPauseOverlayEnabled() ?: true
@@ -579,6 +584,14 @@ object PlayerSettingsRepository {
         newPlayerDesign = enabled
         publish()
         PlayerSettingsStorage.saveNewPlayerDesign(enabled)
+    }
+
+    fun setStreamingServicePages(enabled: Boolean) {
+        ensureLoaded()
+        if (streamingServicePages == enabled) return
+        streamingServicePages = enabled
+        publish()
+        PlayerSettingsStorage.saveStreamingServicePages(enabled)
     }
 
     fun setShowLoadingOverlay(enabled: Boolean) {
@@ -1486,6 +1499,7 @@ object PlayerSettingsRepository {
         _uiState.value = PlayerSettingsUiState(
             useLegacyPlayerLayout = useLegacyPlayerLayout,
             newPlayerDesign = newPlayerDesign,
+            streamingServicePages = streamingServicePages,
             showLoadingOverlay = showLoadingOverlay,
             showPlayerLoadingStatus = showPlayerLoadingStatus,
             pauseOverlayEnabled = pauseOverlayEnabled,

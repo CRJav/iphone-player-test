@@ -9,6 +9,7 @@ import com.nuvio.app.features.home.PosterShape
 import com.nuvio.app.features.tmdb.TmdbSettingsRepository
 import com.nuvio.app.features.tmdb.buildTmdbUrl
 import com.nuvio.app.features.tmdb.normalizeTmdbLanguage
+import io.ktor.http.encodeURLParameter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
@@ -289,6 +290,16 @@ object TmdbCollectionSourceResolver {
             page = page,
             filters = filters,
         )
+        return discover(mediaType, query, apiKey, page)
+    }
+
+    /** Sends a query made by [buildDiscoverQuery]. */
+    internal suspend fun discover(
+        mediaType: TmdbCollectionMediaType,
+        query: Map<String, String>,
+        apiKey: String = TmdbSettingsRepository.effectiveApiKey(),
+        page: Int = 1,
+    ): CatalogPage {
         val endpoint = when (mediaType) {
             TmdbCollectionMediaType.MOVIE -> "discover/movie"
             TmdbCollectionMediaType.TV -> "discover/tv"
@@ -308,6 +319,18 @@ object TmdbCollectionSourceResolver {
         )
     }
 
+    /** The titles TMDB finds for [name], in English, each with its name in its own language. */
+    internal suspend fun searchTitles(mediaType: TmdbCollectionMediaType, name: String): List<TmdbNamedTitle> {
+        val body = fetch<TmdbDiscoverResponse>(
+            endpoint = "search/${mediaType.value}",
+            apiKey = TmdbSettingsRepository.effectiveApiKey(),
+            query = mapOf("query" to name.encodeURLParameter(), "language" to "en-US"),
+        ) ?: error(getString(Res.string.collections_tmdb_discover_no_data))
+        return body.results.orEmpty().mapNotNull { item ->
+            item.toPreview(mediaType)?.let { TmdbNamedTitle(it, item.originalTitle ?: item.originalName) }
+        }
+    }
+
     internal fun buildDiscoverQuery(
         source: CollectionSource,
         sourceType: TmdbCollectionSourceType,
@@ -315,6 +338,7 @@ object TmdbCollectionSourceResolver {
         language: String,
         page: Int,
         filters: TmdbCollectionFilters,
+        monetizationTypes: String = "flatrate|free|ads|rent|buy",
     ): Map<String, String> {
         val sortBy = when (mediaType) {
             TmdbCollectionMediaType.MOVIE -> movieSort(source.sortBy)
@@ -345,7 +369,7 @@ object TmdbCollectionSourceResolver {
                 putIfNotBlank("without_watch_providers", withoutWatchProviders)
                 put("watch_region", filters.watchRegion?.takeIf { it.isNotBlank() } ?: "US")
                 if (withWatchProviders != null) {
-                    put("with_watch_monetization_types", "flatrate|free|ads|rent|buy")
+                    put("with_watch_monetization_types", monetizationTypes)
                 }
             }
             putIfNotBlank("year", filters.year?.takeIf { mediaType == TmdbCollectionMediaType.MOVIE }?.toString())
@@ -559,6 +583,9 @@ object TmdbCollectionSourceResolver {
             else -> sortBy
         }
 }
+
+/** A title TMDB found by name. */
+internal data class TmdbNamedTitle(val title: MetaPreview, val originalName: String?)
 
 private fun MutableMap<String, String>.putIfNotBlank(key: String, value: String?) {
     if (!value.isNullOrBlank()) {

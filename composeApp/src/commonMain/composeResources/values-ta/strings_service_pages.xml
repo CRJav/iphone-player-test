@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="service_pages_title">ஸ்ட்ரீமிங் சேவைப் பக்கங்கள்</string>
+    <string name="service_pages_description">ஸ்ட்ரீமிங் சேவையின் கோப்புறையை அந்தச் சேவையின் பாணியில் ஒரு பக்கமாகத் திறக்கும். TMDB விசை தேவை. முந்தைய பக்கத்தைப் பெற அணைக்கவும்.</string>
+    <string name="service_row_continue_watching">தொடர்ந்து பார்க்க</string>
+    <string name="service_row_top10_films">%1$s இல் முதல் 10 படங்கள்</string>
+    <string name="service_row_top10_shows">%1$s இல் முதல் 10 தொடர்கள்</string>
+    <string name="service_row_popular">%1$s இல் பிரபலமானவை</string>
+    <string name="service_row_my_list">எனது பட்டியல்</string>
+    <string name="service_row_new">%1$s இல் புதிய வெளியீடுகள்</string>
+    <string name="service_row_own_series">%1$s வழங்கும் தொடர்கள்</string>
+    <string name="service_row_because">நீங்கள் %1$s பார்த்ததால்</string>
+    <string name="service_genre_action_films">அதிரடிப் படங்கள்</string>
+    <string name="service_genre_comedy_films">நகைச்சுவைப் படங்கள்</string>
+    <string name="service_genre_thriller_films">திரில்லர் படங்கள்</string>
+    <string name="service_genre_family_films">குடும்பப் படங்கள்</string>
+    <string name="service_genre_drama_shows">நாடகத் தொடர்கள்</string>
+    <string name="service_genre_comedy_shows">நகைச்சுவைத் தொடர்கள்</string>
+    <string name="service_genre_crime_shows">குற்றத் தொடர்கள்</string>
+    <string name="service_genre_sci_fi_shows">அறிபுனை மற்றும் கற்பனைத் தொடர்கள்</string>
+    <string name="service_tab_shows">தொடர்கள்</string>
+    <string name="service_label_new">புதியது</string>
+    <string name="service_label_rank_films">திரைப்படங்களில் #%1$d</string>
+    <string name="service_label_rank_shows">தொடர்களில் #%1$d</string>
+    <string name="service_more_info">மேலும் தகவல்</string>
+    <string name="service_my_list_empty">%1$s இல் உள்ள சேமித்த தலைப்புகள் இங்கே தோன்றும்.</string>
+</resources>

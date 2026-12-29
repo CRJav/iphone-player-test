@@ -99,6 +99,7 @@ fun DetailActionButtons(
     modifier: Modifier = Modifier,
     playLabel: String = stringResource(Res.string.action_play),
     playEnabled: Boolean = true,
+    showPlay: Boolean = true,
     secondaryActions: List<DetailSecondaryAction> = emptyList(),
     isTablet: Boolean = false,
     onPlayClick: () -> Unit = {},
@@ -117,7 +118,7 @@ fun DetailActionButtons(
             .fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Surface(
+        if (showPlay) Surface(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(buttonHeight),
@@ -190,9 +191,10 @@ fun DetailActionButtons(
     }
 }
 
+/** [showPlay] and [shownAbove]: a page opening of its own already has Play and these small buttons, see DetailTop. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun DetailActions(
+internal fun DetailActions(
     playLabel: String,
     playEnabled: Boolean,
     isSaved: Boolean,
@@ -206,6 +208,8 @@ fun DetailActions(
     onWatchedClick: () -> Unit,
     onSaveClick: () -> Unit,
     onSaveLongClick: (() -> Unit)?,
+    showPlay: Boolean = true,
+    shownAbove: Set<DetailSmallButton> = emptySet(),
 ) {
     // The Calendar bell (Live TV): on = the show's new episodes are on your Calendar.
     val bellTarget by CalendarBellHost.target.collectAsState()
@@ -216,12 +220,13 @@ fun DetailActions(
     DetailActionButtons(
         playLabel = if (playEnabled) playLabel else stringResource(Res.string.playback_unavailable),
         playEnabled = playEnabled,
+        showPlay = showPlay,
         secondaryActions = detailSmallButtons(
             canStartOver = playEnabled && onStartOverClick != null,
             canDownload = downloadAction != null,
             canShuffle = onShuffleClick != null,
             hasCalendarBell = bellTarget != null,
-        ).mapNotNull { button ->
+        ).filterNot { it in shownAbove }.mapNotNull { button ->
             when (button) {
                 DetailSmallButton.START_OVER -> onStartOverClick?.let { onClick ->
                     DetailSecondaryAction(

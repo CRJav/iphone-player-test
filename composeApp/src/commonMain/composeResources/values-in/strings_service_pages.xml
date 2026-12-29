@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="service_pages_title">Halaman layanan streaming</string>
+    <string name="service_pages_description">Membuka folder layanan streaming sebagai halaman dengan gaya layanan tersebut. Memerlukan kunci TMDB. Matikan untuk mengembalikan halaman sebelumnya.</string>
+    <string name="service_row_continue_watching">Lanjutkan Menonton</string>
+    <string name="service_row_top10_films">10 film teratas di %1$s</string>
+    <string name="service_row_top10_shows">10 serial teratas di %1$s</string>
+    <string name="service_row_popular">Populer di %1$s</string>
+    <string name="service_row_my_list">Daftar Saya</string>
+    <string name="service_row_new">Rilis baru di %1$s</string>
+    <string name="service_row_own_series">Serial dari %1$s</string>
+    <string name="service_row_because">Karena Anda menonton %1$s</string>
+    <string name="service_genre_action_films">Film aksi</string>
+    <string name="service_genre_comedy_films">Film komedi</string>
+    <string name="service_genre_thriller_films">Film thriller</string>
+    <string name="service_genre_family_films">Film keluarga</string>
+    <string name="service_genre_drama_shows">Serial drama</string>
+    <string name="service_genre_comedy_shows">Serial komedi</string>
+    <string name="service_genre_crime_shows">Serial kriminal</string>
+    <string name="service_genre_sci_fi_shows">Serial fiksi ilmiah dan fantasi</string>
+    <string name="service_tab_shows">Serial</string>
+    <string name="service_label_new">Baru</string>
+    <string name="service_label_rank_films">No. %1$d di Film</string>
+    <string name="service_label_rank_shows">No. %1$d di Serial</string>
+    <string name="service_more_info">Info lainnya</string>
+    <string name="service_my_list_empty">Judul tersimpan yang ada di %1$s muncul di sini.</string>
+    <plurals name="details_season_count">
+        <item quantity="other">%1$d musim</item>
+    </plurals>
+</resources>

@@ -23,6 +23,7 @@ actual object PlayerSettingsStorage {
     private const val showLoadingOverlayKey = "show_loading_overlay"
     private const val showPlayerLoadingStatusKey = "show_player_loading_status"
     private const val newPlayerDesignKey = "new_player_design"
+    private const val streamingServicePagesKey = "streaming_service_pages"
     private const val pauseOverlayEnabledKey = "pause_overlay_enabled"
     private const val showParentalGuideKey = "show_parental_guide"
     private const val resizeModeKey = "resize_mode"
@@ -128,6 +129,7 @@ actual object PlayerSettingsStorage {
     private const val iosGammaKey = "ios_gamma"
     private val syncKeys = listOf(
         newPlayerDesignKey,
+        streamingServicePagesKey,
         showLoadingOverlayKey,
         showPlayerLoadingStatusKey,
         pauseOverlayEnabledKey,
@@ -280,6 +282,12 @@ actual object PlayerSettingsStorage {
 
     actual fun saveNewPlayerDesign(enabled: Boolean) {
         saveBoolean(newPlayerDesignKey, enabled)
+    }
+
+    actual fun loadStreamingServicePages(): Boolean? = loadBoolean(streamingServicePagesKey)
+
+    actual fun saveStreamingServicePages(enabled: Boolean) {
+        saveBoolean(streamingServicePagesKey, enabled)
     }
 
     actual fun loadShowPlayerLoadingStatus(): Boolean? = loadBoolean(showPlayerLoadingStatusKey)
@@ -1348,6 +1356,7 @@ actual object PlayerSettingsStorage {
 
     actual fun exportToSyncPayload(): JsonObject = buildJsonObject {
         loadNewPlayerDesign()?.let { put(newPlayerDesignKey, encodeSyncBoolean(it)) }
+        loadStreamingServicePages()?.let { put(streamingServicePagesKey, encodeSyncBoolean(it)) }
         loadShowLoadingOverlay()?.let { put(showLoadingOverlayKey, encodeSyncBoolean(it)) }
         loadShowPlayerLoadingStatus()?.let { put(showPlayerLoadingStatusKey, encodeSyncBoolean(it)) }
         loadPauseOverlayEnabled()?.let { put(pauseOverlayEnabledKey, encodeSyncBoolean(it)) }
@@ -1458,6 +1467,7 @@ actual object PlayerSettingsStorage {
 
         payload.decodeSyncBoolean(showLoadingOverlayKey)?.let(::saveShowLoadingOverlay)
         payload.decodeSyncBoolean(newPlayerDesignKey)?.let(::saveNewPlayerDesign)
+        payload.decodeSyncBoolean(streamingServicePagesKey)?.let(::saveStreamingServicePages)
         payload.decodeSyncBoolean(showPlayerLoadingStatusKey)?.let(::saveShowPlayerLoadingStatus)
         payload.decodeSyncBoolean(pauseOverlayEnabledKey)?.let(::savePauseOverlayEnabled)
         payload.decodeSyncBoolean(showParentalGuideKey)?.let(::saveShowParentalGuide)

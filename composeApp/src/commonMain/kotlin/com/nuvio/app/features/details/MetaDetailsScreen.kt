@@ -209,7 +209,7 @@ private val watchedMarkerDiagnosticLog = Logger.withTag("WatchedMarkerDiag")
 
 @Composable
 @OptIn(ExperimentalSharedTransitionApi::class)
-fun MetaDetailsScreen(
+internal fun MetaDetailsScreen(
     type: String,
     id: String,
     onBack: () -> Unit,
@@ -223,6 +223,8 @@ fun MetaDetailsScreen(
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
     modifier: Modifier = Modifier,
     episodeFocus: DetailEpisodeFocus? = null,
+    /** Another opening instead of the page's own; null is the usual page. */
+    top: DetailTop? = null,
 ) {
     val playbackAvailability = rememberPlaybackAvailability()
     val shuffleProfile by remember {
@@ -516,6 +518,8 @@ fun MetaDetailsScreen(
                 .background(MaterialTheme.colorScheme.background),
         ) {
             when {
+            top != null && displayedMeta == null && uiState.errorMessage == null -> top.loading()
+
             displayedMeta == null && uiState.isLoading -> {
                 NuvioLoadingIndicator(
                     modifier = Modifier.align(Alignment.Center),
@@ -781,6 +785,7 @@ fun MetaDetailsScreen(
                 var trailerErrorMessage by remember(meta.id) { mutableStateOf<String?>(null) }
                 var trailerRequestToken by remember(meta.id) { mutableIntStateOf(0) }
                 var isLeavingDetails by remember(meta.id) { mutableStateOf(false) }
+                val isTopLeaving = top?.isLeaving == true
                 val heroTrailerCandidate = remember(meta.trailers) {
                     selectHeroTrailer(
                         meta.trailers.filter { AppFeaturePolicy.youTubeTrailerPlaybackEnabled || it.url != null },
@@ -989,6 +994,28 @@ fun MetaDetailsScreen(
                             }
                         }
                     }
+                val playProgress = if (
+                    top != null &&
+                    primaryActionResumes(
+                        shufflePoolEmpty = shufflePoolEmpty,
+                        isSeriesLike = meta.type == "series" || hasEpisodes,
+                        seriesAction = seriesAction,
+                        hasUnfinishedMovieProgress = movieProgress != null,
+                    )
+                ) {
+                    if (seriesAction != null && (meta.type == "series" || hasEpisodes)) {
+                        watchProgressUiState.progressForVideo(
+                            videoId = primaryVideoId,
+                            parentMetaId = meta.id,
+                            seasonNumber = seriesAction.seasonNumber,
+                            episodeNumber = seriesAction.episodeNumber,
+                        )?.progressFraction
+                    } else {
+                        movieProgress?.progressFraction
+                    }
+                } else {
+                    null
+                }
                 val manualPlayHandler = onPlayManually
                 val showManualPlayOption = manualPlayHandler != null && StreamAutoPlayPolicy.isEffectivelyEnabled(playerSettingsUiState)
                 val onPrimaryPlayLongClick: (() -> Unit)? = manualPlayHandler
@@ -1161,7 +1188,7 @@ fun MetaDetailsScreen(
                     trailer = heroTrailerCandidate,
                     onScreen = {
                         deferredMetaWorkAllowed && phoneLayout && selectedTrailer == null &&
-                            !isLeavingDetails && !isHeroCollapsed.value
+                            !isLeavingDetails && !isTopLeaving && !isHeroCollapsed.value
                     },
                 )
                 val heroTrailerShowing = if (AutoTrailers.available) autoTrailer.showing else heroTrailerReady
@@ -1181,7 +1208,8 @@ fun MetaDetailsScreen(
                     val colorScheme = MaterialTheme.colorScheme
                     val useTabletLayout = minOf(maxWidth, maxHeight) >= 600.dp
                     SideEffect { phoneLayout = !useTabletLayout }
-                    val sectionSettings = if (useTabletLayout) {
+                    val phoneTop = top.takeUnless { useTabletLayout }
+                    val sectionSettings = if (useTabletLayout || phoneTop != null) {
                         metaScreenSettingsUiState.copy(
                             items = metaScreenSettingsUiState.items.filterNot { it.key in tabletHeroSectionKeys },
                         )
@@ -1240,7 +1268,11 @@ fun MetaDetailsScreen(
                     val contentHorizontalPadding = if (isTablet) 32.dp else 18.dp
                     val contentMaxWidth = detailTabletContentMaxWidth(maxWidth, isTablet)
                     val backdropUrl = meta.background ?: meta.poster
-                    val backgroundMode = metaScreenSettingsUiState.backgroundMode
+                    val backgroundMode = if (phoneTop == null) {
+                        metaScreenSettingsUiState.backgroundMode
+                    } else {
+                        MetaScreenBackgroundMode.Normal
+                    }
                     val cinematicBackground = backgroundMode == MetaScreenBackgroundMode.Cinematic &&
                         !backdropUrl.isNullOrBlank()
                     val cinematicBackdrop = rememberArtworkBackdrop(
@@ -1400,6 +1432,76 @@ fun MetaDetailsScreen(
                                                     null
                                                 },
                                             )
+                                        } else if (phoneTop != null) {
+                                            // One item with what is left of the buttons and the overview: the first
+                                            // section stays the list's second item.
+                                            Column(modifier = Modifier.fillMaxWidth()) {
+                                                val showActions = isSectionEnabled(MetaScreenSectionKey.ACTIONS)
+                                                val showOverview = isSectionEnabled(MetaScreenSectionKey.OVERVIEW)
+                                                val leftoverMaxWidth = if (isTablet) contentMaxWidth else Dp.Unspecified
+                                                phoneTop.content(
+                                                    DetailTopState(
+                                                        meta = meta,
+                                                        showActions = showActions,
+                                                        showOverview = showOverview,
+                                                        playLabel = if (isPrimaryPlayEnabled) {
+                                                            playButtonLabel
+                                                        } else {
+                                                            stringResource(Res.string.playback_unavailable)
+                                                        },
+                                                        playEnabled = isPrimaryPlayEnabled,
+                                                        playProgress = playProgress,
+                                                        onPlayClick = onPrimaryPlayClick,
+                                                        onPlayLongClick = onPrimaryPlayLongClick,
+                                                        onStartOverClick = onStartOverClick.takeIf { isPrimaryPlayEnabled },
+                                                        isSaved = isSaved,
+                                                        onSaveClick = toggleSaved,
+                                                        onSaveLongClick = openLibraryListPicker,
+                                                        trailer = autoTrailer.takeUnless { isLeavingDetails || isTopLeaving },
+                                                        stretchPx = { heroStretchState.stretchPx },
+                                                        onPictureHeight = { heroHeightPx.intValue = it },
+                                                    ),
+                                                )
+                                                if (showActions) {
+                                                    DetailSectionContainer(
+                                                        horizontalPadding = contentHorizontalPadding,
+                                                        contentMaxWidth = leftoverMaxWidth,
+                                                    ) {
+                                                        DetailActions(
+                                                            playLabel = playButtonLabel,
+                                                            playEnabled = isPrimaryPlayEnabled,
+                                                            isSaved = isSaved,
+                                                            isWatched = isWatched,
+                                                            isTablet = isTablet,
+                                                            shuffleEnabled = shuffleSettings.enabled,
+                                                            onPlayClick = onPrimaryPlayClick,
+                                                            onPlayLongClick = null,
+                                                            onStartOverClick = onStartOverClick,
+                                                            onShuffleClick = onShuffleClick,
+                                                            onWatchedClick = toggleWatched,
+                                                            onSaveClick = toggleSaved,
+                                                            onSaveLongClick = openLibraryListPicker,
+                                                            showPlay = false,
+                                                            shownAbove = phoneTop.drawnButtons,
+                                                        )
+                                                    }
+                                                }
+                                                if (showOverview) {
+                                                    DetailSectionContainer(
+                                                        horizontalPadding = contentHorizontalPadding,
+                                                        contentMaxWidth = leftoverMaxWidth,
+                                                    ) {
+                                                        DetailMetaInfo(
+                                                            meta = meta,
+                                                            showOverallRatings = metaScreenSettingsUiState.showOverallRatings,
+                                                            isMdbListActive = mdbListSettings.isActive,
+                                                            ratingOrder = mdbListSettings.ratingOrder,
+                                                            horizontalScrollPadding = contentHorizontalPadding,
+                                                            ratingsOnly = true,
+                                                        )
+                                                    }
+                                                }
+                                            }
                                         } else {
                                             DetailHero(
                                                 meta = meta,
@@ -1578,6 +1680,7 @@ fun MetaDetailsScreen(
                             },
                             onBack = onBackFromDetails,
                             onToggleSaved = toggleSaved,
+                            showBackButton = phoneTop == null,
                         )
 
                         selectedEpisodeForActions
@@ -1860,7 +1963,7 @@ fun MetaDetailsScreen(
             }
         }
 
-        if (displayedMeta == null) {
+        if (displayedMeta == null && top == null) {
             NuvioBackButton(
                 onClick = onBack,
                 modifier = Modifier.padding(
@@ -2098,6 +2201,7 @@ private fun DetailHeaderOverlay(
     headerBackground: (@Composable () -> Unit)?,
     onBack: () -> Unit,
     onToggleSaved: () -> Unit,
+    showBackButton: Boolean,
 ) {
     val headerTarget = if (isHeroCollapsed.value) 1f else 0f
     val headerProgress by animateFloatAsState(
@@ -2109,7 +2213,7 @@ private fun DetailHeaderOverlay(
         label = "detail_floating_header_progress",
     )
 
-    if (headerProgress <= 0.05f) {
+    if (showBackButton && headerProgress <= 0.05f) {
         NuvioBackButton(
             onClick = onBack,
             modifier = Modifier

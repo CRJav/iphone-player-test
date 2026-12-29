@@ -1,0 +1,66 @@
+package com.nuvio.app.features.servicepages
+
+import com.nuvio.app.features.home.MetaPreview
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+
+class ServicePageRulesTest {
+    private fun rows(vararg states: Pair<String, ServiceRowState>): List<ServicePageRow> {
+        val byId = states.toMap()
+        return servicePageRows(StreamingService.NETFLIX, "2026-12-29")
+            .map { ServicePageRow(it, byId[it.id] ?: ServiceRowState.Loading) }
+    }
+
+    private fun ready(vararg ids: String) =
+        ServiceRowState.Ready(ids.map { ServiceRowItem(MetaPreview(id = it, type = "movie", name = it)) })
+
+    @Test
+    fun theTopCardIsTheFirstTitleOfTheFirstRowThatIsThere() {
+        assertNull(topCardOf(rows()))
+        assertNull(topCardOf(rows("continue" to ready("tmdb:1"), "my-list" to ready("tmdb:2"))))
+        assertEquals("tmdb:3", topCardOf(rows("continue" to ready("tmdb:1"), "popular" to ready("tmdb:3", "tmdb:4")))?.id)
+        assertEquals(
+            "tmdb:5",
+            topCardOf(
+                rows("top10-films" to ServiceRowState.Hidden, "top10-shows" to ready("tmdb:5"), "popular" to ready("tmdb:3")),
+            )?.id,
+        )
+    }
+
+    @Test
+    fun aPendingPlayIsPressedOnceTheTitleCanBePlayed() {
+        fun next(pending: Boolean = true, canPlay: Boolean, show: Boolean = false, episodes: Boolean = false, loading: Boolean) =
+            pendingPlay(pending, canPlay, show, episodes, loading)
+
+        assertEquals(PendingPlay.PRESS, next(canPlay = true, loading = true))
+        assertEquals(PendingPlay.WAIT, next(canPlay = false, loading = true))
+        assertEquals(PendingPlay.DROP, next(canPlay = false, loading = false))
+        assertEquals(PendingPlay.WAIT, next(canPlay = true, show = true, loading = true))
+        assertEquals(PendingPlay.PRESS, next(canPlay = true, show = true, episodes = true, loading = false))
+        assertEquals(PendingPlay.DROP, next(canPlay = true, show = true, loading = false))
+        assertEquals(PendingPlay.NONE, next(pending = false, canPlay = true, loading = false))
+    }
+
+    @Test
+    fun theInfoLineLeavesOutWhatIsNotKnown() {
+        assertEquals("Drama · 2024 · 2 seasons · TV-MA", serviceInfoLine("Drama", "2024-2026", "2 seasons", "TV-MA"))
+        assertEquals("2024", serviceInfoLine(null, "2024", " ", ""))
+        assertEquals("", serviceInfoLine(null, "soon", null, null))
+    }
+
+    @Test
+    fun aSwipeEndsAtACardOfTheRow() {
+        assertEquals(2f, settledCard(position = 1.4f, travel = 0.3f, lastPosition = 9f))
+        assertEquals(1f, settledCard(position = 1.4f, travel = 0f, lastPosition = 9f))
+        assertEquals(0f, settledCard(position = 0.4f, travel = -3f, lastPosition = 9f))
+        assertEquals(9f, settledCard(position = 8f, travel = 4f, lastPosition = 9f))
+    }
+
+    @Test
+    fun aSavedTitleComesBackAsItWas() {
+        val title = MetaPreview(id = "tmdb:1", type = "series", name = "One", banner = "b", releaseInfo = "2024")
+        assertEquals(SAVED_TITLE_SIZE, title.saved().size)
+        assertEquals(title, savedTitle(title.saved()))
+    }
+}

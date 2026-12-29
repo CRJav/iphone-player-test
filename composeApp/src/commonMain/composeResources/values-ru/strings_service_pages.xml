@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="service_pages_title">Страницы стриминговых сервисов</string>
+    <string name="service_pages_description">Открывает папку стримингового сервиса как страницу в его стиле. Нужен ключ TMDB. Отключите, чтобы вернуть прежнюю страницу.</string>
+    <string name="service_row_continue_watching">Продолжить просмотр</string>
+    <string name="service_row_top10_films">Топ-10 фильмов на %1$s</string>
+    <string name="service_row_top10_shows">Топ-10 сериалов на %1$s</string>
+    <string name="service_row_popular">Популярное на %1$s</string>
+    <string name="service_row_my_list">Мой список</string>
+    <string name="service_row_new">Новые релизы на %1$s</string>
+    <string name="service_row_own_series">Сериалы от %1$s</string>
+    <string name="service_row_because">Потому что вы смотрели «%1$s»</string>
+    <string name="service_genre_action_films">Боевики</string>
+    <string name="service_genre_comedy_films">Комедии</string>
+    <string name="service_genre_thriller_films">Триллеры</string>
+    <string name="service_genre_family_films">Семейные фильмы</string>
+    <string name="service_genre_drama_shows">Драматические сериалы</string>
+    <string name="service_genre_comedy_shows">Комедийные сериалы</string>
+    <string name="service_genre_crime_shows">Криминальные сериалы</string>
+    <string name="service_genre_sci_fi_shows">Фантастические и фэнтези-сериалы</string>
+    <string name="service_tab_shows">Сериалы</string>
+    <string name="service_label_new">Новинка</string>
+    <string name="service_label_rank_films">№ %1$d среди фильмов</string>
+    <string name="service_label_rank_shows">№ %1$d среди сериалов</string>
+    <string name="service_more_info">Подробнее</string>
+    <string name="service_my_list_empty">Здесь появляются сохранённые названия, которые есть на %1$s.</string>
+</resources>

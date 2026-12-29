@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="service_pages_title">Stránky streamovacích služieb</string>
+    <string name="service_pages_description">Otvorí priečinok streamovacej služby ako stránku v štýle tejto služby. Vyžaduje kľúč TMDB. Vypnutím sa vráti predchádzajúca stránka.</string>
+    <string name="service_row_continue_watching">Pokračovať v sledovaní</string>
+    <string name="service_row_top10_films">Top 10 filmov na %1$s</string>
+    <string name="service_row_top10_shows">Top 10 seriálov na %1$s</string>
+    <string name="service_row_popular">Obľúbené na %1$s</string>
+    <string name="service_row_my_list">Môj zoznam</string>
+    <string name="service_row_new">Nové premiéry na %1$s</string>
+    <string name="service_row_own_series">Seriály od %1$s</string>
+    <string name="service_row_because">Pretože ste sledovali %1$s</string>
+    <string name="service_genre_action_films">Akčné filmy</string>
+    <string name="service_genre_comedy_films">Filmové komédie</string>
+    <string name="service_genre_thriller_films">Trilery</string>
+    <string name="service_genre_family_films">Rodinné filmy</string>
+    <string name="service_genre_drama_shows">Dramatické seriály</string>
+    <string name="service_genre_comedy_shows">Komediálne seriály</string>
+    <string name="service_genre_crime_shows">Krimi seriály</string>
+    <string name="service_genre_sci_fi_shows">Sci-fi a fantasy seriály</string>
+    <string name="service_tab_shows">Seriály</string>
+    <string name="service_label_new">Nové</string>
+    <string name="service_label_rank_films">Č. %1$d medzi filmami</string>
+    <string name="service_label_rank_shows">Č. %1$d medzi seriálmi</string>
+    <string name="service_more_info">Viac informácií</string>
+    <string name="service_my_list_empty">Tu sa zobrazia uložené tituly, ktoré sú na %1$s.</string>
+</resources>

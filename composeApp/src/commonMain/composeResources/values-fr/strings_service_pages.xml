@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="service_pages_title">Pages des services de streaming</string>
+    <string name="service_pages_description">Ouvre le dossier d’un service de streaming comme une page dans le style de ce service. Nécessite une clé TMDB. Désactivez pour retrouver la page précédente.</string>
+    <string name="service_row_continue_watching">Continuer à regarder</string>
+    <string name="service_row_top10_films">Top 10 des films sur %1$s</string>
+    <string name="service_row_top10_shows">Top 10 des séries sur %1$s</string>
+    <string name="service_row_popular">Populaire sur %1$s</string>
+    <string name="service_row_my_list">Ma liste</string>
+    <string name="service_row_new">Nouvelles sorties sur %1$s</string>
+    <string name="service_row_own_series">Séries de %1$s</string>
+    <string name="service_row_because">Parce que vous avez regardé %1$s</string>
+    <string name="service_genre_action_films">Films d’action</string>
+    <string name="service_genre_comedy_films">Comédies</string>
+    <string name="service_genre_thriller_films">Thrillers</string>
+    <string name="service_genre_family_films">Films pour toute la famille</string>
+    <string name="service_genre_drama_shows">Séries dramatiques</string>
+    <string name="service_genre_comedy_shows">Séries comiques</string>
+    <string name="service_genre_crime_shows">Séries policières</string>
+    <string name="service_genre_sci_fi_shows">Séries de science-fiction et fantastiques</string>
+    <string name="service_tab_shows">Séries</string>
+    <string name="service_label_new">Nouveau</string>
+    <string name="service_label_rank_films">N° %1$d des films</string>
+    <string name="service_label_rank_shows">N° %1$d des séries</string>
+    <string name="service_more_info">Plus d’infos</string>
+    <string name="service_my_list_empty">Les titres enregistrés disponibles sur %1$s apparaissent ici.</string>
+</resources>

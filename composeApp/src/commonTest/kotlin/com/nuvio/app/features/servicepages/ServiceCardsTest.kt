@@ -1,0 +1,156 @@
+package com.nuvio.app.features.servicepages
+
+import com.nuvio.app.features.collection.TmdbCollectionMediaType.MOVIE
+import com.nuvio.app.features.collection.TmdbCollectionMediaType.TV
+import com.nuvio.app.features.home.MetaPreview
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class ServiceCardsTest {
+    private var profile = 1
+    private var language = "en"
+    private val asked = mutableListOf<Int>()
+    private var answer: suspend (Int) -> ServiceCardDetails? = { ServiceCardDetails(overview = "About $it") }
+
+    private fun title(id: Int, type: String = "movie") = MetaPreview(id = "tmdb:$id", type = type, name = "T$id")
+
+    private fun TestScope.store() = ServiceCardStore(
+        profileId = { profile },
+        language = { language },
+        scope = CoroutineScope(SupervisorJob() + StandardTestDispatcher(testScheduler)),
+        fetch = { _, id, _ ->
+            asked += id
+            answer(id)
+        },
+    )
+
+    private fun ServiceCardStore.overviews() = details.value.values.map { it.overview }
+
+    @Test
+    fun everyoneWhoAsksSharesOneRequest() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        answer = {
+            gate.await()
+            ServiceCardDetails(overview = "About $it")
+        }
+        val store = store()
+        store.request(title(1))
+        advanceUntilIdle()
+        store.request(title(1))
+        gate.complete(Unit)
+        advanceUntilIdle()
+        store.request(title(1))
+        store.request(MetaPreview(id = "tt1", type = "movie", name = "No TMDB id"))
+        advanceUntilIdle()
+
+        assertEquals(listOf(1), asked)
+        assertEquals(ServiceCardDetails(overview = "About 1"), store.details.value[title(1).serviceTitleKey()])
+    }
+
+    @Test
+    fun aTitleIsTriedTwiceAtMost() = runTest {
+        answer = { error("no answer") }
+        val store = store()
+        repeat(4) {
+            store.request(title(1))
+            advanceUntilIdle()
+        }
+        assertEquals(listOf(1, 1), asked)
+        assertTrue(store.details.value.isEmpty())
+    }
+
+    @Test
+    fun theTitlesAskedForLongestAgoAreDropped() = runTest {
+        val store = store()
+        (1..ServiceCardStore.MAX_CARDS).forEach { store.request(title(it)) }
+        store.request(title(1))
+        store.request(title(100))
+        advanceUntilIdle()
+        assertEquals(ServiceCardStore.MAX_CARDS, store.details.value.size)
+        assertTrue("About 1" in store.overviews())
+        assertTrue("About 2" !in store.overviews())
+        assertTrue("About 100" in store.overviews())
+    }
+
+    @Test
+    fun anotherProfileOrLanguageStartsEmpty() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        answer = {
+            gate.await()
+            ServiceCardDetails(overview = "Old")
+        }
+        val store = store()
+        store.request(title(1))
+        advanceUntilIdle()
+        profile = 2
+        store.open()
+        gate.complete(Unit)
+        advanceUntilIdle()
+        assertTrue(store.details.value.isEmpty(), "the first profile's answer comes too late")
+
+        store.request(title(1))
+        advanceUntilIdle()
+        assertEquals(1, store.details.value.size)
+        language = "de"
+        store.open()
+        assertTrue(store.details.value.isEmpty())
+    }
+
+    @Test
+    fun aFilmsAnswerIsRead() {
+        val body = """
+            {"id":1,"overview":" A film. ","runtime":101,"genres":[{"id":18,"name":"Drama"},{"id":35,"name":"Comedy"}],
+             "images":{"logos":[{"file_path":"/en.png","iso_639_1":"en"},{"file_path":"/de.png","iso_639_1":"de"}]},
+             "release_dates":{"results":[
+               {"iso_3166_1":"DE","release_dates":[{"certification":"12"}]},
+               {"iso_3166_1":"US","release_dates":[{"certification":""},{"certification":"PG-13"}]}]},
+             "videos":{"results":[
+               {"id":"a","key":"en1","name":"Trailer","site":"YouTube","type":"Trailer","official":true,"iso_639_1":"en"},
+               {"id":"b","key":"de1","name":"Clip","site":"YouTube","type":"Clip","official":true,"iso_639_1":"de"}]}}
+        """.trimIndent()
+
+        val german = parseServiceCard(body, MOVIE, "de")
+        assertEquals("https://image.tmdb.org/t/p/w500/de.png", german.logo)
+        assertEquals(101, german.runtimeMinutes)
+        assertNull(german.seasons)
+        assertEquals("PG-13", german.certification)
+        assertEquals(listOf("Drama", "Comedy"), german.genres)
+        assertEquals("A film.", german.overview)
+        assertEquals("de1", german.trailer?.key)
+        assertEquals("en1", parseServiceCard(body, MOVIE, "fr").trailer?.key)
+    }
+
+    @Test
+    fun aShowsAnswerIsReadAndAnotherCountrysRatingIsNot() {
+        val show = parseServiceCard(
+            """{"number_of_seasons":3,"episode_run_time":[50],"content_ratings":{"results":[{"iso_3166_1":"DE","rating":"16"}]}}""",
+            TV,
+            "en",
+        )
+        assertEquals(ServiceCardDetails(seasons = 3), show)
+        val american = """{"content_ratings":{"results":[{"iso_3166_1":"US","rating":"TV-MA"}]}}"""
+        assertEquals("TV-MA", parseServiceCard(american, TV, "en").certification)
+        assertFailsWith<Exception> { parseServiceCard("<html>", TV, "en") }
+    }
+
+    @Test
+    fun oneRequestAsksForEverything() {
+        val film = serviceCardQuery(MOVIE, "de")
+        assertEquals("videos,images,release_dates", film["append_to_response"])
+        assertEquals("de,en,null", film["include_image_language"])
+        assertEquals("de,en,null", film["include_video_language"])
+        assertEquals("videos,images,content_ratings", serviceCardQuery(TV, "de")["append_to_response"])
+    }
+}

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="service_pages_title">صفحات خدمات البث</string>
+    <string name="service_pages_description">تفتح مجلد خدمة البث كصفحة بأسلوب تلك الخدمة. تحتاج إلى مفتاح TMDB. أوقفها لاستعادة الصفحة السابقة.</string>
+    <string name="service_row_continue_watching">متابعة المشاهدة</string>
+    <string name="service_row_top10_films">أفضل 10 أفلام على %1$s</string>
+    <string name="service_row_top10_shows">أفضل 10 مسلسلات على %1$s</string>
+    <string name="service_row_popular">الرائج على %1$s</string>
+    <string name="service_row_my_list">قائمتي</string>
+    <string name="service_row_new">إصدارات جديدة على %1$s</string>
+    <string name="service_row_own_series">مسلسلات من إنتاج %1$s</string>
+    <string name="service_row_because">لأنك شاهدت %1$s</string>
+    <string name="service_genre_action_films">أفلام حركة</string>
+    <string name="service_genre_comedy_films">أفلام كوميدية</string>
+    <string name="service_genre_thriller_films">أفلام إثارة</string>
+    <string name="service_genre_family_films">أفلام عائلية</string>
+    <string name="service_genre_drama_shows">مسلسلات درامية</string>
+    <string name="service_genre_comedy_shows">مسلسلات كوميدية</string>
+    <string name="service_genre_crime_shows">مسلسلات جريمة</string>
+    <string name="service_genre_sci_fi_shows">مسلسلات خيال علمي وفانتازيا</string>
+    <string name="service_tab_shows">مسلسلات</string>
+    <string name="service_label_new">جديد</string>
+    <string name="service_label_rank_films">رقم %1$d في الأفلام</string>
+    <string name="service_label_rank_shows">رقم %1$d في المسلسلات</string>
+    <string name="service_more_info">مزيد من المعلومات</string>
+    <string name="service_my_list_empty">تظهر هنا العناوين المحفوظة المتوفرة على %1$s.</string>
+</resources>

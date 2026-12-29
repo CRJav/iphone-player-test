@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="service_pages_title">Yayın hizmeti sayfaları</string>
+    <string name="service_pages_description">Bir yayın hizmetinin klasörünü o hizmetin tarzında bir sayfa olarak açar. TMDB anahtarı gerekir. Önceki sayfaya dönmek için kapatın.</string>
+    <string name="service_row_continue_watching">İzlemeye devam</string>
+    <string name="service_row_top10_films">%1$s: İlk 10 film</string>
+    <string name="service_row_top10_shows">%1$s: İlk 10 dizi</string>
+    <string name="service_row_popular">%1$s: Popüler</string>
+    <string name="service_row_my_list">Listem</string>
+    <string name="service_row_new">%1$s: Yeni çıkanlar</string>
+    <string name="service_row_own_series">%1$s dizileri</string>
+    <string name="service_row_because">%1$s izlediğiniz için</string>
+    <string name="service_genre_action_films">Aksiyon filmleri</string>
+    <string name="service_genre_comedy_films">Komedi filmleri</string>
+    <string name="service_genre_thriller_films">Gerilim filmleri</string>
+    <string name="service_genre_family_films">Aile filmleri</string>
+    <string name="service_genre_drama_shows">Drama dizileri</string>
+    <string name="service_genre_comedy_shows">Komedi dizileri</string>
+    <string name="service_genre_crime_shows">Suç dizileri</string>
+    <string name="service_genre_sci_fi_shows">Bilim kurgu ve fantastik diziler</string>
+    <string name="service_tab_shows">Diziler</string>
+    <string name="service_label_new">Yeni</string>
+    <string name="service_label_rank_films">Filmlerde %1$d numara</string>
+    <string name="service_label_rank_shows">Dizilerde %1$d numara</string>
+    <string name="service_more_info">Daha fazla bilgi</string>
+    <string name="service_my_list_empty">%1$s üzerinde bulunan kayıtlı yapımlar burada görünür.</string>
+</resources>

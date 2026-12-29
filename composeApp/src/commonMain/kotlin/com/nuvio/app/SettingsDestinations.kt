@@ -1,5 +1,8 @@
 package com.nuvio.app
 
+import androidx.compose.animation.AnimatedVisibilityScope
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -12,6 +15,8 @@ import com.nuvio.app.features.collection.CollectionRepository
 import com.nuvio.app.features.collection.FolderDetailRepository
 import com.nuvio.app.features.collection.FolderDetailScreen
 import com.nuvio.app.features.home.HomeCatalogSection
+import com.nuvio.app.features.servicepages.ServicePageScreen
+import com.nuvio.app.features.servicepages.StreamingService
 import com.nuvio.app.features.settings.SettingsScreen
 import com.nuvio.app.navigation.AppRoute
 import com.nuvio.app.navigation.CollectionEditorPageRoute
@@ -149,14 +154,49 @@ internal fun CollectionEditorPageDestination(
     )
 }
 
+/** A folder, or the own page of the streaming service it stands for. [covered]: a menu or dialog lies over the page. */
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 internal fun FolderDestination(
     route: FolderDetailRoute,
     navController: NuvioNavigator,
     onCatalogClick: (HomeCatalogSection) -> Unit,
     onPosterLongClick: (PosterActionTarget) -> Unit,
+    covered: Boolean,
+    onPlay: ContentPlayAction,
+    onPlayManually: ContentPlayAction,
+    sharedTransitionScope: SharedTransitionScope,
+    animatedVisibilityScope: AnimatedVisibilityScope,
+    onDownloadEpisode: ContentPlayAction?,
+    onPlayFromBeginning: ContentPlayAction?,
 ) {
     val onBack = rememberGuardedPopBackStack(navController, route)
+    val service = remember(route.servicePage) {
+        StreamingService.entries.firstOrNull { it.name == route.servicePage }
+    }
+    if (service != null) {
+        ServicePageScreen(
+            service = service,
+            covered = covered,
+            onBack = onBack,
+            onLongClick = { onPosterLongClick(PosterActionTarget(preview = it)) },
+            titlePage = { titleRoute, closeTitle, top ->
+                TitlePage(
+                    route = titleRoute,
+                    navController = navController,
+                    onBack = closeTitle,
+                    onPlay = onPlay,
+                    onPlayManually = onPlayManually,
+                    sharedTransitionScope = sharedTransitionScope,
+                    animatedVisibilityScope = animatedVisibilityScope,
+                    onDownloadEpisode = onDownloadEpisode,
+                    onPlayFromBeginning = onPlayFromBeginning,
+                    top = top,
+                )
+            },
+        )
+        return
+    }
     LaunchedEffect(route.collectionId, route.folderId) {
         FolderDetailRepository.initialize(route.collectionId, route.folderId)
     }

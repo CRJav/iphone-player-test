@@ -159,7 +159,15 @@ data class FolderDetailRoute(
     val collectionId: String,
     val folderId: String,
     override val title: String = "",
-) : AppRoute
+    /**
+     * The name of the streaming service whose own page opens instead of the folder's. Decided at the tap, so that a
+     * setting changed later doesn't exchange the page under the viewer.
+     */
+    val servicePage: String? = null,
+) : AppRoute {
+    override val hidesNavigationBar: Boolean
+        get() = servicePage != null
+}
 
 @Serializable
 data class StreamRoute(

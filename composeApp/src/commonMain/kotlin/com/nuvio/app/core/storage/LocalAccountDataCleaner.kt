@@ -78,6 +78,7 @@ internal object LocalAccountDataCleaner {
         CalendarRepository.clearLocalState()
         CollectionMobileSettingsRepository.clearLocalState()
         CollectionRepository.clearLocalState()
+        com.nuvio.app.features.servicepages.ServicePageRepository.clearLocalState()
         ThemeSettingsRepository.clearLocalState()
         PosterCardStyleRepository.clearLocalState()
         CardDepthStyleRepository.clearLocalState()

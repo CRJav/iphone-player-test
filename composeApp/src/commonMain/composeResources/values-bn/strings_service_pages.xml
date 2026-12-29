@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="service_pages_title">স্ট্রিমিং পরিষেবার পেজ</string>
+    <string name="service_pages_description">স্ট্রিমিং পরিষেবার ফোল্ডারটি সেই পরিষেবার ধাঁচের পেজ হিসেবে খোলে। একটি TMDB কী প্রয়োজন। আগের পেজ ফিরে পেতে বন্ধ করুন।</string>
+    <string name="service_row_continue_watching">দেখা চালিয়ে যান</string>
+    <string name="service_row_top10_films">%1$s-এ সেরা ১০ সিনেমা</string>
+    <string name="service_row_top10_shows">%1$s-এ সেরা ১০ সিরিজ</string>
+    <string name="service_row_popular">%1$s-এ জনপ্রিয়</string>
+    <string name="service_row_my_list">আমার তালিকা</string>
+    <string name="service_row_new">%1$s-এ নতুন মুক্তি</string>
+    <string name="service_row_own_series">%1$s-এর নিজস্ব সিরিজ</string>
+    <string name="service_row_because">কারণ আপনি %1$s দেখেছেন</string>
+    <string name="service_genre_action_films">অ্যাকশন সিনেমা</string>
+    <string name="service_genre_comedy_films">কমেডি সিনেমা</string>
+    <string name="service_genre_thriller_films">থ্রিলার</string>
+    <string name="service_genre_family_films">পারিবারিক সিনেমা</string>
+    <string name="service_genre_drama_shows">ড্রামা সিরিজ</string>
+    <string name="service_genre_comedy_shows">কমেডি সিরিজ</string>
+    <string name="service_genre_crime_shows">ক্রাইম সিরিজ</string>
+    <string name="service_genre_sci_fi_shows">সাই-ফাই ও ফ্যান্টাসি সিরিজ</string>
+    <string name="service_tab_shows">সিরিজ</string>
+    <string name="service_label_new">নতুন</string>
+    <string name="service_label_rank_films">সিনেমায় #%1$d</string>
+    <string name="service_label_rank_shows">সিরিজে #%1$d</string>
+    <string name="service_more_info">আরও তথ্য</string>
+    <string name="service_my_list_empty">%1$s-এ থাকা সংরক্ষিত শিরোনামগুলো এখানে দেখা যায়।</string>
+</resources>

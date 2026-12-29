@@ -1,0 +1,232 @@
+package com.nuvio.app.features.servicepages
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
+import com.nuvio.app.core.ui.posterCardClickable
+import com.nuvio.app.features.home.MetaPreview
+import com.nuvio.app.features.home.components.continueWatchingTimeLeft
+import com.nuvio.app.features.watchprogress.toContinueWatchingItem
+import nuvio.composeapp.generated.resources.Res
+import nuvio.composeapp.generated.resources.home_continue_watching_hours_minutes_left
+import nuvio.composeapp.generated.resources.home_continue_watching_minutes_left
+import nuvio.composeapp.generated.resources.streams_episode_badge
+import org.jetbrains.compose.resources.stringResource
+
+/** A plain row that scrolls sideways. [onScrolling] is told when it begins and ends to move. */
+@Composable
+internal fun ServiceSideRow(
+    items: List<ServiceRowItem>,
+    gap: Int,
+    onScrolling: (Boolean) -> Unit,
+    card: @Composable (ServiceRowItem) -> Unit,
+) {
+    val listState = rememberLazyListState()
+    LaunchedEffect(listState) {
+        try {
+            snapshotFlow { listState.isScrollInProgress }.collect { onScrolling(it) }
+        } finally {
+            onScrolling(false)
+        }
+    }
+    LazyRow(
+        state = listState,
+        contentPadding = PaddingValues(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(gap.dp),
+    ) {
+        items(items, key = { it.key }) { card(it) }
+    }
+}
+
+/** One poster, as in My list. */
+@Composable
+internal fun ServicePosterCard(
+    title: MetaPreview,
+    style: ServicePageStyle,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    description: String = title.name,
+) {
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(style.cardRadius))
+            .background(style.card)
+            .posterCardClickable(
+                onClick = onClick,
+                onLongClick = onLongClick,
+                zoomImageUrl = title.poster ?: title.banner,
+                zoomCornerRadius = style.cardRadius,
+            )
+            .semantics { contentDescription = description },
+    ) {
+        ServicePosterPicture(title, style, Modifier.matchParentSize().clearAndSetSemantics { })
+    }
+}
+
+/** A poster with its place in the Top 10 as a large outlined number behind its left edge. */
+@Composable
+internal fun ServiceTopTenCard(
+    item: ServiceRowItem,
+    style: ServicePageStyle,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+) {
+    val number = item.rank?.toString().orEmpty()
+    val measurer = rememberTextMeasurer()
+    val textStyle = serviceTextStyle(if (number.length > 1) 118 else 136, FontWeight.Black, lineHeight = 1f)
+    Box(
+        modifier = Modifier
+            // Two digits need more room, or the poster hides the second.
+            .size(width = if (number.length > 1) 206.dp else 160.dp, height = TOP_TEN_CARD_HEIGHT)
+            .pointerInput(onClick) { detectTapGestures { onClick() } }
+            .drawWithCache {
+                val text = measurer.measure(number, textStyle, softWrap = false, maxLines = 1)
+                val outline = Stroke(width = 3.dp.toPx())
+                val place = Offset(
+                    x = if (layoutDirection == LayoutDirection.Rtl) size.width - text.size.width else 0f,
+                    y = size.height - 6.dp.toPx() - text.firstBaseline,
+                )
+                onDrawBehind {
+                    drawText(text, color = style.pageMiddle, topLeft = place)
+                    drawText(text, color = NUMBER_OUTLINE, topLeft = place, drawStyle = outline)
+                }
+            },
+    ) {
+        ServicePosterCard(
+            title = item.title,
+            style = style,
+            onClick = onClick,
+            onLongClick = onLongClick,
+            modifier = Modifier.align(Alignment.TopEnd).width(106.dp).height(166.dp),
+            description = if (number.isEmpty()) item.title.name else "$number, ${item.title.name}",
+        )
+    }
+}
+
+/** A wide card with how far it has been watched; under it the episode and the time left. */
+@Composable
+internal fun ServiceContinueCard(
+    item: ServiceRowItem,
+    style: ServicePageStyle,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+) {
+    val title = item.title
+    val entry = item.progress
+    val picture = title.banner ?: entry?.episodeThumbnail ?: title.poster
+    val shape = RoundedCornerShape(style.cardRadius)
+    val line = continueLine(item)
+    val shade = remember { Brush.verticalGradient(0.45f to Color.Transparent, 1f to Color(0xBB000000)) }
+    Column(Modifier.width(CONTINUE_CARD_WIDTH)) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(CONTINUE_CARD_HEIGHT)
+                .clip(shape)
+                .background(style.card)
+                .posterCardClickable(
+                    onClick = onClick,
+                    onLongClick = onLongClick,
+                    zoomImageUrl = picture,
+                    zoomCornerRadius = style.cardRadius,
+                )
+                .semantics { contentDescription = listOf(title.name, line).filter { it.isNotEmpty() }.joinToString(", ") },
+        ) {
+            Box(Modifier.fillMaxSize().clearAndSetSemantics { }) {
+                AsyncImage(
+                    model = picture,
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop,
+                )
+                Box(Modifier.fillMaxSize().background(shade))
+                ServiceTitleLogo(
+                    logo = title.logo,
+                    name = title.name,
+                    width = 130.dp,
+                    height = 40.dp,
+                    style = serviceTextStyle(17, FontWeight.Bold, lineHeight = 1.1f),
+                    modifier = Modifier.align(Alignment.BottomStart).padding(start = 10.dp, bottom = 12.dp),
+                )
+                Box(
+                    Modifier
+                        .align(Alignment.BottomStart)
+                        .fillMaxWidth(entry?.progressFraction?.coerceIn(0f, 1f) ?: 0f)
+                        .height(4.dp)
+                        .background(style.progress),
+                )
+            }
+        }
+        Text(
+            text = line,
+            modifier = Modifier.padding(top = 6.dp).clearAndSetSemantics { },
+            style = serviceTextStyle(13),
+            color = style.softText,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+private fun continueLine(item: ServiceRowItem): String {
+    val entry = item.progress ?: return ""
+    val season = entry.seasonNumber
+    val number = entry.episodeNumber
+    val episode = if (season != null && number != null) {
+        stringResource(Res.string.streams_episode_badge, season, number)
+    } else {
+        null
+    }
+    val left = remember(entry) { continueWatchingTimeLeft(entry.toContinueWatchingItem()) }
+    val time = when {
+        left == null -> null
+        left.hours > 0L -> stringResource(Res.string.home_continue_watching_hours_minutes_left, left.hours, left.minutes)
+        else -> stringResource(Res.string.home_continue_watching_minutes_left, left.minutes)
+    }
+    return listOfNotNull(episode, time).joinToString(" · ")
+}
+
+private val NUMBER_OUTLINE = Color(0xFF8D8B90)
+internal val TOP_TEN_CARD_HEIGHT = 170.dp
+internal val CONTINUE_CARD_WIDTH = 210.dp
+internal val CONTINUE_CARD_HEIGHT = 118.dp

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="service_pages_title">Sider for strømmetjenester</string>
+    <string name="service_pages_description">Åpner mappen til en strømmetjeneste som en side i tjenestens stil. Krever en TMDB-nøkkel. Slå av for å få tilbake den forrige siden.</string>
+    <string name="service_row_continue_watching">Fortsett å se</string>
+    <string name="service_row_top10_films">Topp 10 filmer på %1$s</string>
+    <string name="service_row_top10_shows">Topp 10 serier på %1$s</string>
+    <string name="service_row_popular">Populært på %1$s</string>
+    <string name="service_row_my_list">Min liste</string>
+    <string name="service_row_new">Nye utgivelser på %1$s</string>
+    <string name="service_row_own_series">Serier fra %1$s</string>
+    <string name="service_row_because">Fordi du så %1$s</string>
+    <string name="service_genre_action_films">Actionfilmer</string>
+    <string name="service_genre_comedy_films">Komedier</string>
+    <string name="service_genre_thriller_films">Thrillere</string>
+    <string name="service_genre_family_films">Familiefilmer</string>
+    <string name="service_genre_drama_shows">Dramaserier</string>
+    <string name="service_genre_comedy_shows">Komiserier</string>
+    <string name="service_genre_crime_shows">Krimserier</string>
+    <string name="service_genre_sci_fi_shows">Sci-fi- og fantasyserier</string>
+    <string name="service_tab_shows">Serier</string>
+    <string name="service_label_new">Ny</string>
+    <string name="service_label_rank_films">Nr. %1$d blant filmer</string>
+    <string name="service_label_rank_shows">Nr. %1$d blant serier</string>
+    <string name="service_more_info">Mer info</string>
+    <string name="service_my_list_empty">Lagrede titler som finnes på %1$s, vises her.</string>
+    <plurals name="details_season_count">
+        <item quantity="one">%1$d sesong</item>
+        <item quantity="other">%1$d sesonger</item>
+    </plurals>
+</resources>

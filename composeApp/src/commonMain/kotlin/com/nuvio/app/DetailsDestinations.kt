@@ -9,6 +9,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import com.nuvio.app.features.details.DetailTop
 import com.nuvio.app.features.details.EpisodeDownloadPicker
 import com.nuvio.app.features.details.MetaDetailsRepository
 import com.nuvio.app.features.details.components.DetailDownloadAction
@@ -68,15 +69,23 @@ internal suspend fun NuvioNavigator.openMeta(
     },
 ) {
     if (isShowingDetailFor(preview)) return
-    val resolvedId = if (preview.id.startsWith("tmdb:")) {
+    openPreview(preview.copy(id = resolvedMetaId(preview, tmdbToImdb)))
+}
+
+/** The id the title page is opened with: the IMDb id of a title that comes with a TMDB one, else its own. */
+internal suspend fun resolvedMetaId(
+    preview: MetaPreview,
+    tmdbToImdb: suspend (tmdbId: Int, mediaType: String) -> String? = { tmdbId, mediaType ->
+        TmdbService.tmdbToImdb(tmdbId = tmdbId, mediaType = mediaType)
+    },
+): String =
+    if (preview.id.startsWith("tmdb:")) {
         preview.id.removePrefix("tmdb:").toIntOrNull()
             ?.let { tmdbToImdb(it, preview.type) }
             ?: preview.id
     } else {
         preview.id
     }
-    openPreview(preview.copy(id = resolvedId))
-}
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
@@ -110,6 +119,38 @@ internal fun DetailsDestination(
         )
         return
     }
+    TitlePage(
+        route = route,
+        navController = navController,
+        onBack = onBack,
+        onPlay = onPlay,
+        onPlayManually = onPlayManually,
+        sharedTransitionScope = sharedTransitionScope,
+        animatedVisibilityScope = animatedVisibilityScope,
+        onDownloadEpisode = onDownloadEpisode,
+        onPlayFromBeginning = onPlayFromBeginning,
+    )
+}
+
+/**
+ * The title page with everything its buttons lead to. [route] says only which title; it need not be the page on screen,
+ * so another page can show this one on top of itself, with an [onBack] that takes it away again and an opening of its own
+ * in [top]. Its id must be the one from [resolvedMetaId]. It fills the space it gets.
+ */
+@OptIn(ExperimentalSharedTransitionApi::class)
+@Composable
+internal fun TitlePage(
+    route: DetailRoute,
+    navController: NuvioNavigator,
+    onBack: () -> Unit,
+    onPlay: ContentPlayAction,
+    onPlayManually: ContentPlayAction,
+    sharedTransitionScope: SharedTransitionScope,
+    animatedVisibilityScope: AnimatedVisibilityScope,
+    onDownloadEpisode: ContentPlayAction? = null,
+    onPlayFromBeginning: ContentPlayAction? = null,
+    top: DetailTop? = null,
+) {
     val onOpenMeta = rememberOpenMeta(navController)
     val directorRole = stringResource(Res.string.person_role_director)
     val writerRole = stringResource(Res.string.person_role_writer)
@@ -200,6 +241,7 @@ internal fun DetailsDestination(
             sharedTransitionScope = sharedTransitionScope,
             animatedVisibilityScope = animatedVisibilityScope,
             modifier = Modifier.fillMaxSize(),
+            top = top,
         )
     }
 }

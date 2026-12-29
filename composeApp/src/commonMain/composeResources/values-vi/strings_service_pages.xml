@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="service_pages_title">Trang dịch vụ phát trực tuyến</string>
+    <string name="service_pages_description">Mở thư mục của dịch vụ phát trực tuyến thành một trang theo phong cách của dịch vụ đó. Cần khóa TMDB. Tắt để quay lại trang trước đây.</string>
+    <string name="service_row_continue_watching">Tiếp tục xem</string>
+    <string name="service_row_top10_films">Top 10 phim lẻ trên %1$s</string>
+    <string name="service_row_top10_shows">Top 10 phim bộ trên %1$s</string>
+    <string name="service_row_popular">Phổ biến trên %1$s</string>
+    <string name="service_row_my_list">Danh sách của tôi</string>
+    <string name="service_row_new">Phim mới phát hành trên %1$s</string>
+    <string name="service_row_own_series">Phim bộ của %1$s</string>
+    <string name="service_row_because">Vì bạn đã xem %1$s</string>
+    <string name="service_genre_action_films">Phim hành động</string>
+    <string name="service_genre_comedy_films">Phim hài</string>
+    <string name="service_genre_thriller_films">Phim giật gân</string>
+    <string name="service_genre_family_films">Phim gia đình</string>
+    <string name="service_genre_drama_shows">Phim bộ chính kịch</string>
+    <string name="service_genre_comedy_shows">Phim bộ hài</string>
+    <string name="service_genre_crime_shows">Phim bộ tội phạm</string>
+    <string name="service_genre_sci_fi_shows">Phim bộ khoa học viễn tưởng và kỳ ảo</string>
+    <string name="service_tab_shows">Phim bộ</string>
+    <string name="service_label_new">Mới</string>
+    <string name="service_label_rank_films">Hạng %1$d về phim lẻ</string>
+    <string name="service_label_rank_shows">Hạng %1$d về phim bộ</string>
+    <string name="service_more_info">Thông tin thêm</string>
+    <string name="service_my_list_empty">Các phim đã lưu có trên %1$s sẽ hiện ở đây.</string>
+</resources>

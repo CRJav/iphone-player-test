@@ -12,6 +12,9 @@ internal expect object PlayerSettingsStorage {
     /** Null until the viewer chooses. */
     fun loadNewPlayerDesign(): Boolean?
     fun saveNewPlayerDesign(enabled: Boolean)
+    /** Null until the viewer chooses. */
+    fun loadStreamingServicePages(): Boolean?
+    fun saveStreamingServicePages(enabled: Boolean)
     fun loadShowLoadingOverlay(): Boolean?
     fun saveShowLoadingOverlay(enabled: Boolean)
     fun loadAutoSwitchPlaybackEngineOnError(): Boolean?

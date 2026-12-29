@@ -1024,7 +1024,7 @@ private struct DetailDestinationView: View {
     }
 
     private var respectsNativeNavigationSafeArea: Bool {
-        wrapper.route is FolderDetailRoute
+        wrapper.route is FolderDetailRoute && !hidesNativeNavigationBar
     }
 
     private var hidesNativeNavigationBar: Bool {

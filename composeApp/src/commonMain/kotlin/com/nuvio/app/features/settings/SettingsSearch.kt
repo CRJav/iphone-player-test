@@ -838,10 +838,13 @@ internal fun settingsSearchEntries(
     }
 
     val homeLayoutSection = stringResource(Res.string.settings_homescreen_section_hero)
-    listOf(
+    listOfNotNull(
         PlaybackSearchRow("home-hero", stringResource(Res.string.settings_homescreen_show_hero), stringResource(Res.string.settings_homescreen_show_hero_description)),
         PlaybackSearchRow("home-catalog-type", stringResource(Res.string.layout_catalog_type), stringResource(Res.string.layout_catalog_type_sub)),
         PlaybackSearchRow("home-hide-unreleased", stringResource(Res.string.layout_hide_unreleased), stringResource(Res.string.layout_hide_unreleased_sub)),
+        if (isIphone) {
+            PlaybackSearchRow("home-service-pages", stringResource(Res.string.service_pages_title), stringResource(Res.string.service_pages_description))
+        } else null,
         PlaybackSearchRow("home-hero-sources", stringResource(Res.string.settings_homescreen_section_hero_sources)),
     ).forEach { row ->
         addRow(

@@ -81,6 +81,8 @@ fun DetailMetaInfo(
     showOverallRatings: Boolean = true,
     isMdbListActive: Boolean = false,
     ratingOrder: List<String> = emptyList(),
+    /** Without year, runtime, genres, age rating and description: the page's opening already shows them. */
+    ratingsOnly: Boolean = false,
 ) {
     Column(
         modifier = modifier
@@ -90,7 +92,7 @@ fun DetailMetaInfo(
     ) {
         val releaseLine = formatMetaReleaseLineForDetails(meta)
         val runtimeText = formatRuntimeForDisplay(meta.runtime)
-        val ageBadge = meta.ageRating?.trim()?.takeIf { it.isNotBlank() }
+        val ageBadge = meta.ageRating?.trim()?.takeIf { it.isNotBlank() && !ratingsOnly }
         val validImdbRating = meta.imdbRating
             ?.takeIf { showOverallRatings && !isMdbListActive }
             ?.toDoubleOrNull()
@@ -98,7 +100,7 @@ fun DetailMetaInfo(
             ?.let(::formatOneDecimal)
         val ratingMedia = remember(meta) { meta.ratingReference() }
         val ratingState by rememberRatingState(ratingMedia)
-        val infoText = listOfNotNull(
+        val infoText = if (ratingsOnly) "" else listOfNotNull(
             releaseLine,
             runtimeText?.takeIf { it.isNotBlank() },
             meta.genres.filter { it.isNotBlank() }.take(2).joinToString(", ").takeIf { it.isNotEmpty() },
@@ -164,7 +166,7 @@ fun DetailMetaInfo(
             )
         }
 
-        if (!meta.description.isNullOrBlank()) {
+        if (!ratingsOnly && !meta.description.isNullOrBlank()) {
             ExpandableDescription(
                 text = meta.description,
                 collapsedMaxLines = 3,

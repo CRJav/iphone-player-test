@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="service_pages_title">Σελίδες υπηρεσιών streaming</string>
+    <string name="service_pages_description">Ανοίγει τον φάκελο μιας υπηρεσίας streaming ως σελίδα στο στυλ της. Χρειάζεται κλειδί TMDB. Απενεργοποιήστε το για να επιστρέψει η προηγούμενη σελίδα.</string>
+    <string name="service_row_continue_watching">Συνέχεια παρακολούθησης</string>
+    <string name="service_row_top10_films">Top 10 ταινίες στο %1$s</string>
+    <string name="service_row_top10_shows">Top 10 σειρές στο %1$s</string>
+    <string name="service_row_popular">Δημοφιλή στο %1$s</string>
+    <string name="service_row_my_list">Η λίστα μου</string>
+    <string name="service_row_new">Νέες κυκλοφορίες στο %1$s</string>
+    <string name="service_row_own_series">Σειρές από %1$s</string>
+    <string name="service_row_because">Επειδή είδατε %1$s</string>
+    <string name="service_genre_action_films">Ταινίες δράσης</string>
+    <string name="service_genre_comedy_films">Κωμωδίες</string>
+    <string name="service_genre_thriller_films">Θρίλερ</string>
+    <string name="service_genre_family_films">Οικογενειακές ταινίες</string>
+    <string name="service_genre_drama_shows">Δραματικές σειρές</string>
+    <string name="service_genre_comedy_shows">Κωμικές σειρές</string>
+    <string name="service_genre_crime_shows">Αστυνομικές σειρές</string>
+    <string name="service_genre_sci_fi_shows">Σειρές επιστημονικής φαντασίας και φαντασίας</string>
+    <string name="service_tab_shows">Σειρές</string>
+    <string name="service_label_new">Νέο</string>
+    <string name="service_label_rank_films">Νο. %1$d στις ταινίες</string>
+    <string name="service_label_rank_shows">Νο. %1$d στις σειρές</string>
+    <string name="service_more_info">Περισσότερα</string>
+    <string name="service_my_list_empty">Εδώ εμφανίζονται οι αποθηκευμένοι τίτλοι που υπάρχουν στο %1$s.</string>
+</resources>

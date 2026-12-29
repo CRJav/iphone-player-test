@@ -272,6 +272,9 @@ import com.nuvio.app.navigation.*
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
 import com.nuvio.app.features.servers.ServerRepository
+import com.nuvio.app.features.servicepages.hasPage
+import com.nuvio.app.features.servicepages.servicePageFor
+import com.nuvio.app.features.tmdb.TmdbSettingsRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -2256,17 +2259,25 @@ internal fun MainAppContent(
                                     }
                                 },
                                 onFolderClick = { collectionId, folderId ->
-                                    val folderTitle = CollectionRepository.collections.value
+                                    val collection = CollectionRepository.collections.value
                                         .firstOrNull { it.id == collectionId }
-                                        ?.folders
-                                        ?.firstOrNull { it.id == folderId }
-                                        ?.title
-                                        .orEmpty()
+                                    val folder = collection?.folders?.firstOrNull { it.id == folderId }
+                                    val folderTitle = folder?.title.orEmpty()
+                                    PlayerSettingsRepository.ensureLoaded()
+                                    val service = folder?.let {
+                                        servicePageFor(
+                                            collection = collection,
+                                            folder = it,
+                                            enabled = PlayerSettingsRepository.uiState.value.streamingServicePages,
+                                            hasTmdbKey = TmdbSettingsRepository.effectiveApiKey().isNotBlank(),
+                                        )
+                                    }?.takeIf { it.hasPage }
                                     navController.navigate(
                                         FolderDetailRoute(
                                             collectionId = collectionId,
                                             folderId = folderId,
                                             title = folderTitle.ifBlank { collectionsTitle },
+                                            servicePage = service?.name,
                                         )
                                     )
                                 },
@@ -2603,6 +2614,16 @@ internal fun MainAppContent(
                         navController = navController,
                         onCatalogClick = onCatalogClick,
                         onPosterLongClick = openPosterActions,
+                        covered = selectedPosterActionTarget != null ||
+                            selectedContinueWatchingForActions != null ||
+                            showLibraryListPicker ||
+                            pendingTrackingRemoval != null,
+                        onPlay = onPlay,
+                        onPlayManually = onPlayManually,
+                        sharedTransitionScope = this@SharedTransitionLayout,
+                        animatedVisibilityScope = LocalNavAnimatedContentScope.current,
+                        onDownloadEpisode = onDownloadMedia,
+                        onPlayFromBeginning = onPlayFromBeginning,
                     )
                 }
                     }.let { provider ->

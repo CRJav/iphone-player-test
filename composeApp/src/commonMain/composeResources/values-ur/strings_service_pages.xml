@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="service_pages_title">اسٹریمنگ سروس کے صفحات</string>
+    <string name="service_pages_description">اسٹریمنگ سروس کا فولڈر اسی سروس کے انداز کے صفحے کے طور پر کھولتا ہے۔ TMDB کلید درکار ہے۔ پچھلا صفحہ واپس لانے کے لیے بند کریں۔</string>
+    <string name="service_row_continue_watching">دیکھنا جاری رکھیں</string>
+    <string name="service_row_top10_films">%1$s پر ٹاپ 10 فلمیں</string>
+    <string name="service_row_top10_shows">%1$s پر ٹاپ 10 سیریز</string>
+    <string name="service_row_popular">%1$s پر مقبول</string>
+    <string name="service_row_my_list">میری فہرست</string>
+    <string name="service_row_new">%1$s پر نئی ریلیز</string>
+    <string name="service_row_own_series">%1$s کی اپنی سیریز</string>
+    <string name="service_row_because">کیونکہ آپ نے %1$s دیکھا</string>
+    <string name="service_genre_action_films">ایکشن فلمیں</string>
+    <string name="service_genre_comedy_films">مزاحیہ فلمیں</string>
+    <string name="service_genre_thriller_films">تھرلر فلمیں</string>
+    <string name="service_genre_family_films">خاندانی فلمیں</string>
+    <string name="service_genre_drama_shows">ڈرامہ سیریز</string>
+    <string name="service_genre_comedy_shows">مزاحیہ سیریز</string>
+    <string name="service_genre_crime_shows">کرائم سیریز</string>
+    <string name="service_genre_sci_fi_shows">سائنس فکشن اور فینٹسی سیریز</string>
+    <string name="service_tab_shows">سیریز</string>
+    <string name="service_label_new">نیا</string>
+    <string name="service_label_rank_films">فلموں میں نمبر %1$d</string>
+    <string name="service_label_rank_shows">سیریز میں نمبر %1$d</string>
+    <string name="service_more_info">مزید معلومات</string>
+    <string name="service_my_list_empty">%1$s پر موجود محفوظ کردہ عنوانات یہاں نظر آتے ہیں۔</string>
+    <plurals name="details_season_count">
+        <item quantity="one">%1$d سیزن</item>
+        <item quantity="other">%1$d سیزن</item>
+    </plurals>
+</resources>
