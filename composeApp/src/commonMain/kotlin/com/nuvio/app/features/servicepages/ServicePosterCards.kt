@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -38,6 +40,7 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
@@ -57,9 +60,9 @@ internal fun ServiceSideRow(
     items: List<ServiceRowItem>,
     gap: Int,
     onScrolling: (Boolean) -> Unit,
+    listState: LazyListState = rememberLazyListState(),
     card: @Composable (ServiceRowItem) -> Unit,
 ) {
-    val listState = rememberLazyListState()
     LaunchedEffect(listState) {
         try {
             snapshotFlow { listState.isScrollInProgress }.collect { onScrolling(it) }
@@ -76,7 +79,7 @@ internal fun ServiceSideRow(
     }
 }
 
-/** One poster, as in My list. */
+/** One poster, as in My list. [overlay] is drawn on it; VoiceOver reads only [description]. */
 @Composable
 internal fun ServicePosterCard(
     title: MetaPreview,
@@ -85,6 +88,7 @@ internal fun ServicePosterCard(
     onLongClick: () -> Unit,
     modifier: Modifier = Modifier,
     description: String = title.name,
+    overlay: @Composable BoxScope.() -> Unit = { },
 ) {
     Box(
         modifier = modifier
@@ -99,6 +103,7 @@ internal fun ServicePosterCard(
             .semantics { contentDescription = description },
     ) {
         ServicePosterPicture(title, style, Modifier.matchParentSize().clearAndSetSemantics { })
+        Box(Modifier.matchParentSize().clearAndSetSemantics { }, content = overlay)
     }
 }
 
@@ -142,25 +147,29 @@ internal fun ServiceTopTenCard(
     }
 }
 
-/** A wide card with how far it has been watched; under it the episode and the time left. */
+/** A wide card with how far it has been watched. The episode and the time left stand under it, or with [lineOnCard] on it. */
 @Composable
 internal fun ServiceContinueCard(
     item: ServiceRowItem,
     style: ServicePageStyle,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    width: Dp = CONTINUE_CARD_WIDTH,
+    height: Dp = CONTINUE_CARD_HEIGHT,
+    lineOnCard: Boolean = false,
 ) {
     val title = item.title
     val entry = item.progress
-    val picture = title.banner ?: entry?.episodeThumbnail ?: title.poster
+    val picture = item.continuePicture
     val shape = RoundedCornerShape(style.cardRadius)
     val line = continueLine(item)
     val shade = remember { Brush.verticalGradient(0.45f to Color.Transparent, 1f to Color(0xBB000000)) }
-    Column(Modifier.width(CONTINUE_CARD_WIDTH)) {
+    Column(modifier.width(width)) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(CONTINUE_CARD_HEIGHT)
+                .height(height)
                 .clip(shape)
                 .background(style.card)
                 .posterCardClickable(
@@ -185,8 +194,18 @@ internal fun ServiceContinueCard(
                     width = 130.dp,
                     height = 40.dp,
                     style = serviceTextStyle(17, FontWeight.Bold, lineHeight = 1.1f),
-                    modifier = Modifier.align(Alignment.BottomStart).padding(start = 10.dp, bottom = 12.dp),
+                    modifier = Modifier.align(Alignment.BottomStart).padding(start = 10.dp, bottom = if (lineOnCard) 32.dp else 12.dp),
                 )
+                if (lineOnCard) {
+                    Text(
+                        text = line,
+                        modifier = Modifier.align(Alignment.BottomStart).padding(start = 10.dp, end = 8.dp, bottom = 9.dp),
+                        style = serviceTextStyle(13),
+                        color = style.softText,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
                 Box(
                     Modifier
                         .align(Alignment.BottomStart)
@@ -196,16 +215,22 @@ internal fun ServiceContinueCard(
                 )
             }
         }
-        Text(
-            text = line,
-            modifier = Modifier.padding(top = 6.dp).clearAndSetSemantics { },
-            style = serviceTextStyle(13),
-            color = style.softText,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        if (!lineOnCard) {
+            Text(
+                text = line,
+                modifier = Modifier.padding(top = 6.dp).clearAndSetSemantics { },
+                style = serviceTextStyle(13),
+                color = style.softText,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
+
+/** The picture of its card in Continue watching. */
+internal val ServiceRowItem.continuePicture: String?
+    get() = title.banner ?: progress?.episodeThumbnail ?: title.poster
 
 @Composable
 private fun continueLine(item: ServiceRowItem): String {

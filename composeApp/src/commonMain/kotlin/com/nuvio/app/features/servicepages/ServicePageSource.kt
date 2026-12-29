@@ -42,13 +42,16 @@ internal interface ServicePageSource {
     /** The ids of all services in the US that include the title in a subscription, for free or with ads. */
     suspend fun includedOn(mediaType: TmdbCollectionMediaType, tmdbId: Int): Set<Int>?
     suspend fun genres(mediaType: TmdbCollectionMediaType, tmdbId: Int): List<Int>?
-    /** Null also when TMDB doesn't know the title. */
+    /** [NOT_ON_TMDB] when TMDB doesn't know the title; null, as everywhere here, when it couldn't be asked. */
     suspend fun tmdbId(mediaType: TmdbCollectionMediaType, imdbId: String): Int?
     suspend fun netflixTopTenPage(mediaType: TmdbCollectionMediaType): String?
 
     fun keptNetflixTopTen(mediaType: TmdbCollectionMediaType): KeptNetflixTopTen?
     fun keepNetflixTopTen(mediaType: TmdbCollectionMediaType, list: KeptNetflixTopTen)
 }
+
+/** The answer that TMDB has no title for an IMDb id. */
+internal const val NOT_ON_TMDB = 0
 
 /** The app's own TMDB key, history and Netflix's public page. */
 internal object LiveServicePageSource : ServicePageSource {
@@ -91,7 +94,7 @@ internal object LiveServicePageSource : ServicePageSource {
         fetch<TmdbTitleGenres>("${mediaType.value}/$tmdbId")?.genres?.map { it.id }
 
     override suspend fun tmdbId(mediaType: TmdbCollectionMediaType, imdbId: String): Int? =
-        TmdbService.ensureTmdbId(imdbId, mediaType.value)?.toIntOrNull()
+        TmdbService.findTmdbId(imdbId, mediaType.value)?.let { it.toIntOrNull() ?: NOT_ON_TMDB }
 
     override suspend fun netflixTopTenPage(mediaType: TmdbCollectionMediaType): String? = try {
         val response = httpRequestRaw(

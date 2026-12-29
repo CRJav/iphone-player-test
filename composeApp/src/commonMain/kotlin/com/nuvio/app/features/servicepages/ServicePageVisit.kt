@@ -39,6 +39,9 @@ internal class ServicePageVisit(tab: ServicePageTab = ServicePageTab.HOME) {
     /** The top card of each tab stays the same during the visit. */
     val topCards = mutableStateMapOf<ServicePageTab, MetaPreview>()
 
+    /** The titles of a top that shows several, empty until they are chosen. They stay the same during the visit. */
+    val topTitles = mutableStateListOf<MetaPreview>()
+
     private val wideRows = mutableMapOf<String, WideRowState>()
     private val movingRows = mutableStateListOf<String>()
 
@@ -54,19 +57,22 @@ internal class ServicePageVisit(tab: ServicePageTab = ServicePageTab.HOME) {
     val isPlainRowMoving: Boolean get() = movingRows.isNotEmpty()
 
     companion object {
-        /** One flat list of texts: the tab, how many rows, their keys and cards, then the top cards. */
+        /** One flat list of texts: the tab, how many rows and top titles, the rows' keys and cards, the titles, the top cards. */
         val Saver: Saver<ServicePageVisit, Any> = listSaver<ServicePageVisit, String>(
             save = { visit ->
-                listOf(visit.tab.name, visit.wideRows.size.toString()) +
+                listOf(visit.tab.name, visit.wideRows.size.toString(), visit.topTitles.size.toString()) +
                     visit.wideRows.flatMap { (key, row) -> listOf(key, row.position.roundToInt().toString()) } +
+                    visit.topTitles.flatMap { it.saved() } +
                     visit.topCards.flatMap { (tab, title) -> listOf(tab.name) + title.saved() }
             },
             restore = { saved ->
-                val rowsEnd = 2 + 2 * saved[1].toInt()
+                val rowsEnd = 3 + 2 * saved[1].toInt()
+                val titlesEnd = rowsEnd + SAVED_TITLE_SIZE * saved[2].toInt()
                 ServicePageVisit(ServicePageTab.valueOf(saved[0])).apply {
-                    saved.subList(2, rowsEnd).chunked(2)
+                    saved.subList(3, rowsEnd).chunked(2)
                         .forEach { (key, card) -> wideRows[key] = WideRowState(card.toInt()) }
-                    saved.drop(rowsEnd).chunked(1 + SAVED_TITLE_SIZE)
+                    saved.subList(rowsEnd, titlesEnd).chunked(SAVED_TITLE_SIZE).forEach { topTitles.add(savedTitle(it)) }
+                    saved.drop(titlesEnd).chunked(1 + SAVED_TITLE_SIZE)
                         .forEach { topCards[ServicePageTab.valueOf(it[0])] = savedTitle(it.drop(1)) }
                 }
             },

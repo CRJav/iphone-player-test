@@ -14,7 +14,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -52,7 +51,7 @@ import org.jetbrains.compose.resources.stringResource
  * loaded, so that nothing is exchanged before the eye.
  */
 @Composable
-internal fun NetflixTitleTop(title: MetaPreview, details: ServiceCardDetails?, page: DetailTopState?) {
+internal fun NetflixTitleTop(title: MetaPreview, details: ServiceCardDetails?, page: DetailTopState?, playIsPending: Boolean) {
     val style = NetflixStyle
     val density = LocalDensity.current
     val windowHeight = with(density) { LocalWindowInfo.current.containerSize.height.toDp() }
@@ -116,14 +115,15 @@ internal fun NetflixTitleTop(title: MetaPreview, details: ServiceCardDetails?, p
                 )
             }
             if (page == null) {
-                repeat(2) {
+                if (playIsPending) ServicePlayButton(null, isStarting = true, style = style, modifier = Modifier.fillMaxWidth())
+                repeat(if (playIsPending) 1 else 2) {
                     Box(
                         Modifier.fillMaxWidth().height(44.dp).clip(RoundedCornerShape(style.buttonRadius))
                             .background(style.text.copy(alpha = 0.14f)),
                     )
                 }
             } else if (page.showActions) {
-                NetflixTitleButtons(page, style)
+                NetflixTitleButtons(page, playIsPending, style)
             }
             val text = details?.overview ?: title.description ?: page?.meta?.description
             if (showsOverview && !text.isNullOrBlank()) {
@@ -134,20 +134,9 @@ internal fun NetflixTitleTop(title: MetaPreview, details: ServiceCardDetails?, p
 }
 
 @Composable
-private fun NetflixTitleButtons(page: DetailTopState, style: ServicePageStyle) {
+private fun NetflixTitleButtons(page: DetailTopState, playIsPending: Boolean, style: ServicePageStyle) {
     val quiet = style.text.copy(alpha = 0.14f)
-    ServiceButton(
-        text = page.playLabel,
-        icon = Icons.Rounded.PlayArrow.takeIf { page.playEnabled },
-        color = style.button,
-        onColor = style.onButton,
-        style = style,
-        onClick = page.onPlayClick,
-        modifier = Modifier.fillMaxWidth(),
-        enabled = page.playEnabled,
-        onLongClick = page.onPlayLongClick,
-        progress = page.playProgress,
-    )
+    ServicePlayButton(page, isStarting = playIsPending, style = style, modifier = Modifier.fillMaxWidth())
     page.onStartOverClick?.let { onStartOver ->
         ServiceButton(
             text = stringResource(Res.string.cw_action_start_from_beginning),

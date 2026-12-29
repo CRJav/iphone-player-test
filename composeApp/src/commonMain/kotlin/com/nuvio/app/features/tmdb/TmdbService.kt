@@ -67,7 +67,15 @@ object TmdbService {
         return imdbId
     }
 
-    private suspend fun imdbToTmdb(imdbId: String, mediaType: String, apiKey: String): String? {
+    private suspend fun imdbToTmdb(imdbId: String, mediaType: String, apiKey: String): String? =
+        findTmdbId(imdbId, mediaType, apiKey)?.ifEmpty { null }
+
+    /** The TMDB id of an IMDb one: empty when TMDB has no such title, null when it couldn't be asked. */
+    internal suspend fun findTmdbId(
+        imdbId: String,
+        mediaType: String,
+        apiKey: String = TmdbSettingsRepository.effectiveApiKey(),
+    ): String? {
         val normalizedType = normalizeMediaType(mediaType)
         val cacheKey = "$imdbId:$normalizedType"
         cacheMutex.withLock {
@@ -95,7 +103,7 @@ object TmdbService {
             log.d { "No TMDB ID found ($normalizedType)" }
         }
 
-        return resultId
+        return resultId.orEmpty()
     }
 
     private suspend inline fun <reified T> fetch(

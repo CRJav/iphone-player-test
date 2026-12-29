@@ -7,8 +7,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -16,6 +18,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -46,13 +50,16 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
+import com.nuvio.app.core.ui.NuvioLoadingIndicator
 import com.nuvio.app.features.collection.TmdbCollectionMediaType
+import com.nuvio.app.features.details.DetailTopState
 import com.nuvio.app.features.details.HeroTrailerAudioState
 import com.nuvio.app.features.details.MetaDetails
 import com.nuvio.app.features.details.components.HeroTrailerPlayerSurface
@@ -63,6 +70,9 @@ import com.nuvio.app.features.trailer.AutoTrailer
 import com.nuvio.app.features.trailer.TrailerSoundButton
 import kotlin.math.roundToInt
 import nuvio.composeapp.generated.resources.Res
+import nuvio.composeapp.generated.resources.action_play
+import nuvio.composeapp.generated.resources.action_retry
+import nuvio.composeapp.generated.resources.collections_folder_empty_items
 import nuvio.composeapp.generated.resources.details_season_count
 import nuvio.composeapp.generated.resources.service_label_new
 import nuvio.composeapp.generated.resources.service_label_rank_films
@@ -122,7 +132,7 @@ internal fun PreviewSoundButton(trailer: AutoTrailer?, modifier: Modifier = Modi
     TrailerSoundButton(muted = muted, onClick = HeroTrailerAudioState::toggleMuted, modifier = modifier)
 }
 
-/** The title's logo in a box of this size, at its lower left; the name in letters when there is none. */
+/** The title's logo in a box of this size, at its lower left or lower center; the name in letters when there is none. */
 @Composable
 internal fun ServiceTitleLogo(
     logo: String?,
@@ -131,6 +141,7 @@ internal fun ServiceTitleLogo(
     height: Dp,
     style: TextStyle,
     modifier: Modifier = Modifier,
+    centered: Boolean = false,
 ) {
     var hasFailed by remember(logo) { mutableStateOf(false) }
     if (logo.isNullOrBlank() || hasFailed) {
@@ -139,6 +150,7 @@ internal fun ServiceTitleLogo(
             modifier = modifier.widthIn(max = width),
             style = style.onPicture(),
             color = Color.White,
+            textAlign = if (centered) TextAlign.Center else null,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
@@ -147,10 +159,10 @@ internal fun ServiceTitleLogo(
             model = logo,
             contentDescription = name,
             modifier = modifier.size(width, height),
-            alignment = if (LocalLayoutDirection.current == LayoutDirection.Rtl) {
-                Alignment.BottomEnd
-            } else {
-                Alignment.BottomStart
+            alignment = when {
+                centered -> Alignment.BottomCenter
+                LocalLayoutDirection.current == LayoutDirection.Rtl -> Alignment.BottomEnd
+                else -> Alignment.BottomStart
             },
             contentScale = ContentScale.Fit,
             onError = { hasFailed = true },
@@ -272,7 +284,59 @@ internal fun ServiceRowPlaceholder(style: ServicePageStyle, height: Dp, widths: 
     }
 }
 
-/** At least 44 dp high. [progress], 0 to 1, is a line along the lower edge. */
+/** In place of the page, or of My list, when there is nothing to show and asking again may help. */
+@Composable
+internal fun ServiceNothingToShow(
+    style: ServicePageStyle,
+    onRetry: () -> Unit,
+    modifier: Modifier = Modifier,
+    text: String = stringResource(Res.string.collections_folder_empty_items),
+) {
+    Column(
+        modifier.fillMaxSize().padding(start = 32.dp, end = 32.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        ServiceNotice(text, style)
+        ServiceButton(
+            text = stringResource(Res.string.action_retry),
+            icon = null,
+            color = style.button,
+            onColor = style.onButton,
+            style = style,
+            onClick = onRetry,
+        )
+    }
+}
+
+@Composable
+internal fun ServiceNotice(text: String, style: ServicePageStyle) {
+    Text(text = text, style = serviceTextStyle(16), color = style.softText, textAlign = TextAlign.Center)
+}
+
+/**
+ * The title page's Play. [isStarting]: it was pressed on the card and waits for the title, which may not have loaded
+ * ([page] is null then). It looks as usual, only with a turning ring for its icon, and takes no second press.
+ */
+@Composable
+internal fun ServicePlayButton(page: DetailTopState?, isStarting: Boolean, style: ServicePageStyle, modifier: Modifier) {
+    val canPlay = page?.playEnabled == true
+    ServiceButton(
+        text = page?.playLabel?.takeIf { canPlay || !isStarting } ?: stringResource(Res.string.action_play),
+        icon = Icons.Rounded.PlayArrow.takeIf { canPlay || isStarting },
+        color = style.button,
+        onColor = style.onButton,
+        style = style,
+        onClick = { if (!isStarting) page?.onPlayClick?.invoke() },
+        modifier = modifier,
+        enabled = canPlay || isStarting,
+        onLongClick = page?.onPlayLongClick.takeUnless { isStarting },
+        progress = page?.playProgress,
+        isBusy = isStarting,
+    )
+}
+
+/** At least 44 dp high. [progress], 0 to 1, is a line along the lower edge; [isBusy] shows a turning ring for the icon. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun ServiceButton(
@@ -286,6 +350,7 @@ internal fun ServiceButton(
     enabled: Boolean = true,
     onLongClick: (() -> Unit)? = null,
     progress: Float? = null,
+    isBusy: Boolean = false,
 ) {
     val content = if (enabled) onColor else style.softText
     Row(
@@ -305,7 +370,10 @@ internal fun ServiceButton(
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (icon != null) {
+        if (isBusy) {
+            NuvioLoadingIndicator(color = content, size = 20.dp)
+            Spacer(Modifier.width(8.dp))
+        } else if (icon != null) {
             Icon(icon, contentDescription = null, tint = content, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(8.dp))
         }

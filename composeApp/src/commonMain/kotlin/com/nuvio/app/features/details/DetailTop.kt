@@ -23,6 +23,11 @@ import com.nuvio.app.features.trailer.AutoTrailer
 internal class DetailTop(
     /** True from the moment the page begins to close: the trailer ends at once, before anything fades. */
     val isLeaving: Boolean = false,
+    /**
+     * False while the caller still moves the page: no trailer starts, and one that runs ends for good. A trailer that
+     * hasn't had its turn waits until it is true.
+     */
+    val mayPlayTrailer: Boolean = true,
     /** The small buttons [content] draws itself, so that they don't come twice. Play is always its own. */
     val drawnButtons: Set<DetailSmallButton> = emptySet(),
     /** Fills the page until the title has loaded. After a failure the page shows its message and Retry instead. */

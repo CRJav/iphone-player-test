@@ -25,7 +25,7 @@ import com.nuvio.app.navigation.DetailRoute
 
 /** The services whose page is built. The folders of the others open as before. */
 internal val StreamingService.hasPage: Boolean
-    get() = this == StreamingService.NETFLIX
+    get() = this == StreamingService.NETFLIX || this == StreamingService.APPLE_TV
 
 /** What a service's own arrangement gets from [ServicePageScreen]. */
 internal class ServicePageScope(
@@ -43,6 +43,10 @@ internal class ServicePageScope(
     val onOpen: (MetaPreview) -> Unit,
     /** Opens the title and presses its Play once it has loaded. */
     val onPlay: (MetaPreview) -> Unit,
+    /** Opens a title from its card in the row, for a service whose title page grows out of the card. */
+    val onOpenFrom: (rowId: String, itemKey: String, title: MetaPreview, play: Boolean) -> Unit,
+    /** Where such a service tells where its cards are. */
+    val places: ServiceCardPlaces,
     val onLongClick: (MetaPreview) -> Unit,
     /** Asks once more for what has failed. */
     val onRetry: () -> Unit,
@@ -65,6 +69,7 @@ internal fun ServicePageScreen(
     val calm = remember { prefersReducedMotion() }
     val visit = rememberSaveable(service, saver = ServicePageVisit.Saver) { ServicePageVisit() }
     val layer = rememberSaveable(service, saver = ServiceTitleLayerState.Saver) { ServiceTitleLayerState() }
+    val places = remember(service) { ServiceCardPlaces() }
     var pages by remember(service) { mutableStateOf(ServicePageRepository.open(service)) }
     var opening by remember(service) { mutableIntStateOf(0) }
     var retries by remember { mutableIntStateOf(0) }
@@ -82,6 +87,7 @@ internal fun ServicePageScreen(
         if (now != owner) {
             owner = now
             visit.topCards.clear()
+            visit.topTitles.clear()
         }
     }
     val page by pages.collectAsState()
@@ -103,12 +109,15 @@ internal fun ServicePageScreen(
                 height = maxHeight,
                 onOpen = { layer.open(it, play = false) },
                 onPlay = { layer.open(it, play = true) },
+                onOpenFrom = { rowId, itemKey, title, play -> layer.open(title, play, rowId, itemKey) },
+                places = places,
                 onLongClick = onLongClick,
                 onRetry = { retries++ },
                 onBack = onBack,
             )
             when (service) {
                 StreamingService.NETFLIX -> NetflixPage(scope)
+                StreamingService.APPLE_TV -> AppleTvPage(scope)
                 else -> Unit
             }
         }
@@ -117,7 +126,17 @@ internal fun ServicePageScreen(
                 state = layer,
                 style = NetflixStyle,
                 calm = calm,
-                top = { title, state -> NetflixTitleTop(title, title.serviceTitleKey()?.let { details[it] }, state) },
+                top = { title, state, playIsPending ->
+                    NetflixTitleTop(title, title.serviceTitleKey()?.let { details[it] }, state, playIsPending)
+                },
+                titlePage = titlePage,
+            )
+            StreamingService.APPLE_TV -> AppleTvTitleLayer(
+                state = layer,
+                rows = page.rows,
+                details = details,
+                places = places,
+                calm = calm,
                 titlePage = titlePage,
             )
             else -> Unit

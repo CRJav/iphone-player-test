@@ -17,6 +17,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -55,8 +56,20 @@ internal class ServiceTitleLayerState(
     title: MetaPreview? = null,
     resolvedId: String? = null,
     playIsPending: Boolean = false,
+    rowId: String? = null,
+    itemKey: String? = null,
 ) {
     var title by mutableStateOf(title)
+        private set
+
+    /** The row and the card it was opened from or has moved on to; null where that doesn't matter. */
+    var rowId by mutableStateOf(rowId)
+        private set
+    var itemKey by mutableStateOf(itemKey)
+        private set
+
+    /** Counts the openings, so that each has its own movement. */
+    var openings by mutableIntStateOf(0)
         private set
 
     /** The id its page is loaded with; null until it is known. */
@@ -73,12 +86,24 @@ internal class ServiceTitleLayerState(
     val isOpen: Boolean get() = title != null
 
     /** Does nothing while another title is still there, also while that one fades out. */
-    fun open(title: MetaPreview, play: Boolean) {
+    fun open(title: MetaPreview, play: Boolean, rowId: String? = null, itemKey: String? = null) {
         if (isOpen) return
         resolvedId = null
         playIsPending = play
         isLeaving = false
+        this.rowId = rowId
+        this.itemKey = itemKey
+        openings++
         this.title = title
+    }
+
+    /** To another card of the same row, without closing. */
+    fun moveTo(item: ServiceRowItem) {
+        if (!isOpen) return
+        resolvedId = null
+        playIsPending = false
+        itemKey = item.key
+        title = item.title
     }
 
     fun close() {
@@ -100,7 +125,8 @@ internal class ServiceTitleLayerState(
                 if (title == null) {
                     emptyList()
                 } else {
-                    title.saved() + layer.resolvedId.orEmpty() + layer.playIsPending.toString()
+                    title.saved() + layer.resolvedId.orEmpty() + layer.playIsPending.toString() +
+                        layer.rowId.orEmpty() + layer.itemKey.orEmpty()
                 }
             },
             restore = { saved ->
@@ -111,6 +137,8 @@ internal class ServiceTitleLayerState(
                         title = savedTitle(saved),
                         resolvedId = saved[SAVED_TITLE_SIZE].ifEmpty { null },
                         playIsPending = saved[SAVED_TITLE_SIZE + 1].toBoolean(),
+                        rowId = saved[SAVED_TITLE_SIZE + 2].ifEmpty { null },
+                        itemKey = saved[SAVED_TITLE_SIZE + 3].ifEmpty { null },
                     )
                 }
             },
@@ -121,33 +149,25 @@ internal class ServiceTitleLayerState(
 /**
  * Shows [state]'s title over the page: fades in, then loads the app's title page into it. [top] is the opening in the
  * service's style; with null in place of the page's state it shows what the card already knew, in the same places, so
- * that nothing jumps when the title has loaded. [titlePage] is the app's `TitlePage`.
+ * that nothing jumps when the title has loaded. Its third value is true from a Play on the card until that has been
+ * carried out or dropped: the Play button shows that something is happening, see [ServicePlayButton]. [titlePage] is the app's `TitlePage`.
  */
 @Composable
 internal fun ServiceTitleLayer(
     state: ServiceTitleLayerState,
     style: ServicePageStyle,
     calm: Boolean,
-    top: @Composable (title: MetaPreview, state: DetailTopState?) -> Unit,
+    top: @Composable (title: MetaPreview, state: DetailTopState?, playIsPending: Boolean) -> Unit,
     titlePage: @Composable (route: DetailRoute, onBack: () -> Unit, top: DetailTop) -> Unit,
 ) {
     InPageBackGesture(enabled = state.isOpen, onBack = state::close)
     val title = state.title ?: return
     val fade = tween<Float>(if (calm) CALM_FADE_MILLIS else style.openMillis)
     key(title.stableKey()) {
-        val resumed = LocalLifecycleOwner.current.lifecycle.currentStateAsState().value.isAtLeast(Lifecycle.State.RESUMED)
         var hasEntered by remember { mutableStateOf(state.alpha.value == 1f) }
         LaunchedEffect(Unit) {
             if (!hasEntered) state.alpha.animateTo(1f, fade)
             hasEntered = true
-        }
-        // Also when another page returns to this one: it may have loaded another title in the meantime.
-        LaunchedEffect(resumed) {
-            if (!resumed) return@LaunchedEffect
-            val id = state.resolvedId ?: resolvedMetaId(title)
-            // Before the page is there, so that it can't show the failure of the title before.
-            MetaDetailsRepository.load(title.type, id)
-            state.resolvedId = id
         }
         LaunchedEffect(state.isLeaving) {
             if (!state.isLeaving) return@LaunchedEffect
@@ -167,42 +187,76 @@ internal fun ServiceTitleLayer(
                     // Keeps touches from the page below.
                     .pointerInput(Unit) { },
             ) {
-                val id = state.resolvedId
-                if (hasEntered && id != null) {
-                    val route = remember(id) { DetailRoute(type = title.type, id = id, title = title.name) }
-                    titlePage(
-                        route,
-                        state::close,
-                        DetailTop(
-                            isLeaving = state.isLeaving,
-                            drawnButtons = DRAWN_BUTTONS,
-                            loading = { top(title, null) },
-                            content = { page ->
-                                CarryOutPlay(state, page)
-                                top(title, page)
-                            },
-                        ),
-                    )
-                } else {
-                    top(title, null)
-                }
-                NuvioBackButton(
-                    onClick = state::close,
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(
-                            top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 6.dp,
-                            end = 14.dp,
-                        ),
-                    containerColor = Color(0xAA000000),
-                    contentColor = Color.White,
-                    buttonSize = 44.dp,
-                    contentDescription = stringResource(Res.string.action_close),
-                    icon = Icons.Rounded.Close,
-                )
+                ServiceTitleContent(state, title, hasEntered = hasEntered, top = top, titlePage = titlePage)
+                ServiceTitleCloseButton(onClick = state::close, modifier = Modifier.align(Alignment.TopEnd))
             }
         }
     }
+}
+
+/**
+ * [title] with the app's title page in it, for a layer of any movement. The page is loaded and shown only for the title
+ * that [isCurrent], because the app holds one at a time; it appears once the layer [hasEntered]. Until then, and for
+ * any other title, only [top] shows, without the page's state.
+ */
+@Composable
+internal fun ServiceTitleContent(
+    state: ServiceTitleLayerState,
+    title: MetaPreview,
+    hasEntered: Boolean,
+    top: @Composable (title: MetaPreview, state: DetailTopState?, playIsPending: Boolean) -> Unit,
+    titlePage: @Composable (route: DetailRoute, onBack: () -> Unit, top: DetailTop) -> Unit,
+    isCurrent: Boolean = true,
+    mayPlayTrailer: Boolean = true,
+) {
+    val resumed = LocalLifecycleOwner.current.lifecycle.currentStateAsState().value.isAtLeast(Lifecycle.State.RESUMED)
+    // Also when another page returns to this one: it may have loaded another title in the meantime.
+    LaunchedEffect(resumed, isCurrent) {
+        if (!resumed || !isCurrent) return@LaunchedEffect
+        val id = state.resolvedId ?: resolvedMetaId(title)
+        // The layer has moved on or closed while the id was looked up: it belongs to no title that is open.
+        if (state.title?.stableKey() != title.stableKey()) return@LaunchedEffect
+        // Before the page is there, so that it can't show the failure of the title before.
+        MetaDetailsRepository.load(title.type, id)
+        state.resolvedId = id
+    }
+    val id = state.resolvedId
+    if (isCurrent && hasEntered && id != null) {
+        val route = remember(id) { DetailRoute(type = title.type, id = id, title = title.name) }
+        titlePage(
+            route,
+            state::close,
+            DetailTop(
+                isLeaving = state.isLeaving,
+                mayPlayTrailer = mayPlayTrailer,
+                drawnButtons = DRAWN_BUTTONS,
+                loading = { top(title, null, state.playIsPending) },
+                content = { page ->
+                    CarryOutPlay(state, page)
+                    top(title, page, state.playIsPending)
+                },
+            ),
+        )
+    } else {
+        top(title, null, isCurrent && state.playIsPending)
+    }
+}
+
+/** The way out at the top right; the page itself draws none. */
+@Composable
+internal fun ServiceTitleCloseButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    NuvioBackButton(
+        onClick = onClick,
+        modifier = modifier.padding(
+            top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 6.dp,
+            end = 14.dp,
+        ),
+        containerColor = Color(0xAA000000),
+        contentColor = Color.White,
+        buttonSize = 44.dp,
+        contentDescription = stringResource(Res.string.action_close),
+        icon = Icons.Rounded.Close,
+    )
 }
 
 /** Presses the title page's Play for a Play that was pressed on the card. Once, and only while the page is in front. */

@@ -18,6 +18,7 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
@@ -50,6 +51,7 @@ class ServicePageLoaderTest {
         var providers = mapOf<Int, Set<Int>>()
         var found = mapOf<String, List<TmdbNamedTitle>>()
         var page: String? = null
+        var idsFail = false
         var gate: CompletableDeferred<Unit>? = null
         val kept = mutableMapOf<TmdbCollectionMediaType, KeptNetflixTopTen>()
 
@@ -80,7 +82,8 @@ class ServicePageLoaderTest {
 
         override suspend fun tmdbId(mediaType: TmdbCollectionMediaType, imdbId: String): Int? {
             asked += "id"
-            return imdbId.removePrefix("tt").toInt().takeIf { it < 1000 }
+            if (idsFail) return null
+            return imdbId.removePrefix("tt").toInt().takeIf { it < 1000 } ?: NOT_ON_TMDB
         }
 
         override suspend fun netflixTopTenPage(mediaType: TmdbCollectionMediaType): String? {
@@ -230,6 +233,29 @@ class ServicePageLoaderTest {
         val items = opened(loader(source), StreamingService.HULU, "my-list").single().items()
 
         assertEquals(listOf("other:2", "other:5", "tt1"), items.map { it.title.id })
+    }
+
+    @Test
+    fun aFailedMyListCanBeToldFromAnEmptyOne() = runTest {
+        val source = FakeSource()
+        val loader = loader(source)
+        fun myList(vararg ids: String): Pair<ServiceRowState, Boolean> {
+            source.saved = ServiceHistory(saved = ids.mapIndexed { index, id -> saved(id, at = index.toLong()) })
+            val page = loader.open(StreamingService.HULU)
+            loader.request(StreamingService.HULU, "my-list")
+            advanceUntilIdle()
+            return page.value.rows.single { it.row.id == "my-list" }.let { it.state to it.hasFailed }
+        }
+        source.providers = mapOf(1 to setOf(15), 4 to setOf(8))
+
+        assertEquals(ServiceRowState.Hidden to false, myList(), "nothing saved")
+        assertEquals(ServiceRowState.Hidden to false, myList("tmdb:4", "tt1000"), "elsewhere, and unknown to TMDB")
+        assertEquals(ServiceRowState.Hidden to true, myList("tmdb:4", "tmdb:3"), "3 has no answer")
+        assertFalse(myList("tmdb:1", "tmdb:3").second, "what there is shows")
+        source.idsFail = true
+        assertEquals(ServiceRowState.Hidden to true, myList("tt4"), "the id couldn't be asked for")
+        source.idsFail = false
+        assertEquals(ServiceRowState.Hidden to false, myList("tt4"), "asked again with the next opening")
     }
 
     @Test

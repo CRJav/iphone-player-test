@@ -57,3 +57,23 @@ internal val NetflixStyle = ServicePageStyle(
     foldMillis = 600,
     quietAfterMillis = 5_000L,
 )
+
+internal val AppleTvStyle = ServicePageStyle(
+    pageTop = Color(0xFF17131C),
+    pageMiddle = Color(0xFF17131C),
+    pageBottom = Color(0xFF17131C),
+    bar = Color(0xFF17131C),
+    titlePage = Color(0xFF17131C),
+    card = Color(0xFF2A2530),
+    softText = Color(0xFFE6E2E8),
+    progress = Color(0xFF9A949F),
+    quietButton = Color(0x33FFFFFF),
+    cardRadius = 12.dp,
+    topCardRadius = 0.dp,
+    buttonRadius = 22.dp,
+    topCardHeight = 560.dp,
+    titlePictureHeight = 740.dp,
+    openMillis = 400,
+    foldMillis = 0,
+    quietAfterMillis = 0L,
+)

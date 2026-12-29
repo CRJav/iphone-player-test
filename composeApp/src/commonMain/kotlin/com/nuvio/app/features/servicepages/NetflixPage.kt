@@ -62,7 +62,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
@@ -77,9 +76,8 @@ import com.nuvio.app.features.watchprogress.CurrentDateProvider
 import kotlinx.coroutines.delay
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.action_play
-import nuvio.composeapp.generated.resources.action_retry
-import nuvio.composeapp.generated.resources.collections_folder_empty_items
 import nuvio.composeapp.generated.resources.compose_nav_home
+import nuvio.composeapp.generated.resources.details_failed_to_load
 import nuvio.composeapp.generated.resources.media_movies
 import nuvio.composeapp.generated.resources.service_more_info
 import nuvio.composeapp.generated.resources.service_my_list_empty
@@ -228,21 +226,7 @@ private fun NetflixRows(
     val preview = rememberServicePreview(listState, scope.mayPreview, scope.details, isRowMoving, titleOf)
 
     if (rows.all { it.state == ServiceRowState.Hidden }) {
-        Column(
-            Modifier.fillMaxSize().padding(top = barHeight, start = 32.dp, end = 32.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            NetflixNotice(stringResource(Res.string.collections_folder_empty_items), style)
-            ServiceButton(
-                text = stringResource(Res.string.action_retry),
-                icon = null,
-                color = style.button,
-                onColor = style.onButton,
-                style = style,
-                onClick = scope.onRetry,
-            )
-        }
+        ServiceNothingToShow(style, scope.onRetry, Modifier.padding(top = barHeight))
         return
     }
     // In landscape it has to leave room for a row below it.
@@ -483,10 +467,17 @@ private fun NetflixMyList(scope: ServicePageScope, style: ServicePageStyle, barH
     val row = scope.page.rows.firstOrNull { it.row.kind == ServiceRowKind.MY_LIST } ?: return
     LaunchedEffect(service, row.row.id, scope.opening) { ServicePageRepository.request(service, row.row.id) }
     when (val state = row.state) {
-        ServiceRowState.Hidden -> Box(
+        ServiceRowState.Hidden -> if (row.hasFailed) {
+            ServiceNothingToShow(
+                style = style,
+                onRetry = scope.onRetry,
+                modifier = Modifier.padding(top = barHeight),
+                text = stringResource(Res.string.details_failed_to_load),
+            )
+        } else Box(
             Modifier.fillMaxSize().padding(top = barHeight, start = 32.dp, end = 32.dp),
             contentAlignment = Alignment.Center,
-        ) { NetflixNotice(stringResource(Res.string.service_my_list_empty, service.title), style) }
+        ) { ServiceNotice(stringResource(Res.string.service_my_list_empty, service.title), style) }
         else -> LazyVerticalGrid(
             columns = GridCells.Adaptive(minSize = 104.dp),
             state = rememberLazyGridState(),
@@ -517,11 +508,6 @@ private fun NetflixMyList(scope: ServicePageScope, style: ServicePageStyle, barH
             }
         }
     }
-}
-
-@Composable
-private fun NetflixNotice(text: String, style: ServicePageStyle) {
-    Text(text = text, style = serviceTextStyle(16), color = style.softText, textAlign = TextAlign.Center)
 }
 
 private const val TOP_CARD = "top"

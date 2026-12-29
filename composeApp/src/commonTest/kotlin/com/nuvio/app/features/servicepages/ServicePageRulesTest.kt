@@ -29,6 +29,30 @@ class ServicePageRulesTest {
     }
 
     @Test
+    fun aTopOfSeveralTakesTurnsBetweenTheFirstTwoRows() {
+        fun top(vararg states: Pair<String, ServiceRowState>) = topTitlesOf(rows(*states))?.map { it.id }
+        fun pictures(vararg ids: String) = ServiceRowState.Ready(
+            ids.map { ServiceRowItem(MetaPreview(id = it, type = "movie", name = it, poster = "picture")) },
+        )
+
+        assertNull(top("continue" to pictures("tmdb:1"), "top10-films" to pictures("tmdb:2")), "the second row may still come")
+        assertEquals(
+            listOf("tmdb:1", "tmdb:5", "tmdb:2", "tmdb:3", "tmdb:6"),
+            top(
+                "top10-films" to pictures("tmdb:1", "tmdb:2", "tmdb:3", "tmdb:4"),
+                "top10-shows" to pictures("tmdb:5", "tmdb:1", "tmdb:6", "tmdb:7"),
+            ),
+        )
+        assertEquals(
+            listOf("tmdb:3"),
+            top("top10-films" to ServiceRowState.Hidden, "top10-shows" to ServiceRowState.Hidden, "popular" to pictures("tmdb:3")),
+        )
+        assertEquals(listOf("tmdb:2"), top("top10-films" to ready("tmdb:1"), "top10-shows" to pictures("tmdb:2")))
+        val hidden = servicePageRows(StreamingService.NETFLIX, "2026-12-29").map { ServicePageRow(it, ServiceRowState.Hidden) }
+        assertEquals(emptyList<MetaPreview>(), topTitlesOf(hidden))
+    }
+
+    @Test
     fun aPendingPlayIsPressedOnceTheTitleCanBePlayed() {
         fun next(pending: Boolean = true, canPlay: Boolean, show: Boolean = false, episodes: Boolean = false, loading: Boolean) =
             pendingPlay(pending, canPlay, show, episodes, loading)

@@ -54,7 +54,12 @@ internal sealed interface ServiceRowState {
     data object Hidden : ServiceRowState
 }
 
-internal data class ServicePageRow(val row: ServiceRow, val state: ServiceRowState = ServiceRowState.Loading)
+internal data class ServicePageRow(
+    val row: ServiceRow,
+    val state: ServiceRowState = ServiceRowState.Loading,
+    /** It is hidden because requests failed: it may have something, which can't be told now. */
+    val hasFailed: Boolean = false,
+)
 
 internal data class ServicePageState(val service: StreamingService, val rows: List<ServicePageRow>)
 
@@ -114,8 +119,10 @@ internal class ServicePageLoader(
         val state = MutableStateFlow(ServicePageState(service, rows.map { ServicePageRow(it) }))
         val loads = mutableMapOf<String, Load>()
 
-        fun show(rowId: String, rowState: ServiceRowState) = state.update { page ->
-            page.copy(rows = page.rows.map { if (it.row.id == rowId) it.copy(state = rowState) else it })
+        fun show(rowId: String, rowState: ServiceRowState, hasFailed: Boolean = false) = state.update { page ->
+            page.copy(
+                rows = page.rows.map { if (it.row.id == rowId) it.copy(state = rowState, hasFailed = hasFailed) else it },
+            )
         }
     }
 
@@ -209,7 +216,7 @@ internal class ServicePageLoader(
             synchronized(lock) {
                 if (page.loads[row.id] === load) {
                     load.result = result
-                    page.show(row.id, result.toState())
+                    page.show(row.id, result.toState(), hasFailed = result.items.isEmpty() && !result.isComplete)
                 }
             }
         }
@@ -346,6 +353,8 @@ internal class ServicePageLoader(
     ): ServiceCheck<T> {
         if (mediaType == null) return ServiceCheck(title, tmdbId = null, isOnService = null)
         val knownId = tmdbId(session, mediaType, id)
+        // Answered: a title TMDB doesn't know is on no service.
+        if (knownId == NOT_ON_TMDB) return ServiceCheck(title, tmdbId = null, isOnService = false)
         val providers = knownId?.let { includedOn(session, mediaType, it).await() }
         return ServiceCheck(title, knownId, providers?.includes(service))
     }
@@ -363,7 +372,7 @@ internal class ServicePageLoader(
         val watched = history.watchedTitles()
         val newest = watched.filter { it.id != null }.take(MAX_HISTORY_TITLES)
         val ids = coroutineScope { newest.map { async { tmdbId(session, it.mediaType, it.id) } }.awaitAll() }
-        val known = newest.zip(ids).mapNotNull { (title, id) -> id?.let { title to it } }
+        val known = newest.zip(ids).mapNotNull { (title, id) -> id?.takeIf { it != NOT_ON_TMDB }?.let { title to it } }
             .distinctBy { (title, id) -> title.mediaType to id }
         val seeds = known.take(seedIndex + 1)
         val (seed, _) = seeds.getOrNull(seedIndex) ?: return RowResult(emptyList(), isComplete = null !in ids)
@@ -391,6 +400,7 @@ internal class ServicePageLoader(
         return RowResult(items.map { ServiceRowItem(it) }, isComplete, seedTitle = seed.name)
     }
 
+    /** As [ServicePageSource.tmdbId]. */
     private suspend fun tmdbId(session: Session, mediaType: TmdbCollectionMediaType, id: TitleId?): Int? = when (id) {
         null -> null
         is TitleId.Tmdb -> id.id
