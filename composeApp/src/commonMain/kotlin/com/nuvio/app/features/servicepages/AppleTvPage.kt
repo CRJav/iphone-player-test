@@ -6,7 +6,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -31,7 +30,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.Text
@@ -46,7 +44,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -255,23 +252,13 @@ private fun AppleTvTop(
             )
         }
         if (titles.size > 1) {
-            Row(
-                Modifier.align(Alignment.BottomCenter).padding(bottom = 37.dp).clearAndSetSemantics { },
-                horizontalArrangement = Arrangement.spacedBy(7.dp),
-            ) {
-                titles.indices.forEach { page ->
-                    val isCurrent = page == pager.currentPage
-                    val width = animateFloatAsState(
-                        targetValue = if (isCurrent) 18f else 7f,
-                        animationSpec = tween(if (scope.calm) 0 else DOT_MILLIS),
-                        label = "service_top_dot",
-                    )
-                    Box(
-                        Modifier.width(width.value.dp).height(7.dp).clip(CircleShape)
-                            .background(if (isCurrent) style.text else style.text.copy(alpha = 0.4f)),
-                    )
-                }
-            }
+            ServiceTopDots(
+                count = titles.size,
+                current = pager.currentPage,
+                calm = scope.calm,
+                style = style,
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 37.dp),
+            )
         }
     }
 }
@@ -526,5 +513,4 @@ private val ROW_END = 8.dp
 private const val CARD_GAP = 10
 private const val TOP_TEXT_MILLIS = 350
 private const val TOP_STILL_MILLIS = 250L
-private const val DOT_MILLIS = 300
 private const val PRESS_MILLIS = 200

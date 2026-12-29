@@ -21,12 +21,15 @@ import com.nuvio.app.features.watchprogress.CurrentDateProvider
 import com.nuvio.app.features.watchprogress.WatchProgressClock
 import com.nuvio.app.features.watchprogress.WatchProgressRepository
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
 /**
  * Everything the pages read from outside, apart from [ServicePageLoader] so that its rules can be tested. Each function
- * that suspends sends one request. It gives null or throws when that failed; an empty answer is an answer.
+ * that suspends sends one request ([discover] a second one, once, for the names of the genres). It gives null or throws
+ * when that failed; an empty answer is an answer.
  */
 internal interface ServicePageSource {
     val profileId: Int
@@ -57,6 +60,8 @@ internal const val NOT_ON_TMDB = 0
 internal object LiveServicePageSource : ServicePageSource {
     private val log = Logger.withTag("ServicePages")
     private val json = Json { ignoreUnknownKeys = true }
+    private val genreLock = Mutex()
+    private val genreNames = mutableMapOf<Pair<TmdbCollectionMediaType, String>, Map<Int, String>>()
 
     override val profileId: Int get() = ProfileRepository.activeProfileId
     override val language: String get() = normalizeTmdbLanguage(TmdbSettingsRepository.snapshot().language)
@@ -81,8 +86,23 @@ internal object LiveServicePageSource : ServicePageSource {
         )
     }
 
-    override suspend fun discover(query: ServiceQuery): List<MetaPreview> =
-        TmdbCollectionSourceResolver.discover(query.mediaType, query.parameters(language)).items
+    override suspend fun discover(query: ServiceQuery): List<MetaPreview> {
+        val names = genreNames(query.mediaType)
+        return TmdbCollectionSourceResolver.discover(query.mediaType, query.parameters(language), genreNames = names).items
+    }
+
+    /** One request for films and one for shows, kept while the app runs. Without them the titles show no genre. */
+    private suspend fun genreNames(mediaType: TmdbCollectionMediaType): Map<Int, String> = genreLock.withLock {
+        val key = mediaType to language
+        genreNames[key] ?: try {
+            TmdbCollectionSourceResolver.genres(mediaType).also { if (it.isNotEmpty()) genreNames[key] = it }
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Throwable) {
+            log.w { "Genre names failed: ${error.messageWithoutAddresses() ?: error::class.simpleName}" }
+            emptyMap()
+        }
+    }
 
     override suspend fun search(mediaType: TmdbCollectionMediaType, name: String): List<TmdbNamedTitle> =
         TmdbCollectionSourceResolver.searchTitles(mediaType, name)

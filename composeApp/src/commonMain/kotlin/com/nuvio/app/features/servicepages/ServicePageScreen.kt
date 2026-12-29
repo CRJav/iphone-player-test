@@ -25,7 +25,7 @@ import com.nuvio.app.navigation.DetailRoute
 
 /** The services whose page is built. The folders of the others open as before. */
 internal val StreamingService.hasPage: Boolean
-    get() = this == StreamingService.NETFLIX || this == StreamingService.APPLE_TV
+    get() = this == StreamingService.NETFLIX || this == StreamingService.APPLE_TV || stageSettings != null
 
 /** What a service's own arrangement gets from [ServicePageScreen]. */
 internal class ServicePageScope(
@@ -86,8 +86,7 @@ internal fun ServicePageScreen(
         val now = pageOwner()
         if (now != owner) {
             owner = now
-            visit.topCards.clear()
-            visit.topTitles.clear()
+            visit.forgetTops()
         }
     }
     val page by pages.collectAsState()
@@ -118,7 +117,7 @@ internal fun ServicePageScreen(
             when (service) {
                 StreamingService.NETFLIX -> NetflixPage(scope)
                 StreamingService.APPLE_TV -> AppleTvPage(scope)
-                else -> Unit
+                else -> service.stageSettings?.let { StagePage(scope, it) }
             }
         }
         when (service) {
@@ -139,7 +138,7 @@ internal fun ServicePageScreen(
                 calm = calm,
                 titlePage = titlePage,
             )
-            else -> Unit
+            else -> service.stageSettings?.let { StageTitleLayer(layer, it, page, details, calm, titlePage) }
         }
     }
 }

@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -46,6 +47,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -208,11 +210,11 @@ internal fun serviceInfo(title: MetaPreview, details: ServiceCardDetails?, meta:
 private fun MetaDetails.seasonCount(): Int? =
     videos.mapNotNull { it.season }.filter { it > 0 }.distinct().size.takeIf { it > 0 }
 
-/** A row's name; together with its margins [SERVICE_ROW_TITLE_HEIGHT] high. */
+/** A row's name; together with its margins [height] high. */
 @Composable
-internal fun ServiceRowTitle(text: String, style: ServicePageStyle) {
+internal fun ServiceRowTitle(text: String, style: ServicePageStyle, height: Dp = SERVICE_ROW_TITLE_HEIGHT) {
     Box(
-        modifier = Modifier.fillMaxWidth().height(SERVICE_ROW_TITLE_HEIGHT).padding(start = 16.dp, end = 16.dp, bottom = 10.dp),
+        modifier = Modifier.fillMaxWidth().height(height).padding(start = 16.dp, end = 16.dp, bottom = 10.dp),
         contentAlignment = Alignment.BottomStart,
     ) {
         Text(
@@ -270,15 +272,40 @@ internal fun ServiceRowSlot(
 
 /** Still, dim cards where a row will be: [widths] from the left. */
 @Composable
-internal fun ServiceRowPlaceholder(style: ServicePageStyle, height: Dp, widths: List<Dp>, gap: Dp) {
+internal fun ServiceRowPlaceholder(
+    style: ServicePageStyle,
+    height: Dp,
+    widths: List<Dp>,
+    gap: Dp,
+    titleHeight: Dp = SERVICE_ROW_TITLE_HEIGHT,
+) {
     Row(
-        modifier = Modifier.fillMaxWidth().clipToBounds().padding(start = 16.dp, top = SERVICE_ROW_TITLE_HEIGHT),
+        modifier = Modifier.fillMaxWidth().clipToBounds().padding(start = 16.dp, top = titleHeight),
         horizontalArrangement = Arrangement.spacedBy(gap),
     ) {
         widths.forEach { width ->
             Box(
                 Modifier.width(width).height(height).clip(RoundedCornerShape(style.cardRadius))
                     .background(style.card.copy(alpha = 0.6f)),
+            )
+        }
+    }
+}
+
+/** Which of the [count] titles a top shows. */
+@Composable
+internal fun ServiceTopDots(count: Int, current: Int, calm: Boolean, style: ServicePageStyle, modifier: Modifier = Modifier) {
+    Row(modifier.clearAndSetSemantics { }, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+        repeat(count) { index ->
+            val isCurrent = index == current
+            val width = animateFloatAsState(
+                targetValue = if (isCurrent) 18f else 7f,
+                animationSpec = tween(if (calm) 0 else DOT_MILLIS),
+                label = "service_top_dot",
+            )
+            Box(
+                Modifier.width(width.value.dp).height(7.dp).clip(CircleShape)
+                    .background(if (isCurrent) style.text else style.text.copy(alpha = 0.4f)),
             )
         }
     }
@@ -415,3 +442,4 @@ internal fun ServicePosterPicture(title: MetaPreview, style: ServicePageStyle, m
 internal val SERVICE_ROW_TITLE_HEIGHT = 56.dp
 private const val TRAILER_FADE_MILLIS = 300
 private const val SLOT_MILLIS = 300
+private const val DOT_MILLIS = 300

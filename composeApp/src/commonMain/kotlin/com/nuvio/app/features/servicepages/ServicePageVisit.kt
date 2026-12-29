@@ -40,7 +40,18 @@ internal class ServicePageVisit(tab: ServicePageTab = ServicePageTab.HOME) {
     val topCards = mutableStateMapOf<ServicePageTab, MetaPreview>()
 
     /** The titles of a top that shows several, empty until they are chosen. They stay the same during the visit. */
-    val topTitles = mutableStateListOf<MetaPreview>()
+    val topTitles: MutableList<MetaPreview> get() = topTitlesOn(ServicePageTab.HOME)
+
+    /** The same for a page with several tabs, each of which has its own. */
+    private val tabTitles = ServicePageTab.entries.associateWith { mutableStateListOf<MetaPreview>() }
+
+    fun topTitlesOn(tab: ServicePageTab): MutableList<MetaPreview> = tabTitles.getValue(tab)
+
+    /** For another profile or language: the tops are chosen anew. */
+    fun forgetTops() {
+        topCards.clear()
+        tabTitles.values.forEach { it.clear() }
+    }
 
     private val wideRows = mutableMapOf<String, WideRowState>()
     private val movingRows = mutableStateListOf<String>()
@@ -57,21 +68,25 @@ internal class ServicePageVisit(tab: ServicePageTab = ServicePageTab.HOME) {
     val isPlainRowMoving: Boolean get() = movingRows.isNotEmpty()
 
     companion object {
-        /** One flat list of texts: the tab, how many rows and top titles, the rows' keys and cards, the titles, the top cards. */
+        /** One flat list of texts: the tab, how many rows and top titles of each tab, the rows' keys and cards, the titles, the top cards. */
         val Saver: Saver<ServicePageVisit, Any> = listSaver<ServicePageVisit, String>(
             save = { visit ->
-                listOf(visit.tab.name, visit.wideRows.size.toString(), visit.topTitles.size.toString()) +
+                listOf(visit.tab.name, visit.wideRows.size.toString()) +
+                    ServicePageTab.entries.map { visit.topTitlesOn(it).size.toString() } +
                     visit.wideRows.flatMap { (key, row) -> listOf(key, row.position.roundToInt().toString()) } +
-                    visit.topTitles.flatMap { it.saved() } +
+                    ServicePageTab.entries.flatMap { tab -> visit.topTitlesOn(tab).flatMap { it.saved() } } +
                     visit.topCards.flatMap { (tab, title) -> listOf(tab.name) + title.saved() }
             },
             restore = { saved ->
-                val rowsEnd = 3 + 2 * saved[1].toInt()
-                val titlesEnd = rowsEnd + SAVED_TITLE_SIZE * saved[2].toInt()
+                val rowsStart = 2 + ServicePageTab.entries.size
+                val rowsEnd = rowsStart + 2 * saved[1].toInt()
+                val titleTabs = ServicePageTab.entries.flatMapIndexed { i, tab -> List(saved[2 + i].toInt()) { tab } }
+                val titlesEnd = rowsEnd + SAVED_TITLE_SIZE * titleTabs.size
                 ServicePageVisit(ServicePageTab.valueOf(saved[0])).apply {
-                    saved.subList(3, rowsEnd).chunked(2)
+                    saved.subList(rowsStart, rowsEnd).chunked(2)
                         .forEach { (key, card) -> wideRows[key] = WideRowState(card.toInt()) }
-                    saved.subList(rowsEnd, titlesEnd).chunked(SAVED_TITLE_SIZE).forEach { topTitles.add(savedTitle(it)) }
+                    saved.subList(rowsEnd, titlesEnd).chunked(SAVED_TITLE_SIZE)
+                        .forEachIndexed { i, title -> topTitlesOn(titleTabs[i]).add(savedTitle(title)) }
                     saved.drop(titlesEnd).chunked(1 + SAVED_TITLE_SIZE)
                         .forEach { topCards[ServicePageTab.valueOf(it[0])] = savedTitle(it.drop(1)) }
                 }

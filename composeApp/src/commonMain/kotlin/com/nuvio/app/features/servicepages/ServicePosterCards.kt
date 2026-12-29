@@ -1,6 +1,8 @@
 package com.nuvio.app.features.servicepages
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.FlingBehavior
+import androidx.compose.foundation.gestures.ScrollableDefaults
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -61,6 +63,8 @@ internal fun ServiceSideRow(
     gap: Int,
     onScrolling: (Boolean) -> Unit,
     listState: LazyListState = rememberLazyListState(),
+    contentPadding: PaddingValues = PaddingValues(horizontal = 16.dp),
+    flingBehavior: FlingBehavior = ScrollableDefaults.flingBehavior(),
     card: @Composable (ServiceRowItem) -> Unit,
 ) {
     LaunchedEffect(listState) {
@@ -72,8 +76,9 @@ internal fun ServiceSideRow(
     }
     LazyRow(
         state = listState,
-        contentPadding = PaddingValues(horizontal = 16.dp),
+        contentPadding = contentPadding,
         horizontalArrangement = Arrangement.spacedBy(gap.dp),
+        flingBehavior = flingBehavior,
     ) {
         items(items, key = { it.key }) { card(it) }
     }
@@ -232,8 +237,9 @@ internal fun ServiceContinueCard(
 internal val ServiceRowItem.continuePicture: String?
     get() = title.banner ?: progress?.episodeThumbnail ?: title.poster
 
+/** The episode and the time left; empty for a title that isn't from Continue watching. */
 @Composable
-private fun continueLine(item: ServiceRowItem): String {
+internal fun continueLine(item: ServiceRowItem): String {
     val entry = item.progress ?: return ""
     val season = entry.seasonNumber
     val number = entry.episodeNumber

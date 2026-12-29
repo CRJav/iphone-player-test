@@ -293,12 +293,13 @@ object TmdbCollectionSourceResolver {
         return discover(mediaType, query, apiKey, page)
     }
 
-    /** Sends a query made by [buildDiscoverQuery]. */
+    /** Sends a query made by [buildDiscoverQuery]. The titles get their genres only with [genreNames], see [genres]. */
     internal suspend fun discover(
         mediaType: TmdbCollectionMediaType,
         query: Map<String, String>,
         apiKey: String = TmdbSettingsRepository.effectiveApiKey(),
         page: Int = 1,
+        genreNames: Map<Int, String> = emptyMap(),
     ): CatalogPage {
         val endpoint = when (mediaType) {
             TmdbCollectionMediaType.MOVIE -> "discover/movie"
@@ -310,7 +311,10 @@ object TmdbCollectionSourceResolver {
             query = query,
         ) ?: error(getString(Res.string.collections_tmdb_discover_no_data))
         val items = body.results.orEmpty()
-            .mapNotNull { it.toPreview(mediaType) }
+            .mapNotNull { item ->
+                item.toPreview(mediaType)
+                    ?.copy(genres = item.genreIds.orEmpty().mapNotNull { genreNames[it]?.takeIf(String::isNotBlank) })
+            }
             .distinctBy { it.id }
         return CatalogPage(
             items = items,
@@ -745,6 +749,8 @@ private data class TmdbListItem(
     @SerialName("vote_average") val voteAverage: Double? = null,
     @SerialName("vote_count") val voteCount: Int? = null,
     val popularity: Double? = null,
+    /** Discover's answers have only the numbers; [TmdbCollectionSourceResolver.genres] has the names. */
+    @SerialName("genre_ids") val genreIds: List<Int>? = null,
 )
 
 @Serializable
