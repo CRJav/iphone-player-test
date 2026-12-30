@@ -42,6 +42,7 @@ import com.nuvio.app.core.ui.LocalVerticalBarPadding
 import com.nuvio.app.core.ui.nuvio
 import com.nuvio.app.core.ui.nuvioHorizontalScrollBleed
 import com.nuvio.app.core.ui.ScreenActivityEffect
+import com.nuvio.app.core.ui.WatchScrolls
 import com.nuvio.app.core.ui.NuvioScreen
 import com.nuvio.app.core.ui.NuvioNetworkOfflineCard
 import com.nuvio.app.core.ui.nuvioSafeBottomPadding
@@ -183,6 +184,9 @@ fun HomeScreen(
     val homePageColor = remember { HomePageColor() }
     val continueWatchingListState = rememberLazyListState()
     val upcomingListState = rememberLazyListState()
+    WatchScrolls("Home", homeListState) {
+        continueWatchingListState.isScrollInProgress || upcomingListState.isScrollInProgress
+    }
     ScreenActivityEffect(homeListState, continueWatchingListState, upcomingListState) { active ->
         if (!active) {
             homeListState.stopScroll(MutatePriority.PreventUserInput)

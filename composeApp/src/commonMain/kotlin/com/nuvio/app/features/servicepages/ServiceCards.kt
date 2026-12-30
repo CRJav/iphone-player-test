@@ -2,6 +2,8 @@ package com.nuvio.app.features.servicepages
 
 import co.touchlab.kermit.Logger
 import com.nuvio.app.core.build.AppFeaturePolicy
+import com.nuvio.app.core.ui.ScrollEvent
+import com.nuvio.app.core.ui.ScrollWatch
 import com.nuvio.app.features.addons.httpGetText
 import com.nuvio.app.features.addons.messageWithoutAddresses
 import com.nuvio.app.features.collection.TmdbCollectionMediaType
@@ -172,6 +174,7 @@ internal class ServiceCardStore(
                 failures[key] = Failures((failures[key]?.count ?: 0) + 1, lastAt = now())
             } else {
                 _details.update { it + (key to found) }
+                ScrollWatch.note(ScrollEvent.DETAILS)
             }
         }
     }

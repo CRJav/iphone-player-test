@@ -33,11 +33,10 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.nuvio.app.core.ui.WatchScrolls
 import com.nuvio.app.core.ui.nuvioSafeBottomPadding
 import com.nuvio.app.features.home.MetaPreview
 import com.nuvio.app.features.trailer.AutoTrailer
-import com.nuvio.app.features.watchprogress.CurrentDateProvider
-import kotlinx.coroutines.delay
 
 /**
  * Large pictures on top and rows that scroll as usual under them; the first list row has larger cards than the others.
@@ -47,17 +46,12 @@ import kotlinx.coroutines.delay
 internal fun ShelfPage(scope: ServicePageScope, settings: ShelfPageSettings) {
     val style = settings.style
     val visit = scope.visit
-    val service = scope.page.service
-    val rows = remember(scope.page) { scope.page.rowsOf(ServiceTab.HOME) }
-    val rowIds = remember(service, rows.map { it.row.id }) { rows.map { it.row.id } }
+    val service = scope.service
+    val rows = remember(scope.data) { ServiceTabRows(scope.data, ServiceTab.HOME) }
     val listState = rememberLazyListState()
 
     val openness = rememberRowOpenness(service, rows, scope.calm)
-    val chosen = remember(rows, openness.closed) { topTitlesOf(rows, openness.closed) }
-    val titles: List<MetaPreview>? = visit.topTitles.toList().ifEmpty { chosen }
-    LaunchedEffect(titles) {
-        if (visit.topTitles.isEmpty() && titles != null) visit.topTitles.addAll(titles)
-    }
+    val titles = rememberTopTitles(visit, ServicePageTab.HOME, rows, openness)
     val topState = remember(visit) { visit.wideRow(ServicePageTab.HOME, STAGE_TOP) }
     val topIndex by remember(topState, titles?.size) { derivedStateOf { topState.selected(titles?.size ?: 0) } }
     // In landscape it has to leave room for the first row.
@@ -66,9 +60,10 @@ internal fun ShelfPage(scope: ServicePageScope, settings: ShelfPageSettings) {
 
     // Once its cards are there it stays the large one, also when a row above it comes back after a failure.
     var keptRow by rememberSaveable(service) { mutableStateOf<String?>(null) }
-    val largeRow = remember(rows, keptRow, openness.closed) { largeRowOf(rows, keptRow, openness.closed) }
-    val largeItems = (rows.firstOrNull { it.row.id == largeRow }?.state as? ServiceRowState.Ready)?.items
-    LaunchedEffect(largeRow, largeItems != null) { if (largeItems != null) keptRow = largeRow }
+    val latestLargeRow by remember(rows, openness) { derivedStateOf { largeRowOf(rows.all, keptRow, openness.closed) } }
+    val largeRow = latestLargeRow
+    val hasLargeItems by remember(rows, largeRow) { derivedStateOf { rows.itemsOf(largeRow) != null } }
+    LaunchedEffect(largeRow, hasLargeItems) { if (hasLargeItems) keptRow = largeRow }
     val largeState = remember(visit, largeRow) { visit.wideRow(ServicePageTab.HOME, largeRow.orEmpty()) }
 
     val isRowMoving = { visit.isPlainRowMoving || topState.isScrollInProgress || largeState.isScrollInProgress }
@@ -76,17 +71,14 @@ internal fun ShelfPage(scope: ServicePageScope, settings: ShelfPageSettings) {
         when {
             itemKey == STAGE_TOP -> titles?.getOrNull(topIndex)
             itemKey == largeRow && settings.firstRow == ShelfCards.WIDE_FIRST ->
-                largeItems?.let { it[largeState.selected(it.size)].title }
+                rows.itemsOf(largeRow)?.let { it[largeState.selected(it.size)].title }
             else -> null
         }
     }
-    RequestRowsNear(service, listState, rowIds, scope.opening)
-    RequestCardDetails(listState, scope.opening, isRowMoving, titleOf)
+    RequestRowsNear(scope, listState, rows.ids)
+    RequestCardDetails(scope, listState, isRowMoving, titleOf)
     // The next one of the top too, so that its logo is there when it comes in.
-    LaunchedEffect(titles, topIndex, scope.opening) {
-        delay(TOP_STILL_MILLIS)
-        titles?.getOrNull(topIndex + 1)?.let(ServiceCardRepository::request)
-    }
+    RequestTopDetails(scope) { listOfNotNull(titles?.getOrNull(topIndex + 1)) }
     val saving = if (settings.top.savesTitles) rememberServiceSaving() else null
     // Only two places have a preview, so one that is half gone may have no rival.
     val inView by remember(listState) {
@@ -99,19 +91,20 @@ internal fun ShelfPage(scope: ServicePageScope, settings: ShelfPageSettings) {
             )
         }
     }
-    val preview = rememberServicePreview(
+    val preview = remember(listState) { ServicePreview() }
+    ChooseServicePreview(
+        preview = preview,
+        data = scope.data,
         listState = listState,
-        allowed = scope.mayPreview && settings.hasPreviews && saving?.pendingRemoval == null,
-        details = scope.details,
+        allowed = { scope.mayPreview && settings.hasPreviews && saving?.pendingRemoval == null },
         isRowMoving = isRowMoving,
         titleOf = { itemKey -> if (inView.any { it == itemKey }) titleOf(itemKey) else null },
     )
-    val ranks = remember(scope.page) { scope.page.topTenRanks() }
-    val today = CurrentDateProvider.todayIsoDate()
-    val label: @Composable (MetaPreview) -> String? = { serviceLabelText(it, serviceLabels(it, ranks, today)) }
+    WatchScrolls("${service.title} home", listState, isRowMoving)
+    val label: @Composable (MetaPreview) -> String? = { scope.data.labelOf(it) }
 
     Box(Modifier.fillMaxSize().background(style.pageMiddle)) {
-        if (rows.all { it.state == ServiceRowState.Hidden }) {
+        if (rows.areAllHidden) {
             ServiceNothingToShow(style, scope.onRetry)
         } else {
             LazyColumn(
@@ -132,23 +125,25 @@ internal fun ShelfPage(scope: ServicePageScope, settings: ShelfPageSettings) {
                                 .height(SERVICE_BAR_HEIGHT),
                         )
                         else -> StageTop(
-                            scope, style, settings.top, titles, topState, topHeight, preview.of(STAGE_TOP), label, saving,
+                            scope, style, settings.top, titles, topState, topHeight, preview.trailerOf(STAGE_TOP), label,
+                            saving,
                         )
                     }
                 }
                 items(
-                    items = rows,
-                    key = { it.row.id },
-                    contentType = { if (it.row.id == largeRow) settings.firstRow else ShelfCards.WITH_TEXT },
-                ) { pageRow ->
+                    items = rows.plan,
+                    key = { it.id },
+                    contentType = { if (it.id == largeRow) settings.firstRow else ShelfCards.WITH_TEXT },
+                ) { row ->
+                    val pageRow = rows.row(row.id) ?: return@items
                     ShelfRow(
                         scope = scope,
                         settings = settings,
                         pageRow = pageRow,
                         openness = openness,
-                        cards = if (pageRow.row.id == largeRow) settings.firstRow else ShelfCards.WITH_TEXT,
+                        cards = if (row.id == largeRow) settings.firstRow else ShelfCards.WITH_TEXT,
                         largeState = largeState,
-                        trailer = preview.of(pageRow.row.id),
+                        trailer = preview.trailerOf(row.id),
                         label = label,
                     )
                 }
@@ -181,7 +176,7 @@ private fun ShelfRow(
         placeholder = { Box(Modifier.padding(start = extra)) { ShelfPlaceholder(cards, settings, scope.width - extra) } },
     ) { ready ->
         Column {
-            Box(Modifier.padding(start = extra)) { ServiceRowTitle(pageRow.title(scope.page.service), style) }
+            Box(Modifier.padding(start = extra)) { ServiceRowTitle(pageRow.title(scope.service), style) }
             when (cards) {
                 ShelfCards.WIDE_FIRST -> Box(Modifier.padding(start = extra)) {
                     ServiceWideRow(
@@ -190,7 +185,7 @@ private fun ShelfRow(
                         screenWidth = scope.width - extra,
                         style = style,
                         calm = scope.calm,
-                        details = scope.details,
+                        data = scope.data,
                         trailer = trailer,
                         label = { null },
                         onOpen = { scope.onOpen(it.title) },
@@ -204,7 +199,7 @@ private fun ShelfRow(
                     onScrolling = { scope.visit.setMoving(row.id, it) },
                     contentPadding = PaddingValues(start = 16.dp + extra, end = 16.dp),
                 ) { item ->
-                    val details = item.title.serviceTitleKey()?.let { scope.details[it] }
+                    val details = scope.data.detailsOf(item.title)
                     val held = if (settings.heldCard == 1f) Modifier else Modifier.growWhilePressed(scope.calm, settings.heldCard)
                     if (cards == ShelfCards.LARGE) {
                         ShelfLargeCard(
@@ -245,5 +240,3 @@ private fun ShelfPlaceholder(cards: ShelfCards, settings: ShelfPageSettings, scr
     ShelfCards.WITH_TEXT ->
         ServiceRowPlaceholder(settings.style, SHELF_CARD_HEIGHT, List(4) { SHELF_CARD_WIDTH }, settings.gap.dp)
 }
-
-private const val TOP_STILL_MILLIS = 250L

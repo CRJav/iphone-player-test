@@ -66,7 +66,7 @@ private class StagePicture(val url: String?) {
 internal fun StageUpperHalf(
     settings: StagePageSettings,
     selected: () -> StageSelected?,
-    details: Map<ServiceTitleKey, ServiceCardDetails>,
+    data: ServicePageData,
     trailer: AutoTrailer?,
     height: Dp,
     calm: Boolean,
@@ -134,7 +134,7 @@ internal fun StageUpperHalf(
             key(item.title.stableKey()) {
                 StageText(
                     item = item,
-                    details = item.title.serviceTitleKey()?.let { details[it] },
+                    data = data,
                     news = label(item.title),
                     settings = settings,
                     isLow = height < LOW,
@@ -150,7 +150,7 @@ internal fun StageUpperHalf(
 @Composable
 private fun StageText(
     item: ServiceRowItem,
-    details: ServiceCardDetails?,
+    data: ServicePageData,
     news: String?,
     settings: StagePageSettings,
     isLow: Boolean,
@@ -159,6 +159,7 @@ private fun StageText(
 ) {
     val style = settings.style
     val title = item.title
+    val details = data.detailsOf(title)
     val fade = remember { Animatable(0f) }
     LaunchedEffect(Unit) { fade.animateTo(1f, tween(if (calm) CALM_FADE_MILLIS else TEXT_MILLIS)) }
     Column(

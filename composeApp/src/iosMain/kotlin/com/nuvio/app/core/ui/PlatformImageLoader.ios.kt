@@ -30,6 +30,7 @@ internal actual fun ImageLoader.Builder.configurePlatformImageLoader(
     return decoderCoroutineContext(Dispatchers.IO.limitedParallelism(workers))
         .components(components.build())
         .memoryCache { artworkCache }
+        .watchPictures()
 }
 
 // Shared across native tabs.

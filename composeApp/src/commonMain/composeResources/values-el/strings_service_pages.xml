@@ -9,6 +9,10 @@
     <string name="service_row_popular">Δημοφιλή στο %1$s</string>
     <string name="service_row_next_watch">Τι να δείτε μετά</string>
     <string name="service_row_my_list">Η λίστα μου</string>
+    <string name="service_my_list_add">Προσθήκη στη λίστα μου</string>
+    <string name="service_my_list_remove">Αφαίρεση από τη λίστα μου</string>
+    <string name="service_my_list_added_toast">Προστέθηκε στη λίστα μου</string>
+    <string name="service_my_list_removed_toast">Αφαιρέθηκε από τη λίστα μου</string>
     <string name="service_row_new">Νέες κυκλοφορίες στο %1$s</string>
     <string name="service_row_own_series">Σειρές από %1$s</string>
     <string name="service_row_because">Επειδή είδατε %1$s</string>

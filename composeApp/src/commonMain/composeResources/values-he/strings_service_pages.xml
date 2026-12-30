@@ -9,6 +9,10 @@
     <string name="service_row_popular">פופולרי ב-%1$s</string>
     <string name="service_row_next_watch">הצפייה הבאה שלך</string>
     <string name="service_row_my_list">הרשימה שלי</string>
+    <string name="service_my_list_add">הוספה לרשימה שלי</string>
+    <string name="service_my_list_remove">הסרה מהרשימה שלי</string>
+    <string name="service_my_list_added_toast">נוסף לרשימה שלי</string>
+    <string name="service_my_list_removed_toast">הוסר מהרשימה שלי</string>
     <string name="service_row_new">יציאות חדשות ב-%1$s</string>
     <string name="service_row_own_series">סדרות של %1$s</string>
     <string name="service_row_because">כי צפית ב-%1$s</string>

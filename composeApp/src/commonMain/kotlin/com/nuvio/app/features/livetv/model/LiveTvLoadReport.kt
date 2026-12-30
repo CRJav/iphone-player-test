@@ -2,6 +2,7 @@ package com.nuvio.app.features.livetv.model
 
 import com.nuvio.app.core.auth.currentDeviceClientMetadata
 import com.nuvio.app.core.build.AppVersionConfig
+import com.nuvio.app.core.ui.ScrollWatch
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -38,16 +39,18 @@ object LiveTvLoadReport {
         append(buildLine).append('\n').append(deviceLine)
         ReportSettingsLines.lines().forEach { append('\n').append(it) }
         _lines.value.forEach { append('\n').append(it) }
+        ScrollWatch.lines().forEach { append('\n').append(it) }
     }
 
     /**
      * The report cut down to fit one Discord message (2,000 characters) without losing what
      * matters: lines that repeat are kept once with how many times ("×12"), problems and
      * timings always stay, and routine lines go first (oldest first) when it's still too long.
+     * Of the scrolls it has only the totals, of the pages with the longest gaps, so that they leave room for the rest.
      */
     fun shortText(limit: Int = 1_900): String = ReportShortener.shorten(
         header = (listOf("phone ${AppVersionConfig.VERSION_NAME} (${AppVersionConfig.VERSION_CODE}) · $deviceLine") +
-            ReportSettingsLines.lines()).joinToString("\n"),
+            ReportSettingsLines.lines() + ScrollWatch.totals().take(MAX_SHORT_TOTALS)).joinToString("\n"),
         lines = _lines.value,
         limit = limit,
     )
@@ -59,6 +62,7 @@ object LiveTvLoadReport {
     }
 
     private const val MAX_LINES = 160
+    private const val MAX_SHORT_TOTALS = 6
 }
 
 /** Shortens reports for pasting (see [LiveTvLoadReport.shortText]). */

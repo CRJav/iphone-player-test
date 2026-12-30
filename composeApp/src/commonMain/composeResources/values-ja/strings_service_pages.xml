@@ -9,6 +9,10 @@
     <string name="service_row_popular">%1$sで人気</string>
     <string name="service_row_next_watch">次に観る作品</string>
     <string name="service_row_my_list">マイリスト</string>
+    <string name="service_my_list_add">マイリストに追加</string>
+    <string name="service_my_list_remove">マイリストから削除</string>
+    <string name="service_my_list_added_toast">マイリストに追加しました</string>
+    <string name="service_my_list_removed_toast">マイリストから削除しました</string>
     <string name="service_row_new">%1$sの新作</string>
     <string name="service_row_own_series">%1$s制作のシリーズ</string>
     <string name="service_row_because">「%1$s」を視聴したあなたに</string>

@@ -1,6 +1,7 @@
 package com.nuvio.app.features.servicepages
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.FlingBehavior
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -22,6 +23,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
@@ -30,6 +32,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -54,15 +57,16 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
 import com.nuvio.app.core.ui.NuvioBackButton
+import com.nuvio.app.core.ui.WatchScrolls
 import com.nuvio.app.core.ui.isVoiceOverRunning
 import com.nuvio.app.core.ui.nuvioSafeBottomPadding
 import com.nuvio.app.features.home.MetaPreview
-import com.nuvio.app.features.watchprogress.CurrentDateProvider
 import kotlin.math.abs
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
@@ -106,9 +110,9 @@ internal fun StagePage(scope: ServicePageScope, settings: StagePageSettings) {
             ),
     ) {
         tabStates.SaveableStateProvider(tab.name) {
-            StageRows(scope, settings, tab, wasTouched)
+            StageRows(scope, settings, tab, wasTouched = { wasTouched })
         }
-        StageBar(settings, scope.page.service.title, tab, onSelect = { visit.tab = it }, onBack = scope.onBack)
+        StageBar(settings, scope.service.title, tab, onSelect = { visit.tab = it }, onBack = scope.onBack)
     }
 }
 
@@ -191,23 +195,18 @@ private val ServicePageTab.stageTitle: StringResource
     }
 
 @Composable
-private fun StageRows(scope: ServicePageScope, settings: StagePageSettings, tab: ServicePageTab, wasTouched: Boolean) {
+private fun StageRows(scope: ServicePageScope, settings: StagePageSettings, tab: ServicePageTab, wasTouched: () -> Boolean) {
     val style = settings.style
     val visit = scope.visit
-    val service = scope.page.service
+    val service = scope.service
     val density = LocalDensity.current
-    val rows = remember(scope.page, tab) { scope.page.rowsOf(tab.rows ?: ServiceTab.HOME) }
-    val rowIds = remember(service, rows.map { it.row.id }) { rows.map { it.row.id } }
+    val rows = remember(scope.data, tab) { ServiceTabRows(scope.data, tab.rows ?: ServiceTab.HOME) }
+    val rowIds = rows.ids
     val listState = rememberLazyListState()
     val rowStates = rowIds.associateWith { id -> key(id) { rememberLazyListState() } }
 
     val openness = rememberRowOpenness(service, rows, scope.calm)
-    val chosen = remember(rows, openness.closed) { topTitlesOf(rows, openness.closed) }
-    val titles: List<MetaPreview>? = visit.topTitlesOn(tab).toList().ifEmpty { chosen }
-    LaunchedEffect(titles) {
-        val kept = visit.topTitlesOn(tab)
-        if (kept.isEmpty() && titles != null) kept.addAll(titles)
-    }
+    val titles = rememberTopTitles(visit, tab, rows, openness)
     val hasTop = titles == null || titles.isNotEmpty()
     val topState = remember(visit, tab) { visit.wideRow(tab, STAGE_TOP) }
     val topIndex by remember(topState, titles?.size) { derivedStateOf { topState.selected(titles?.size ?: 0) } }
@@ -227,13 +226,6 @@ private fun StageRows(scope: ServicePageScope, settings: StagePageSettings, tab:
     val previewPlace by remember(listState, firstRestPx, hasTop) {
         derivedStateOf { stagePreviewPlace(upperAlpha(), hasTop) }
     }
-    // It takes the touches while it is there. A swipe that began on it keeps going when it leads back to the top.
-    var takesTouches by remember { mutableStateOf(false) }
-    LaunchedEffect(listState, firstRestPx) {
-        snapshotFlow { (upperAlpha() > 0f) to listState.isScrollInProgress }.collect { (isThere, isMoving) ->
-            if (isThere) takesTouches = true else if (!isMoving) takesTouches = false
-        }
-    }
     val resting = remember(listState, upperPx) {
         derivedStateOf {
             rowAtRest(
@@ -243,14 +235,14 @@ private fun StageRows(scope: ServicePageScope, settings: StagePageSettings, tab:
             )
         }
     }
-    val selected = remember(resting, rows, rowGeometry) {
+    val selected = remember(resting, rows, rowStates, rowGeometry) {
         derivedStateOf {
             val rowId = resting.value ?: return@derivedStateOf null
-            val state = rows.firstOrNull { it.row.id == rowId }?.state as? ServiceRowState.Ready
+            val items = rows.itemsOf(rowId)
             val listOfRow = rowStates[rowId]
-            if (state == null || listOfRow == null) return@derivedStateOf null
-            val geometry = rowGeometry.copy(cards = state.items.size)
-            StageSelected(rowId, state.items[geometry.selected(listOfRow.scrolledIn(geometry))])
+            if (items == null || listOfRow == null) return@derivedStateOf null
+            val geometry = rowGeometry.copy(cards = items.size)
+            StageSelected(rowId, items[geometry.selected(listOfRow.scrolledIn(geometry))])
         }
     }
 
@@ -263,29 +255,28 @@ private fun StageRows(scope: ServicePageScope, settings: StagePageSettings, tab:
             null -> null
         }
     }
-    RequestRowsNear(service, listState, rowIds, scope.opening)
-    RequestCardDetails(listState, scope.opening, isRowMoving, titleOf)
+    RequestRowsNear(scope, listState, rowIds)
+    RequestCardDetails(scope, listState, isRowMoving, titleOf)
     // The next one of the top too, so that its logo is there when it comes in.
-    LaunchedEffect(titles, topIndex, scope.opening, previewPlace) {
-        if (previewPlace != StagePreviewPlace.TOP) return@LaunchedEffect
-        delay(TOP_STILL_MILLIS)
-        titles?.getOrNull(topIndex + 1)?.let(ServiceCardRepository::request)
+    RequestTopDetails(scope) {
+        if (previewPlace == StagePreviewPlace.TOP) listOfNotNull(titles?.getOrNull(topIndex + 1)) else emptyList()
     }
-    val preview = rememberServicePreview(listState, scope.mayPreview, scope.details, isRowMoving, titleOf)
-    val topTrailer = preview.of(STAGE_TOP)
+    val preview = remember(listState) { ServicePreview() }
+    ChooseServicePreview(preview, scope.data, listState, allowed = { scope.mayPreview }, isRowMoving, titleOf)
+    WatchScrolls("${service.title} ${tab.name.lowercase()}", listState, isRowMoving)
 
-    val isInFront = LocalLifecycleOwner.current.lifecycle.currentStateAsState().value.isAtLeast(Lifecycle.State.RESUMED)
+    val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
     TopChanges(
         mayChange = { hasVoiceOver ->
             mayTopChange(
                 changesByItself = settings.changesByItself,
                 titles = titles?.size ?: 0,
                 calm = scope.calm,
-                wasTouched = wasTouched,
+                wasTouched = wasTouched(),
                 mayPreview = scope.mayPreview,
-                isInFront = isInFront,
+                isInFront = lifecycle.isAtLeast(Lifecycle.State.RESUMED),
                 isTopInView = previewPlace == StagePreviewPlace.TOP,
-                hasTrailer = topTrailer?.source != null,
+                hasTrailer = preview.of(STAGE_TOP)?.source != null,
                 hasVoiceOver = hasVoiceOver,
             )
         },
@@ -294,17 +285,15 @@ private fun StageRows(scope: ServicePageScope, settings: StagePageSettings, tab:
         widthPx = with(density) { scope.width.toPx() },
     )
 
-    val ranks = remember(scope.page) { scope.page.topTenRanks() }
-    val today = CurrentDateProvider.todayIsoDate()
-    val label: @Composable (MetaPreview) -> String? = { serviceLabelText(it, serviceLabels(it, ranks, today)) }
+    val label: @Composable (MetaPreview) -> String? = { scope.data.labelOf(it) }
 
-    if (rows.all { it.state == ServiceRowState.Hidden }) {
+    if (rows.areAllHidden) {
         ServiceNothingToShow(style, scope.onRetry)
         return
     }
     // As drawn at this moment, also while a row opens or closes.
     val stops = {
-        val heights = listOf(topPx) + rows.map { drawnRowHeight(rowPx, openness.part(it.row.id)) }
+        val heights = listOf(topPx) + rowIds.map { drawnRowHeight(rowPx, openness.part(it)) }
         val seen = listState.layoutInfo.visibleItemsInfo.filter { it.size > 0 }.minByOrNull { abs(it.offset - upperPx) }
         if (seen == null || seen.index > heights.lastIndex) {
             emptyList<Float>()
@@ -341,16 +330,17 @@ private fun StageRows(scope: ServicePageScope, settings: StagePageSettings, tab:
                 )
                 // Only Continue watching has something: the upper half is there from the start.
                 titles.isEmpty() -> Spacer(Modifier.height(sizes.top))
-                else -> StageTop(scope, style, settings.top, titles, topState, sizes.top, topTrailer, label)
+                else -> StageTop(scope, style, settings.top, titles, topState, sizes.top, preview.trailerOf(STAGE_TOP), label)
             }
         }
-        items(rows, key = { it.row.id }, contentType = { "row" }) { pageRow ->
+        items(rows.plan, key = { it.id }, contentType = { "row" }) { row ->
+            val pageRow = rows.row(row.id) ?: return@items
             StageRow(
                 scope = scope,
                 settings = settings,
                 pageRow = pageRow,
                 openness = openness,
-                listState = rowStates.getValue(pageRow.row.id),
+                listState = rowStates.getValue(row.id),
                 geometry = rowGeometry,
                 resting = resting,
                 selected = selected,
@@ -358,14 +348,53 @@ private fun StageRows(scope: ServicePageScope, settings: StagePageSettings, tab:
             )
         }
     }
+    StageRowsUpperHalf(
+        scope = scope,
+        settings = settings,
+        listState = listState,
+        fling = fling,
+        firstRestPx = firstRestPx,
+        resting = resting,
+        selected = selected,
+        preview = preview,
+        height = sizes.upperHalf,
+        alpha = upperAlpha,
+        label = label,
+    )
+}
+
+/** The upper half over the rows. What changes about it while the page scrolls is read here and not by the page. */
+@Composable
+private fun StageRowsUpperHalf(
+    scope: ServicePageScope,
+    settings: StagePageSettings,
+    listState: LazyListState,
+    fling: FlingBehavior,
+    firstRestPx: Float,
+    resting: State<String?>,
+    selected: State<StageSelected?>,
+    preview: ServicePreview,
+    height: Dp,
+    alpha: () -> Float,
+    label: @Composable (MetaPreview) -> String?,
+) {
+    val latestAlpha by rememberUpdatedState(alpha)
+    // It takes the touches while it is there. A swipe that began on it keeps going when it leads back to the top.
+    var takesTouches by remember { mutableStateOf(false) }
+    LaunchedEffect(listState, firstRestPx) {
+        snapshotFlow { (latestAlpha() > 0f) to listState.isScrollInProgress }.collect { (isThere, isMoving) ->
+            if (isThere) takesTouches = true else if (!isMoving) takesTouches = false
+        }
+    }
+    val trailer by remember(resting, preview) { derivedStateOf { resting.value?.let { preview.of(it) } } }
     StageUpperHalf(
         settings = settings,
         selected = { selected.value },
-        details = scope.details,
-        trailer = resting.value?.let { preview.of(it) },
-        height = sizes.upperHalf,
+        data = scope.data,
+        trailer = trailer,
+        height = height,
         calm = scope.calm,
-        alpha = upperAlpha,
+        alpha = alpha,
         label = label,
         modifier = if (takesTouches) {
             // It keeps touches from the cards below it, and a swipe on it moves the page.
@@ -400,7 +429,6 @@ private fun TopChanges(mayChange: (hasVoiceOver: Boolean) -> Boolean, state: Wid
     }
 }
 
-private const val TOP_STILL_MILLIS = 250L
 private const val CHANGE_AFTER_MILLIS = 4_000L
 
 /** Slower than this the page goes back to the nearest place. */

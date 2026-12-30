@@ -9,6 +9,10 @@
     <string name="service_row_popular">الرائج على %1$s</string>
     <string name="service_row_next_watch">ما ستشاهده تاليًا</string>
     <string name="service_row_my_list">قائمتي</string>
+    <string name="service_my_list_add">إضافة إلى قائمتي</string>
+    <string name="service_my_list_remove">إزالة من قائمتي</string>
+    <string name="service_my_list_added_toast">تمت الإضافة إلى قائمتي</string>
+    <string name="service_my_list_removed_toast">تمت الإزالة من قائمتي</string>
     <string name="service_row_new">إصدارات جديدة على %1$s</string>
     <string name="service_row_own_series">مسلسلات من إنتاج %1$s</string>
     <string name="service_row_because">لأنك شاهدت %1$s</string>

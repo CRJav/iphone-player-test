@@ -4,19 +4,26 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.structuralEqualityPolicy
+import com.nuvio.app.core.ui.ScrollEvent
+import com.nuvio.app.core.ui.ScrollWatch
 import kotlin.math.roundToInt
 
 /**
  * Which rows of a page are open and how far, also those the list hasn't composed. The rows draw themselves by it and
  * everything that reckons with their heights uses the same, so both always agree.
  */
+@Stable
 internal class ServiceRowOpenness(
     /** The ids of the closed rows, see [closedRows]. */
     val closed: Set<String>,
@@ -35,13 +42,20 @@ internal class ServiceRowOpenness(
 @Composable
 internal fun rememberRowOpenness(
     service: StreamingService,
-    rows: List<ServicePageRow>,
+    rows: ServiceTabRows,
     calm: Boolean,
-): ServiceRowOpenness = key(service, rows.all { it.state == ServiceRowState.Hidden }) {
+): ServiceRowOpenness = key(service, rows.areAllHidden) {
     var before by rememberSaveable(stateSaver = CLOSED_ROWS_SAVER) { mutableStateOf(emptySet<String>()) }
-    val closed = closedRows(rows, before)
-    SideEffect { before = closed }
-    val parts = rows.map { it.row.id }.associateWith { id ->
+    // The page is composed anew only when another row is closed, not by every answer.
+    val latest by remember(rows) {
+        derivedStateOf(structuralEqualityPolicy()) { closedRows(rows.all, before) }
+    }
+    val closed = latest
+    SideEffect {
+        if (closed != before) ScrollWatch.note(ScrollEvent.ROW_MOVED)
+        before = closed
+    }
+    val parts = rows.ids.associateWith { id ->
         key(id) {
             animateFloatAsState(
                 targetValue = if (id in closed) 0f else 1f,
@@ -50,7 +64,7 @@ internal fun rememberRowOpenness(
             )
         }
     }
-    ServiceRowOpenness(closed, parts)
+    remember(closed, parts) { ServiceRowOpenness(closed, parts) }
 }
 
 /**

@@ -119,7 +119,7 @@ internal fun StageRow(
         }
         Column(Modifier.graphicsLayer { alpha = rowAlpha.value }) {
             Box(Modifier.padding(start = (start - 16.dp).coerceAtLeast(0.dp))) {
-                ServiceRowTitle(pageRow.title(scope.page.service), style, height = STAGE_ROW_TITLE_HEIGHT)
+                ServiceRowTitle(pageRow.title(scope.service), style, height = STAGE_ROW_TITLE_HEIGHT)
             }
             Box {
                 ServiceSideRow(

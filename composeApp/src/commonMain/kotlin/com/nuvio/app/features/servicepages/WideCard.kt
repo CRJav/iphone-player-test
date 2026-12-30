@@ -55,7 +55,7 @@ internal fun ServiceWideRow(
     screenWidth: Dp,
     style: ServicePageStyle,
     calm: Boolean,
-    details: Map<ServiceTitleKey, ServiceCardDetails>,
+    data: ServicePageData,
     trailer: AutoTrailer?,
     label: @Composable (ServiceRowItem) -> String?,
     onOpen: (ServiceRowItem) -> Unit,
@@ -79,7 +79,7 @@ internal fun ServiceWideRow(
             val item = items[index]
             WideCard(
                 item = item,
-                details = item.title.serviceTitleKey()?.let { details[it] },
+                details = data.detailsOf(item.title),
                 isWide = isWide,
                 wideWidth = row.wideWidth.dp,
                 wideness = { state.wideness(index) },
@@ -90,19 +90,19 @@ internal fun ServiceWideRow(
                 onLongClick = { onLongClick(item) },
             )
         }
-        WideCardText(items[selected], details, state, style, showsText)
+        WideCardText(items[selected], data, state, style, showsText)
     }
 }
 
 @Composable
 private fun WideCardText(
     item: ServiceRowItem,
-    details: Map<ServiceTitleKey, ServiceCardDetails>,
+    data: ServicePageData,
     state: WideRowState,
     style: ServicePageStyle,
     showsText: Boolean,
 ) {
-    val known = item.title.serviceTitleKey()?.let { details[it] }
+    val known = data.detailsOf(item.title)
     Column(
         modifier = Modifier
             .fillMaxWidth()

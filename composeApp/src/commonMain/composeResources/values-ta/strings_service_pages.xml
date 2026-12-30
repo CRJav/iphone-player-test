@@ -9,6 +9,10 @@
     <string name="service_row_popular">%1$s இல் பிரபலமானவை</string>
     <string name="service_row_next_watch">அடுத்து பார்க்க</string>
     <string name="service_row_my_list">எனது பட்டியல்</string>
+    <string name="service_my_list_add">எனது பட்டியலில் சேர்</string>
+    <string name="service_my_list_remove">எனது பட்டியலிலிருந்து அகற்று</string>
+    <string name="service_my_list_added_toast">எனது பட்டியலில் சேர்க்கப்பட்டது</string>
+    <string name="service_my_list_removed_toast">எனது பட்டியலிலிருந்து அகற்றப்பட்டது</string>
     <string name="service_row_new">%1$s இல் புதிய வெளியீடுகள்</string>
     <string name="service_row_own_series">%1$s வழங்கும் தொடர்கள்</string>
     <string name="service_row_because">நீங்கள் %1$s பார்த்ததால்</string>

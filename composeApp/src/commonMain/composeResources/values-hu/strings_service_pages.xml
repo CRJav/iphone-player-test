@@ -9,6 +9,10 @@
     <string name="service_row_popular">Népszerű itt: %1$s</string>
     <string name="service_row_next_watch">Mit nézzen meg legközelebb</string>
     <string name="service_row_my_list">Saját listám</string>
+    <string name="service_my_list_add">Hozzáadás a saját listámhoz</string>
+    <string name="service_my_list_remove">Eltávolítás a saját listámról</string>
+    <string name="service_my_list_added_toast">Hozzáadva a saját listámhoz</string>
+    <string name="service_my_list_removed_toast">Eltávolítva a saját listámról</string>
     <string name="service_row_new">Új megjelenések itt: %1$s</string>
     <string name="service_row_own_series">%1$s-sorozatok</string>
     <string name="service_row_because">Mert megnézted: %1$s</string>

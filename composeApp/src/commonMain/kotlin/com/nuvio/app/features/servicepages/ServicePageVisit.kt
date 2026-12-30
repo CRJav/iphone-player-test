@@ -16,6 +16,8 @@ import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.structuralEqualityPolicy
+import com.nuvio.app.core.ui.WatchTrailer
 import com.nuvio.app.features.home.MetaPreview
 import com.nuvio.app.features.home.stableKey
 import com.nuvio.app.features.trailer.AutoTrailer
@@ -115,17 +117,18 @@ internal const val SAVED_TITLE_SIZE = 9
 
 /**
  * Asks for the rows on the screen and the next [ahead] ones. [rowIds] are in the list's order, their items have the ids
- * as keys. [opening] changes with every [ServicePageRepository.open], after which a row may have to be asked for again.
+ * as keys. The scope's opening changes with every [ServicePageRepository.open], after which a row may have to be asked for
+ * again.
  */
 @Composable
 internal fun RequestRowsNear(
-    service: StreamingService,
+    scope: ServicePageScope,
     listState: LazyListState,
     rowIds: List<String>,
-    opening: Int,
     ahead: Int = 2,
 ) {
-    LaunchedEffect(service, listState, rowIds, opening) {
+    val service = scope.service
+    LaunchedEffect(service, listState, rowIds, scope.opening) {
         snapshotFlow {
             val keys = listState.layoutInfo.visibleItemsInfo.map { it.key }
             val shown = rowIds.indices.filter { rowIds[it] in keys }
@@ -141,14 +144,14 @@ internal fun RequestRowsNear(
  */
 @Composable
 internal fun RequestCardDetails(
+    scope: ServicePageScope,
     listState: LazyListState,
-    opening: Int,
     isRowMoving: () -> Boolean,
     titleOf: (itemKey: Any) -> MetaPreview?,
 ) {
     val latestIsRowMoving by rememberUpdatedState(isRowMoving)
     val latestTitleOf by rememberUpdatedState(titleOf)
-    LaunchedEffect(listState, opening) {
+    LaunchedEffect(listState, scope.opening) {
         snapshotFlow {
             if (listState.isScrollInProgress || latestIsRowMoving()) {
                 emptyList()
@@ -163,9 +166,45 @@ internal fun RequestCardDetails(
     }
 }
 
-/** The one preview of a page: the item of the list it belongs to, null when there is none now, and its trailer. */
-internal class ServicePreview(val itemKey: Any?, private val trailer: AutoTrailer) {
+/**
+ * Asks for the details of the [wanted] titles of a top a moment after they have changed, and again after every opening.
+ * [wanted] may read state: only this is composed anew by it, not the page.
+ */
+@Composable
+internal fun RequestTopDetails(scope: ServicePageScope, wanted: () -> List<MetaPreview>) {
+    val latestWanted by rememberUpdatedState(wanted)
+    val titles by remember { derivedStateOf(structuralEqualityPolicy()) { latestWanted() } }
+    val now = titles
+    LaunchedEffect(now, scope.opening) {
+        if (now.isEmpty()) return@LaunchedEffect
+        delay(TOP_STILL_MILLIS)
+        now.forEach(ServiceCardRepository::request)
+    }
+}
+
+/**
+ * The one preview of a page: the item of the list it belongs to, null when there is none now, and its trailer.
+ * [ChooseServicePreview] fills it.
+ */
+@Stable
+internal class ServicePreview {
+    private var itemKey by mutableStateOf<Any?>(null)
+    private var trailer by mutableStateOf<AutoTrailer?>(null)
+
+    fun set(itemKey: Any?, trailer: AutoTrailer?) {
+        this.itemKey = itemKey
+        this.trailer = trailer
+    }
+
+    /** For effects and derived states; what draws it takes [trailerOf]. */
     fun of(itemKey: Any): AutoTrailer? = trailer.takeIf { this.itemKey == itemKey }
+
+    /** Call it in the item that shows it: only that is drawn anew when its trailer comes or goes. */
+    @Composable
+    fun trailerOf(itemKey: Any): AutoTrailer? {
+        val own by remember(this, itemKey) { derivedStateOf { of(itemKey) } }
+        return own
+    }
 }
 
 /** Remembers whether the title chosen last has had its trailer, until another one is chosen. */
@@ -176,22 +215,24 @@ private class LastPreview {
 
 /**
  * Chooses the item that may play a trailer, see [previewKey], and plays it. None while anything moves or [allowed] is
- * false. The trailer itself comes with the card's details.
+ * false. The trailer itself comes with the card's details. It draws nothing and gives nothing back, so that the start and
+ * the end of a scroll compose only this anew. Call it before everything that shows [preview].
  */
 @Composable
-internal fun rememberServicePreview(
+internal fun ChooseServicePreview(
+    preview: ServicePreview,
+    data: ServicePageData,
     listState: LazyListState,
-    allowed: Boolean,
-    details: Map<ServiceTitleKey, ServiceCardDetails>,
+    allowed: () -> Boolean,
     isRowMoving: () -> Boolean,
     titleOf: (itemKey: Any) -> MetaPreview?,
-): ServicePreview {
+) {
     val latestAllowed by rememberUpdatedState(allowed)
     val latestIsRowMoving by rememberUpdatedState(isRowMoving)
     val latestTitleOf by rememberUpdatedState(titleOf)
     val chosen by remember(listState) {
         derivedStateOf {
-            if (!latestAllowed || listState.isScrollInProgress || latestIsRowMoving()) return@derivedStateOf null
+            if (!latestAllowed() || listState.isScrollInProgress || latestIsRowMoving()) return@derivedStateOf null
             val layout = listState.layoutInfo
             previewKey(
                 candidates = layout.visibleItemsInfo.filter { it.size > 0 && latestTitleOf(it.key) != null }
@@ -215,11 +256,14 @@ internal fun rememberServicePreview(
     }
     val trailer = rememberAutoTrailer(
         key = "service:$key",
-        trailer = title?.serviceTitleKey()?.let { details[it] }?.trailer,
+        trailer = title?.let { data.detailsOf(it) }?.trailer,
         played = played,
         onScreen = { itemKey != null && chosen == itemKey },
     )
-    return ServicePreview(itemKey.takeIf { title != null }, trailer)
+    // Not in an effect: that would show and end every trailer a frame later.
+    preview.set(itemKey.takeIf { title != null }, trailer)
+    WatchTrailer { trailer.source != null }
 }
 
 private const val CARD_STILL_MILLIS = 250L
+private const val TOP_STILL_MILLIS = 250L

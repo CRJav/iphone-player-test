@@ -87,7 +87,7 @@ internal fun StageTop(
     SideEffect { state.fit(last.toFloat(), widthPx) }
     val current by remember(state, titles.size) { derivedStateOf { state.selected(titles.size) } }
     val title = titles[current]
-    val details = title.serviceTitleKey()?.let { scope.details[it] }
+    val details = scope.data.detailsOf(title)
     val news = label(title)
     val still = stillAlpha(trailer)
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl

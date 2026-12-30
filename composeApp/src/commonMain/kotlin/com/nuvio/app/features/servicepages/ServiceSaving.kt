@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nuvio.app.features.accounthistory.AccountHistory
 import com.nuvio.app.features.home.MetaPreview
@@ -22,8 +23,25 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import nuvio.composeapp.generated.resources.Res
+import nuvio.composeapp.generated.resources.hero_add_to_library
+import nuvio.composeapp.generated.resources.hero_remove_from_library
+import nuvio.composeapp.generated.resources.service_my_list_add
+import nuvio.composeapp.generated.resources.service_my_list_remove
 import nuvio.composeapp.generated.resources.tracking_lists_update_failed
 import org.jetbrains.compose.resources.stringResource
+
+/** True on a service page and on a title opened in it: saving is called like the row "My list" there. */
+internal val LocalSavesToMyList = staticCompositionLocalOf { false }
+
+/** What a press on the button or menu item that saves a title would do. */
+@Composable
+internal fun saveActionText(isSaved: Boolean, toMyList: Boolean = LocalSavesToMyList.current): String = stringResource(
+    when {
+        toMyList -> if (isSaved) Res.string.service_my_list_remove else Res.string.service_my_list_add
+        isSaved -> Res.string.hero_remove_from_library
+        else -> Res.string.hero_add_to_library
+    },
+)
 
 /**
  * Saves and removes a title right on the page, as the menu of a held poster does it. A new title is saved with the id
@@ -51,6 +69,7 @@ internal class ServiceSaving(private val scope: CoroutineScope, private val fail
                         item
                     },
                     failureMessage = failureMessage,
+                    toMyList = true,
                     onRemovalConfirmation = { pendingRemoval = it },
                 )
             } finally {

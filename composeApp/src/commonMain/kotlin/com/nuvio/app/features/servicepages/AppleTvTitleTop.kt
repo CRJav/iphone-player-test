@@ -51,8 +51,6 @@ import com.nuvio.app.features.details.DetailTopState
 import com.nuvio.app.features.home.MetaPreview
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.cw_action_start_from_beginning
-import nuvio.composeapp.generated.resources.hero_add_to_library
-import nuvio.composeapp.generated.resources.hero_remove_from_library
 import nuvio.composeapp.generated.resources.service_row_my_list
 import org.jetbrains.compose.resources.stringResource
 
@@ -201,9 +199,7 @@ private fun AppleTvTitleButtons(page: DetailTopState, playIsPending: Boolean, st
             modifier = Modifier.widthIn(min = BUTTON_WIDTH),
         )
     }
-    val saveAction = stringResource(
-        if (page.isSaved) Res.string.hero_remove_from_library else Res.string.hero_add_to_library,
-    )
+    val saveAction = saveActionText(page.isSaved)
     ServiceButton(
         text = stringResource(Res.string.service_row_my_list),
         icon = if (page.isSaved) Icons.Rounded.Check else Icons.Rounded.Add,

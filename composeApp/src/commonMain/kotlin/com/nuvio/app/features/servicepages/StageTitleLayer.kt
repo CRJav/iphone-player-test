@@ -32,7 +32,6 @@ import com.nuvio.app.features.details.DetailTop
 import com.nuvio.app.features.home.components.HomePageColor
 import com.nuvio.app.features.home.stableKey
 import com.nuvio.app.features.watching.domain.isSeriesLikeWatchingContentType
-import com.nuvio.app.features.watchprogress.CurrentDateProvider
 import com.nuvio.app.navigation.DetailRoute
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -49,15 +48,13 @@ internal fun StageTitleLayer(
     state: ServiceTitleLayerState,
     style: ServicePageStyle,
     settings: StageTitleSettings,
-    page: ServicePageState,
-    details: Map<ServiceTitleKey, ServiceCardDetails>,
+    data: ServicePageData,
     calm: Boolean,
     titlePage: @Composable (route: DetailRoute, onBack: () -> Unit, top: DetailTop) -> Unit,
     rowHeight: Dp = 0.dp,
 ) {
     InPageBackGesture(enabled = state.isOpen, onBack = state::closeBySwipe)
     val title = state.title ?: return
-    val ranks = remember(page) { page.topTenRanks() }
     key(title.stableKey()) {
         // A title that is there from the start has come back from another page or was restored: it simply stands there.
         val motion = remember { StageTitleMotion(isThere = state.alpha.value == 1f) }
@@ -103,12 +100,12 @@ internal fun StageTitleLayer(
                         top = { shown, loaded, playIsPending ->
                             StageTitleTop(
                                 title = shown,
-                                details = shown.serviceTitleKey()?.let { details[it] },
+                                details = data.detailsOf(shown),
                                 page = loaded,
                                 playIsPending = playIsPending,
                                 style = shownStyle,
                                 settings = settings,
-                                news = serviceLabelText(shown, serviceLabels(shown, ranks, CurrentDateProvider.todayIsoDate())),
+                                news = data.labelOf(shown),
                                 calm = calm,
                                 pageHeight = pageHeight,
                                 isPortrait = isPortrait,

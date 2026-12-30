@@ -9,6 +9,10 @@
     <string name="service_row_popular">Populer di %1$s</string>
     <string name="service_row_next_watch">Tontonan Anda berikutnya</string>
     <string name="service_row_my_list">Daftar Saya</string>
+    <string name="service_my_list_add">Tambahkan ke Daftar Saya</string>
+    <string name="service_my_list_remove">Hapus dari Daftar Saya</string>
+    <string name="service_my_list_added_toast">Ditambahkan ke Daftar Saya</string>
+    <string name="service_my_list_removed_toast">Dihapus dari Daftar Saya</string>
     <string name="service_row_new">Rilis baru di %1$s</string>
     <string name="service_row_own_series">Serial dari %1$s</string>
     <string name="service_row_because">Karena Anda menonton %1$s</string>

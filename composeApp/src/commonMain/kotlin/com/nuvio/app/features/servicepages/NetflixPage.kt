@@ -40,6 +40,7 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -68,11 +69,11 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.nuvio.app.core.ui.NuvioBackButton
+import com.nuvio.app.core.ui.WatchScrolls
 import com.nuvio.app.core.ui.nuvioSafeBottomPadding
 import com.nuvio.app.core.ui.posterCardClickable
 import com.nuvio.app.features.home.MetaPreview
 import com.nuvio.app.features.trailer.AutoTrailer
-import com.nuvio.app.features.watchprogress.CurrentDateProvider
 import kotlinx.coroutines.delay
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.action_play
@@ -109,7 +110,7 @@ internal fun NetflixPage(scope: ServicePageScope) {
             NetflixMyList(scope, style, barHeight)
         } else {
             key(visit.tab) {
-                NetflixRows(scope, style, visit.tab, scope.page.rowsOf(rows), listStates.getValue(visit.tab), barHeight)
+                NetflixRows(scope, style, visit.tab, rows, listStates.getValue(visit.tab), barHeight)
             }
         }
         NetflixBar(style, visit.tab, onSelect = { visit.tab = it }, onBack = scope.onBack)
@@ -191,29 +192,29 @@ private fun NetflixRows(
     scope: ServicePageScope,
     style: ServicePageStyle,
     tab: ServicePageTab,
-    rows: List<ServicePageRow>,
+    serviceTab: ServiceTab,
     listState: LazyListState,
     barHeight: Dp,
 ) {
     val visit = scope.visit
-    val service = scope.page.service
-    val rowIds = remember(tab, service, rows.map { it.row.id }) { rows.map { it.row.id } }
+    val service = scope.service
+    val rows = remember(scope.data, serviceTab) { ServiceTabRows(scope.data, serviceTab) }
+    val rowIds = rows.ids
     val wideRows = remember(visit, tab, rowIds) { rowIds.associateWith { visit.wideRow(tab, it) } }
     val openness = rememberRowOpenness(service, rows, scope.calm)
-    val chosen = topCardOf(rows, openness.closed)
+    val chosen by remember(rows, openness) { derivedStateOf { topCardOf(rows.all, openness.closed) } }
+    val mayGetTop by remember(rows, openness) { derivedStateOf { mayGetTopCard(rows.all, openness.closed) } }
     val topCard = visit.topCards[tab] ?: chosen
     LaunchedEffect(tab, topCard) {
         if (topCard != null) visit.topCards[tab] = topCard
     }
-    val ranks = remember(scope.page) { scope.page.topTenRanks() }
-    val today = CurrentDateProvider.todayIsoDate()
 
     val isRowMoving = { visit.isPlainRowMoving || wideRows.values.any { it.isScrollInProgress } }
     val titleOf = { itemKey: Any ->
         if (itemKey == TOP_CARD) {
             topCard
         } else {
-            val pageRow = rows.firstOrNull { it.row.id == itemKey && it.row.isWide }
+            val pageRow = rows.all.firstOrNull { it.row.id == itemKey && it.row.isWide }
             val items = (pageRow?.state as? ServiceRowState.Ready)?.items
             if (pageRow == null || items == null) {
                 null
@@ -222,11 +223,13 @@ private fun NetflixRows(
             }
         }
     }
-    RequestRowsNear(service, listState, rowIds, scope.opening)
-    RequestCardDetails(listState, scope.opening, isRowMoving, titleOf)
-    val preview = rememberServicePreview(listState, scope.mayPreview, scope.details, isRowMoving, titleOf)
+    RequestRowsNear(scope, listState, rowIds)
+    RequestCardDetails(scope, listState, isRowMoving, titleOf)
+    val preview = remember(listState) { ServicePreview() }
+    ChooseServicePreview(preview, scope.data, listState, allowed = { scope.mayPreview }, isRowMoving, titleOf)
+    WatchScrolls("${service.title} ${tab.name.lowercase()}", listState, isRowMoving)
 
-    if (rows.all { it.state == ServiceRowState.Hidden }) {
+    if (rows.areAllHidden) {
         ServiceNothingToShow(style, scope.onRetry, Modifier.padding(top = barHeight))
         return
     }
@@ -241,8 +244,8 @@ private fun NetflixRows(
             if (topCard != null) {
                 NetflixTopCard(
                     title = topCard,
-                    details = topCard.serviceTitleKey()?.let { scope.details[it] },
-                    trailer = preview.of(TOP_CARD),
+                    details = scope.data.detailsOf(topCard),
+                    trailer = preview.trailerOf(TOP_CARD),
                     height = topHeight,
                     style = style,
                     calm = scope.calm,
@@ -250,15 +253,15 @@ private fun NetflixRows(
                     onPlay = { scope.onPlay(topCard) },
                     onLongClick = { scope.onLongClick(topCard) },
                 )
-            } else if (mayGetTopCard(rows, openness.closed)) {
+            } else if (mayGetTop) {
                 Box(
                     Modifier.padding(horizontal = 16.dp, vertical = 4.dp).fillMaxWidth().height(topHeight)
                         .clip(RoundedCornerShape(style.topCardRadius)).background(style.card.copy(alpha = 0.6f)),
                 )
             }
         }
-        items(rows, key = { it.row.id }, contentType = { it.row.kind.cards }) { pageRow ->
-            val row = pageRow.row
+        items(rows.plan, key = { it.id }, contentType = { it.kind.cards }) { row ->
+            val pageRow = rows.row(row.id) ?: return@items
             ServiceRowSlot(
                 pageRow = pageRow,
                 height = row.kind.cards.height,
@@ -274,9 +277,9 @@ private fun NetflixRows(
                             screenWidth = scope.width,
                             style = style,
                             calm = scope.calm,
-                            details = scope.details,
-                            trailer = preview.of(row.id),
-                            label = { serviceLabelText(it.title, serviceLabels(it.title, ranks, today)) },
+                            data = scope.data,
+                            trailer = preview.trailerOf(row.id),
+                            label = { scope.data.labelOf(it.title) },
                             onOpen = { scope.onOpen(it.title) },
                             onLongClick = { scope.onLongClick(it.title) },
                         )
@@ -464,8 +467,10 @@ private fun NetflixTopCard(
 /** The saved titles that are on the service. Asked for when the tab is opened. */
 @Composable
 private fun NetflixMyList(scope: ServicePageScope, style: ServicePageStyle, barHeight: Dp) {
-    val service = scope.page.service
-    val row = scope.page.rows.firstOrNull { it.row.kind == ServiceRowKind.MY_LIST } ?: return
+    val service = scope.service
+    val row = remember(scope) {
+        derivedStateOf { scope.data.page.rows.firstOrNull { it.row.kind == ServiceRowKind.MY_LIST } }
+    }.value ?: return
     LaunchedEffect(service, row.row.id, scope.opening) { ServicePageRepository.request(service, row.row.id) }
     when (val state = row.state) {
         ServiceRowState.Hidden -> if (row.hasFailed) {
@@ -481,7 +486,7 @@ private fun NetflixMyList(scope: ServicePageScope, style: ServicePageStyle, barH
         ) { ServiceNotice(stringResource(Res.string.service_my_list_empty, service.title), style) }
         else -> LazyVerticalGrid(
             columns = GridCells.Adaptive(minSize = 104.dp),
-            state = rememberLazyGridState(),
+            state = rememberLazyGridState().also { WatchScrolls("${service.title} my list", it) },
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
                 start = 16.dp, end = 16.dp, top = barHeight + 12.dp, bottom = nuvioSafeBottomPadding(24.dp),

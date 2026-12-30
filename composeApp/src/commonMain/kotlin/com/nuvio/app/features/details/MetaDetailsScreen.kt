@@ -148,6 +148,7 @@ import com.nuvio.app.features.library.showTrackingMembershipRewriteFeedback
 import com.nuvio.app.features.library.toLibraryItem
 import com.nuvio.app.features.library.toggleLibraryWithFeedback
 import com.nuvio.app.features.player.PlayerSettingsRepository
+import com.nuvio.app.features.servicepages.LocalSavesToMyList
 import com.nuvio.app.features.shuffle.EpisodeShuffleRepository
 import com.nuvio.app.features.shuffle.EpisodeShuffleSheet
 import com.nuvio.app.features.shuffle.ShuffleSurface
@@ -612,12 +613,14 @@ internal fun MetaDetailsScreen(
                         Unit
                     }
                 }
-                val toggleSaved = remember(meta, trackingListsUpdateFailedMessage) {
+                val savesToMyList = LocalSavesToMyList.current
+                val toggleSaved = remember(meta, trackingListsUpdateFailedMessage, savesToMyList) {
                     {
                         detailsScope.launch {
                             toggleLibraryWithFeedback(
                                 item = meta.toLibraryItem(savedAtEpochMs = 0L),
                                 failureMessage = trackingListsUpdateFailedMessage,
+                                toMyList = savesToMyList,
                                 onRemovalConfirmation = { pending -> pendingTrackingRemoval = pending },
                             )
                         }

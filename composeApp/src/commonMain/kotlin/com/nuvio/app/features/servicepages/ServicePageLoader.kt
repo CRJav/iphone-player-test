@@ -1,6 +1,8 @@
 package com.nuvio.app.features.servicepages
 
 import co.touchlab.kermit.Logger
+import com.nuvio.app.core.ui.ScrollEvent
+import com.nuvio.app.core.ui.ScrollWatch
 import com.nuvio.app.features.addons.messageWithoutAddresses
 import com.nuvio.app.features.collection.TmdbCollectionMediaType
 import com.nuvio.app.features.home.MetaPreview
@@ -79,7 +81,8 @@ internal object ServicePageRepository {
         return loader.open(service, isRetry)
     }
 
-    fun request(service: StreamingService, rowId: String) = loader.request(service, rowId)
+    fun request(service: StreamingService, rowId: String) =
+        ScrollWatch.timed(ScrollEvent.REQUEST) { loader.request(service, rowId) }
 
     /** After each of these a page in front calls [renewHistory]. */
     val historyChanges: Flow<Any> get() = LiveServicePageSource.historyChanges
@@ -154,10 +157,13 @@ internal class ServicePageLoader(
             state.update { page -> page.copy(rows = page.rows.zip(rows) { shown, row -> shown.copy(row = row) }) }
         }
 
-        fun show(rowId: String, rowState: ServiceRowState, hasFailed: Boolean = false) = state.update { page ->
-            page.copy(
-                rows = page.rows.map { if (it.row.id == rowId) it.copy(state = rowState, hasFailed = hasFailed) else it },
-            )
+        fun show(rowId: String, rowState: ServiceRowState, hasFailed: Boolean = false) {
+            state.update { page ->
+                page.copy(
+                    rows = page.rows.map { if (it.row.id == rowId) it.copy(state = rowState, hasFailed = hasFailed) else it },
+                )
+            }
+            if (rowState !is ServiceRowState.Loading) ScrollWatch.note(ScrollEvent.ROW_ANSWERED)
         }
     }
 

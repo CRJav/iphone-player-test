@@ -9,6 +9,10 @@
     <string name="service_row_popular">Populaire sur %1$s</string>
     <string name="service_row_next_watch">À regarder ensuite</string>
     <string name="service_row_my_list">Ma liste</string>
+    <string name="service_my_list_add">Ajouter à Ma liste</string>
+    <string name="service_my_list_remove">Retirer de Ma liste</string>
+    <string name="service_my_list_added_toast">Ajouté à Ma liste</string>
+    <string name="service_my_list_removed_toast">Retiré de Ma liste</string>
     <string name="service_row_new">Nouvelles sorties sur %1$s</string>
     <string name="service_row_own_series">Séries de %1$s</string>
     <string name="service_row_because">Parce que vous avez regardé %1$s</string>

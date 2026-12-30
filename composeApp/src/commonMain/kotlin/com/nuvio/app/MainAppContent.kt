@@ -272,6 +272,7 @@ import com.nuvio.app.navigation.*
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
 import com.nuvio.app.features.servers.ServerRepository
+import com.nuvio.app.features.servicepages.saveActionText
 import com.nuvio.app.features.servicepages.servicePageFor
 import com.nuvio.app.features.tmdb.TmdbSettingsRepository
 import kotlinx.coroutines.Dispatchers
@@ -2700,11 +2701,7 @@ internal fun MainAppContent(
                             } else null,
                             PosterZoomOverlayAction(
                                 icon = if (isSaved) Icons.Default.DeleteOutline else Icons.Default.Add,
-                                label = if (isSaved) {
-                                    stringResource(Res.string.hero_remove_from_library)
-                                } else {
-                                    stringResource(Res.string.hero_add_to_library)
-                                },
+                                label = saveActionText(isSaved, toMyList = posterActionTarget.fromServicePage),
                                 isDestructive = removesFromLibrary,
                                 exitAnimation = if (removesFromLibrary && !isRemoteLibrarySource) {
                                     PosterZoomOverlayExitAnimation.DISINTEGRATE
@@ -2790,6 +2787,7 @@ internal fun MainAppContent(
                                             toggleLibraryWithFeedback(
                                                 item = libraryItem,
                                                 failureMessage = trackingListsUpdateFailedMessage,
+                                                toMyList = posterActionTarget.fromServicePage,
                                                 onRemovalConfirmation = { pending -> pendingTrackingRemoval = pending },
                                             )
                                         }

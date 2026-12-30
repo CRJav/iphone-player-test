@@ -5,11 +5,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -21,25 +24,25 @@ import androidx.lifecycle.compose.currentStateAsState
 import com.nuvio.app.core.ui.prefersReducedMotion
 import com.nuvio.app.features.details.DetailTop
 import com.nuvio.app.features.home.MetaPreview
+import com.nuvio.app.features.watchprogress.CurrentDateProvider
 import com.nuvio.app.navigation.DetailRoute
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.withContext
 
-/** What a service's own arrangement gets from [ServicePageScreen]. */
+/** What a service's own arrangement gets from [ServicePageScreen]. It stays the same one as long as the page is there. */
+@Stable
 internal class ServicePageScope(
-    val page: ServicePageState,
+    val service: StreamingService,
+    val data: ServicePageData,
     val visit: ServicePageVisit,
-    val details: Map<ServiceTitleKey, ServiceCardDetails>,
-    /** Changes with every opening of the page's data, see [RequestRowsNear]. */
-    val opening: Int,
-    /** False while something lies over the page. */
-    val mayPreview: Boolean,
+    openingState: State<Int>,
+    private val mayPreviewNow: () -> Boolean,
     /** Reduce Motion is on. */
     val calm: Boolean,
-    val width: Dp,
-    val height: Dp,
+    widthState: State<Dp>,
+    heightState: State<Dp>,
     val onOpen: (MetaPreview) -> Unit,
     /** Opens the title and presses its Play once it has loaded. */
     val onPlay: (MetaPreview) -> Unit,
@@ -51,7 +54,15 @@ internal class ServicePageScope(
     /** Asks once more for what has failed. */
     val onRetry: () -> Unit,
     val onBack: () -> Unit,
-)
+) {
+    /** Changes with every opening of the page's data, see [RequestRowsNear]. */
+    val opening: Int by openingState
+
+    /** False while something lies over the page. */
+    val mayPreview: Boolean get() = mayPreviewNow()
+    val width: Dp by widthState
+    val height: Dp by heightState
+}
 
 /**
  * The page of [service] with the title page over it. Everything a service arranges itself is in its own file; here is
@@ -71,7 +82,8 @@ internal fun ServicePageScreen(
     val layer = rememberSaveable(service, saver = ServiceTitleLayerState.Saver) { ServiceTitleLayerState() }
     val places = remember(service) { ServiceCardPlaces() }
     var pages by remember(service) { mutableStateOf(ServicePageRepository.open(service)) }
-    var opening by remember(service) { mutableIntStateOf(0) }
+    val opening = remember(service) { mutableIntStateOf(0) }
+    val today = remember { mutableStateOf(CurrentDateProvider.todayIsoDate()) }
     var retries by remember { mutableIntStateOf(0) }
     var answeredRetries by remember { mutableIntStateOf(0) }
     var owner by remember { mutableStateOf(pageOwner()) }
@@ -85,7 +97,8 @@ internal fun ServicePageScreen(
         if (!resumed || layer.isOpen) return@LaunchedEffect
         pages = ServicePageRepository.open(service, isRetry = retries != answeredRetries)
         answeredRetries = retries
-        opening++
+        today.value = CurrentDateProvider.todayIsoDate()
+        opening.intValue++
         val now = pageOwner()
         if (now != owner) {
             owner = now
@@ -100,31 +113,39 @@ internal fun ServicePageScreen(
             withContext(Dispatchers.Default) { ServicePageRepository.renewHistory(service) }
         }
     }
-    val page by pages.collectAsState()
-    val details by ServiceCardRepository.details.collectAsState()
+    val page = pages.collectAsState()
+    val details = ServiceCardRepository.details.collectAsState()
+    val data = remember(page, details, today) { ServicePageData(page, details, today) }
+    val latestCovered by rememberUpdatedState(covered)
+    val latestOnLongClick by rememberUpdatedState(onLongClick)
+    val latestOnBack by rememberUpdatedState(onBack)
 
     Box(Modifier.fillMaxSize()) {
         BoxWithConstraints(
             // VoiceOver must not find the cards under an open title.
             Modifier.fillMaxSize().then(if (layer.isOpen) Modifier.clearAndSetSemantics { } else Modifier),
         ) {
-            val scope = ServicePageScope(
-                page = page,
-                visit = visit,
-                details = details,
-                opening = opening,
-                mayPreview = !covered && !layer.isOpen,
-                calm = calm,
-                width = maxWidth,
-                height = maxHeight,
-                onOpen = { layer.open(it, play = false) },
-                onPlay = { layer.open(it, play = true) },
-                onOpenFrom = { rowId, itemKey, title, play -> layer.open(title, play, rowId, itemKey) },
-                places = places,
-                onLongClick = onLongClick,
-                onRetry = { retries++ },
-                onBack = onBack,
-            )
+            val width = rememberUpdatedState(maxWidth)
+            val height = rememberUpdatedState(maxHeight)
+            val scope = remember(service, data, visit, layer, places, opening, width, height) {
+                ServicePageScope(
+                    service = service,
+                    data = data,
+                    visit = visit,
+                    openingState = opening,
+                    mayPreviewNow = { !latestCovered && !layer.isOpen },
+                    calm = calm,
+                    widthState = width,
+                    heightState = height,
+                    onOpen = { layer.open(it, play = false) },
+                    onPlay = { layer.open(it, play = true) },
+                    onOpenFrom = { rowId, itemKey, title, play -> layer.open(title, play, rowId, itemKey) },
+                    places = places,
+                    onLongClick = { latestOnLongClick(it) },
+                    onRetry = { retries++ },
+                    onBack = { latestOnBack() },
+                )
+            }
             when (service) {
                 StreamingService.NETFLIX -> NetflixPage(scope)
                 StreamingService.APPLE_TV -> AppleTvPage(scope)
@@ -140,23 +161,22 @@ internal fun ServicePageScreen(
                 style = NetflixStyle,
                 calm = calm,
                 top = { title, state, playIsPending ->
-                    NetflixTitleTop(title, title.serviceTitleKey()?.let { details[it] }, state, playIsPending)
+                    NetflixTitleTop(title, data.detailsOf(title), state, playIsPending)
                 },
                 titlePage = titlePage,
             )
             StreamingService.APPLE_TV -> AppleTvTitleLayer(
                 state = layer,
-                rows = page.rows,
-                details = details,
+                data = data,
                 places = places,
                 calm = calm,
                 titlePage = titlePage,
             )
             else -> {
                 service.stageSettings?.let {
-                    StageTitleLayer(layer, it.style, it.title, page, details, calm, titlePage, rowHeight = it.rowHeight)
+                    StageTitleLayer(layer, it.style, it.title, data, calm, titlePage, rowHeight = it.rowHeight)
                 }
-                service.shelfSettings?.let { StageTitleLayer(layer, it.style, it.title, page, details, calm, titlePage) }
+                service.shelfSettings?.let { StageTitleLayer(layer, it.style, it.title, data, calm, titlePage) }
             }
         }
     }

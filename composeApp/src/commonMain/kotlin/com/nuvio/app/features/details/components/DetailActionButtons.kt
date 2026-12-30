@@ -48,15 +48,14 @@ import com.nuvio.app.core.ui.appIconPainter
 import com.nuvio.app.core.ui.backdropControlColor
 import com.nuvio.app.features.seerr.LocalSeerrPage
 import com.nuvio.app.features.seerr.SeerrRequestArea
+import com.nuvio.app.features.servicepages.saveActionText
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.action_play
 import nuvio.composeapp.generated.resources.cw_action_start_from_beginning
-import nuvio.composeapp.generated.resources.hero_add_to_library
 import nuvio.composeapp.generated.resources.home_download_episodes
 import nuvio.composeapp.generated.resources.home_download_movie
 import nuvio.composeapp.generated.resources.hero_mark_unwatched
 import nuvio.composeapp.generated.resources.hero_mark_watched
-import nuvio.composeapp.generated.resources.hero_remove_from_library
 import nuvio.composeapp.generated.resources.playback_unavailable
 import nuvio.composeapp.generated.resources.random_episode_title
 import nuvio.composeapp.generated.resources.shuffle_stop
@@ -242,7 +241,7 @@ internal fun DetailActions(
                     onClick = onWatchedClick,
                 )
                 DetailSmallButton.SAVE -> DetailSecondaryAction(
-                    label = stringResource(if (isSaved) Res.string.hero_remove_from_library else Res.string.hero_add_to_library),
+                    label = saveActionText(isSaved),
                     icon = if (isSaved) Icons.Default.Bookmark else Icons.Default.Add,
                     isActive = isSaved,
                     onClick = onSaveClick,

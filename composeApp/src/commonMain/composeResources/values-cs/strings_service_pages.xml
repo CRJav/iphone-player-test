@@ -9,6 +9,10 @@
     <string name="service_row_popular">Oblíbené na %1$s</string>
     <string name="service_row_next_watch">Na co se podívat dál</string>
     <string name="service_row_my_list">Můj seznam</string>
+    <string name="service_my_list_add">Přidat do mého seznamu</string>
+    <string name="service_my_list_remove">Odstranit z mého seznamu</string>
+    <string name="service_my_list_added_toast">Přidáno do mého seznamu</string>
+    <string name="service_my_list_removed_toast">Odstraněno z mého seznamu</string>
     <string name="service_row_new">Nové premiéry na %1$s</string>
     <string name="service_row_own_series">Seriály od %1$s</string>
     <string name="service_row_because">Protože jste sledovali %1$s</string>

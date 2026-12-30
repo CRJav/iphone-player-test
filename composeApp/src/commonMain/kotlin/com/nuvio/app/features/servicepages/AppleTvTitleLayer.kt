@@ -75,8 +75,7 @@ import kotlinx.coroutines.launch
 @Composable
 internal fun AppleTvTitleLayer(
     state: ServiceTitleLayerState,
-    rows: List<ServicePageRow>,
-    details: Map<ServiceTitleKey, ServiceCardDetails>,
+    data: ServicePageData,
     places: ServiceCardPlaces,
     calm: Boolean,
     titlePage: @Composable (route: DetailRoute, onBack: () -> Unit, top: DetailTop) -> Unit,
@@ -86,8 +85,11 @@ internal fun AppleTvTitleLayer(
     val motion = remember(state) { AppleTvTitleMotion(state, places, scope, calm) }
     val title = state.title ?: return
     val style = AppleTvStyle
-    val items = remember(rows, state.rowId) {
-        (rows.firstOrNull { it.row.id == state.rowId }?.state as? ServiceRowState.Ready)?.items.orEmpty()
+    val rowId = state.rowId
+    val items by remember(data, rowId) {
+        derivedStateOf {
+            (data.page.rows.firstOrNull { it.row.id == rowId }?.state as? ServiceRowState.Ready)?.items.orEmpty()
+        }
     }
     val index = items.indexOfFirst { it.key == state.itemKey }
     val previous = items.getOrNull(index - 1).takeIf { index > 0 }
@@ -213,7 +215,7 @@ internal fun AppleTvTitleLayer(
                                 top = { shown, loaded, playIsPending ->
                                     AppleTvTitleTop(
                                         title = shown,
-                                        details = shown.serviceTitleKey()?.let { details[it] },
+                                        details = data.detailsOf(shown),
                                         page = loaded,
                                         playIsPending = playIsPending,
                                         pageHeight = pageHeight,

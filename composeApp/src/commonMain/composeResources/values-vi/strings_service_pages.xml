@@ -9,6 +9,10 @@
     <string name="service_row_popular">Phổ biến trên %1$s</string>
     <string name="service_row_next_watch">Xem gì tiếp theo</string>
     <string name="service_row_my_list">Danh sách của tôi</string>
+    <string name="service_my_list_add">Thêm vào danh sách của tôi</string>
+    <string name="service_my_list_remove">Xóa khỏi danh sách của tôi</string>
+    <string name="service_my_list_added_toast">Đã thêm vào danh sách của tôi</string>
+    <string name="service_my_list_removed_toast">Đã xóa khỏi danh sách của tôi</string>
     <string name="service_row_new">Phim mới phát hành trên %1$s</string>
     <string name="service_row_own_series">Phim bộ của %1$s</string>
     <string name="service_row_because">Vì bạn đã xem %1$s</string>

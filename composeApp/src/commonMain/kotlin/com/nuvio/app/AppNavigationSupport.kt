@@ -107,6 +107,8 @@ internal data class PosterActionTarget(
     val libraryItem: LibraryItem? = null,
     val libraryListKey: String? = null,
     val fromHome: Boolean = false,
+    /** The menu says "My list" instead of "library". */
+    val fromServicePage: Boolean = false,
 )
 
 internal fun PlayerLaunch.toExternalPlayerPlaybackRequest(): ExternalPlayerPlaybackRequest =

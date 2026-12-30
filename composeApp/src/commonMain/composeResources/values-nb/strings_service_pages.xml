@@ -9,6 +9,10 @@
     <string name="service_row_popular">Populært på %1$s</string>
     <string name="service_row_next_watch">Se dette neste gang</string>
     <string name="service_row_my_list">Min liste</string>
+    <string name="service_my_list_add">Legg til i Min liste</string>
+    <string name="service_my_list_remove">Fjern fra Min liste</string>
+    <string name="service_my_list_added_toast">Lagt til i Min liste</string>
+    <string name="service_my_list_removed_toast">Fjernet fra Min liste</string>
     <string name="service_row_new">Nye utgivelser på %1$s</string>
     <string name="service_row_own_series">Serier fra %1$s</string>
     <string name="service_row_because">Fordi du så %1$s</string>

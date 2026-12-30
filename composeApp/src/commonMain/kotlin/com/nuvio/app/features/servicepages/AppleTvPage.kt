@@ -31,7 +31,6 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -53,14 +52,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import com.nuvio.app.core.ui.WatchScrolls
 import com.nuvio.app.core.ui.nuvioSafeBottomPadding
 import com.nuvio.app.core.ui.posterCardClickable
 import com.nuvio.app.features.home.MetaPreview
 import com.nuvio.app.features.home.stableKey
 import com.nuvio.app.features.trailer.AutoTrailer
-import com.nuvio.app.features.watchprogress.CurrentDateProvider
 import kotlin.math.abs
-import kotlinx.coroutines.delay
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.action_play
 import org.jetbrains.compose.resources.stringResource
@@ -71,9 +69,9 @@ internal fun AppleTvPage(scope: ServicePageScope) {
     val style = AppleTvStyle
     val visit = scope.visit
     val places = scope.places
-    val service = scope.page.service
-    val rows = remember(scope.page) { scope.page.rowsOf(ServiceTab.HOME) }
-    val rowIds = remember(service, rows.map { it.row.id }) { rows.map { it.row.id } }
+    val service = scope.service
+    val rows = remember(scope.data) { ServiceTabRows(scope.data, ServiceTab.HOME) }
+    val rowIds = rows.ids
     val listState = rememberLazyListState()
     val rowStates = rowIds.associateWith { id -> key(id) { rememberLazyListState() } }
     DisposableEffect(places, rowStates) {
@@ -81,40 +79,33 @@ internal fun AppleTvPage(scope: ServicePageScope) {
         onDispose { rowStates.keys.forEach { places.setRow(it, null) } }
     }
     val openness = rememberRowOpenness(service, rows, scope.calm)
-    val chosen = remember(rows, openness.closed) { topTitlesOf(rows, openness.closed) }
-    val titles: List<MetaPreview>? = visit.topTitles.toList().ifEmpty { chosen }
-    LaunchedEffect(titles) {
-        if (visit.topTitles.isEmpty() && titles != null) visit.topTitles.addAll(titles)
-    }
+    val titles = rememberTopTitles(visit, ServicePageTab.HOME, rows, openness)
     val pager = rememberPagerState { titles?.size ?: 0 }
     // In landscape it has to leave room for the first row.
     val topHeight = minOf(style.topCardHeight, maxOf(scope.height * 0.85f, 300.dp))
     val topHeightPx = with(LocalDensity.current) { topHeight.toPx() }
 
-    RequestRowsNear(service, listState, rowIds, scope.opening)
-    val settled = titles?.getOrNull(pager.settledPage)
+    RequestRowsNear(scope, listState, rowIds)
     // The next one too, so that its logo is there when it slides in.
-    LaunchedEffect(titles, pager.settledPage, scope.opening) {
-        if (titles == null) return@LaunchedEffect
-        delay(TOP_STILL_MILLIS)
-        listOfNotNull(titles.getOrNull(pager.settledPage), titles.getOrNull(pager.settledPage + 1))
-            .forEach(ServiceCardRepository::request)
+    RequestTopDetails(scope) {
+        listOfNotNull(titles?.getOrNull(pager.settledPage), titles?.getOrNull(pager.settledPage + 1))
     }
     val isTopInView by remember(listState, topHeightPx) {
         derivedStateOf { listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset < topHeightPx / 2 }
     }
-    val preview = rememberServicePreview(
+    val preview = remember(listState) { ServicePreview() }
+    ChooseServicePreview(
+        preview = preview,
+        data = scope.data,
         listState = listState,
-        allowed = scope.mayPreview && isTopInView,
-        details = scope.details,
+        allowed = { scope.mayPreview && isTopInView },
         isRowMoving = { visit.isPlainRowMoving || pager.isScrollInProgress },
-        titleOf = { itemKey -> settled.takeIf { itemKey == APPLE_TV_TOP } },
+        titleOf = { itemKey -> if (itemKey == APPLE_TV_TOP) titles?.getOrNull(pager.settledPage) else null },
     )
-    val ranks = remember(scope.page) { scope.page.topTenRanks() }
-    val today = CurrentDateProvider.todayIsoDate()
+    WatchScrolls("${service.title} home", listState) { visit.isPlainRowMoving || pager.isScrollInProgress }
 
     Box(Modifier.fillMaxSize().background(style.pageMiddle).onGloballyPositioned { places.page = it }) {
-        if (rows.all { it.state == ServiceRowState.Hidden }) {
+        if (rows.areAllHidden) {
             ServiceNothingToShow(style, scope.onRetry)
         } else {
             LazyColumn(
@@ -150,14 +141,14 @@ internal fun AppleTvPage(scope: ServicePageScope) {
                                 pager = pager,
                                 height = topHeight,
                                 style = style,
-                                trailerOf = { page -> preview.of(APPLE_TV_TOP).takeIf { page == pager.settledPage } },
-                                label = { serviceLabelText(it, serviceLabels(it, ranks, today)) },
+                                preview = preview,
                             )
                         }
                     }
                 }
-                items(rows, key = { it.row.id }, contentType = { it.row.kind.appleTvCards }) { pageRow ->
-                    AppleTvRow(scope, pageRow, openness, rowStates.getValue(pageRow.row.id), style)
+                items(rows.plan, key = { it.id }, contentType = { it.kind.appleTvCards }) { row ->
+                    val pageRow = rows.row(row.id) ?: return@items
+                    AppleTvRow(scope, pageRow, openness, rowStates.getValue(row.id), style)
                 }
             }
         }
@@ -173,8 +164,7 @@ private fun AppleTvTop(
     pager: PagerState,
     height: Dp,
     style: ServicePageStyle,
-    trailerOf: (page: Int) -> AutoTrailer?,
-    label: @Composable (MetaPreview) -> String?,
+    preview: ServicePreview,
 ) {
     Box(Modifier.fillMaxWidth().height(height)) {
         HorizontalPager(
@@ -190,11 +180,14 @@ private fun AppleTvTop(
                     abs(distance) < if (pager.isScrollInProgress) 0.08f else 0.5f
                 }
             }
+            val trailer by remember(preview, pager, page) {
+                derivedStateOf { preview.of(APPLE_TV_TOP).takeIf { page == pager.settledPage } }
+            }
             AppleTvTopPicture(
                 title = title,
-                details = title.serviceTitleKey()?.let { scope.details[it] },
-                label = label(title),
-                trailer = trailerOf(page),
+                details = scope.data.detailsOf(title),
+                label = scope.data.labelOf(title),
+                trailer = trailer,
                 showsText = isStanding,
                 calm = scope.calm,
                 style = style,
@@ -339,7 +332,7 @@ private fun AppleTvRow(
         placeholder = { ServiceRowPlaceholder(style, cards.cardHeight, List(4) { cards.cardWidth }, CARD_GAP.dp) },
     ) { ready ->
         Column {
-            ServiceRowTitle(pageRow.title(scope.page.service), style)
+            ServiceRowTitle(pageRow.title(scope.service), style)
             ServiceSideRow(
                 items = ready.items,
                 gap = CARD_GAP,
@@ -363,8 +356,7 @@ private fun AppleTvRow(
                 } else {
                     AppleTvPosterCard(
                         item = item,
-                        genre = (item.title.serviceTitleKey()?.let { scope.details[it] }?.genres.orEmpty() + item.title.genres)
-                            .firstOrNull(),
+                        genre = (scope.data.detailsOf(item.title)?.genres.orEmpty() + item.title.genres).firstOrNull(),
                         style = style,
                         onClick = onOpen,
                         onLongClick = onLongClick,
@@ -448,4 +440,3 @@ private val ROW_OVERLAP = 26.dp
 private val ROW_END = 8.dp
 private const val CARD_GAP = 10
 private const val TOP_TEXT_MILLIS = 350
-private const val TOP_STILL_MILLIS = 250L

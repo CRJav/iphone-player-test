@@ -79,8 +79,6 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.cw_action_start_from_beginning
-import nuvio.composeapp.generated.resources.hero_add_to_library
-import nuvio.composeapp.generated.resources.hero_remove_from_library
 import nuvio.composeapp.generated.resources.service_row_my_list
 import org.jetbrains.compose.resources.stringResource
 
@@ -405,7 +403,7 @@ private fun StackedPlayButton(
 /** Says what a press on "My list" would do. */
 @Composable
 internal fun Modifier.savedState(isSaved: Boolean): Modifier {
-    val action = stringResource(if (isSaved) Res.string.hero_remove_from_library else Res.string.hero_add_to_library)
+    val action = saveActionText(isSaved)
     return semantics { stateDescription = action }
 }
 

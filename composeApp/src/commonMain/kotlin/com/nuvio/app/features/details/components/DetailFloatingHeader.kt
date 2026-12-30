@@ -47,6 +47,7 @@ import com.nuvio.app.core.ui.ArtworkBackdrop
 import com.nuvio.app.core.ui.NuvioBackButton
 import com.nuvio.app.core.ui.platformPhysicalTopInset
 import com.nuvio.app.features.details.MetaDetails
+import com.nuvio.app.features.servicepages.saveActionText
 import com.nuvio.app.isIos
 import com.nuvio.app.navigation.LocalLibraryToolbarItem
 import com.nuvio.app.navigation.LocalUseNativeNavigation
@@ -93,9 +94,7 @@ fun DetailFloatingHeader(
     }
     val libraryToolbarItem = LocalLibraryToolbarItem.current
     if (libraryToolbarItem != null) {
-        val libraryLabel = stringResource(
-            if (isSaved) Res.string.hero_remove_from_library else Res.string.hero_add_to_library,
-        )
+        val libraryLabel = saveActionText(isSaved)
         SideEffect {
             libraryToolbarItem.update(interactive, isSaved, libraryLabel, onToggleSaved)
         }
@@ -232,11 +231,7 @@ private fun DetailFloatingHeaderAction(
     ) {
         Icon(
             imageVector = if (isSaved) Icons.Default.Bookmark else Icons.Default.Add,
-            contentDescription = if (isSaved) {
-                stringResource(Res.string.hero_remove_from_library)
-            } else {
-                stringResource(Res.string.hero_add_to_library)
-            },
+            contentDescription = saveActionText(isSaved),
             tint = MaterialTheme.colorScheme.onBackground,
         )
     }

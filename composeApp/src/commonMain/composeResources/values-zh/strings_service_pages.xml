@@ -9,6 +9,10 @@
     <string name="service_row_popular">%1$s 热门内容</string>
     <string name="service_row_next_watch">接下来看什么</string>
     <string name="service_row_my_list">我的片单</string>
+    <string name="service_my_list_add">加入我的片单</string>
+    <string name="service_my_list_remove">从我的片单移除</string>
+    <string name="service_my_list_added_toast">已加入我的片单</string>
+    <string name="service_my_list_removed_toast">已从我的片单移除</string>
     <string name="service_row_new">%1$s 上的新片</string>
     <string name="service_row_own_series">%1$s 自制剧集</string>
     <string name="service_row_because">因为你看过《%1$s》</string>

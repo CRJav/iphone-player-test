@@ -82,6 +82,7 @@ import com.nuvio.app.core.ui.rememberBackdropFocusState
 import com.nuvio.app.core.ui.revealAlpha
 import com.nuvio.app.core.ui.heroStretchHeight
 import com.nuvio.app.core.ui.ScreenActivityEffect
+import com.nuvio.app.core.ui.WatchTrailer
 import com.nuvio.app.core.ui.heroStretchZoom
 import com.nuvio.app.core.ui.centeredVerticalBarPadding
 import com.nuvio.app.core.ui.withVerticalBar
@@ -210,6 +211,7 @@ fun HomeHeroSection(
         },
     )
     val latestAutoTrailer by rememberUpdatedState(autoTrailer)
+    WatchTrailer { autoTrailer.source != null }
 
     ScreenActivityEffect(autoScrollPage, items.size) { active ->
         if (!active || items.size <= 1) return@ScreenActivityEffect

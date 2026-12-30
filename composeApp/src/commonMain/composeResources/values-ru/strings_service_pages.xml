@@ -9,6 +9,10 @@
     <string name="service_row_popular">Популярное на %1$s</string>
     <string name="service_row_next_watch">Что посмотреть дальше</string>
     <string name="service_row_my_list">Мой список</string>
+    <string name="service_my_list_add">Добавить в мой список</string>
+    <string name="service_my_list_remove">Удалить из моего списка</string>
+    <string name="service_my_list_added_toast">Добавлено в мой список</string>
+    <string name="service_my_list_removed_toast">Удалено из моего списка</string>
     <string name="service_row_new">Новые релизы на %1$s</string>
     <string name="service_row_own_series">Сериалы от %1$s</string>
     <string name="service_row_because">Потому что вы смотрели «%1$s»</string>

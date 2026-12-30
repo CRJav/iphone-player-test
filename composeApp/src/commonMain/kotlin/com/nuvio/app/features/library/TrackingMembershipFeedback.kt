@@ -9,12 +9,16 @@ import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.library_added_to_status
 import nuvio.composeapp.generated.resources.library_added_toast
 import nuvio.composeapp.generated.resources.library_removed_toast
+import nuvio.composeapp.generated.resources.service_my_list_added_toast
+import nuvio.composeapp.generated.resources.service_my_list_removed_toast
 import nuvio.composeapp.generated.resources.tracking_list_status_rewritten
 import org.jetbrains.compose.resources.getString
 
+/** [toMyList]: pressed on a service page or a title opened there, where saving is called like the row "My list". */
 internal suspend fun toggleLibraryWithFeedback(
     item: LibraryItem,
     failureMessage: String,
+    toMyList: Boolean = false,
     onRemovalConfirmation: (PendingTrackingMembershipRemoval) -> Unit,
 ) {
     val wasSaved = LibraryRepository.isSaved(item.id, item.type)
@@ -33,19 +37,23 @@ internal suspend fun toggleLibraryWithFeedback(
                         itemTitle = item.name,
                         confirmations = result.requiredRemovalConfirmations,
                         retry = toggle,
-                        onApplied = { applied -> showLibraryToggleFeedback(applied, wasSaved) },
+                        onApplied = { applied -> showLibraryToggleFeedback(applied, wasSaved, toMyList) },
                         onFailure = showFailure,
                     ),
                 )
             } else {
-                showLibraryToggleFeedback(result, wasSaved)
+                showLibraryToggleFeedback(result, wasSaved, toMyList)
             }
         },
         onFailure = showFailure,
     )
 }
 
-private suspend fun showLibraryToggleFeedback(result: TrackingMembershipApplyResult, wasSaved: Boolean) {
+private suspend fun showLibraryToggleFeedback(
+    result: TrackingMembershipApplyResult,
+    wasSaved: Boolean,
+    toMyList: Boolean,
+) {
     if (result.rewrites.isNotEmpty()) {
         showTrackingMembershipRewriteFeedback(result)
         return
@@ -54,6 +62,9 @@ private suspend fun showLibraryToggleFeedback(result: TrackingMembershipApplyRes
     NuvioToastController.show(
         when {
             addedStatus != null -> getString(Res.string.library_added_to_status, getString(addedStatus.titleResource))
+            toMyList -> getString(
+                if (wasSaved) Res.string.service_my_list_removed_toast else Res.string.service_my_list_added_toast,
+            )
             wasSaved -> getString(Res.string.library_removed_toast)
             else -> getString(Res.string.library_added_toast)
         },

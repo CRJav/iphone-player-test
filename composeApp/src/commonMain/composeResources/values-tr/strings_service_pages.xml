@@ -9,6 +9,10 @@
     <string name="service_row_popular">%1$s: Popüler</string>
     <string name="service_row_next_watch">Sırada ne izlesen?</string>
     <string name="service_row_my_list">Listem</string>
+    <string name="service_my_list_add">Listeme ekle</string>
+    <string name="service_my_list_remove">Listemden kaldır</string>
+    <string name="service_my_list_added_toast">Listeme eklendi</string>
+    <string name="service_my_list_removed_toast">Listemden kaldırıldı</string>
     <string name="service_row_new">%1$s: Yeni çıkanlar</string>
     <string name="service_row_own_series">%1$s dizileri</string>
     <string name="service_row_because">%1$s izlediğiniz için</string>
