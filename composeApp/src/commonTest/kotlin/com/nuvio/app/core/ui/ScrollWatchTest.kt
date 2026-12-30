@@ -24,6 +24,24 @@ class ScrollWatchTest {
     }
 
     @Test
+    fun theLongGapNamesWhatTheFrameBeforeItHasDrawn() {
+        val answered = ScrollEvent.ROW_ANSWERED.bit
+        val later = ScrollGaps().apply {
+            frame(100 * MILLI, 0)
+            frame(108 * MILLI, answered)
+            frame(182 * MILLI, 0)
+            frame(190 * MILLI, ScrollEvent.DETAILS.bit)
+        }
+        val fromTheStart = ScrollGaps().apply {
+            frame(100 * MILLI, answered)
+            frame(174 * MILLI, 0)
+        }
+
+        assertEquals(listOf(74 * MILLI, 74 * MILLI), listOf(later.worst, fromTheStart.worst))
+        assertEquals(listOf(answered, answered), listOf(later.worstEvents, fromTheStart.worstEvents))
+    }
+
+    @Test
     fun aLineTellsWhatFellIntoTheScroll() {
         val gaps = gapsOf(8, 8, 74, 8, 30, worstEvents = ScrollEvent.ROW_ANSWERED.bit or ScrollEvent.DETAILS.bit)
         val events = ScrollEvents().apply {

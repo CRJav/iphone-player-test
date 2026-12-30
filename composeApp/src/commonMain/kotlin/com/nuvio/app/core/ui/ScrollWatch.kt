@@ -51,31 +51,42 @@ internal enum class ScrollEvent(val text: String) {
  * WatchScrolls, WatchTrailer or watchPictures.
  */
 internal object ScrollWatch {
-    private val watching = atomic(false)
+    /** The scroll that is measured now; null while nothing scrolls. Changes only under [lock]. */
+    private val current = atomic<Measurement?>(null)
 
     /** The [ScrollEvent.bit]s since the last frame. */
     private val sinceFrame = atomic(0)
     private val lock = SynchronizedObject()
 
-    /** Under [lock]: the events come from several threads. */
-    private var events = ScrollEvents()
-    private var gaps = ScrollGaps()
     private val log = ScrollLog()
 
-    /** One for all frames, so that none makes its own. */
-    private val onFrame: (Long) -> Unit = { nanos -> gaps.frame(nanos, sinceFrame.getAndSet(0)) }
+    private class Measurement {
+        val gaps = ScrollGaps()
+
+        /** Under [lock]: the events come from several threads. */
+        val events = ScrollEvents()
+
+        /** One for all frames of the scroll, so that none makes its own. */
+        val onFrame: (Long) -> Unit = { nanos -> if (isCurrent) gaps.frame(nanos, sinceFrame.getAndSet(0)) }
+        val isCurrent: Boolean get() = current.value === this
+    }
 
     /** How many garbage collections there were since the app started; the platform sets it when it can tell. */
     @Volatile
     var garbageCollections: () -> Long = { 0L }
 
-    val isWatching: Boolean get() = watching.value
+    val isWatching: Boolean get() = current.value != null
 
     /** From any thread. [nanos]: how long it took, if that was measured. */
     fun note(event: ScrollEvent, nanos: Long = 0L) {
         if (!isWatching) return
-        sinceFrame.update { it or event.bit }
-        synchronized(lock) { events.add(event, nanos) }
+        synchronized(lock) {
+            // Asked again: a scroll that is over takes nothing more.
+            current.value?.let { measurement ->
+                sinceFrame.update { it or event.bit }
+                measurement.events.add(event, nanos)
+            }
+        }
     }
 
     fun <T> timed(event: ScrollEvent, block: () -> T): T {
@@ -100,16 +111,14 @@ internal object ScrollWatch {
             val kinds = snapshotFlow(moving).stateIn(this)
             while (true) {
                 val kind = kinds.first { it != null } ?: continue
-                if (watching.compareAndSet(false, true)) {
-                    measure(page, visit, kind, kinds, place)
-                } else {
-                    // Another page is being watched.
-                    kinds.first { it != kind }
-                }
+                measure(page, visit, kind, kinds, place)
+                // Another page has taken over: this one goes on with its next scroll.
+                if (isWatching) kinds.first { it != kind }
             }
         }
     }
 
+    /** The latest scroll is the one that counts: a page left in the middle of one can't keep the next from being watched. */
     private suspend fun measure(
         page: String,
         visit: Int,
@@ -117,31 +126,36 @@ internal object ScrollWatch {
         kinds: StateFlow<ScrollKind?>,
         place: () -> Long,
     ) {
-        val ownGaps = ScrollGaps()
-        val ownEvents = ScrollEvents()
+        val own = Measurement()
         val from = place()
         val collections = garbageCollections()
-        gaps = ownGaps
-        sinceFrame.value = 0
-        synchronized(lock) { events = ownEvents }
+        synchronized(lock) {
+            sinceFrame.value = 0
+            current.value = own
+        }
         try {
             // A finger that takes hold again at once goes on with the same scroll.
             var still = 0
-            while (still < STILL_FRAMES) {
-                withFrameNanos(onFrame)
-                still = if (kinds.value == kind) 0 else still + 1
+            while (still < STILL_FRAMES && own.isCurrent) {
+                withFrameNanos(own.onFrame)
+                still = when (kinds.value) {
+                    kind -> 0
+                    null -> still + 1
+                    // Something else scrolls now: that is the next one.
+                    else -> STILL_FRAMES
+                }
             }
         } finally {
             // Also when the page or the app is left in the middle of it.
-            watching.value = false
-            if (ownGaps.frames > 0) {
+            synchronized(lock) { if (own.isCurrent) current.value = null }
+            if (own.gaps.frames > 0) {
                 log.add(
                     ScrollRecord(
                         page = page,
                         direction = kind.direction(from, place()),
                         visit = visit,
-                        gaps = ownGaps,
-                        events = ownEvents,
+                        gaps = own.gaps,
+                        events = own.events,
                         collections = garbageCollections() - collections,
                     ),
                 )
@@ -173,6 +187,9 @@ internal class ScrollGaps {
     /** How many gaps there were of each length in whole ms; the last place takes all longer ones. */
     private val byMillis = IntArray(101)
     private var last = 0L
+
+    /** What came before the last frame: that frame draws it, so its cost is in the gap after it. */
+    private var before = 0
     var frames = 0
         private set
     var nanos = 0L
@@ -180,7 +197,7 @@ internal class ScrollGaps {
     var worst = 0L
         private set
 
-    /** The [ScrollEvent.bit]s of the worst gap. */
+    /** The [ScrollEvent.bit]s of the worst gap and of the one before it. */
     var worstEvents = 0
         private set
     var over12 = 0
@@ -205,6 +222,8 @@ internal class ScrollGaps {
         val gap = now - last
         val isFirst = last == 0L
         last = now
+        val drawn = before
+        before = events
         // After seconds without a frame the app was away.
         if (isFirst || gap < 0 || gap > 5_000 * NANOS) return
         frames++
@@ -215,7 +234,7 @@ internal class ScrollGaps {
         if (gap > 50 * NANOS) over50++
         if (gap > worst) {
             worst = gap
-            worstEvents = events
+            worstEvents = events or drawn
         }
     }
 }

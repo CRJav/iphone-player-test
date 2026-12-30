@@ -263,7 +263,8 @@ private fun StageRows(scope: ServicePageScope, settings: StagePageSettings, tab:
     }
     val preview = remember(listState) { ServicePreview() }
     ChooseServicePreview(preview, scope.data, listState, allowed = { scope.mayPreview }, isRowMoving, titleOf)
-    WatchScrolls("${service.title} ${tab.name.lowercase()}", listState, isRowMoving)
+    var isTopChangingByItself by remember(topState) { mutableStateOf(false) }
+    WatchScrolls("${service.title} ${tab.name.lowercase()}", listState) { isRowMoving() && !isTopChangingByItself }
 
     val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
     TopChanges(
@@ -283,6 +284,7 @@ private fun StageRows(scope: ServicePageScope, settings: StagePageSettings, tab:
         state = topState,
         count = titles?.size ?: 0,
         widthPx = with(density) { scope.width.toPx() },
+        onChanging = { isTopChangingByItself = it },
     )
 
     val label: @Composable (MetaPreview) -> String? = { scope.data.labelOf(it) }
@@ -407,10 +409,18 @@ private fun StageRowsUpperHalf(
 
 /**
  * Goes on to the next title by itself, and from the last to the first. VoiceOver can be turned on at any time and
- * announces itself to no state, so it is asked for before each change.
+ * announces itself to no state, so it is asked for before each change. [onChanging]: true from the start of a change to its
+ * end, also when a finger on the top ends it.
  */
 @Composable
-private fun TopChanges(mayChange: (hasVoiceOver: Boolean) -> Boolean, state: WideRowState, count: Int, widthPx: Float) {
+private fun TopChanges(
+    mayChange: (hasVoiceOver: Boolean) -> Boolean,
+    state: WideRowState,
+    count: Int,
+    widthPx: Float,
+    onChanging: (Boolean) -> Unit,
+) {
+    val latestOnChanging by rememberUpdatedState(onChanging)
     val latestMayChange by rememberUpdatedState(mayChange)
     val coroutines = rememberCoroutineScope()
     LaunchedEffect(state, count, widthPx) {
@@ -421,7 +431,12 @@ private fun TopChanges(mayChange: (hasVoiceOver: Boolean) -> Boolean, state: Wid
                 // Outside of this coroutine: a touch elsewhere must not leave the picture halfway.
                 coroutines.launch {
                     val next = (state.selected(count) + 1) % count
-                    untilTouched { state.scrollable.animateScrollBy((next - state.position) * widthPx, restAnimation(false)) }
+                    latestOnChanging(true)
+                    try {
+                        untilTouched { state.scrollable.animateScrollBy((next - state.position) * widthPx, restAnimation(false)) }
+                    } finally {
+                        latestOnChanging(false)
+                    }
                     state.rest()
                 }.join()
             }
