@@ -22,6 +22,10 @@ import com.nuvio.app.core.ui.prefersReducedMotion
 import com.nuvio.app.features.details.DetailTop
 import com.nuvio.app.features.home.MetaPreview
 import com.nuvio.app.navigation.DetailRoute
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.withContext
 
 /** What a service's own arrangement gets from [ServicePageScreen]. */
 internal class ServicePageScope(
@@ -75,9 +79,10 @@ internal fun ServicePageScreen(
     val cleared by ServicePageRepository.cleared.collectAsState()
 
     // Back from another page or from a title: new progress and saved titles, and what has failed is asked for again.
-    // After another profile or language the rows belong to a new page, which only a new opening gives.
+    // After another profile or language the rows belong to a new page, which only a new opening gives. Under an open title
+    // nothing is renewed: that waits until it has closed.
     LaunchedEffect(service, resumed, layer.isOpen, cleared, retries) {
-        if (!resumed) return@LaunchedEffect
+        if (!resumed || layer.isOpen) return@LaunchedEffect
         pages = ServicePageRepository.open(service, isRetry = retries != answeredRetries)
         answeredRetries = retries
         opening++
@@ -85,6 +90,14 @@ internal fun ServicePageScreen(
         if (now != owner) {
             owner = now
             visit.forgetTops()
+        }
+    }
+    // History, library and Home's saved next episodes can arrive while the page is in front.
+    LaunchedEffect(service, resumed, layer.isOpen) {
+        if (!resumed || layer.isOpen) return@LaunchedEffect
+        ServicePageRepository.historyChanges.collectLatest {
+            delay(HISTORY_STILL_MILLIS)
+            withContext(Dispatchers.Default) { ServicePageRepository.renewHistory(service) }
         }
     }
     val page by pages.collectAsState()
@@ -148,5 +161,8 @@ internal fun ServicePageScreen(
         }
     }
 }
+
+/** What arrives together is taken in once. */
+private const val HISTORY_STILL_MILLIS = 1_000L
 
 private fun pageOwner(): Pair<Int, String> = LiveServicePageSource.profileId to LiveServicePageSource.language

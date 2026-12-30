@@ -9,22 +9,22 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-class ServiceRowsTest {
-    private val ids = mapOf(
-        StreamingService.NETFLIX to "8",
-        StreamingService.PRIME_VIDEO to "9",
-        StreamingService.HULU to "15",
-        StreamingService.DISNEY_PLUS to "337",
-        StreamingService.APPLE_TV to "350",
-        StreamingService.HBO_MAX to "1899",
-        StreamingService.PEACOCK to "386|387",
-        StreamingService.PARAMOUNT_PLUS to "2303|2616",
-    )
+internal val PROVIDER_IDS = mapOf(
+    StreamingService.NETFLIX to "8",
+    StreamingService.PRIME_VIDEO to "9",
+    StreamingService.HULU to "15",
+    StreamingService.DISNEY_PLUS to "337",
+    StreamingService.APPLE_TV to "350",
+    StreamingService.HBO_MAX to "1899",
+    StreamingService.PEACOCK to "386|387",
+    StreamingService.PARAMOUNT_PLUS to "2303|2616",
+)
 
+class ServiceRowsTest {
     @Test
     fun everyRequestOfAPageAsksForItsOwnServiceAndNeverForRentOrBuy() {
-        assertEquals(StreamingService.entries.toSet(), ids.keys)
-        for ((service, expected) in ids) {
+        assertEquals(StreamingService.entries.toSet(), PROVIDER_IDS.keys)
+        for ((service, expected) in PROVIDER_IDS) {
             val queries = servicePageRows(service, today = "2026-12-29").flatMap { it.queries } +
                 TmdbCollectionMediaType.entries.flatMap { queriesLike(service, it, listOf(18, 35, 80)) }
             for (query in queries) {

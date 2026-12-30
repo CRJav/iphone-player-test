@@ -59,6 +59,28 @@ internal class ServiceHistory(
     fun hasSameContinueWatchingAs(other: ServiceHistory): Boolean = isSameAs(other) && nextUp == other.nextUp
 
     /**
+     * For what arrives while the page is open: which titles and episodes there are, their order, and their names and
+     * pictures, which can come later. While something plays, a new list with another position comes every few seconds.
+     */
+    fun showsSameContinueWatchingAs(other: ServiceHistory): Boolean =
+        hasSameContinueWatchingAs(other) || continueWatchingKeys == other.continueWatchingKeys
+
+    /** The same for what was watched. */
+    fun hasSameWatchedTitlesAs(other: ServiceHistory): Boolean = isSameAs(other) || watchedKeys == other.watchedKeys
+
+    fun hasWatched(mediaType: TmdbCollectionMediaType, id: TitleId): Boolean =
+        watchedKeys.any { it.first == mediaType && it.second == id }
+
+    private val continueWatchingKeys by lazy {
+        continueWatching.map {
+            listOf(it.parentMetaId, it.videoId, it.title, it.poster, it.background, it.logo, it.episodeTitle, it.episodeThumbnail)
+        }
+    }
+    private val watchedKeys by lazy {
+        watchedTitles().map { Triple(it.mediaType, it.id, it.name.takeIf { _ -> it.id == null }) }
+    }
+
+    /**
      * What Home counts as in progress and the next episodes it has saved: newest first, one per title, only films and
      * shows that can have a TMDB id. A next episode has position 0. It never counts as watched, so it isn't in [progress].
      */
@@ -79,10 +101,12 @@ internal class ServiceHistory(
             .sortedByDescending { it.lastUpdatedEpochMs }
             .filter { historyMediaType(it.parentMetaType) != null && TitleId.of(it.parentMetaId) != null }
             .distinctBy { historyMediaType(it.parentMetaType) to TitleId.of(it.parentMetaId) }
-            .take(MAX_HISTORY_TITLES)
     }
 
-    /** Every film and show with a finished film or episode, newest first, one per title. */
+    /**
+     * Every film and show with a finished film or episode, newest first, one per title. The name can be the episode's or
+     * an id, so it is good for comparing but not for showing.
+     */
     fun watchedTitles(): List<WatchedTitle> {
         val marked = watched.mapNotNull { item ->
             WatchedTitle(
@@ -146,7 +170,13 @@ internal fun historyMediaType(type: String): TmdbCollectionMediaType? = when (Tm
 }
 
 /** One title and whether it was found on the service; null when that couldn't be checked. */
-internal data class ServiceCheck<T>(val title: T, val tmdbId: Int?, val isOnService: Boolean?)
+internal data class ServiceCheck<T>(
+    val title: T,
+    val tmdbId: Int?,
+    val isOnService: Boolean?,
+    /** False when everything about it was known already. */
+    val neededRequest: Boolean = false,
+)
 
 /**
  * Continue watching for one service, in the order of [checks]. A title that couldn't be checked is left out. The same
@@ -197,8 +227,11 @@ internal fun withoutWatched(
     }
 }
 
-/** Continue watching titles checked for one page, and history titles looked up for the "because" rows. */
+/** Titles in Continue watching, and history titles looked up for the "because" rows. */
 internal const val MAX_HISTORY_TITLES = 20
+
+/** History titles that may need a request until Continue watching is full. */
+internal const val MAX_CHECKED_TITLES = 60
 
 private val COMPLETED_OR_DROPPED = setOf(TrackingListStatus.COMPLETED, TrackingListStatus.DROPPED)
 

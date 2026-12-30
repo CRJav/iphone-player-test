@@ -56,6 +56,7 @@ internal object ServiceCardRepository {
     private val store = ServiceCardStore(
         profileId = { LiveServicePageSource.profileId },
         language = { LiveServicePageSource.language },
+        now = LiveServicePageSource::now,
         scope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
         fetch = ::fetchServiceCard,
     )
@@ -73,11 +74,13 @@ internal object ServiceCardRepository {
 /**
  * Card details by title. [request] a title once its card has stood still for a moment; calling it again costs nothing.
  * One request per title: whoever asks while it is under way or answered gets the same one. After a failure the next
- * [request] tries once more, then never again. The titles asked for longest ago are dropped beyond [MAX_CARDS].
+ * [request] tries once more, then only after an [open] at least [FAILURE_WAIT_MS] later. The titles asked for longest ago
+ * are dropped beyond [MAX_CARDS].
  */
 internal class ServiceCardStore(
     private val profileId: () -> Int,
     private val language: () -> String,
+    private val now: () -> Long,
     private val scope: CoroutineScope,
     private val fetch: suspend (mediaType: TmdbCollectionMediaType, tmdbId: Int, language: String) -> ServiceCardDetails?,
 ) {
@@ -87,7 +90,7 @@ internal class ServiceCardStore(
 
     /** Under way and answered, the one asked for last at the end. */
     private val loads = linkedMapOf<ServiceTitleKey, Load>()
-    private val failures = mutableMapOf<ServiceTitleKey, Int>()
+    private val failures = mutableMapOf<ServiceTitleKey, Failures>()
     private val _details = MutableStateFlow<Map<ServiceTitleKey, ServiceCardDetails>>(emptyMap())
     val details: StateFlow<Map<ServiceTitleKey, ServiceCardDetails>> = _details.asStateFlow()
 
@@ -95,9 +98,15 @@ internal class ServiceCardStore(
         var job: Job? = null
     }
 
-    /** Ends what belongs to another profile or language. */
+    private class Failures(val count: Int, val lastAt: Long)
+
+    /** Ends what belongs to another profile or language, and lets titles be tried again that failed a while ago. */
     fun open() {
-        synchronized(lock) { ownerNow() }
+        synchronized(lock) {
+            ownerNow()
+            val time = now()
+            failures.values.removeAll { time - it.lastAt !in 0 until FAILURE_WAIT_MS }
+        }
     }
 
     /** Only for titles with a TMDB id; anything else is ignored. */
@@ -111,7 +120,7 @@ internal class ServiceCardStore(
                 loads[key] = known
                 return@synchronized
             }
-            if ((failures[key] ?: 0) >= MAX_TRIES) return@synchronized
+            if ((failures[key]?.count ?: 0) >= MAX_TRIES) return@synchronized
             val load = Load()
             loads[key] = load
             load.job = scope.launch { fetchFor(load, key, tmdbId, language) }
@@ -160,7 +169,7 @@ internal class ServiceCardStore(
             if (loads[key] !== load) return@synchronized
             if (found == null) {
                 loads.remove(key)
-                failures[key] = (failures[key] ?: 0) + 1
+                failures[key] = Failures((failures[key]?.count ?: 0) + 1, lastAt = now())
             } else {
                 _details.update { it + (key to found) }
             }

@@ -21,6 +21,7 @@ import kotlin.test.assertTrue
 class ServiceCardsTest {
     private var profile = 1
     private var language = "en"
+    private var time = 1_000L
     private val asked = mutableListOf<Int>()
     private var answer: suspend (Int) -> ServiceCardDetails? = { ServiceCardDetails(overview = "About $it") }
 
@@ -29,6 +30,7 @@ class ServiceCardsTest {
     private fun TestScope.store() = ServiceCardStore(
         profileId = { profile },
         language = { language },
+        now = { time },
         scope = CoroutineScope(SupervisorJob() + StandardTestDispatcher(testScheduler)),
         fetch = { _, id, _ ->
             asked += id
@@ -69,6 +71,34 @@ class ServiceCardsTest {
         }
         assertEquals(listOf(1, 1), asked)
         assertTrue(store.details.value.isEmpty())
+    }
+
+    @Test
+    fun anOpeningAWhileLaterAllowsTwoMoreTries() = runTest {
+        answer = { error("no answer") }
+        val store = store()
+        fun tries(): Int {
+            asked.clear()
+            repeat(3) {
+                store.request(title(1))
+                advanceUntilIdle()
+            }
+            return asked.size
+        }
+        assertEquals(2, tries())
+        time += FAILURE_WAIT_MS - 1
+        store.open()
+        assertEquals(0, tries(), "too early")
+        time += 1
+        assertEquals(0, tries(), "only an opening allows it")
+        store.open()
+        assertEquals(2, tries())
+
+        time += FAILURE_WAIT_MS
+        store.open()
+        answer = { ServiceCardDetails(overview = "About $it") }
+        assertEquals(1, tries())
+        assertEquals(listOf<String?>("About 1"), store.overviews())
     }
 
     @Test

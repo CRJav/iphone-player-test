@@ -112,14 +112,14 @@ class ServiceNextUpTest {
     }
 
     @Test
-    fun bothKindsStandTogetherNewestFirstUpToTheLimit() {
+    fun bothKindsStandTogetherNewestFirst() {
         val begun = (1..15).map { episode("tt$it", 1, at = it * 2L, isFinished = false) }
         val finished = (16..30).map { episode("tt$it", 1, at = (it - 15) * 2L + 1, isFinished = true) }
         val history = ServiceHistory(
             progress = begun + finished,
             nextUp = SavedNextUp((16..30).map { next("tt$it", seed = 1, at = (it - 15) * 2L + 1) }, historyIsLoaded = true),
         )
-        assertEquals((31L downTo 12L).toList(), history.continueWatching.map { it.lastUpdatedEpochMs })
+        assertEquals((31L downTo 2L).toList(), history.continueWatching.map { it.lastUpdatedEpochMs })
         assertEquals(listOf("tt30 2", "tt15 1"), history.shown().take(2))
     }
 
@@ -140,5 +140,34 @@ class ServiceNextUpTest {
             assertTrue(history.isSameAs(other), "nothing else was watched")
         }
         assertFalse(history.hasSameContinueWatchingAs(ServiceHistory(progress = progress.toList() + progress, nextUp = saved)))
+    }
+
+    @Test
+    fun whilePlayingOnlyOtherTitlesEpisodesOrTheirOrderCount() {
+        val finished = episode("tt1", 3, at = 10, isFinished = true)
+        val playing = episode("tt2", 1, at = 30, isFinished = false)
+        val other = episode("tt3", 1, at = 20, isFinished = false)
+        val saved = SavedNextUp(listOf(next("tt1", seed = 3, at = 10)))
+        fun history(vararg progress: WatchProgressEntry, nextUp: SavedNextUp = saved) =
+            ServiceHistory(progress = progress.toList(), nextUp = nextUp)
+        val before = history(playing, other, finished)
+
+        val goneOn = history(playing.copy(lastPositionMs = 700_000L, lastUpdatedEpochMs = 40), other, finished)
+        assertTrue(before.showsSameContinueWatchingAs(goneOn))
+        assertFalse(before.hasSameContinueWatchingAs(goneOn), "an opening takes the new position")
+        assertTrue(before.hasSameWatchedTitlesAs(goneOn))
+
+        mapOf(
+            "a title came" to history(playing, other, finished, episode("tt4", 1, at = 5, isFinished = false)),
+            "a title went" to history(playing, finished),
+            "another order" to history(playing, other.copy(lastUpdatedEpochMs = 50), finished),
+            "another episode" to history(episode("tt2", 2, at = 40, isFinished = false), other, finished),
+            "Home has saved nothing" to history(playing, other, finished, nextUp = SavedNextUp()),
+            "dismissed" to history(playing, other, finished, nextUp = saved.copy(dismissedKeys = setOf("tt1"))),
+        ).forEach { (what, changed) ->
+            assertFalse(before.showsSameContinueWatchingAs(changed), what)
+            assertTrue(before.hasSameWatchedTitlesAs(changed), what)
+        }
+        assertFalse(before.hasSameWatchedTitlesAs(history(playing.copy(isCompleted = true), other, finished)))
     }
 }

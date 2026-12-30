@@ -17,6 +17,17 @@ internal fun netflixTable(titles: List<String>, ranks: List<Int> = titles.indice
             "<td data-uia=\"top10-table-row-weeks\">4</td></tr>"
     }
 
+/** From https://www.netflix.com/tudum/top10/united-states on 2026-12-29: the head and the first five rows, broken into lines and closed. */
+private val REAL_TABLE = """
+    <table class="default-ltr-iqcdef-cache-5s8ytd"><thead><tr class="default-ltr-iqcdef-cache-1uvxecd ehtxqvx1"><th scope="col" data-uia="top10-table-header-title">Ranking</th><th scope="col" class="weeks" data-mobile-text="Weeks" data-text="Weeks In Top 10" data-uia="top10-table-header-weeks"></th></tr></thead><tbody class="default-ltr-iqcdef-cache-11cg41h ehtxqvx0">
+    <tr><td class="title" data-uia="top10-table-row-title"><span class="rank">01</span><img class="desktop-only" src="https://dnm.nflximg.net/api/v6/0Eb3NfBIvubYFEExIfxGad4Rm2s/AAAABQJUjKdYuUHu_7ikwSflnrzYv5iA6ge8OfZHn_6HAcevAthK6PInCG2qa2JI2crAZqd72oesdJvyixM3TD3NjgTz79tsn4kukag.jpg?r=19c" alt="" aria-hidden="true"/><button>Dr. Seuss&#x27; The Grinch</button></td><td data-uia="top10-table-row-weeks">4</td></tr>
+    <tr><td class="title" data-uia="top10-table-row-title"><span class="rank">02</span><img class="desktop-only" src="https://dnm.nflximg.net/api/v6/0Eb3NfBIvubYFEExIfxGad4Rm2s/AAAABTP07kCmtPPANKFeaCrGFk8fBqLr2FmeKFDkub1u78m2OZOBIWkAlr4fw_M-IPCMgo_F64OjCkfBam201m_cXszI9FRVNxQUP4E.jpg?r=6d8" alt="" aria-hidden="true"/><button>THE FURTHER MIS-ADVENTURES OF CLIFF BOOTH</button></td><td data-uia="top10-table-row-weeks">1</td></tr>
+    <tr><td class="title" data-uia="top10-table-row-title"><span class="rank">03</span><img class="desktop-only" src="https://dnm.nflximg.net/api/v6/0Eb3NfBIvubYFEExIfxGad4Rm2s/AAAABeMTd3XjtpbnVUDFFB5piaPUfL_jigJhKnURAfXocRwU_KtpleOtO-xqvR_vnl7-MECiOLQhBOsscsjMGMZnVsw2h6JK7BJNHBY.jpg?r=1db" alt="" aria-hidden="true"/><button>Give Me Some Sugah</button></td><td data-uia="top10-table-row-weeks">2</td></tr>
+    <tr><td class="title" data-uia="top10-table-row-title"><span class="rank">04</span><img class="desktop-only" src="https://dnm.nflximg.net/api/v6/0Eb3NfBIvubYFEExIfxGad4Rm2s/AAAABRWx9eYrRSf0dQle_wsn1SirEVuBrYYa1prJ3jtwsz-njNOHoJpjmBzM0xsqObjUphZ-pKZhqVXyC_0P1UQJ6pBuWK117Bx2v1c.jpg?r=620" alt="" aria-hidden="true"/><button>One Last Shot</button></td><td data-uia="top10-table-row-weeks">1</td></tr>
+    <tr><td class="title" data-uia="top10-table-row-title"><span class="rank">05</span><img class="desktop-only" src="https://dnm.nflximg.net/api/v6/0Eb3NfBIvubYFEExIfxGad4Rm2s/AAAABdQmSBngLF03YPFdV3B3momX6Pma0h_uKaPV7x16eyKIjqZL6kj5GI-BeMAcP5G00Tiy54lZ29LFcsO-yPPUEJkEksw5ZlsUb0I.jpg?r=b52" alt="" aria-hidden="true"/><button>Ray Gunn</button></td><td data-uia="top10-table-row-weeks">1</td></tr>
+</tbody></table>
+"""
+
 class NetflixTopTenTest {
     private val five = listOf("Ann&#x27;s &amp; Bob&#39;s", "TWO", "Three &eacute;", "Four", "Five")
 
@@ -25,6 +36,19 @@ class NetflixTopTenTest {
         val list = assertNotNull(parseNetflixTopTen(netflixTable(five), MOVIE))
         assertEquals(listOf(1, 2, 3, 4, 5), list.map { it.rank })
         assertEquals(listOf("Ann's & Bob's", "TWO", "Three é", "Four", "Five"), list.map { it.name })
+    }
+
+    @Test
+    fun netflixsOwnMarkupIsRead() {
+        val names = listOf(
+            "Dr. Seuss' The Grinch",
+            "THE FURTHER MIS-ADVENTURES OF CLIFF BOOTH",
+            "Give Me Some Sugah",
+            "One Last Shot",
+            "Ray Gunn",
+        )
+        val expected = names.mapIndexed { index, name -> NetflixTopTenEntry(index + 1, name) }
+        assertEquals(expected, parseNetflixTopTen(REAL_TABLE, MOVIE))
     }
 
     @Test

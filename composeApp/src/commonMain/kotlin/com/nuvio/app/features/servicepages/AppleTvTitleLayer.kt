@@ -376,12 +376,13 @@ private class AppleTvTitleMotion(
 
     /**
      * Whether a finger that comes down at [position] may slide the pages: only on the picture and the text, so that the
-     * rows further down keep their own swipes, and not at the edge, where a swipe closes the page.
+     * rows further down keep their own swipes, and not at the edge, where a swipe closes the page. Not under
+     * an open menu either.
      */
     fun mayDragFrom(position: Offset, edgePx: Float, rightToLeft: Boolean): Boolean {
         val layer = layer?.takeIf { it.isAttached } ?: return false
         val top = topPart?.takeIf { it.isAttached } ?: return false
-        if (!hasEntered || state.isLeaving || slideJob?.isActive == true) return false
+        if (!hasEntered || state.isLeaving || state.menuIsOpen || slideJob?.isActive == true) return false
         val fromEdge = if (rightToLeft) layer.size.width - position.x else position.x
         return fromEdge > edgePx && position.y < layer.localPositionOf(top, Offset(0f, top.size.height.toFloat())).y
     }

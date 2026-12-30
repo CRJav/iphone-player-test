@@ -4,18 +4,28 @@ import com.nuvio.app.features.home.MetaPreview
 import com.nuvio.app.features.home.stableKey
 
 /**
- * The title of the large card on top, from the first list row that has loaded: number one of a Top 10, else the second
- * title, because the row right below shows its first one large as well.
+ * The title of the large card on top: the second one of the popular row, because that row stands right below and shows
+ * its first one large as well. When it has nothing or is [closed], number one of the first Top 10. Null while a row that
+ * comes first is still loading, so that the choice doesn't depend on which answer is faster.
  */
-internal fun topCardOf(rows: List<ServicePageRow>): MetaPreview? {
-    val row = rows.firstOrNull {
-        it.row.kind != ServiceRowKind.CONTINUE_WATCHING && it.row.kind != ServiceRowKind.MY_LIST &&
-            it.state is ServiceRowState.Ready
-    } ?: return null
-    val items = (row.state as? ServiceRowState.Ready)?.items.orEmpty()
-    val isTopTen = row.row.kind == ServiceRowKind.TOP_FILMS || row.row.kind == ServiceRowKind.TOP_SHOWS
-    return (items.getOrNull(if (isTopTen) 0 else 1) ?: items.firstOrNull())?.title
+internal fun topCardOf(rows: List<ServicePageRow>, closed: Set<String> = emptySet()): MetaPreview? {
+    val row = topCardRows(rows).firstOrNull { it.state is ServiceRowState.Ready || it.isAwaited(closed) } ?: return null
+    val items = (row.state as? ServiceRowState.Ready)?.items ?: return null
+    return (items.getOrNull(if (row.row.kind == ServiceRowKind.POPULAR) 1 else 0) ?: items.firstOrNull())?.title
 }
+
+/** Whether [topCardOf] may still give a title. */
+internal fun mayGetTopCard(rows: List<ServicePageRow>, closed: Set<String>): Boolean =
+    topCardRows(rows).any { it.isAwaited(closed) }
+
+/** The popular row, then the Top 10 rows in their order. */
+private fun topCardRows(rows: List<ServicePageRow>): List<ServicePageRow> =
+    rows.filter { it.row.kind == ServiceRowKind.POPULAR } +
+        rows.filter { it.row.kind == ServiceRowKind.TOP_FILMS || it.row.kind == ServiceRowKind.TOP_SHOWS }
+
+/** A closed row that is asked for again may have nothing once more. */
+private fun ServicePageRow.isAwaited(closed: Set<String>): Boolean =
+    state == ServiceRowState.Loading && row.id !in closed
 
 /**
  * The titles of a top that shows several: from the first list rows in turn, so that films and shows take turns. Null

@@ -199,7 +199,8 @@ private fun NetflixRows(
     val service = scope.page.service
     val rowIds = remember(tab, service, rows.map { it.row.id }) { rows.map { it.row.id } }
     val wideRows = remember(visit, tab, rowIds) { rowIds.associateWith { visit.wideRow(tab, it) } }
-    val chosen = topCardOf(rows)
+    val openness = rememberRowOpenness(service, rows, scope.calm)
+    val chosen = topCardOf(rows, openness.closed)
     val topCard = visit.topCards[tab] ?: chosen
     LaunchedEffect(tab, topCard) {
         if (topCard != null) visit.topCards[tab] = topCard
@@ -229,11 +230,6 @@ private fun NetflixRows(
         ServiceNothingToShow(style, scope.onRetry, Modifier.padding(top = barHeight))
         return
     }
-    val openness = rememberRowOpenness(service, rows, scope.calm)
-    // A closed row that is asked for again may have nothing once more.
-    val mayGetTopCard = rows.any {
-        it.row.kind != ServiceRowKind.CONTINUE_WATCHING && it.state == ServiceRowState.Loading && openness.isOpen(it.row.id)
-    }
     // In landscape it has to leave room for a row below it.
     val topHeight = minOf(style.topCardHeight, maxOf(scope.height * 0.8f, 300.dp))
     LazyColumn(
@@ -254,7 +250,7 @@ private fun NetflixRows(
                     onPlay = { scope.onPlay(topCard) },
                     onLongClick = { scope.onLongClick(topCard) },
                 )
-            } else if (mayGetTopCard) {
+            } else if (mayGetTopCard(rows, openness.closed)) {
                 Box(
                     Modifier.padding(horizontal = 16.dp, vertical = 4.dp).fillMaxWidth().height(topHeight)
                         .clip(RoundedCornerShape(style.topCardRadius)).background(style.card.copy(alpha = 0.6f)),

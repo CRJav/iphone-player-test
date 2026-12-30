@@ -27,6 +27,8 @@ import com.nuvio.app.features.watchprogress.WatchProgressClock
 import com.nuvio.app.features.watchprogress.WatchProgressRepository
 import com.nuvio.app.features.watchprogress.WatchProgressUiState
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.Serializable
@@ -53,7 +55,7 @@ internal interface ServicePageSource {
     suspend fun search(mediaType: TmdbCollectionMediaType, name: String): List<TmdbNamedTitle>?
     /** The ids of all services in the US that include the title in a subscription, for free or with ads. */
     suspend fun includedOn(mediaType: TmdbCollectionMediaType, tmdbId: Int): Set<Int>?
-    suspend fun genres(mediaType: TmdbCollectionMediaType, tmdbId: Int): List<Int>?
+    suspend fun seed(mediaType: TmdbCollectionMediaType, tmdbId: Int): SeedTitle?
     /** [NOT_ON_TMDB] when TMDB doesn't know the title; null, as everywhere here, when it couldn't be asked. */
     suspend fun tmdbId(mediaType: TmdbCollectionMediaType, imdbId: String): Int?
     suspend fun netflixTopTenPage(mediaType: TmdbCollectionMediaType): String?
@@ -61,6 +63,9 @@ internal interface ServicePageSource {
     fun keptNetflixTopTen(mediaType: TmdbCollectionMediaType): KeptNetflixTopTen?
     fun keepNetflixTopTen(mediaType: TmdbCollectionMediaType, list: KeptNetflixTopTen)
 }
+
+/** A watched title that a "because you watched" row can start from: its name in [ServicePageSource.language], its genres. */
+internal data class SeedTitle(val name: String, val genres: List<Int>)
 
 /** The answer that TMDB has no title for an IMDb id. */
 internal const val NOT_ON_TMDB = 0
@@ -84,6 +89,16 @@ internal object LiveServicePageSource : ServicePageSource {
         LibraryRepository.ensureLoaded()
         ContinueWatchingPreferencesRepository.ensureLoaded()
     }
+
+    /** Something [history] is made from has changed. Gives a first sign at once. */
+    val historyChanges: Flow<Any>
+        get() = merge(
+            WatchProgressRepository.uiState,
+            WatchedRepository.uiState,
+            LibraryRepository.uiState,
+            ContinueWatchingPreferencesRepository.uiState,
+            ContinueWatchingEnrichmentCache.savedVersion,
+        )
 
     override fun history(): ServiceHistory {
         val progress = WatchProgressRepository.uiState.value
@@ -154,8 +169,9 @@ internal object LiveServicePageSource : ServicePageSource {
     override suspend fun includedOn(mediaType: TmdbCollectionMediaType, tmdbId: Int): Set<Int>? =
         fetch<TmdbWatchProvidersResponse>("${mediaType.value}/$tmdbId/watch/providers")?.includedIn(SERVICE_REGION)
 
-    override suspend fun genres(mediaType: TmdbCollectionMediaType, tmdbId: Int): List<Int>? =
-        fetch<TmdbTitleGenres>("${mediaType.value}/$tmdbId")?.genres?.map { it.id }
+    override suspend fun seed(mediaType: TmdbCollectionMediaType, tmdbId: Int): SeedTitle? =
+        fetch<TmdbSeedTitle>("${mediaType.value}/$tmdbId", mapOf("language" to language))
+            ?.let { SeedTitle(name = (it.title ?: it.name).orEmpty(), genres = it.genres.map(TmdbTitleGenre::id)) }
 
     override suspend fun tmdbId(mediaType: TmdbCollectionMediaType, imdbId: String): Int? =
         TmdbService.findTmdbId(imdbId, mediaType.value)?.let { it.toIntOrNull() ?: NOT_ON_TMDB }
@@ -190,8 +206,8 @@ internal object LiveServicePageSource : ServicePageSource {
     override fun keepNetflixTopTen(mediaType: TmdbCollectionMediaType, list: KeptNetflixTopTen) =
         NetflixTopTenStore.save(mediaType, list)
 
-    private suspend inline fun <reified T> fetch(endpoint: String): T? = try {
-        json.decodeFromString<T>(httpGetText(buildTmdbUrl(endpoint, TmdbSettingsRepository.effectiveApiKey())))
+    private suspend inline fun <reified T> fetch(endpoint: String, query: Map<String, String> = emptyMap()): T? = try {
+        json.decodeFromString<T>(httpGetText(buildTmdbUrl(endpoint, TmdbSettingsRepository.effectiveApiKey(), query)))
     } catch (error: CancellationException) {
         throw error
     } catch (error: Throwable) {
@@ -213,8 +229,13 @@ internal fun TmdbWatchProvidersResponse.includedIn(region: String): Set<Int> =
     results[region]?.let { offers -> (offers.flatrate + offers.free + offers.ads).mapTo(mutableSetOf()) { it.id } }
         .orEmpty()
 
+/** A film has a title, a show a name. */
 @Serializable
-private data class TmdbTitleGenres(val genres: List<TmdbTitleGenre> = emptyList())
+private data class TmdbSeedTitle(
+    val title: String? = null,
+    val name: String? = null,
+    val genres: List<TmdbTitleGenre> = emptyList(),
+)
 
 @Serializable
 private data class TmdbTitleGenre(val id: Int)

@@ -3,7 +3,9 @@ package com.nuvio.app.features.servicepages
 import com.nuvio.app.features.home.MetaPreview
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class ServicePageRulesTest {
     private fun rows(vararg states: Pair<String, ServiceRowState>): List<ServicePageRow> {
@@ -16,18 +18,56 @@ class ServicePageRulesTest {
         ServiceRowState.Ready(ids.map { ServiceRowItem(MetaPreview(id = it, type = "movie", name = it)) })
 
     @Test
-    fun theTopCardComesFromTheFirstRowThatIsThere() {
-        assertNull(topCardOf(rows()))
-        assertNull(topCardOf(rows("continue" to ready("tmdb:1"), "my-list" to ready("tmdb:2"))))
+    fun theTopCardWaitsForThePopularRow() {
+        val films = "top10-films" to ready("tmdb:5", "tmdb:6")
+        val shows = "top10-shows" to ready("tmdb:7", "tmdb:8")
+        val popular = "popular" to ready("tmdb:3", "tmdb:4")
+        fun top(vararg states: Pair<String, ServiceRowState>) = topCardOf(rows(*states))?.id
+        assertNull(top())
+        assertNull(top("continue" to ready("tmdb:1"), "my-list" to ready("tmdb:2")))
+        assertNull(top(films, shows), "they have only been faster")
+        assertTrue(mayGetTopCard(rows(films, shows), emptySet()))
         // The row shows its first title large itself.
-        assertEquals("tmdb:4", topCardOf(rows("continue" to ready("tmdb:1"), "popular" to ready("tmdb:3", "tmdb:4")))?.id)
-        assertEquals("tmdb:3", topCardOf(rows("popular" to ready("tmdb:3")))?.id)
-        assertEquals(
-            "tmdb:5",
-            topCardOf(
-                rows("top10-films" to ServiceRowState.Hidden, "top10-shows" to ready("tmdb:5", "tmdb:6"), "popular" to ready("tmdb:3")),
-            )?.id,
+        assertEquals("tmdb:4", top(popular))
+        assertEquals("tmdb:4", top(films, shows, popular))
+        assertEquals("tmdb:3", top(films, "popular" to ready("tmdb:3")))
+    }
+
+    @Test
+    fun withoutThePopularRowTheFirstTopTenGivesTheTopCard() {
+        val nothing = ServiceRowState.Hidden
+        val films = "top10-films" to ready("tmdb:5", "tmdb:6")
+        val shows = "top10-shows" to ready("tmdb:7", "tmdb:8")
+        assertEquals("tmdb:5", topCardOf(rows("popular" to nothing, films, shows))?.id)
+        assertNull(topCardOf(rows("popular" to nothing, shows)), "the films come first and are still loading")
+        assertEquals("tmdb:7", topCardOf(rows("popular" to nothing, "top10-films" to nothing, shows))?.id)
+        // Closed and asked for again.
+        assertEquals("tmdb:5", topCardOf(rows(films), closed = setOf("popular"))?.id)
+        assertEquals("tmdb:7", topCardOf(rows(shows), closed = setOf("popular", "top10-films"))?.id)
+
+        val none = rows("popular" to nothing, "top10-films" to nothing, "top10-shows" to nothing, "new" to ready("tmdb:9"))
+        assertNull(topCardOf(none))
+        assertFalse(mayGetTopCard(none, emptySet()))
+        assertFalse(mayGetTopCard(rows(), setOf("popular", "top10-films", "top10-shows")))
+    }
+
+    @Test
+    fun eachTabHasATopCardOfItsOwnType() {
+        fun ready(vararg titles: Pair<String, String>) =
+            ServiceRowState.Ready(titles.map { (id, type) -> ServiceRowItem(MetaPreview(id = id, type = type, name = id)) })
+        val states = mapOf(
+            "popular" to ready("tmdb:1" to "movie", "tmdb:2" to "movie", "tmdb:3" to "movie"),
+            "top10-films" to ready("tmdb:5" to "movie"),
+            "top10-shows" to ready("tmdb:7" to "series", "tmdb:8" to "series"),
         )
+        val page = ServicePageState(
+            StreamingService.NETFLIX,
+            servicePageRows(StreamingService.NETFLIX, "2026-12-29")
+                .map { ServicePageRow(it, states[it.id] ?: ServiceRowState.Loading) },
+        )
+        assertEquals("tmdb:2", topCardOf(page.rowsOf(ServiceTab.HOME))?.id)
+        assertEquals("tmdb:2", topCardOf(page.rowsOf(ServiceTab.MOVIES))?.id)
+        assertEquals("tmdb:7", topCardOf(page.rowsOf(ServiceTab.SHOWS))?.id, "nothing popular is a show")
     }
 
     @Test

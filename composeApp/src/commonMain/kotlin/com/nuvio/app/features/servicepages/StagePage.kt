@@ -92,15 +92,16 @@ internal fun StagePage(scope: ServicePageScope, settings: StagePageSettings) {
             .fillMaxSize()
             .background(style.pageMiddle)
             .then(
-                if (!settings.changesByItself || wasTouched) {
-                    Modifier
-                } else {
+                // It stays after the first touch: the modifiers don't change while a finger is down.
+                if (settings.changesByItself) {
                     Modifier.pointerInput(Unit) {
                         awaitEachGesture {
                             awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                            wasTouched = true
+                            if (!wasTouched) wasTouched = true
                         }
                     }
+                } else {
+                    Modifier
                 },
             ),
     ) {
