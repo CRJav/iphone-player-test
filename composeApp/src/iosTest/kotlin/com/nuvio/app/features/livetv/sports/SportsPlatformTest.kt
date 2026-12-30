@@ -8,14 +8,15 @@ import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertTrue
+import kotlin.test.assertNull
 
 class SportsPlatformTest {
     @Test
     fun getsFixtureTextWithDefaultAndCustomHeaders() = runTest {
         val client = HttpClient(MockEngine { request ->
             assertEquals("application/json", request.headers[HttpHeaders.Accept])
-            assertTrue(request.headers[HttpHeaders.UserAgent].orEmpty().contains("Android 14"))
+            // On the iPhone the request never claims to be a browser: ESPN can reject that.
+            assertNull(request.headers[HttpHeaders.UserAgent])
             assertEquals("local-fixture", request.headers["X-Fixture"])
             respond("{\"fixture\":true}", HttpStatusCode.OK)
         })

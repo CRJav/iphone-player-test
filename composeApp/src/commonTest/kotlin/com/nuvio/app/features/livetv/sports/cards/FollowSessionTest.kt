@@ -314,6 +314,9 @@ class FollowSessionTest {
     fun aShorterQuietTimeChosenMeanwhileIsAnnouncedFirst() = session("a", "b") {
         seconds(100)
         world.settings = world.settings.copy(followQuietMinutes = 1)
+        // The time is nearly over at once, so the channels of the other games are looked for first; then all 15 seconds follow.
+        seconds(1)
+        assertNull(follow.shown()?.switchAtMs)
         seconds(1)
         assertEquals(world.now + 15_000L, follow.shown()?.switchAtMs)
         seconds(13)

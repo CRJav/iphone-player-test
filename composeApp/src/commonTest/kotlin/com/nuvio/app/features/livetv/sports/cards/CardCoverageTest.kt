@@ -58,13 +58,14 @@ class CardCoverageTest {
     @Test
     fun theGameOnScreenThenFollowedTeamsThenTheOrderOfLeaguesAndNeverMoreThanTen() {
         val ids = (1..15).map { "soccer/$it" }
-        val events = ids.map { game(it, "8", "3") } + game(nfl, "1", "2") + game(nba, "1", "2")
-        val few = SportsFollows(teams = ids.take(3).map { FollowedTeam(it, "8", "Lions", "DET", null, null) })
+        // Teams of their own in every league: a followed soccer team counts in all of soccer, by its id.
+        val events = ids.map { game(it, "$it-a", "$it-b") } + game(nfl, "1", "2") + game(nba, "1", "2")
+        val few = SportsFollows(teams = ids.take(3).map { FollowedTeam(it, "$it-a", "Lions", "DET", null, null) })
         val read = followLeagues(events, few, onScreen = "soccer/15")
         assertEquals(listOf("soccer/15", "soccer/1", "soccer/2", "soccer/3", nfl, nba), read.take(6))
         assertEquals(FOLLOW_LEAGUES_MAX, read.size)
         // A followed team in every league: still ten, and the one on screen is among them.
-        val all = SportsFollows(teams = ids.map { FollowedTeam(it, "8", "Lions", "DET", null, null) })
+        val all = SportsFollows(teams = ids.map { FollowedTeam(it, "$it-a", "Lions", "DET", null, null) })
         assertEquals(FOLLOW_LEAGUES_MAX, followLeagues(events, all, onScreen = nba).size)
         assertTrue(nba in followLeagues(events, all, onScreen = nba))
     }
