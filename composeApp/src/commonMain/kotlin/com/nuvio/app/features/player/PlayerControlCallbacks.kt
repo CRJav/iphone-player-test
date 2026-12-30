@@ -46,7 +46,7 @@ internal fun PlayerScreenRuntime.partyAction(): (() -> Unit)? =
 internal val PlayerScreenRuntime.externalPlayerAction: (() -> Unit)?
     get() = args.onOpenInExternalPlayer
         // External players cannot be handed ClearKey keys (or a portal's single-use links).
-        ?.takeUnless { activeStalkerMediaPolicy != null || ServerStreams.isServerSourceId(activeProviderAddonId) || activeStream?.behaviorHints?.clearKeys != null }
+        ?.takeUnless { activeStalkerMediaPolicy != null || ServerStreams.isServerSourceId(activeProviderAddonId) || activeClearKeys != null }
         ?.let { openExternal ->
             {
                 val loadedSubtitles = addonSubtitles

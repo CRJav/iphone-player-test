@@ -1,7 +1,7 @@
 name: Run iOS Simulator Tests
 run-name: Run iOS simulator tests from ${{ github.ref_name }}
 
-# Started by hand. Runs the sports, Score Delay and scroll tests on an iPhone simulator.
+# Started by hand. Runs the sports, Score Delay, scroll, channel order and On Demand store tests on an iPhone simulator.
 # It uses no repository secret and uploads nothing: the result is in the log and the run's summary.
 on:
   workflow_dispatch:
@@ -35,6 +35,8 @@ jobs:
         sports com.nuvio.app.features.livetv.Sports*
         sports com.nuvio.app.features.livetv.sports.*
         sports com.nuvio.app.features.livetv.ui.sports.*
+        manage com.nuvio.app.features.livetv.ui.ManageBlockDragTest
+        on-demand com.nuvio.app.features.livetv.ondemand.OnDemandStoreIosTest
       # All tests are compiled into one program, so one broken file stops every test. These files (none of them in the
       # groups above) can't compile for iOS: the first six use functions the app no longer has, the seventh has a comma
       # in a test name. In AccountHistoryPushTest the type of assertEquals can't be told, and the made-up remote in

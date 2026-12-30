@@ -59,6 +59,7 @@ import com.nuvio.app.core.ui.nuvioSafeBottomPadding
 import com.nuvio.app.features.livetv.sports.League
 import com.nuvio.app.features.livetv.sports.LeagueKind
 import com.nuvio.app.features.livetv.sports.Sport
+import com.nuvio.app.features.livetv.NewInRelease244
 import com.nuvio.app.features.livetv.sports.SportsCatalog
 import com.nuvio.app.features.livetv.sports.SportsFollows
 import com.nuvio.app.features.livetv.sports.SportsRepository
@@ -95,8 +96,9 @@ internal fun PickYourTeamsSheet(settings: SportsSettings, follows: SportsFollows
     // Keep this order fixed while open: a follow toggle must not reorder search matches.
     val leagues = remember(settings, extraVersion) {
         val active = repo.activeLeagues(settings, follows).map { it.id }.toSet()
+        // Every league, as on TV: those without teams (Boxing, MotoGP, darts...) are followed whole.
         SportsCatalog.ordered(settings)
-            .filter { it.kind == LeagueKind.TEAMS && (it.espnPath != null || it.id.startsWith("tsdb/")) }
+            .filter { NewInRelease244.PICK_LEAGUES_WITHOUT_TEAMS || (it.kind == LeagueKind.TEAMS && (it.espnPath != null || it.id.startsWith("tsdb/"))) }
             .sortedByDescending { it.id in active }
     }
     LaunchedEffect(Unit) { if (!follows.setUp) repo.markSetUp() }
@@ -134,7 +136,7 @@ internal fun PickYourTeamsSheet(
     var retry by remember { mutableStateOf(0) }
     val searchLeagues = remember(leagues) {
         val nationalGroups = HashSet<String>()
-        leagues.filter { !it.national || nationalGroups.add(it.nationalGroup) }
+        leagues.filter { it.hasTeams }.filter { !it.national || nationalGroups.add(it.nationalGroup) }
     }
     // Reset immediately on query/league changes; a cancelled load can't display stale teams.
     val browseLeague = league.takeUnless { searching }
@@ -142,13 +144,13 @@ internal fun PickYourTeamsSheet(
         mutableStateOf<List<TeamInfo>>(emptyList())
     }
     var loading by remember(searching, browseLeague, normalized.takeIf { searching }, searchLeagues, retry) {
-        mutableStateOf(searching || browseLeague != null)
+        mutableStateOf(searching || browseLeague?.hasTeams == true)
     }
     LaunchedEffect(searching, browseLeague, normalized.takeIf { searching }, searchLeagues, retry) {
         if (searching) {
             delay(350)
             teamPickerSearchResults(searchLeagues, normalized, teamsFor).collect { teams = it }
-        } else if (browseLeague != null) {
+        } else if (browseLeague?.hasTeams == true) {
             teams = loadPickerTeams(browseLeague, teamsFor).distinctBy { it.key }
         }
         loading = false
@@ -227,7 +229,7 @@ internal fun PickYourTeamsSheet(
                             else -> Res.string.livetv_sports_picker_no_leagues
                         }
                         Text(stringResource(message), style = MaterialTheme.typography.bodyMedium, color = tokens.colors.textSecondary)
-                        if (browseLeague != null) Chip(stringResource(Res.string.action_retry), selected = false, onClick = { retry++ })
+                        if (browseLeague?.hasTeams == true) Chip(stringResource(Res.string.action_retry), selected = false, onClick = { retry++ })
                     } else {
                         key(browseLeague?.id, normalized.takeIf { searching }) {
                             LazyColumn(
@@ -246,6 +248,9 @@ internal fun PickYourTeamsSheet(
         }
     }
 }
+
+/** Whether there's a list of teams to pick from; the rest are races, fights and guide shows. */
+private val League.hasTeams: Boolean get() = kind == LeagueKind.TEAMS && !guideOnly && (espnPath != null || id.startsWith("tsdb/"))
 
 @Composable
 private fun SportChip(sport: Sport, selected: Sport?, modifier: Modifier = Modifier, onClick: () -> Unit) {

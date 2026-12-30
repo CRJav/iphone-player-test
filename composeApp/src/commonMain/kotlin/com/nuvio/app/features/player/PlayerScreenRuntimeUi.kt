@@ -262,7 +262,7 @@ internal fun PlayerScreenRuntime.RenderPlayerRuntimeUi(
                     sourceHeaders = activeSourceHeaders,
                     stalkerMediaPolicy = activeStalkerMediaPolicy,
                     sourceResponseHeaders = activeSourceResponseHeaders,
-                    clearKeys = activeStream?.behaviorHints?.clearKeys,
+                    clearKeys = activeClearKeys,
                     externalSubtitles = externalSubtitles,
                     streamType = activeStreamType,
                     continuousLive = isContinuousLivePlayback,

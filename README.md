@@ -2,7 +2,7 @@
 
 # JavsiosApp
 
-**This is a changed version of [Nuvio + IPTV for iOS](https://github.com/CoreyHayward/NuvioPlusIPTV-IOS), made from its commit [`70ad5c6`](https://github.com/CoreyHayward/NuvioPlusIPTV-IOS/commit/70ad5c6). It is a personal build, not made or supported by the original's authors. The original is a Kotlin Multiplatform fork of [Nuvio Mobile](https://github.com/NuvioMedia/NuvioMobile).**
+**This is a changed version of [Nuvio + IPTV for iOS](https://github.com/CoreyHayward/NuvioPlusIPTV-IOS), made from its commit [`7f89ae8`](https://github.com/CoreyHayward/NuvioPlusIPTV-IOS/commit/7f89ae8) (release build 244). It is a personal build, not made or supported by the original's authors. The original is a Kotlin Multiplatform fork of [Nuvio Mobile](https://github.com/NuvioMedia/NuvioMobile).**
 
 [![License](https://img.shields.io/badge/license-GPL--3.0-blue?style=for-the-badge)](LICENSE)
 [Features](#features) · [First run](#first-run) · [Install](#install) · [Build](#build-from-source) · [Privacy and security](#privacy-and-security)

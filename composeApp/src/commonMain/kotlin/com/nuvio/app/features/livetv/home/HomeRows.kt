@@ -69,6 +69,8 @@ data class HomeLiveRow(
     val limit: Int = ALL,
     /** Channels: what's on next under what's on now. */
     val showNext: Boolean = false,
+    /** Channels: the channel's number on its card. */
+    val showNumber: Boolean = true,
     /** Channels: leave out channels with no real listing ("No information"). */
     val hidePlaceholders: Boolean = false,
     /** Channels: a tap opens the guide (instead of full screen). */
@@ -151,6 +153,7 @@ data class HomeLiveRow(
                         sort = o.optString("sort", "yours"),
                         limit = ALL,
                         showNext = o.optBoolean("showNext", false),
+                        showNumber = o.optBoolean("showNumber", true),
                         hidePlaceholders = o.optBoolean("hidePlaceholders", false),
                         opensGuide = o.optBoolean("opensGuide", false),
                         playsGame = o.optBoolean("playsGame", false),
@@ -174,6 +177,7 @@ data class HomeLiveRow(
                     put("sort", r.sort)
                     put("limit", r.limit)
                     put("showNext", r.showNext)
+                    put("showNumber", r.showNumber)
                     put("hidePlaceholders", r.hidePlaceholders)
                     put("opensGuide", r.opensGuide)
                     put("playsGame", r.playsGame)
