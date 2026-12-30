@@ -71,8 +71,8 @@ class SportsTeamStatusTest {
         assertNull(SportsEventCodec.decode(legacy)!!.single().home!!.collegeRank)
         val delay = SportsScoreDelay()
         val now = first.startMs
-        delay.apply(listOf(first), 15_000L, now)
-        assertTrue(delay.apply(listOf(swap), 15_000L, now + 2_000).single().home!!.onOffense)
-        assertTrue(delay.apply(listOf(swap), 15_000L, now + 18_000).single().away!!.onOffense)
+        delay.apply(listOf(first), 15_000L, now, liveVideo = false)
+        assertTrue(delay.apply(listOf(swap), 15_000L, now + 2_000, liveVideo = false).single().home!!.onOffense)
+        assertTrue(delay.apply(listOf(swap), 15_000L, now + 18_000, liveVideo = false).single().away!!.onOffense)
     }
 }

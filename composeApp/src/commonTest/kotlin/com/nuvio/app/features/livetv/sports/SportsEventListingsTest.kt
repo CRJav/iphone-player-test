@@ -30,10 +30,10 @@ class SportsEventListingsTest {
             EventSource.GUIDE to SportsListingSource.GUIDE)) {
             val delay = SportsScoreDelay()
             val pre = event("delayed-$source", source).copy(state = GameState.PRE)
-            delay.apply(listOf(pre), 30_000, now - 1_000)
+            delay.apply(listOf(pre), 30_000, now - 1_000, liveVideo = false)
             val live = pre.copy(state = GameState.LIVE)
             val clock = now + 1_000
-            val held = delay.apply(listOf(live), 30_000, clock).single()
+            val held = delay.apply(listOf(live), 30_000, clock, liveVideo = false).single()
             assertEquals(GameState.PRE, held.state)
             val selected = follows(selection)
             assertSame(held, SportsEventListings.visibleKnown(listOf(held), selected, clock).single())
@@ -42,7 +42,7 @@ class SportsEventListingsTest {
             assertSame(held, SportsEventListings.forPage(emptyList(), listOf(held), selected,
                 now - hour, now + hour, clock).single())
 
-            val released = delay.apply(listOf(live), 30_000, now + 31_000).single()
+            val released = delay.apply(listOf(live), 30_000, now + 31_000, liveVideo = false).single()
             assertSame(live, released)
             assertSame(released, SportsEventListings.visibleKnown(listOf(released), selected, now + 31_000).single())
             assertSame(released, SportsEventListings.forPage(emptyList(), listOf(released), selected,

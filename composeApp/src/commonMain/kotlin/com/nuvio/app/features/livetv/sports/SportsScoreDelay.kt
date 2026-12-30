@@ -57,7 +57,7 @@ internal class SportsScoreDelay {
      * unchanged, and the history is dropped. A game seen for the first time shows as it is.
      * [liveVideo]: live video is open or closed a moment ago, so every change waits, also the first after a gap.
      */
-    fun apply(raw: List<SportsEvent>, delayMs: Long, now: Long, liveVideo: Boolean = false): List<SportsEvent> = synchronized(lock) {
+    fun apply(raw: List<SportsEvent>, delayMs: Long, now: Long, liveVideo: Boolean): List<SportsEvent> = synchronized(lock) {
         if (delayMs <= 0) {
             history.clear()
             resumed.clear()

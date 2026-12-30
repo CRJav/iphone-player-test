@@ -6,7 +6,6 @@ import com.nuvio.app.features.livetv.sports.SCORES_AFTER_VIDEO_MS
 import com.nuvio.app.features.livetv.sports.sportsScoresResumed
 import com.nuvio.app.features.player.PlayerKind
 import com.nuvio.app.features.player.delaysScores
-import com.nuvio.app.features.player.isFinishedRecording
 import kotlin.test.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
@@ -99,7 +98,11 @@ class LastClosedTest {
             recording("done", RecordingStatus.DONE), recording("running", RecordingStatus.RECORDING),
             recording("failed", RecordingStatus.FAILED),
         )
-        fun holdsBack(videoId: String?) = delaysScores(PlayerKind.OTHER, isFinishedRecording(videoId, listed))
+        // As the app opens a recording.
+        fun holdsBack(videoId: String?) = delaysScores(
+            providerAddonId = "livetv-recording", sourceUrl = "http://127.0.0.1/index.m3u8", contentType = "livetv",
+            parentMetaType = "livetv", videoId = videoId, onNetwork = listed,
+        )
         assertFalse(holdsBack("recording:done"))
         assertTrue(holdsBack("recording:running"))
         assertTrue(holdsBack("recording:failed"))

@@ -304,9 +304,13 @@ internal fun delaysScores(kind: PlayerKind?, finished: Boolean): Boolean = when 
     PlayerKind.OTHER -> !finished
 }
 
-/** The same for what a player was opened with. It keeps its kind: a channel only gives way to another, a clip or recording to none. */
+/**
+ * The same for what a player was opened with. It keeps its kind: a channel only gives way to another, a clip or recording to none.
+ * [onNetwork]: the recordings in the network folder, as last read.
+ */
 internal fun delaysScores(
     providerAddonId: String?, sourceUrl: String, contentType: String?, parentMetaType: String, videoId: String?,
+    onNetwork: List<LiveTvRecording> = NetworkLibrary.state.value.recordings,
 ): Boolean = delaysScores(
     kind = playerKindOf(
         continuousLive = LiveTvPlayback.isContinuousLive(providerAddonId, sourceUrl),
@@ -315,7 +319,7 @@ internal fun delaysScores(
         parentMetaType = parentMetaType,
     ),
     finished = LiveTvPlayback.isSportsClip(sourceUrl) || LiveTvRecorder.openedRecording(videoId, sourceUrl) != null ||
-        isFinishedRecording(videoId, NetworkLibrary.state.value.recordings),
+        isFinishedRecording(videoId, onNetwork),
 )
 
 /** Whether [videoId] is a finished one of [recordings]. For the network folder's: [LiveTvRecorder.openedRecording] knows only this phone's own. */

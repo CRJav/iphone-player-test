@@ -157,6 +157,7 @@ class FollowMovesTest {
 
     @Test
     fun behindOpenControlsTheTimeCountsAndInTheWindowItEndsWithoutAnAnnouncement() {
+        val now = 1_000_000L
         val held = FollowQuiet(5 * 60_000L)
         for (i in 0..400) held.countHeld(now + i * 1_000L)
         assertTrue(held.mayAnnounce)
