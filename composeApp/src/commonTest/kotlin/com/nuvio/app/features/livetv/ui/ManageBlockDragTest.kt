@@ -15,4 +15,12 @@ class ManageBlockDragTest {
         // Let go before the others folded in.
         assertEquals(listOf("a", "c", "b", "d", "e"), ManageBlockDrag.drop(order, listOf("b", "d"), "d"))
     }
+
+    @Test
+    fun anotherRowLandingWhileTheBlockMovesLosesNone() {
+        // "b" is folded into "d"; "a", which isn't picked, lands first.
+        assertEquals(listOf("c", "a", "b", "d", "e"), ManageBlockDrag.drop(listOf("c", "a", "d", "e"), listOf("b", "d"), "a"))
+        // Nothing of the block in the list: it stays as it is.
+        assertEquals(listOf("a", "c"), ManageBlockDrag.drop(listOf("a", "c"), listOf("b", "d"), "a"))
+    }
 }

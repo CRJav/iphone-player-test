@@ -37,6 +37,22 @@ class SportsCardRefreshTest {
     }
 
     @Test
+    fun aPageOfTwoLeaguesIsNoneOfOneLeague() {
+        assertEquals(setOf("football/nfl"), sportsFrontPage(setOf("football/nfl")))
+        // Boxing has no ESPN scores; the page still shows two leagues.
+        assertEquals(emptySet(), sportsFrontPage(setOf("football/nfl", "guide/boxing")))
+        assertEquals(emptySet(), sportsFrontPage(setOf("guide/boxing")))
+        assertEquals(emptySet(), sportsFrontPage(emptySet()))
+    }
+
+    @Test
+    fun onlyTheLeagueOnScreenGoesOnToAFullReadAtOnce() {
+        assertTrue(sportsFullReadAtOnce(onPage = true, watched = false))
+        assertFalse(sportsFullReadAtOnce(onPage = true, watched = true))
+        assertFalse(sportsFullReadAtOnce(onPage = false, watched = false))
+    }
+
+    @Test
     fun onlyTheOneLeagueOnScreenWithAGameOnIsReadFaster() {
         val live = setOf("football/nfl", "football/college-football")
         fun leagues(vararg pages: Set<String>, refused: Boolean = false, covered: Boolean = false) =
@@ -190,6 +206,16 @@ class SportsCardRefreshTest {
         assertFalse(sportsGameOnIn(listOf(game("over", yesterdays, GameState.POST, "28-24")), setOf(days[0]), now))
         assertEquals(minute, sportsLateRetryMs("timeout", 5, gameOn = true))
         assertEquals(15 * minute, sportsLateRetryMs("timeout", 5))
+    }
+
+    @Test
+    fun aFullReadWithoutTheGamesDayLeftOutWhatCounts() {
+        val late = listOf(game("late", now - 24 * 60 * minute, GameState.LIVE, "28-24"))
+        // Yesterday's game is still on and yesterday didn't come.
+        assertTrue(sportsFeedLeftOut(today = true, late, listOf(days[0]), now))
+        assertFalse(sportsFeedLeftOut(today = true, late, listOf(days[2]), now))
+        assertFalse(sportsFeedLeftOut(today = true, late, emptyList(), now))
+        assertTrue(sportsFeedLeftOut(today = false, emptyList(), emptyList(), now))
     }
 
     @Test

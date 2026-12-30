@@ -915,9 +915,13 @@ internal class SportsFeeds {
             val a: Side = away ?: return null
 
             val situation = comp?.optJSONObject("situation")?.let { s ->
-                val dd = s.str("downDistanceText") ?: s.str("shortDownDistanceText")
-                val who = if (league.sport == Sport.AMERICAN_FOOTBALL)
-                    listOf(h, a).firstOrNull { it.onOffense }?.team?.let { it.abbr.ifBlank { it.name } } else null
+                val text = s.str("downDistanceText") ?: s.str("shortDownDistanceText")
+                val football = league.sport == Sport.AMERICAN_FOOTBALL
+                val who = if (football) listOf(h, a).firstOrNull { it.onOffense }?.team?.let { it.abbr.ifBlank { it.name } } else null
+                // Not onOffense: that is off between quarters, and such a text comes then too.
+                val ball = if (football) s.str("possession")?.let { id -> listOf(h, a).singleOrNull { it.team.id == id } } else null
+                val dd = if (text == null || ball == null) text
+                    else goalToGo(text, offense = ball.team.abbr, defense = (if (ball === h) a else h).team.abbr)
                 when {
                     dd != null && who != null -> "$who ball · $dd"
                     dd != null -> dd
@@ -946,6 +950,18 @@ internal class SportsFeeds {
                 week = ev.optJSONObject("week")?.optInt("number", 0)?.takeIf { it > 0 },
                 delayed = delayed
             )
+        }
+
+        private val downAtYard = Regex("""([1-4](?:st|nd|rd|th)) & (\d{1,2}) at (.+) (\d{1,2})""")
+
+        /**
+         * [text] ("2nd & 17 at UK 1") with "Goal" for a distance that reaches the goal line or goes past it:
+         * ESPN sometimes sends such a number. Only in the half of [defense]; any other text stays as it is.
+         */
+        internal fun goalToGo(text: String, offense: String, defense: String): String {
+            val (down, distance, half, yard) = downAtYard.matchEntire(text)?.destructured ?: return text
+            if (half != defense || defense == offense || distance.toInt() < yard.toInt()) return text
+            return "$down & Goal at $half $yard"
         }
 
         private fun overallRecord(competitor: JSONObject): String? {

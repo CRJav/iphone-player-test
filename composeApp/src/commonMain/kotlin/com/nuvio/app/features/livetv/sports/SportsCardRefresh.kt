@@ -41,6 +41,20 @@ internal fun sportsCardReadEveryMs(gameOn: Boolean, playerOpen: Boolean, onPage:
 internal fun sportsPageLeagues(pages: Collection<Set<String>>, refused: Boolean, covered: Boolean, gameOn: (String) -> Boolean): Set<String> =
     if (refused || covered) emptySet() else pages.mapNotNullTo(HashSet()) { it.singleOrNull() }.filterTo(HashSet(), gameOn)
 
+/**
+ * What a page showing [leagues] adds to the pages in front: its league when it shows only that one and
+ * ESPN has it, else nothing. Counted before leagues without ESPN scores are left out: NFL and boxing are two.
+ */
+internal fun sportsFrontPage(leagues: Set<String>): Set<String> =
+    leagues.singleOrNull()?.takeIf { SportsCatalog.league(it)?.espnPath != null }?.let { setOf(it) }.orEmpty()
+
+/**
+ * Whether a league whose read of some days failed gets its full read, with the shared copy behind it, in
+ * the same round: only the league on screen ([onPage]). One the score cards or Follow the action watch
+ * ([watched]) may take no copy (see [sportsMayTakeCopy]) and waits for its next try.
+ */
+internal fun sportsFullReadAtOnce(onPage: Boolean, watched: Boolean): Boolean = onPage && !watched
+
 /** The loop's wait: [usual], or shorter when a card league is due before that ([dueAt]: when each one is). */
 internal fun sportsCardWaitMs(usual: Long, dueAt: List<Long>, now: Long): Long {
     val next = dueAt.minOrNull() ?: return usual
@@ -69,6 +83,13 @@ internal fun sportsLateDays(days: List<String>, missing: Set<String>, dayAt: Map
 /** Whether one of [events] is on now and belongs to one of [days]. */
 internal fun sportsGameOnIn(events: List<SportsEvent>, days: Collection<String>, now: Long): Boolean =
     events.any { sportsCardGameOn(it, now) && SportsDates.dayKey(it.startMs) in days }
+
+/**
+ * Whether a full read left out what the league on screen is read for: [today] didn't come from the feed
+ * itself, or a [missing] day has a game on (one that began before midnight US Eastern).
+ */
+internal fun sportsFeedLeftOut(today: Boolean, events: List<SportsEvent>, missing: Collection<String>, now: Long): Boolean =
+    !today || sportsGameOnIn(events, missing, now)
 
 /** [raw], unless it is a web page or nothing (the login page of a hotel's Wi-Fi, say): that is a failure, not a day without games. */
 internal fun sportsScoresText(raw: String): String =

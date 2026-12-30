@@ -1048,7 +1048,7 @@ internal object SportsRepository {
 
     /** A page showing [leagues] is in front, with no other page over it and the app not in the background, until the result is closed. */
     internal fun pageInFront(leagues: Set<String>): AutoCloseable {
-        val ids = leagues.filterTo(LinkedHashSet()) { SportsCatalog.league(it)?.espnPath != null }
+        val ids = sportsFrontPage(leagues)
         val page = Any()
         frontPages.update { it + (page to ids) }
         return AutoCloseable { frontPages.update { it - page } }
@@ -1388,13 +1388,19 @@ internal object SportsRepository {
                 gate.withPermit {
                     val order = readOrder.incrementAndGet()
                     val someDays = some[l.id]
+                    val fullAtOnce = sportsFullReadAtOnce(l.id in onPage, l.id in cardLeagues.value.leagues)
                     if (someDays != null) {
-                        val reason = readSomeDays(l, someDays, days, order)
-                        if (reason == null) count(2) else {
+                        val reason = readSomeDays(l, someDays, days, order, keepFailed = !fullAtOnce)
+                        if (reason == null) {
+                            count(2)
+                            return@withPermit
+                        }
+                        if (!fullAtOnce) {
                             failLock.lock()
                             try { failed += l.name; reasons += reason } finally { failLock.unlock() }
+                            return@withPermit
                         }
-                        return@withPermit
+                        // The league on screen: all its days now, with the shared copy behind them. Only when that fails too has it failed.
                     }
                     val known = data[l.id]
                     val espnRefused = feeds.espnRefused(now)
@@ -1461,7 +1467,10 @@ internal object SportsRepository {
                         val wrote = writeScores(l.id, order) { old ->
                             val failures = if (partly) (old?.lateFailures ?: 0) + 1 else 0
                             LeagueData(
-                                next, at, null, fullAt = if (partly) old?.fullAt ?: 0L else at,
+                                next, at, null,
+                                // The league on screen goes on at the usual pace then, not every 10 seconds.
+                                retryAfter = if (fullAtOnce && sportsFeedLeftOut(got.today, next, got.missing, at)) at + (if (l.id in requested) 20_000L else 30_000L) else 0L,
+                                fullAt = if (partly) old?.fullAt ?: 0L else at,
                                 asOf = if (got.today) sportsScoresAt(next, took.dayAt, days, at) else if (days[1] in got.days) 0L else old?.asOf ?: 0L,
                                 fullRetryAt = if (partly) at + sportsLateRetryMs(got.why.orEmpty(), failures, sportsGameOnIn(next, got.missing, at)) else 0L, order = order,
                                 dayAt = took.dayAt, todayAt = if (days[1] in got.days) at else old?.todayAt ?: 0L,
@@ -1537,8 +1546,11 @@ internal object SportsRepository {
     /** Some days of a league to read: without all of the [must] days it isn't a read; the [late] ones failed before and may again. */
     private class SomeDays(val must: List<String>, val late: List<String> = emptyList())
 
-    /** Reads only [some] days of [l] from its feed. What went wrong when a day it can't do without didn't come, else null. */
-    private suspend fun readSomeDays(l: League, some: SomeDays, days: List<String>, order: Int): String? {
+    /**
+     * Reads only [some] days of [l] from its feed. What went wrong when a day it can't do without didn't
+     * come, else null. [keepFailed]: false when a full read follows a failure at once, so nothing of it is kept.
+     */
+    private suspend fun readSomeDays(l: League, some: SomeDays, days: List<String>, order: Int, keepFailed: Boolean): String? {
         val got = LinkedHashMap<String, SportsDayRead>()
         val lateFailed = LinkedHashMap<String, String>()
         var why: String? = null
@@ -1549,6 +1561,7 @@ internal object SportsRepository {
             if (why != null) break
         }
         val reason = why
+        if (reason != null && !keepFailed) return reason
         if (reason != null && got.isEmpty()) keepFailure(l, reason, order, today = days[1] in some.must)
         else writeDays(l, order, got, days, read = some.must.isNotEmpty(), why = reason, lateFailed = lateFailed)
         return reason

@@ -190,8 +190,11 @@ fun LiveTvManageScreen(
 internal object ManageBlockDrag {
     fun lift(order: List<String>, picked: Set<String>, held: String): List<String> = order.filter { it == held || it !in picked }
 
-    fun drop(order: List<String>, block: List<String>, held: String): List<String> =
-        order.filter { it == held || it !in block }.flatMap { if (it == held) block else listOf(it) }
+    /** [held] isn't of the [block] when a second finger's row lands first: the block then opens around its own row, so none is lost. */
+    fun drop(order: List<String>, block: List<String>, held: String): List<String> {
+        val at = if (held in block) held else order.firstOrNull { it in block } ?: return order
+        return order.filter { it == at || it !in block }.flatMap { if (it == at) block else listOf(it) }
+    }
 }
 
 /** The group open on the Channels tab: the one picked, else the first one (Recently watched left out). */
