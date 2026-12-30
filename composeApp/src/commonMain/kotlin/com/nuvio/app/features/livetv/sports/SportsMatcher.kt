@@ -1,16 +1,20 @@
 package com.nuvio.app.features.livetv.sports
 
+import com.nuvio.app.core.ui.ScrollWatch
 import com.nuvio.app.features.livetv.model.BackupOrder
 import com.nuvio.app.features.livetv.data.CatchupUrlBuilder
 import com.nuvio.app.features.livetv.data.EpgStore
 import com.nuvio.app.features.livetv.model.EpgProgram
 import com.nuvio.app.features.livetv.model.LiveChannel
 import com.nuvio.app.features.livetv.model.LiveTvClock
+import com.nuvio.app.features.livetv.model.LiveTvLoadReport
 import com.nuvio.app.features.livetv.player.LiveTvCatchup
 import com.nuvio.app.features.livetv.sports.SportsCatalog.hasWord
 import com.nuvio.app.features.livetv.sports.SportsCatalog.norm
 import kotlin.concurrent.Volatile
 import kotlin.math.roundToInt
+import kotlin.time.Duration
+import kotlin.time.TimeSource
 
 /**
  * Finds which of your channels show each game, in four ways (best first):
@@ -46,9 +50,83 @@ internal class SportsMatcher(private val db: GuideSearch = GuideSearch.Store) {
         val channelRanking: BackupOrder.Ranking? = null,
         /** [channels] by key, when the caller already has it (saves building another one each search). */
         val byKey: Map<String, LiveChannel>? = null,
+        /** Lets a background search wait while the viewer scrolls (null: it never does; nor does one for [onlyEventId]). */
+        val scrollPauses: ScrollPauses? = null,
     )
 
-    class Result(val matches: Map<String, List<ChannelMatch>>, val summary: String)
+    /** [partTimes]: times that are already inside the ones [summary] gives, for the report. */
+    class Result(val matches: Map<String, List<ChannelMatch>>, val summary: String, val partTimes: String)
+
+    /**
+     * What a channel's name and group say about its place in the lists, worked out once per channel. Make one
+     * for each search: it keeps every channel it was asked about.
+     */
+    class ChannelRanks(settings: SportsSettings) {
+        /** Two channels can share a key: [next] is the one before with this key and another name or group. */
+        private inner class Facts(ch: LiveChannel, val next: Facts?) {
+            val name: String = ch.name
+            val group: String = ch.group
+            val language: String? by lazy(LazyThreadSafetyMode.NONE) { channelLanguage(ch) }
+            val region: String? by lazy(LazyThreadSafetyMode.NONE) { regionCode(ch, language) }
+            val rank: Int by lazy(LazyThreadSafetyMode.NONE) { workOutRank(ch) }
+            val usRank: Int by lazy(LazyThreadSafetyMode.NONE) { workOutUsRank(ch) }
+        }
+
+        private val facts = HashMap<String, Facts>()
+        private val workOutRank: (LiveChannel) -> Int = preferenceRank(settings, language = { factsOf(it).language })
+        private val workOutUsRank: (LiveChannel) -> Int =
+            usGameRank(settings, rank = { factsOf(it).rank }, region = { factsOf(it).region })
+
+        private fun factsOf(ch: LiveChannel): Facts {
+            val latest = facts[ch.key]
+            var known = latest
+            while (known != null) {
+                if (known.name == ch.name && known.group == ch.group) return known
+                known = known.next
+            }
+            val made = Facts(ch, latest)
+            facts[ch.key] = made
+            return made
+        }
+
+        /** [preferenceRank]'s answer. */
+        fun rank(ch: LiveChannel): Int = factsOf(ch).rank
+
+        /** [usGameRank]'s answer. */
+        fun usRank(ch: LiveChannel): Int = factsOf(ch).usRank
+
+        fun isFromAbroad(ch: LiveChannel): Boolean = abroadRegion(factsOf(ch).region)
+    }
+
+    /**
+     * Lets one background search wait while the viewer scrolls, [MAX_MS] at most in all. Ask it only between
+     * reads of the guide and with no lock held: it blocks the thread. [allowed]: false once the viewer waits
+     * for this search. [sleep] gives how long it really took, in ms.
+     */
+    class ScrollPauses(
+        private val allowed: () -> Boolean,
+        private val scrolling: () -> Boolean = { ScrollWatch.isWatching },
+        private val sleep: (Long) -> Long = { ms ->
+            val from = TimeSource.Monotonic.markNow()
+            SportsPlatform.pause(ms)
+            from.elapsedNow().inWholeMilliseconds
+        },
+    ) {
+        var pausedMs = 0L
+            private set
+
+        fun waitWhileScrolling() {
+            while (pausedMs < MAX_MS && scrolling() && allowed()) {
+                val step = minOf(STEP_MS, MAX_MS - pausedMs)
+                pausedMs += maxOf(step, sleep(step))
+            }
+        }
+
+        companion object {
+            const val MAX_MS = 10_000L
+            private const val STEP_MS = 50L
+        }
+    }
 
     private class Found(val key: String, var score: Int, var how: MatchReason, var program: EpgProgram?)
 
@@ -104,8 +182,13 @@ internal class SportsMatcher(private val db: GuideSearch = GuideSearch.Store) {
 
     fun match(input: Input): Result {
         val byKey = input.byKey ?: input.channels.associateBy { it.key }
-        val rank = preferenceRank(input.settings)
-        val usRank = usGameRank(input.settings)
+        val ranks = ChannelRanks(input.settings)
+        val rank: (LiveChannel) -> Int = { ranks.rank(it) }
+        val usRank: (LiveChannel) -> Int = { ranks.usRank(it) }
+        val pauses = if (input.onlyEventId == null) input.scrollPauses else null
+        // Reading what's on and sorting the networks' channels, for the report.
+        var lookupTime = Duration.ZERO
+        var sortTime = Duration.ZERO
         // Resolve each channel at most once across the games and broadcasts in this pass.
         val qualities = HashMap<String, SportsChannelQuality>()
         fun quality(ch: LiveChannel) = qualities.getOrPut(ch.key) {
@@ -263,8 +346,8 @@ internal class SportsMatcher(private val db: GuideSearch = GuideSearch.Store) {
             )
         }
         val slotHits = if (!input.readGuide) guideSlots.map { emptyList() }
-            else if (input.onlyEventId != null) guideHitsBySlot(guideSlots, input.gentle, requireComplete = true)
-            else runCatching { guideHitsBySlot(guideSlots, input.gentle) }.getOrDefault(guideSlots.map { emptyList() })
+            else if (input.onlyEventId != null) guideHitsBySlot(guideSlots, input.gentle, pauses, requireComplete = true)
+            else runCatching { guideHitsBySlot(guideSlots, input.gentle, pauses) }.getOrDefault(guideSlots.map { emptyList() })
         // A show's cleaned-up text, worked out once however many half-hours and channels it turns up in
         // (null: studio shows, replays and the like, which never count). Kept by a 64-bit fingerprint of
         // its title, description and category, so the memo holds the results, not the original text.
@@ -295,6 +378,7 @@ internal class SportsMatcher(private val db: GuideSearch = GuideSearch.Store) {
             val slot = gs.slot
             val hits = slotHits[slotIndex]
             if (hits.isEmpty()) return@forEachIndexed
+            pauses?.waitWhileScrolling()
             val prepared = hits.mapNotNull { (key, p0) ->
                 val ch = byKey[key] ?: return@mapNotNull null
                 val p = if (input.shiftMs == 0L) p0 else p0.copy(startMs = p0.startMs + input.shiftMs, stopMs = p0.stopMs + input.shiftMs)
@@ -303,6 +387,7 @@ internal class SportsMatcher(private val db: GuideSearch = GuideSearch.Store) {
                 Triple(key, p, text)
             }
             for (ev in slot) {
+                pauses?.waitWhileScrolling()
                 val t = terms[ev.id] ?: continue
                 // What this game's words make of each different show's text (the same show is on many channels).
                 val scores = HashMap<ShowText, Int>()
@@ -351,6 +436,7 @@ internal class SportsMatcher(private val db: GuideSearch = GuideSearch.Store) {
         // ---- 2. The channel's own name.
         val teamOwn = ArrayList<Pair<SportsEvent, LiveChannel>>()
         for (ev in teamEvents + guideFights) {
+            pauses?.waitWhileScrolling()
             if (ev.id !in explicit && ev.state == GameState.POST && ev.startMs < input.now - 5 * HOUR) continue
             val t = terms[ev.id] ?: continue
             val discEvent = ev.id in discIds
@@ -380,9 +466,12 @@ internal class SportsMatcher(private val db: GuideSearch = GuideSearch.Store) {
         // ---- 2b. A team's own channel, unless the guide has something else on it then.
         for ((_, list) in teamOwn.groupBy { it.first.startMs / (30 * MINUTE) }) {
             val at = list.minOf { it.first.startMs } + 20 * MINUTE
+            pauses?.waitWhileScrolling()
+            val lookupFrom = TimeSource.Monotonic.markNow()
             val onThen: Map<String, EpgProgram?> = runCatching {
                 db.showsOnAt(at - input.shiftMs, list.map { it.second.key }.distinct())
             }.getOrElse { if (input.onlyEventId != null) throw it else emptyMap() }
+            lookupTime += lookupFrom.elapsedNow()
             for ((ev, own) in list.groupBy({ it.first }, { it.second })) {
                 val t = terms[ev.id] ?: continue
                 own.filter { ch -> onThen[ch.key]?.let { input.excludedGuideTitles.matches(it.title) || somethingElse(ev, t, it) } != true }
@@ -399,7 +488,7 @@ internal class SportsMatcher(private val db: GuideSearch = GuideSearch.Store) {
         val networkEvents = teamEvents.filter { it.broadcasts.isNotEmpty() && (it.id in explicit || it.startMs > input.now - 5 * HOUR) && it.startMs <= input.networksUntil }
         val byPreference = compareByDescending<Triple<LiveChannel, Int, EpgProgram?>> { rank(it.first) }
         // For a US game, as in [orderedMatches]: a smooth copy must not fall to the limit below.
-        val usNetworkOrder = compareByDescending<Triple<LiveChannel, Int, EpgProgram?>> { usRank(it.first) }.thenBy { fromAbroad(it.first) }
+        val usNetworkOrder = compareByDescending<Triple<LiveChannel, Int, EpgProgram?>> { usRank(it.first) }.thenBy { ranks.isFromAbroad(it.first) }
             .thenByDescending { smoothness(quality(it.first)) }.thenByDescending { quality(it.first).height }
         val networkOrder = if (input.settings.bestChannelFirst) {
             byPreference.thenByDescending { quality(it.first).height }.thenByDescending { quality(it.first).frameRate }
@@ -440,6 +529,8 @@ internal class SportsMatcher(private val db: GuideSearch = GuideSearch.Store) {
         val sportyByLeague = HashMap<String, List<String>>()
         networkEvents.groupBy { it.startMs / (30 * MINUTE) }.forEach { (_, slot) ->
             val nowTexts = HashMap<String, NowText>()
+            // Whether what's on looks like a game, by league (each has its own words) and channel.
+            val sportyShows = HashMap<String, HashMap<String, Boolean>>()
             fun nowTextOf(key: String, p: EpgProgram): NowText = nowTexts.getOrPut(key) {
                 val show = norm(p.title + " " + (p.episode ?: ""))
                 NowText(show, norm(p.title), hasWord(show, "disc golf"))
@@ -452,20 +543,25 @@ internal class SportsMatcher(private val db: GuideSearch = GuideSearch.Store) {
             }
             val keys = slot.flatMap { ev -> ev.broadcasts.flatMap { candidates[networkKey(it)].orEmpty() } }.map { it.key }.distinct()
             if (keys.isEmpty()) return@forEach
+            pauses?.waitWhileScrolling()
+            val lookupFrom = TimeSource.Monotonic.markNow()
             val onNow: Map<String, EpgProgram?> = runCatching {
                 db.showsOnAt(at - input.shiftMs, keys)
                     .mapValues { (_, p) -> p?.let { it.copy(startMs = it.startMs + input.shiftMs, stopMs = it.stopMs + input.shiftMs) } }
             }.getOrElse { if (input.onlyEventId != null) throw it else emptyMap() }
+            lookupTime += lookupFrom.elapsedNow()
             for (ev in slot) {
                 val league = SportsCatalog.league(ev.leagueId) ?: continue
                 val sporty = sportyByLeague.getOrPut(league.id) { (league.guideWords + SPORT_WORDS).map { norm(it).trim() } }
+                val sportyShow = sportyShows.getOrPut(league.id) { HashMap() }
                 for (b in ev.broadcasts) {
+                    pauses?.waitWhileScrolling()
                     val n = networkKey(b)
                     input.settings.networkChannels[n]?.let { key -> add(ev.id, key, 75, MatchReason.YourChannel(b), onNow[key]) }
                     // No start time (a race weekend, a tournament): the network's listing says nothing about what's on now.
                     if (ev.id in noStart) continue
                     val national = n in NATIONAL
-                    val ranked = candidates[n].orEmpty()
+                    val showing = candidates[n].orEmpty()
                         .map { ch ->
                             val p = onNow[ch.key]
                             val nowText = p?.let { nowTextOf(ch.key, it) }
@@ -473,29 +569,35 @@ internal class SportsMatcher(private val db: GuideSearch = GuideSearch.Store) {
                             val score = when {
                                 ev.id !in discIds && nowText != null && nowText.disc -> 0
                                 ev.id in cardSearch && (nonFightBroadcast(norm(ch.name)) || showText?.let(::nonFightBroadcast) == true) -> 0
-                                otherNumberedCard(cardSearch[ev.id], norm(ch.name)) || otherNumberedCard(cardSearch[ev.id], showText) -> 0
+                                cardSearch[ev.id] != null && (otherNumberedCard(cardSearch[ev.id], norm(ch.name)) || otherNumberedCard(cardSearch[ev.id], showText)) -> 0
                                 p == null -> if (keys.size < 400 && national) 45 else 0
                                 input.excludedGuideTitles.matches(p.title) -> 0
                                 // The guide says it's a different game: not this one.
                                 terms[ev.id]?.otherGame(showText!!) == true -> 0
-                                sporty.any { hasWord(nowText!!.title, it) } && SportsCatalog.NOT_LIVE_WORDS.none { hasWord(nowText!!.title, it) } ->
+                                sportyShow.getOrPut(ch.key) {
+                                    sporty.any { hasWord(nowText!!.title, it) } && SportsCatalog.NOT_LIVE_WORDS.none { hasWord(nowText!!.title, it) }
+                                } ->
                                     if (national) 62 else 52
                                 else -> 0
                             }
                             Triple(ch, score, p)
                         }
                         .filter { it.second > 0 }
-                        .sortedWith(if (input.settings.bestChannelFirst && usProduced(ev.leagueId)) usNetworkOrder else networkOrder)
+                    val sortFrom = TimeSource.Monotonic.markNow()
+                    val ranked = showing.sortedWith(if (input.settings.bestChannelFirst && usProduced(ev.leagueId)) usNetworkOrder else networkOrder)
                     // Keep alternate providers and qualities, giving the viewer's preferences a
                     // chance to keep a channel before applying the per-network limit.
                     val limit = if (national) 8 else 12
                     val chosen = if (ranked.size <= limit) ranked else
                         input.channelRanking?.sorted(ranked, { it.first }) { sportsQualityTier(quality(it.first).height) } ?: ranked
+                    sortTime += sortFrom.elapsedNow()
                     chosen.take(limit)
                         .forEach { (ch, score, p) -> add(ev.id, ch.key, score, MatchReason.ListedByEspn(b), p); byNetwork++ }
                 }
             }
         }
+
+        val tNetworks = LiveTvClock.nowMs()
 
         // ---- 4. Your own fixes: this game, then every game of a team.
         for (ev in byId.values) {
@@ -509,6 +611,7 @@ internal class SportsMatcher(private val db: GuideSearch = GuideSearch.Store) {
 
         val out = HashMap<String, List<ChannelMatch>>()
         for ((eventId, m) in found) {
+            pauses?.waitWhileScrolling()
             val ev = byId[eventId] ?: continue
             val list = m.values
                 .filter { "$eventId|${it.key}" !in input.settings.blocked }
@@ -535,7 +638,7 @@ internal class SportsMatcher(private val db: GuideSearch = GuideSearch.Store) {
             // game page, other regions under "+ N from other regions"), so nothing the guide shows
             // is left out. 40 is only a guard against a runaway list; it costs no extra searching.
             val usGame = usProduced(ev.leagueId)
-            val ranked = orderedMatches(list, input.settings.bestChannelFirst, usGame, if (usGame) usRank else rank) { quality(it.channel) }
+            val ranked = orderedMatches(list, input.settings.bestChannelFirst, usGame, if (usGame) usRank else rank, ranks::isFromAbroad) { quality(it.channel) }
             if (input.channelRanking != null && ranked.size > 40) {
                 val kept = orderSportsMatches(ranked, input.channelRanking) { quality(it.channel).height }
                     .take(40).mapTo(HashSet()) { it.channel.key }
@@ -551,9 +654,13 @@ internal class SportsMatcher(private val db: GuideSearch = GuideSearch.Store) {
         val tEnd = LiveTvClock.nowMs()
         val summary = "Sports: ${wanted.size} games and events in the next day or so · channels found for ${out.size} " +
             "(guide $byGuide, channel names $byName, networks $byNetwork) · ${input.channels.size} channels searched in " +
-            "${(tEnd - tStart) / 1000} s (guide ${(tGuide - tStart) / 1000}, names ${(tNames - tGuide) / 1000}, networks ${(tEnd - tNames) / 1000})" +
+            "${(tEnd - tStart) / 1000} s (guide ${(tGuide - tStart) / 1000}, names ${(tNames - tGuide) / 1000}, networks ${(tNetworks - tNames) / 1000}, ordering ${(tEnd - tNetworks) / 1000})" +
             (if (multi.isNotEmpty()) " · multi-day: $multi" else "")
-        return Result(out, summary)
+        // No pause falls into the other two, so these three don't overlap.
+        val partTimes = "looking up what's on ${LiveTvLoadReport.seconds(lookupTime.inWholeMilliseconds)} s (in names, networks), " +
+            "network sorting ${LiveTvLoadReport.seconds(sortTime.inWholeMilliseconds)} s (in networks), " +
+            "paused for scrolling ${LiveTvLoadReport.seconds(pauses?.pausedMs ?: 0L)} s (in any)"
+        return Result(out, summary, partTimes)
     }
 
     /**
@@ -730,8 +837,8 @@ internal class SportsMatcher(private val db: GuideSearch = GuideSearch.Store) {
      * than every show being compared with every word for every slot. With [gentle], a short pause
      * every so often so the screen and video keep priority on slower phones.
      */
-    private fun guideHitsBySlot(slots: List<GuideSlot>, gentle: Boolean, requireComplete: Boolean = false): List<List<Pair<String, EpgProgram>>> {
-        if (slots.size <= 1) return guideHitsBySlotOnce(slots, gentle, requireComplete)
+    private fun guideHitsBySlot(slots: List<GuideSlot>, gentle: Boolean, pauses: ScrollPauses?, requireComplete: Boolean = false): List<List<Pair<String, EpgProgram>>> {
+        if (slots.size <= 1) return guideHitsBySlotOnce(slots, gentle, pauses, requireComplete)
         // Half-hours far apart (a game now and one tomorrow evening, with everything in between
         // unchanged) are read as separate stretches: one read from the first to the last used to
         // go through the whole guide in between for nothing. Each half-hour only uses shows inside
@@ -744,16 +851,16 @@ internal class SportsMatcher(private val db: GuideSearch = GuideSearch.Store) {
             if (groups.isEmpty() || s.fromMs > groupTo + 2 * 60 * MINUTE) { groups += mutableListOf(i); groupTo = s.toMs }
             else { groups.last() += i; groupTo = maxOf(groupTo, s.toMs) }
         }
-        if (groups.size == 1) return guideHitsBySlotOnce(slots, gentle, requireComplete)
+        if (groups.size == 1) return guideHitsBySlotOnce(slots, gentle, pauses, requireComplete)
         val out = arrayOfNulls<List<Pair<String, EpgProgram>>>(slots.size)
         for (g in groups) {
-            val got = guideHitsBySlotOnce(g.map { slots[it] }, gentle, requireComplete)
+            val got = guideHitsBySlotOnce(g.map { slots[it] }, gentle, pauses, requireComplete)
             g.forEachIndexed { j, i -> out[i] = got[j] }
         }
         return out.map { it.orEmpty() }
     }
 
-    private fun guideHitsBySlotOnce(slots: List<GuideSlot>, gentle: Boolean, requireComplete: Boolean): List<List<Pair<String, EpgProgram>>> {
+    private fun guideHitsBySlotOnce(slots: List<GuideSlot>, gentle: Boolean, pauses: ScrollPauses?, requireComplete: Boolean): List<List<Pair<String, EpgProgram>>> {
         val out = List(slots.size) { ArrayList<Pair<String, EpgProgram>>() }
         if (slots.isEmpty()) return out
         // Every word looked for, by its first word, so a show only needs checking against the few that start like one of its own words.
@@ -775,6 +882,8 @@ internal class SportsMatcher(private val db: GuideSearch = GuideSearch.Store) {
             if (memo.size < GUIDE_MEMO_MAX) memo[key] = m ?: none
             return m
         }
+        // Here and not while it reads: the database stays taken until the last row.
+        pauses?.waitWhileScrolling()
         db.scanListings(slots.minOf { it.fromMs }, slots.maxOf { it.toMs }, slots.minOf { it.minStopMs }, requireComplete) { ch, start, stop, title, descr, cat ->
             if (gentle && ++rows % 1000 == 0) {
                 SportsPlatform.pause(since.elapsedNow().inWholeMilliseconds.coerceIn(3L, 80L))
@@ -1359,8 +1468,11 @@ internal class SportsMatcher(private val db: GuideSearch = GuideSearch.Store) {
          * name or group: "ES: ESPN", "USA | Latino"), else a region ("UK", "US", "IE", "CA", "AU",
          * from its group, the start of its name, or a tag like "[UK]"). Null when it doesn't say.
          */
-        fun channelRegionCode(ch: LiveChannel): String? {
-            channelLanguage(ch)?.let { return "lang:$it" }
+        fun channelRegionCode(ch: LiveChannel): String? = regionCode(ch, channelLanguage(ch))
+
+        /** [channelRegionCode] for a channel whose [language] (see [channelLanguage]) is known. */
+        private fun regionCode(ch: LiveChannel, language: String?): String? {
+            language?.let { return "lang:$it" }
             val prefix = if (ch.name.contains(':') || ch.name.contains('|'))
                 norm(ch.name.substringBefore(':').substringBefore('|').take(16)) else " "
             val tags = norm(LANGUAGE_TAG.findAll(ch.name).joinToString(" ") { it.groupValues[1] })
@@ -1393,7 +1505,7 @@ internal class SportsMatcher(private val db: GuideSearch = GuideSearch.Store) {
             }
         }
 
-        fun preferenceRank(settings: SportsSettings): (LiveChannel) -> Int {
+        fun preferenceRank(settings: SportsSettings, language: (LiveChannel) -> String? = { channelLanguage(it) }): (LiveChannel) -> Int {
             val groups = settings.preferredGroups.map { it.lowercase().trim() }.toSet()
             val words = REGION_WORDS[SportsCatalog.regionOf(settings)].orEmpty()
             // Channels in another language than the TV's go below the rest (a Spanish feed of the
@@ -1402,7 +1514,7 @@ internal class SportsMatcher(private val db: GuideSearch = GuideSearch.Store) {
             return { ch ->
                 when {
                     groups.isNotEmpty() && ch.group.lowercase().trim() in groups -> 2
-                    channelLanguage(ch)?.let { it != myLanguage } == true -> -1
+                    language(ch)?.let { it != myLanguage } == true -> -1
                     words.isNotEmpty() && (
                         norm(ch.group).let { g -> words.any { hasWord(g, it) } } ||
                             norm(ch.name.substringBefore(':').substringBefore('|').take(16)).let { n ->
@@ -1426,7 +1538,8 @@ internal class SportsMatcher(private val db: GuideSearch = GuideSearch.Store) {
         fun usGameId(eventId: String): Boolean = US_PRODUCED.any { ":$it:" in eventId }
 
         /** Marked as a British, Irish or Australian channel. */
-        private fun fromAbroad(ch: LiveChannel): Boolean = channelRegionCode(ch).let { it == "UK" || it == "IE" || it == "AU" }
+        private fun fromAbroad(ch: LiveChannel): Boolean = abroadRegion(channelRegionCode(ch))
+        private fun abroadRegion(code: String?): Boolean = code == "UK" || code == "IE" || code == "AU"
 
         /** Pictures a second for sorting. An unknown rate counts as 60, so it never loses to a known 25 or 50. */
         internal fun smoothness(q: SportsChannelQuality): Int = if (q.frameRate <= 0f || q.frameRate >= 55f) 60 else q.frameRate.roundToInt()
@@ -1435,23 +1548,28 @@ internal class SportsMatcher(private val db: GuideSearch = GuideSearch.Store) {
          * [preferenceRank] for a game of a [usProduced] league. With the US as your region a channel that names no region
          * ("NFL 05: Bears @ Lions") counts as a US one, so the "US:" in a name doesn't outrank a smoother picture.
          */
-        fun usGameRank(settings: SportsSettings): (LiveChannel) -> Int {
-            val rank = preferenceRank(settings)
+        fun usGameRank(
+            settings: SportsSettings, rank: (LiveChannel) -> Int = preferenceRank(settings), region: (LiveChannel) -> String? = { channelRegionCode(it) },
+        ): (LiveChannel) -> Int {
             if (SportsCatalog.regionOf(settings) != "US") return rank
             return { ch ->
                 val own = rank(ch)
-                if (own == 0 && channelRegionCode(ch).let { it == null || it == "US" }) 1 else own
+                if (own == 0 && region(ch).let { it == null || it == "US" }) 1 else own
             }
         }
 
         /** [usGame]: the game is of a [usProduced] league, and [rank] is [usGameRank]'s. */
-        fun sortMatches(list: List<ChannelMatch>, bestFirst: Boolean, usGame: Boolean, rank: (LiveChannel) -> Int = { 0 }): List<ChannelMatch> {
+        fun sortMatches(
+            list: List<ChannelMatch>, bestFirst: Boolean, usGame: Boolean, rank: (LiveChannel) -> Int = { 0 },
+            isFromAbroad: (LiveChannel) -> Boolean = { fromAbroad(it) },
+        ): List<ChannelMatch> {
             val qualities = if (bestFirst) list.associate { it.channel.key to sportsChannelQuality(it.channel.name, it.quality) } else emptyMap()
-            return orderedMatches(list, bestFirst, usGame, rank) { qualities[it.channel.key] ?: UNKNOWN_QUALITY }
+            return orderedMatches(list, bestFirst, usGame, rank, isFromAbroad) { qualities[it.channel.key] ?: UNKNOWN_QUALITY }
         }
 
         private fun orderedMatches(
-            list: List<ChannelMatch>, bestFirst: Boolean, usGame: Boolean, rank: (LiveChannel) -> Int, quality: (ChannelMatch) -> SportsChannelQuality,
+            list: List<ChannelMatch>, bestFirst: Boolean, usGame: Boolean, rank: (LiveChannel) -> Int,
+            isFromAbroad: (LiveChannel) -> Boolean, quality: (ChannelMatch) -> SportsChannelQuality,
         ): List<ChannelMatch> {
             fun band(score: Int) = when {
                 score >= 150 -> 3
@@ -1461,7 +1579,7 @@ internal class SportsMatcher(private val db: GuideSearch = GuideSearch.Store) {
             }
             // A US game, at the same certainty: your channel for the competition or network, then channels not from
             // abroad, then the smoother picture before the bigger one.
-            val abroad: Set<String> = if (usGame) list.filter { fromAbroad(it.channel) }.mapTo(HashSet()) { it.channel.key } else emptySet()
+            val abroad: Set<String> = if (usGame) list.filter { isFromAbroad(it.channel) }.mapTo(HashSet()) { it.channel.key } else emptySet()
             fun yours(m: ChannelMatch) = usGame && m.how is MatchReason.YourChannel
             // Your channel for the competition or network never falls behind for where it's from.
             fun place(m: ChannelMatch) = rank(m.channel).let { if (it == 0 && yours(m)) 1 else it }

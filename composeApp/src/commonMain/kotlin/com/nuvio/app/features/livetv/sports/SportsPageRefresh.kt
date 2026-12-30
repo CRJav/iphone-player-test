@@ -84,6 +84,23 @@ internal fun sportsPageFirstDays(events: List<SportsEvent>, days: List<String>, 
 internal fun sportsScoresAt(events: List<SportsEvent>, dayAt: Map<String, Long>, days: List<String>, now: Long): Long =
     sportsPageFirstDays(events, days, now).minOf { dayAt[it] ?: 0L }
 
+/**
+ * Scores older than this when new ones come are from before a gap: the app was away or has just
+ * started, or the league is a quiet one, read only every 30 to 45 minutes.
+ */
+private const val SCORES_GAP_MS = 5 * 60_000L
+
+/** So long after the last live player or small window closed, Score Delay goes on as before. */
+internal const val SCORES_AFTER_VIDEO_MS = 5 * 60_000L
+
+/**
+ * Whether a league's scores come back after a gap, so that Score Delay has nothing to hold back:
+ * they were right as of [before] and are now as of [after] (0: not known). Never while a channel is
+ * [playing], or was until [SCORES_AFTER_VIDEO_MS] ago: its picture may still be behind, or be opened again.
+ */
+internal fun sportsScoresResumed(before: Long, after: Long, playing: Boolean): Boolean =
+    !playing && before > 0L && after - before > SCORES_GAP_MS
+
 /** Higher is read sooner: leagues with a game on, then the followed ones. */
 internal fun sportsPageRank(gameOn: Boolean, followed: Boolean): Int = (if (gameOn) 2 else 0) + (if (followed) 1 else 0)
 

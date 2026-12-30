@@ -20,9 +20,12 @@ object LiveTvLoadReport {
     private val _lines = MutableStateFlow<List<String>>(emptyList())
     val lines: StateFlow<List<String>> = _lines.asStateFlow()
 
+    /** Milliseconds on the clock of the report's lines. */
+    internal fun elapsedMs(): Long = startedAt.elapsedNow().inWholeMilliseconds
+
     /** The only way into the report, so every line is cleaned here, whoever wrote it. */
     fun add(text: String) {
-        val line = "+${seconds(startedAt.elapsedNow().inWholeMilliseconds)}s  ${withoutLogins(text)}"
+        val line = "+${seconds(elapsedMs())}s  ${withoutLogins(text)}"
         _lines.update { (it + line).takeLast(MAX_LINES) }
     }
 

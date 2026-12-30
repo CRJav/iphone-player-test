@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import com.nuvio.app.features.livetv.data.LiveTvRepository
 import com.nuvio.app.features.livetv.model.LiveChannel
 import com.nuvio.app.features.livetv.player.LiveTvPlayback
+import com.nuvio.app.features.livetv.record.LiveTvRecorder
 import com.nuvio.app.features.livetv.sports.SportsRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -191,6 +192,11 @@ internal object PlayerSeam {
         publish(runtime, runtime.seamState())
     }
 
+    /** See [delaysScores]; null: no player is open. */
+    internal fun delaysScoresNow(): Boolean? = host?.let {
+        delaysScores(it.activeProviderAddonId, it.activeSourceUrl, it.args.contentType, it.parentMetaType, it.activeVideoId)
+    }
+
     private suspend fun replacePlayer(
         player: PlayerScreenRuntime,
         before: PlayingBefore?,
@@ -284,6 +290,29 @@ internal fun playerKindOf(continuousLive: Boolean, ownedByLiveTv: Boolean, conte
     parentMetaType in setOf(LiveTvPlayback.CONTENT_TYPE, "tv", "channel") -> PlayerKind.OTHER
     else -> PlayerKind.FILM_OR_EPISODE
 }
+
+/**
+ * Whether Score Delay takes a video for live TV, whose picture can be behind the scores. [finished]: a sports clip or a
+ * finished recording. Catch-up, a recording that still runs, an add-on's TV stream and what isn't known count as live.
+ */
+internal fun delaysScores(kind: PlayerKind?, finished: Boolean): Boolean = when (kind) {
+    PlayerKind.LIVE, null -> true
+    PlayerKind.FILM_OR_EPISODE -> false
+    PlayerKind.OTHER -> !finished
+}
+
+/** The same for what a player was opened with. It keeps its kind: a channel only gives way to another, a clip or recording to none. */
+internal fun delaysScores(
+    providerAddonId: String?, sourceUrl: String, contentType: String?, parentMetaType: String, videoId: String?,
+): Boolean = delaysScores(
+    kind = playerKindOf(
+        continuousLive = LiveTvPlayback.isContinuousLive(providerAddonId, sourceUrl),
+        ownedByLiveTv = LiveTvPlayback.owns(providerAddonId),
+        contentType = contentType,
+        parentMetaType = parentMetaType,
+    ),
+    finished = LiveTvPlayback.isSportsClip(sourceUrl) || LiveTvRecorder.openedRecording(videoId, sourceUrl) != null,
+)
 
 /** The first true reason, in the order of [PlayerBusy]. */
 internal fun firstBusy(reasons: Map<PlayerBusy, Boolean>): PlayerBusy? = PlayerBusy.entries.firstOrNull { reasons[it] == true }

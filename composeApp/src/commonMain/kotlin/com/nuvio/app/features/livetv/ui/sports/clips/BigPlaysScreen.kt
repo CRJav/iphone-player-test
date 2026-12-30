@@ -213,8 +213,8 @@ private fun ClipPlayer(
     EnterImmersivePlayerMode(keepScreenAwake = inFront && !paused)
     if (inFront) {
         DisposableEffect(Unit) {
-            VideoPlaying.opened()
-            onDispose { VideoPlaying.closed() }
+            VideoPlaying.opened(isLive = false)
+            onDispose { VideoPlaying.closed(isLive = false) }
         }
     }
     // iPhone: a clip that plays goes on in the small window, which iOS opens by itself when the app leaves; without a

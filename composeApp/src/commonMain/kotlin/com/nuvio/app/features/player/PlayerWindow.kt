@@ -1,7 +1,10 @@
 package com.nuvio.app.features.player
 
+import com.nuvio.app.features.livetv.data.VideoPlaying
 import com.nuvio.app.features.livetv.model.LiveTvClock
 import com.nuvio.app.features.livetv.player.LiveTvPlayback
+import com.nuvio.app.features.livetv.sports.clips.BigPlaysWindow
+import kotlin.concurrent.Volatile
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -98,6 +101,13 @@ object PlayerWindow {
     internal var platform: PlayerWindowPlatform? = null
     private var windowOpen = false
 
+    /** What the window opened over, see [delaysScores]. */
+    @Volatile
+    private var isLive = false
+
+    /** The window is open and shows live video. */
+    internal val showsLive: Boolean get() = _kind.value != WindowKind.NONE && isLive
+
     /** When the window opened over a live channel; null: closed, or it shows something else. For the log. */
     private var liveWindowSince: Long? = null
 
@@ -153,7 +163,12 @@ object PlayerWindow {
     }
 
     private fun update() {
-        _kind.value = windowKind(windowOpen, away.value != null)
+        val kind = windowKind(windowOpen, away.value != null)
+        val before = _kind.value
+        // Without a player it is Big plays', which has one of its own.
+        if (kind != WindowKind.NONE && before == WindowKind.NONE) isLive = PlayerSeam.delaysScoresNow() ?: (BigPlaysWindow.current == null)
+        if (kind == WindowKind.NONE && before != WindowKind.NONE && isLive) VideoPlaying.live.windowClosed(LiveTvClock.nowMs())
+        _kind.value = kind
     }
 
     // ---- The log ----

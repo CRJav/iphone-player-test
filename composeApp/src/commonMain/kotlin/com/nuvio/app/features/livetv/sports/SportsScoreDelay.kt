@@ -28,6 +28,12 @@ internal class SportsScoreDelay {
     /** Event id -> its versions, oldest first. */
     private val history = HashMap<String, ArrayDeque<Snap>>()
 
+    /** When a league's scores came back after a gap, and the games that have shown their change from it. */
+    private class Resumed(val at: Long) { val used = HashSet<String>() }
+
+    /** By league id, see [resumed]. */
+    private val resumed = HashMap<String, Resumed>()
+
     private val _nextChangeAt = MutableStateFlow<Long?>(null)
     /** When the next held-back change is due to show (null: nothing waiting). */
     val nextChangeAt: StateFlow<Long?> = _nextChangeAt.asStateFlow()
@@ -39,12 +45,21 @@ internal class SportsScoreDelay {
     private val lock = SynchronizedObject()
 
     /**
+     * The scores of [leagueId] come back after a gap ([sportsScoresResumed]): what its games show is
+     * old, so the first change of each shows at once instead of after the delay, if it comes within
+     * [RESUMED_MS]. Called before the new scores can reach [apply]; until they do, calling it again
+     * does no harm.
+     */
+    fun resumed(leagueId: String, now: Long): Unit = synchronized(lock) { resumed[leagueId] = Resumed(now) }
+
+    /**
      * Records [raw] (the newest data) and returns what to show with [delayMs]. Off (0): [raw]
      * unchanged, and the history is dropped. A game seen for the first time shows as it is.
      */
     fun apply(raw: List<SportsEvent>, delayMs: Long, now: Long): List<SportsEvent> = synchronized(lock) {
         if (delayMs <= 0) {
             history.clear()
+            resumed.clear()
             _nextChangeAt.value = null
             shown = emptyMap()
             return@synchronized raw
@@ -59,7 +74,13 @@ internal class SportsScoreDelay {
             seen += ev.id
             val list = history.getOrPut(ev.id) { ArrayDeque() }
             val last = list.lastOrNull()
-            if (last == null || live(last.ev) != live(ev)) list.addLast(Snap(now, ev))
+            if (last == null || live(last.ev) != live(ev)) {
+                // The first change after a gap: nothing from before it is shown any more, nor still waits.
+                // When the old version was recorded says nothing: right after a start the saved scores can get here after [resumed].
+                val back = resumed[ev.leagueId]
+                if (last != null && back != null && now - back.at in 0..RESUMED_MS && back.used.add(ev.id)) list.clear()
+                list.addLast(Snap(now, ev))
+            }
             // The newest version old enough to show; older ones aren't needed any more.
             val cutoff = now - delayMs
             while (list.size > 1 && list[1].at <= cutoff) list.removeFirst()
@@ -90,6 +111,9 @@ internal class SportsScoreDelay {
     companion object {
         /** Choices in Sports settings, in seconds. */
         val CHOICES = listOf(0, 15, 30, 60, 120, 180, 300)
+
+        /** So long after a gap a change can still be from it; a later one is new, and its channel may be on by then. */
+        private const val RESUMED_MS = 60_000L
 
         /**
          * The scoring plays the delayed score has reached: a play whose score is past what's shown

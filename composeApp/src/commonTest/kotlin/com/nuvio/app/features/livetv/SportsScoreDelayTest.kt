@@ -56,6 +56,93 @@ class SportsScoreDelayTest {
         assertEquals("Final", d.apply(listOf(game("21", "14", state = GameState.POST, status = "Final")), 60_000, 160_000).single().status)
     }
 
+    private val hours = 5 * 60 * 60_000L
+    private val over = game("21", "14", state = GameState.POST, status = "Final")
+
+    @Test
+    fun aFinalAfterAGapShowsAtOnceAndTheNextChangeWaits() {
+        val d = SportsScoreDelay()
+        d.apply(listOf(game("7", "0")), 30_000, 0)
+        d.resumed("nfl", hours)
+        assertEquals("Final", d.apply(listOf(over), 30_000, hours + 10).single().status)
+        assertNull(d.nextChangeAt.value)
+        // A corrected score a minute later is held back as always.
+        val corrected = game("22", "14", state = GameState.POST, status = "Final")
+        assertEquals("21", d.apply(listOf(corrected), 30_000, hours + 60_000).single().away?.score)
+        assertEquals(hours + 90_000, d.nextChangeAt.value)
+        assertEquals("22", d.apply(listOf(corrected), 30_000, hours + 90_000).single().away?.score)
+    }
+
+    @Test
+    fun theOldScoresOnceMoreDoNotUseTheGapUp() {
+        val d = SportsScoreDelay()
+        d.apply(listOf(game("7", "0")), 30_000, 0)
+        d.resumed("nfl", hours)
+        assertEquals("1st 10:00", d.apply(listOf(game("7", "0")), 30_000, hours + 5).single().status)
+        assertEquals("Final", d.apply(listOf(over), 30_000, hours + 10).single().status)
+        assertNull(d.nextChangeAt.value)
+    }
+
+    @Test
+    fun savedScoresThatArriveAfterTheGapWasNotedDoNotHoldTheFinalBack() {
+        val d = SportsScoreDelay()
+        d.resumed("nfl", hours)
+        // Right after a start: the saved scores get here only now, seen for the first time.
+        assertEquals(GameState.LIVE, d.apply(listOf(game("7", "0")), 30_000, hours + 5).single().state)
+        assertEquals("Final", d.apply(listOf(over), 30_000, hours + 10).single().status)
+        assertNull(d.nextChangeAt.value)
+        // The change after that waits, also within the minute.
+        val corrected = game("22", "14", state = GameState.POST, status = "Final")
+        assertEquals("21", d.apply(listOf(corrected), 30_000, hours + 20_000).single().away?.score)
+        assertEquals(hours + 50_000, d.nextChangeAt.value)
+    }
+
+    @Test
+    fun aGameThatChangesLongAfterTheGapIsHeldBack() {
+        fun changedAfter(ms: Long): SportsEvent {
+            val d = SportsScoreDelay()
+            d.apply(listOf(game("7", "0")), 30_000, 0)
+            d.resumed("nfl", hours)
+            // The first scores after the gap say the same.
+            d.apply(listOf(game("7", "0")), 30_000, hours + 10)
+            return d.apply(listOf(over), 30_000, hours + ms).single()
+        }
+        assertEquals(GameState.POST, changedAfter(60_000).state)
+        assertEquals(GameState.LIVE, changedAfter(60_001).state)
+    }
+
+    @Test
+    fun aGapOfOneLeagueLeavesTheOthersHeldBack() {
+        val d = SportsScoreDelay()
+        fun other(ev: SportsEvent) = ev.copy(id = "g2", leagueId = "nba")
+        d.apply(listOf(game("7", "0"), other(game("7", "0"))), 30_000, 0)
+        d.resumed("nfl", hours)
+        val shown = d.apply(listOf(over, other(over)), 30_000, hours + 10)
+        assertEquals(listOf(GameState.POST, GameState.LIVE), shown.map { it.state })
+        assertEquals(hours + 30_010, d.nextChangeAt.value)
+    }
+
+    @Test
+    fun aChangeStillWaitingFromBeforeTheGapIsDropped() {
+        val d = SportsScoreDelay()
+        d.apply(listOf(game("0", "0")), 30_000, 0)
+        d.apply(listOf(game("7", "0", status = "1st 8:00")), 30_000, 10_000)
+        assertEquals(40_000L, d.nextChangeAt.value)
+        d.resumed("nfl", 20_000)
+        assertEquals("Final", d.apply(listOf(over), 30_000, 20_010).single().status)
+        assertNull(d.nextChangeAt.value)
+    }
+
+    @Test
+    fun switchedOffItForgetsTheGap() {
+        val d = SportsScoreDelay()
+        d.resumed("nfl", hours)
+        d.apply(listOf(game("7", "0")), 0, hours + 10)
+        // On again, the game last seen before that gap's time: only a gap still known would let its change through.
+        d.apply(listOf(game("7", "0")), 30_000, hours - 10_000)
+        assertEquals(GameState.LIVE, d.apply(listOf(over), 30_000, hours + 5_000).single().state)
+    }
+
     @Test
     fun scoringPlaysStopAtTheShownScore() {
         val plays = listOf(

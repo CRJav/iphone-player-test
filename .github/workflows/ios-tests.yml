@@ -1,0 +1,305 @@
+name: Run iOS Simulator Tests
+run-name: Run iOS simulator tests from ${{ github.ref_name }}
+
+# Started by hand. Runs the sports, Score Delay and scroll tests on an iPhone simulator.
+# It uses no repository secret and uploads nothing: the result is in the log and the run's summary.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: xcode-27
+    timeout-minutes: 120
+    env:
+      # Not "full": that one links the torrent and Usenet engines, which these tests don't use.
+      NUVIO_IOS_DISTRIBUTION: appstore
+      # The same placeholders as in the build. LIVETV_APP_KEY must stay empty.
+      NUVIO_SUPABASE_URL: https://no-backend.invalid
+      NUVIO_SUPABASE_ANON_KEY: no-backend
+      LIVETV_APP_KEY: ""
+      TRAKT_CLIENT_ID: ""
+      SIMKL_CLIENT_ID: ""
+      MDBLIST_CLIENT_ID: ""
+      PARTY_SERVER_URL: ""
+      PARTY_SERVER_KEY: ""
+      RESULTS_DIR: composeApp/build/test-results/iosSimulatorArm64Test
+      # One "group filter" per line. "*" also matches the packages below. Every filter must run at least one test.
+      # A test that fits several filters counts for the first one.
+      TEST_FILTERS: |
+        scroll com.nuvio.app.core.ui.ScrollWatchTest
+        score-delay com.nuvio.app.features.livetv.SportsScoreDelayTest
+        score-delay com.nuvio.app.features.livetv.data.LastClosedTest
+        sports com.nuvio.app.features.livetv.Sports*
+        sports com.nuvio.app.features.livetv.sports.*
+        sports com.nuvio.app.features.livetv.ui.sports.*
+      # All tests are compiled into one program, so one broken file stops every test. These files (none of them in the
+      # groups above) can't compile for iOS: the first six use functions the app no longer has, the last has a comma
+      # in a test name. Remove a line once its file is fixed.
+      NOT_COMPILED: |
+        com/nuvio/app/features/library/LibraryRepositoryTest.kt
+        com/nuvio/app/features/mdblist/MdbListMobileParityTest.kt
+        com/nuvio/app/features/trakt/TraktProgressPagingTest.kt
+        com/nuvio/app/features/trakt/TraktProgressRemovalTest.kt
+        com/nuvio/app/features/trakt/TraktWatchedShowSnapshotRepositoryTest.kt
+        com/nuvio/app/features/updater/UpdateChannelTest.kt
+        com/nuvio/app/features/streams/StreamClearKeysTest.kt
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - name: Select Xcode 27.1
+        id: xcode
+        shell: bash
+        run: |
+          export DEVELOPER_DIR=/Applications/Xcode_27.1.app/Contents/Developer
+          xcode_version=$(xcodebuild -version)
+          echo "$xcode_version"
+          echo "build=${xcode_version##* }" >> "$GITHUB_OUTPUT"
+          xcrun --sdk iphonesimulator --show-sdk-version
+          echo "DEVELOPER_DIR=$DEVELOPER_DIR" >> "$GITHUB_ENV"
+
+      - name: Check Android SDK availability for Gradle configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk_root="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          if [ -z "$sdk_root" ] || [ ! -d "$sdk_root" ]; then
+            echo "::error::The macOS runner needs its preinstalled Android SDK for Gradle configuration."
+            exit 1
+          fi
+          echo "ANDROID_HOME=$sdk_root" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$sdk_root" >> "$GITHUB_ENV"
+
+      - name: Configure Gradle for the tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          # The Kotlin version the app is built with (see ios-build-ipa.yml).
+          catalog = Path("gradle/libs.versions.toml")
+          updated, count = re.subn(r'(?m)^kotlin = "[^"]+"$', 'kotlin = "2.4.21"', catalog.read_text())
+          if count != 1:
+              raise SystemExit("Expected one Kotlin version in the version catalog.")
+          catalog.write_text(updated)
+
+          path = Path("gradle.properties")
+          text = path.read_text()
+          values = {
+              # Kotlin/Native compiles and links in the Gradle daemon on a 3-core, 7 GB Mac.
+              "org.gradle.jvmargs": "-Xmx6g -XX:+UseCompactObjectHeaders -Dfile.encoding=UTF-8 -XX:MaxMetaspaceSize=1024m",
+              "org.gradle.workers.max": "1",
+              "kotlin.native.parallelThreads": "3",
+          }
+          for key, value in values.items():
+              pattern = rf"(?m)^{re.escape(key)}=.*$"
+              line = f"{key}={value}"
+              text = re.sub(pattern, lambda _: line, text, count=1) if re.search(pattern, text) else text + f"\n{line}"
+          path.write_text(text)
+          PY
+
+          # In the app, Xcode compiles this file and links it. The test program is linked without Xcode's app.
+          xcrun --sdk iphonesimulator clang -target arm64-apple-ios15.0-simulator -fobjc-arc -fmodules \
+            -c iosApp/iosApp/AppIconBridge.m -o "$RUNNER_TEMP/AppIconBridge.o"
+
+          # Added from outside, so the app's build files stay as they are.
+          cat > "$RUNNER_TEMP/ios-tests.init.gradle" <<'GRADLE'
+          allprojects { p ->
+              if (p.path == ':composeApp') {
+                  p.afterEvaluate {
+                      def kotlin = p.extensions.getByName('kotlin')
+                      def bridge = new File(System.getenv('RUNNER_TEMP'), 'AppIconBridge.o')
+                      kotlin.targets.getByName('iosSimulatorArm64').binaries.getTest('DEBUG').linkerOpts.add(bridge.absolutePath)
+                      def left = System.getenv('NOT_COMPILED').readLines()*.trim().findAll { it }
+                      kotlin.sourceSets.getByName('commonTest').kotlin.exclude(left)
+                  }
+              }
+          }
+          GRADLE
+
+      # Only dependencies belong in this cache, never test results. Its prefix differs from the build's.
+      - name: Cache Gradle modules and Kotlin/Native dependency binaries
+        uses: actions/cache@v5
+        with:
+          path: |
+            ~/.gradle/caches/modules-2/files-2.1
+            ~/.gradle/caches/modules-2/metadata-2.*
+            ~/.konan/kotlin-native-prebuilt-*/klib/cache/*-user*
+          key: >-
+            ios-tests-deps-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.xcode.outputs.build }}-${{
+            hashFiles('gradle/wrapper/gradle-wrapper.properties', 'gradle/libs.versions.toml', 'gradle.properties', '**/*.gradle.kts') }}
+          restore-keys: |
+            ios-tests-deps-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.xcode.outputs.build }}-
+
+      - name: Compile and link the tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          chmod +x gradlew
+          ./gradlew --console=plain --no-configuration-cache --init-script "$RUNNER_TEMP/ios-tests.init.gradle" \
+            :composeApp:linkDebugTestIosSimulatorArm64
+          # Give the simulator the compiler's memory.
+          ./gradlew --stop
+
+      - name: Start an iPhone simulator
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk=$(xcrun --sdk iphonesimulator --show-sdk-version)
+          xcrun simctl list -j > "$RUNNER_TEMP/simulators.json"
+          device=$(python3 - "$RUNNER_TEMP/simulators.json" "$sdk" <<'PY'
+          import json
+          import re
+          import subprocess
+          import sys
+
+          data = json.load(open(sys.argv[1]))
+          sdk = tuple(int(part) for part in sys.argv[2].split(".")[:2])
+
+          def rank(runtime, name):
+              """Best: an iOS this Xcode knows, then a standard iPhone, then the newest iOS."""
+              match = re.search(r"\.iOS-(\d+)-(\d+)", runtime)
+              if not match or not name.startswith("iPhone"):
+                  return None
+              version = (int(match[1]), int(match[2]))
+              return (version <= sdk, re.match(r"iPhone \d", name) is not None, version, name)
+
+          found = [
+              (rank(runtime, device["name"]), device["udid"])
+              for runtime, devices in data["devices"].items()
+              for device in devices
+              if device.get("isAvailable") and rank(runtime, device["name"])
+          ]
+          if found:
+              best, udid = max(found)
+          else:
+              types = [
+                  (rank(runtime["identifier"], kind["name"]), kind["identifier"], runtime["identifier"])
+                  for runtime in data["runtimes"]
+                  if runtime.get("isAvailable")
+                  for kind in runtime.get("supportedDeviceTypes", [])
+                  if rank(runtime["identifier"], kind["name"])
+              ]
+              if not types:
+                  sys.exit("::error::This runner has no iOS simulator runtime for an iPhone.")
+              best, kind, runtime = max(types)
+              udid = subprocess.check_output(
+                  ["xcrun", "simctl", "create", "ios-tests", kind, runtime], text=True).strip()
+          print(f"Simulator: {best[3]}, iOS {best[2][0]}.{best[2][1]}", file=sys.stderr)
+          print(udid)
+          PY
+          )
+          xcrun simctl bootstatus "$device" -b
+          echo "SIMULATOR_ID=$device" >> "$GITHUB_ENV"
+
+      - name: Run the tests
+        shell: bash
+        timeout-minutes: 45
+        run: |
+          set -euo pipefail
+          rm -rf "$RESULTS_DIR"
+          filters=()
+          while read -r _ filter; do
+            if [ -n "$filter" ]; then filters+=(--tests "$filter"); fi
+          done <<< "$TEST_FILTERS"
+          # The link task is named again because the build file writes other app settings when no task name has "debug"
+          # in it, and everything would be compiled a second time.
+          ./gradlew --console=plain --no-configuration-cache --init-script "$RUNNER_TEMP/ios-tests.init.gradle" \
+            :composeApp:linkDebugTestIosSimulatorArm64 \
+            :composeApp:iosSimulatorArm64Test --rerun --device "$SIMULATOR_ID" "${filters[@]}"
+
+      # Gradle also passes when a filter matches nothing, so the result files decide, not the console.
+      - name: Count the tests
+        if: always()
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import os
+          import re
+          import sys
+          import xml.etree.ElementTree as ET
+
+          filters = [line.split() for line in os.environ["TEST_FILTERS"].splitlines() if line.strip()]
+          matched = {pattern: 0 for _, pattern in filters}
+          groups = {group: {"run": 0, "failed": 0, "skipped": 0} for group, _ in filters}
+          other = 0
+          failures = []
+          problems = []
+
+          def matches(pattern, name):
+              wanted = ".*".join(re.escape(part) for part in pattern.split("*"))
+              return re.fullmatch(rf"(?:.*\.)?{wanted}", name) is not None
+
+          for path in sorted(Path(os.environ["RESULTS_DIR"]).glob("*.xml")):
+              try:
+                  cases = list(ET.parse(path).getroot().iter("testcase"))
+              except ET.ParseError as error:
+                  problems.append(f"Unreadable result file {path.name}: {error}")
+                  continue
+              for case in cases:
+                  class_name = case.get("classname", "")
+                  name = f"{class_name}.{case.get('name', '')}"
+                  failed = case.findall("failure") + case.findall("error")
+                  state = "failed" if failed else "skipped" if case.find("skipped") is not None else "passed"
+                  if failed:
+                      failures.append((name, failed))
+                  hits = [(group, pattern) for group, pattern in filters
+                          if matches(pattern, class_name) or matches(pattern, name)]
+                  if not hits:
+                      other += 1
+                      continue
+                  counts = groups[hits[0][0]]
+                  if state == "skipped":
+                      counts["skipped"] += 1
+                      continue
+                  counts["run"] += 1
+                  counts["failed"] += state == "failed"
+                  for _, pattern in hits:
+                      matched[pattern] += 1
+
+          for name, failed in failures:
+              print(f"FAILED {name}")
+              for item in failed:
+                  text = item.text or item.get("message") or "no message"
+                  for line in text.strip().splitlines()[:30]:
+                      print(f"  | {line}")
+
+          total = {key: sum(counts[key] for counts in groups.values()) for key in ("run", "failed", "skipped")}
+          if total["run"] == 0:
+              problems.append("No test ran.")
+          else:
+              problems += [f"No test ran for the filter {pattern}." for pattern, count in matched.items() if count == 0]
+          if other:
+              problems.append(f"{other} tests ran that fit no filter.")
+          if failures:
+              problems.append(f"{len(failures)} tests failed.")
+
+          lines = ["### iOS simulator tests", "", "| Group | Run | Failed | Skipped |", "| --- | --- | --- | --- |"]
+          for group, counts in [*groups.items(), ("all", total)]:
+              lines.append(f"| {group} | {counts['run']} | {counts['failed']} | {counts['skipped']} |")
+          lines += [""] + [f"- {problem}" for problem in problems]
+          lines += [f"- Failed: `{name}`" for name, _ in failures]
+          left_out = os.environ["NOT_COMPILED"].split()
+          if left_out:
+              lines += ["", f"Not compiled, so not tested ({len(left_out)} files):"]
+              lines += [f"- `{Path(name).name}`" for name in left_out]
+          text = "\n".join(lines)
+          print(text)
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
+              summary.write(text + "\n")
+          for problem in problems:
+              print(f"::error::{problem}")
+          sys.exit(1 if problems else 0)
+          PY

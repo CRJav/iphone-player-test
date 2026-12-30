@@ -14,6 +14,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import com.nuvio.app.features.livetv.model.LiveTvLoadReport
 import kotlin.concurrent.Volatile
 import kotlin.time.TimeSource
 import kotlinx.atomicfu.atomic
@@ -128,6 +129,7 @@ internal object ScrollWatch {
     ) {
         val own = Measurement()
         val from = place()
+        val started = LiveTvLoadReport.elapsedMs()
         val collections = garbageCollections()
         synchronized(lock) {
             sinceFrame.value = 0
@@ -157,6 +159,7 @@ internal object ScrollWatch {
                         gaps = own.gaps,
                         events = own.events,
                         collections = garbageCollections() - collections,
+                        started = started,
                     ),
                 )
             }
@@ -267,12 +270,14 @@ internal class ScrollRecord(
     val gaps: ScrollGaps,
     private val events: ScrollEvents,
     private val collections: Long,
+    /** When it began, in ms on the clock of the report's other lines. */
+    private val started: Long,
 ) {
     fun line(): String {
         val inWorst = ScrollEvent.entries.filter { (gaps.worstEvents and it.bit) != 0 }
             .joinToString { it.text }.ifEmpty { "nothing noted" }
         val during = events.texts() + listOfNotNull("garbage collections $collections".takeIf { collections > 0 })
-        return "Scroll: $page $direction, ${seconds(gaps.nanos)} s, ${gaps.frames} frames, usual ${gaps.usualMillis} ms, " +
+        return "Scroll: $page $direction, began +${LiveTvLoadReport.seconds(started)}s, ${seconds(gaps.nanos)} s, ${gaps.frames} frames, usual ${gaps.usualMillis} ms, " +
             "worst ${gaps.worst.toMillis()} ms ($inWorst), " +
             "over 12/25/50 ms: ${gaps.over12}/${gaps.over25}/${gaps.over50}, visit $visit, " +
             "during it: ${during.joinToString().ifEmpty { "nothing noted" }}"

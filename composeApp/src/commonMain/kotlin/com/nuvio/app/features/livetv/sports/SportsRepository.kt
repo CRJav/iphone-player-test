@@ -25,6 +25,7 @@ import com.nuvio.app.features.livetv.model.LiveUserState
 import com.nuvio.app.features.livetv.model.filterOrSame
 import com.nuvio.app.features.livetv.parental.ParentalControls
 import com.nuvio.app.features.livetv.player.LiveTvPlayback
+import com.nuvio.app.features.player.PlayerWindow
 import kotlinx.atomicfu.atomic
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -792,6 +793,8 @@ internal object SportsRepository {
     val updatedAt: StateFlow<Long> = _updatedAt.asStateFlow()
 
     private val viewers = MutableStateFlow(0)
+    /** [viewers] without Home's row, which stays there under every page opened from Home. */
+    private val pageViewers = MutableStateFlow(0)
     private val matchCenterLeagues = MutableStateFlow<Map<String, Int>>(emptyMap())
     private val cardLeagues = MutableStateFlow(SportsCardLeagues())
     /** Live scores are being watched in the background (a team you follow is playing, see [SportsLiveWatch]). */
@@ -872,12 +875,16 @@ internal object SportsRepository {
         if (fullViewer) {
             viewers.update { (it + if (on) 1 else -1).coerceAtLeast(0) }
         }
+        if (!homeRow) pageViewers.update { (it + if (on) 1 else -1).coerceAtLeast(0) }
         if (on) {
             wantAllSavedScores()
             liveRepo.ensureLoaded(updateCheckDelayMs = 20_000)
             if (fullViewer) kick.value++
             // Nothing matched yet, one was put off (app away, video playing), or the last is hours old.
-            if (_matches.value.isEmpty() || matchMissed || LiveTvClock.nowMs() - lastMatchAt > SAFETY_ROUND) kickMatch("Sports page opened")
+            if (_matches.value.isEmpty() || matchMissed || LiveTvClock.nowMs() - lastMatchAt > SAFETY_ROUND) {
+                if (!homeRow) pageAsked = true
+                kickMatch("Sports page opened")
+            }
         }
     }
 
@@ -1487,12 +1494,18 @@ internal object SportsRepository {
             val old = m[id]
             wrote = if (sportsMayWrite(old?.order ?: 0, order)) next(old) else null
             today = wrote != null && wrote?.todayAt != old?.todayAt
+            // Before the new scores can be seen. This block may run more than once: that does no harm.
+            if (sportsScoresResumed(old?.asOf ?: 0L, wrote?.asOf ?: 0L, liveVideoOpenOrJustClosed())) scoreDelay.resumed(id, LiveTvClock.nowMs())
             wrote?.let { m + (id to it) } ?: m
         }
         // Only a read of today makes good what the page couldn't get.
         if (today && wrote?.error == null) pageFailed.update { it - id }
         return wrote != null
     }
+
+    /** Live video is open, also as the small window, or was a moment ago. Not [LiveTvPlayback.currentKey]: that stays after the channel is closed. */
+    private fun liveVideoOpenOrJustClosed(): Boolean =
+        VideoPlaying.live.openOrClosedWithin(SCORES_AFTER_VIDEO_MS, LiveTvClock.nowMs(), PlayerWindow.showsLive)
 
     /** Some days of a league to read: without all of the [must] days it isn't a read; the [late] ones failed before and may again. */
     private class SomeDays(val must: List<String>, val late: List<String> = emptyList())
@@ -2607,12 +2620,14 @@ internal object SportsRepository {
             lastFullKick = kick
             lastFullAt = LiveTvClock.nowMs()
             lastQuickAt = lastFullAt
+            val viewerAsked = pickPending || pageAsked
             pickPending = false
+            pageAsked = false
             lastRun = LiveTvClock.nowMs()
             val why = kickReason ?: "games, channels or settings changed"
             kickReason = null
             val t0 = LiveTvClock.nowMs()
-            runCatching { runMatch() }.onFailure { LiveTvLoadReport.add("Sports matching failed (${it.message?.take(120) ?: it::class.simpleName})") }
+            runCatching { runMatch(viewerAsked = viewerAsked) }.onFailure { LiveTvLoadReport.add("Sports matching failed (${it.message?.take(120) ?: it::class.simpleName})") }
             val took = LiveTvClock.nowMs() - t0
             if (took > 2_000) LiveTvLoadReport.add("Sports matching took ${LiveTvLoadReport.seconds(took)} s (page open: ${viewers.value > 0}; for: $why)")
             lastMatchAt = LiveTvClock.nowMs()
@@ -2693,6 +2708,8 @@ internal object SportsRepository {
     }
 
     @Volatile private var pickPending = false
+    /** The Sports page (not Home's row) asked for a search that hasn't started yet. */
+    @Volatile private var pageAsked = false
 
     private fun matchingChannels(all: List<LiveChannel>, live: LiveTvSettings, user: LiveUserState, resolved: SportsSettings): List<LiveChannel> {
         // Picks in hidden groups still count. Hidden playlists and parental controls always apply.
@@ -2752,7 +2769,8 @@ internal object SportsRepository {
         }
     }
 
-    private suspend fun runMatch(quickOnly: Boolean = false) = withContext(Dispatchers.Default) {
+    /** [viewerAsked]: the viewer started this search, so it never waits for a scroll to end. */
+    private suspend fun runMatch(quickOnly: Boolean = false, viewerAsked: Boolean = false) = withContext(Dispatchers.Default) {
         val requested = synchronized(publishLock) { recentSearches.toMap() }
         val live = prefs.currentSettings()
         val ranking = BackupOrder.ranking(live)
@@ -2806,6 +2824,7 @@ internal object SportsRepository {
                 val missing = requested.keys - scheduled.map { it.id }.toSet()
                 known.value.filter { it.id in missing }
             }
+            val searchFrom = LiveTvLoadReport.elapsedMs()
             val result = matcher.match(
                 SportsMatcher.Input(
                     events = scheduled + extra,
@@ -2820,8 +2839,11 @@ internal object SportsRepository {
                     gentle = viewers.value == 0,
                     channelRanking = ranking,
                     byKey = keys,
+                    // Home's row is no reason against it. Also over once a new search the viewer asked for waits for this one.
+                    scrollPauses = SportsMatcher.ScrollPauses(allowed = { !viewerAsked && pageViewers.value == 0 && !pickPending && !pageAsked }),
                 )
             )
+            val searchTo = LiveTvLoadReport.elapsedMs()
             synchronized(publishLock) {
                 val refreshed = keepPicksMadeMeanwhile(result.matches, saved).toMutableMap()
                 for ((id, search) in recentSearches) if (search != requested[id]) {
@@ -2832,6 +2854,8 @@ internal object SportsRepository {
                 fullMatchesPublished = true
             }
             LiveTvLoadReport.add(result.summary)
+            LiveTvLoadReport.add("Sports search began +${LiveTvLoadReport.seconds(searchFrom)}s, ended +${LiveTvLoadReport.seconds(searchTo)}s; took, within the times above: " +
+                result.partTimes)
             rebuildLiveScores()
         } finally {
             _matching.value = false
@@ -2840,8 +2864,10 @@ internal object SportsRepository {
 
     /** [found] added to the channels already shown for each game (a channel already there keeps the higher score). */
     private fun addMatches(found: Map<String, List<ChannelMatch>>, s: SportsSettings, leagueOf: Map<String, String>) {
-        val rank = SportsMatcher.preferenceRank(s)
-        val usRank = SportsMatcher.usGameRank(s)
+        // Each channel's place worked out once, for this call only.
+        val ranks = SportsMatcher.ChannelRanks(s)
+        val rank: (LiveChannel) -> Int = { ranks.rank(it) }
+        val usRank: (LiveChannel) -> Int = { ranks.usRank(it) }
         _matches.update { prev ->
             val next = prev.toMutableMap()
             for ((id, list) in found) {
@@ -2851,7 +2877,7 @@ internal object SportsRepository {
                     if (old == null || m.score > old.score) byChannel[m.channel.key] = m
                 }
                 val usGame = SportsMatcher.usProduced(leagueOf[id])
-                next[id] = SportsMatcher.sortMatches(byChannel.values.toList(), s.bestChannelFirst, usGame, if (usGame) usRank else rank).take(40)
+                next[id] = SportsMatcher.sortMatches(byChannel.values.toList(), s.bestChannelFirst, usGame, if (usGame) usRank else rank, ranks::isFromAbroad).take(40)
             }
             next
         }

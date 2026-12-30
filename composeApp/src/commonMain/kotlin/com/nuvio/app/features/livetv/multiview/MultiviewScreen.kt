@@ -394,10 +394,10 @@ fun MultiviewScreen(
     }
     if (playbackActive) {
         DisposableEffect(audio) {
-            VideoPlaying.opened()
+            VideoPlaying.opened(isLive = true)
             onDispose {
                 audio.muteAll()
-                VideoPlaying.closed()
+                VideoPlaying.closed(isLive = true)
             }
         }
     }

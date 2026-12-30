@@ -54,15 +54,15 @@ class ScrollWatchTest {
         }
 
         assertEquals(
-            "Scroll: Disney+ home down, 0.1 s, 5 frames, usual 8 ms, worst 74 ms (row answered, details), " +
+            "Scroll: Disney+ home down, began +812.3s, 0.1 s, 5 frames, usual 8 ms, worst 74 ms (row answered, details), " +
                 "over 12/25/50 ms: 2/2/1, visit 1, during it: page drawn anew 1, row answered 2, " +
                 "picture from network 1, decoding 2 in 50 ms (longest 41), garbage collections 2",
-            ScrollRecord("Disney+ home", ScrollKind.LIST.direction(0, 5), 1, gaps, events, 2).line(),
+            ScrollRecord("Disney+ home", ScrollKind.LIST.direction(0, 5), 1, gaps, events, 2, started = 812_345).line(),
         )
         assertEquals(
-            "Scroll: Home sideways, 0.0 s, 1 frames, usual 8 ms, worst 8 ms (nothing noted), " +
+            "Scroll: Home sideways, began +0.0s, 0.0 s, 1 frames, usual 8 ms, worst 8 ms (nothing noted), " +
                 "over 12/25/50 ms: 0/0/0, visit 3, during it: nothing noted",
-            ScrollRecord("Home", ScrollKind.ROW.direction(0, 0), 3, gapsOf(8), ScrollEvents(), 0).line(),
+            ScrollRecord("Home", ScrollKind.ROW.direction(0, 0), 3, gapsOf(8), ScrollEvents(), 0, started = 0).line(),
         )
     }
 
@@ -105,7 +105,7 @@ class ScrollWatchTest {
     }
 
     private fun scroll(page: String, visit: Int, worst: Int) =
-        ScrollRecord(page, "down", visit, gapsOf(worst), ScrollEvents(), 0)
+        ScrollRecord(page, "down", visit, gapsOf(worst), ScrollEvents(), 0, started = 0)
 
     /** The [worstEvents] come with the longest gap. */
     private fun gapsOf(vararg millis: Int, worstEvents: Int = 0) = ScrollGaps().apply {

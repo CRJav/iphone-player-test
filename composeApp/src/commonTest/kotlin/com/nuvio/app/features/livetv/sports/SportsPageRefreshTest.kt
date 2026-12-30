@@ -89,6 +89,20 @@ class SportsPageRefreshTest {
     }
 
     @Test
+    fun scoresComeBackAfterMoreThanFiveMinutes() {
+        assertTrue(sportsScoresResumed(now - 5 * minute - 1, now, playing = false))
+        assertTrue(sportsScoresResumed(now - 9 * hour, now, playing = false))
+        assertFalse(sportsScoresResumed(now - 5 * minute, now, playing = false))
+        // The usual rounds.
+        for (age in listOf(150 * second, 210 * second)) assertFalse(sportsScoresResumed(now - age, now, playing = false))
+        // Not known before or now, or the clock went backward.
+        assertFalse(sportsScoresResumed(0L, now, playing = false))
+        assertFalse(sportsScoresResumed(now - 9 * hour, 0L, playing = false))
+        assertFalse(sportsScoresResumed(now + 9 * hour, now, playing = false))
+        assertFalse(sportsScoresResumed(now - 9 * hour, now, playing = true))
+    }
+
+    @Test
     fun leaguesWithAGameOnComeFirstThenFollowedOnes() {
         val ranks = listOf(sportsPageRank(true, true), sportsPageRank(true, false), sportsPageRank(false, true), sportsPageRank(false, false))
         assertEquals(ranks.sortedDescending(), ranks)

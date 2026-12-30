@@ -54,8 +54,9 @@ fun PlayerScreen(
     sourceAutoSelected: Boolean = false,
 ) {
     DisposableEffect(Unit) {
-        com.nuvio.app.features.livetv.data.VideoPlaying.opened()
-        onDispose { com.nuvio.app.features.livetv.data.VideoPlaying.closed() }
+        val isLive = delaysScores(providerAddonId, sourceUrl, contentType, parentMetaType, videoId)
+        com.nuvio.app.features.livetv.data.VideoPlaying.opened(isLive)
+        onDispose { com.nuvio.app.features.livetv.data.VideoPlaying.closed(isLive) }
     }
     PlayerScreenContent(
         PlayerScreenArgs(
