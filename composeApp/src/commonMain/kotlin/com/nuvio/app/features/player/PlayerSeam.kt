@@ -5,6 +5,9 @@ import com.nuvio.app.features.livetv.data.LiveTvRepository
 import com.nuvio.app.features.livetv.model.LiveChannel
 import com.nuvio.app.features.livetv.player.LiveTvPlayback
 import com.nuvio.app.features.livetv.record.LiveTvRecorder
+import com.nuvio.app.features.livetv.record.LiveTvRecording
+import com.nuvio.app.features.livetv.record.NetworkLibrary
+import com.nuvio.app.features.livetv.record.RecordingStatus
 import com.nuvio.app.features.livetv.sports.SportsRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -311,8 +314,15 @@ internal fun delaysScores(
         contentType = contentType,
         parentMetaType = parentMetaType,
     ),
-    finished = LiveTvPlayback.isSportsClip(sourceUrl) || LiveTvRecorder.openedRecording(videoId, sourceUrl) != null,
+    finished = LiveTvPlayback.isSportsClip(sourceUrl) || LiveTvRecorder.openedRecording(videoId, sourceUrl) != null ||
+        isFinishedRecording(videoId, NetworkLibrary.state.value.recordings),
 )
+
+/** Whether [videoId] is a finished one of [recordings]. For the network folder's: [LiveTvRecorder.openedRecording] knows only this phone's own. */
+internal fun isFinishedRecording(videoId: String?, recordings: List<LiveTvRecording>): Boolean {
+    val id = videoId?.takeIf { it.startsWith("recording:") }?.removePrefix("recording:") ?: return false
+    return recordings.any { it.id == id && it.status == RecordingStatus.DONE }
+}
 
 /** The first true reason, in the order of [PlayerBusy]. */
 internal fun firstBusy(reasons: Map<PlayerBusy, Boolean>): PlayerBusy? = PlayerBusy.entries.firstOrNull { reasons[it] == true }

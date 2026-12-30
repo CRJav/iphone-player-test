@@ -304,7 +304,8 @@ internal object SportsRepository {
      * channels from the TV listings, and scores as late as Score Delay says.
      */
     val events: StateFlow<List<SportsEvent>> = combine(withChannels, scoreDelayMs, delayTick) { ev, delayMs, _ ->
-        scoreDelay.apply(ev, delayMs, LiveTvClock.nowMs())
+        // Asked again here: a channel can have been opened since the scores came back (see [writeScores]).
+        scoreDelay.apply(ev, delayMs, LiveTvClock.nowMs(), liveVideoOpenOrJustClosed())
     }.flowOn(Dispatchers.Default).stateIn(scope, SharingStarted.Eagerly, emptyList())
 
     /**
@@ -2620,7 +2621,8 @@ internal object SportsRepository {
             lastFullKick = kick
             lastFullAt = LiveTvClock.nowMs()
             lastQuickAt = lastFullAt
-            val viewerAsked = pickPending || pageAsked
+            // The page may have been left while this waited: then nobody waits for it any more.
+            val viewerAsked = pickPending || (pageAsked && pageViewers.value > 0)
             pickPending = false
             pageAsked = false
             lastRun = LiveTvClock.nowMs()
@@ -2834,13 +2836,13 @@ internal object SportsRepository {
                     shiftMs = shift,
                     settings = s,
                     now = now,
-                    // Nobody is looking at the Sports page: take short breaks so the phone stays smooth.
                     excludedGuideTitles = excluded,
-                    gentle = viewers.value == 0,
+                    // Nobody is on a Sports page (Home's row doesn't count): take short breaks so the phone stays smooth.
+                    gentle = pageViewers.value == 0,
                     channelRanking = ranking,
                     byKey = keys,
-                    // Home's row is no reason against it. Also over once a new search the viewer asked for waits for this one.
-                    scrollPauses = SportsMatcher.ScrollPauses(allowed = { !viewerAsked && pageViewers.value == 0 && !pickPending && !pageAsked }),
+                    // Not in a search the viewer asked for, nor while a Sports page is open (Home's row doesn't count) or a pick or new listings wait for this search.
+                    scrollPauses = SportsMatcher.ScrollPauses(allowed = { !viewerAsked && pageViewers.value == 0 && !pickPending }),
                 )
             )
             val searchTo = LiveTvLoadReport.elapsedMs()

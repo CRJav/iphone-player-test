@@ -111,6 +111,36 @@ class SportsScoreDelayTest {
         assertEquals(GameState.LIVE, changedAfter(60_001).state)
     }
 
+    /** 14-0 comes 40 s after the gap; [liveVideo]: a channel was opened before that. */
+    private fun SportsScoreDelay.touchdownAfterTheGap(liveVideo: Boolean) =
+        apply(listOf(game("14", "0")), 30_000, hours + 40_000, liveVideo).single().away?.score
+
+    @Test
+    fun aGameFirstSeenAfterTheGapIsHeldBackOnceAChannelIsOpen() {
+        fun firstSeen() = SportsScoreDelay().also {
+            it.resumed("nfl", hours)
+            assertEquals("7", it.apply(listOf(game("7", "0")), 30_000, hours + 5).single().away?.score)
+        }
+        val d = firstSeen()
+        assertEquals("7", d.touchdownAfterTheGap(liveVideo = true))
+        assertEquals(hours + 70_000, d.nextChangeAt.value)
+        assertEquals("14", d.apply(listOf(game("14", "0")), 30_000, hours + 70_000, liveVideo = true).single().away?.score)
+        assertEquals("14", firstSeen().touchdownAfterTheGap(liveVideo = false))
+    }
+
+    @Test
+    fun aGameUnchangedAtTheReturnIsHeldBackOnceAChannelIsOpen() {
+        fun unchanged() = SportsScoreDelay().also {
+            it.apply(listOf(game("7", "0")), 30_000, 0)
+            it.resumed("nfl", hours)
+            it.apply(listOf(game("7", "0")), 30_000, hours + 10)
+        }
+        val d = unchanged()
+        assertEquals("7", d.touchdownAfterTheGap(liveVideo = true))
+        assertEquals(hours + 70_000, d.nextChangeAt.value)
+        assertEquals("14", unchanged().touchdownAfterTheGap(liveVideo = false))
+    }
+
     @Test
     fun aGapOfOneLeagueLeavesTheOthersHeldBack() {
         val d = SportsScoreDelay()

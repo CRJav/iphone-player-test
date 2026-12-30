@@ -47,7 +47,7 @@ internal class SportsScoreDelay {
     /**
      * The scores of [leagueId] come back after a gap ([sportsScoresResumed]): what its games show is
      * old, so the first change of each shows at once instead of after the delay, if it comes within
-     * [RESUMED_MS]. Called before the new scores can reach [apply]; until they do, calling it again
+     * [RESUMED_MS] and no live video is on by then. Called before the new scores can reach [apply]; until they do, calling it again
      * does no harm.
      */
     fun resumed(leagueId: String, now: Long): Unit = synchronized(lock) { resumed[leagueId] = Resumed(now) }
@@ -55,8 +55,9 @@ internal class SportsScoreDelay {
     /**
      * Records [raw] (the newest data) and returns what to show with [delayMs]. Off (0): [raw]
      * unchanged, and the history is dropped. A game seen for the first time shows as it is.
+     * [liveVideo]: live video is open or closed a moment ago, so every change waits, also the first after a gap.
      */
-    fun apply(raw: List<SportsEvent>, delayMs: Long, now: Long): List<SportsEvent> = synchronized(lock) {
+    fun apply(raw: List<SportsEvent>, delayMs: Long, now: Long, liveVideo: Boolean = false): List<SportsEvent> = synchronized(lock) {
         if (delayMs <= 0) {
             history.clear()
             resumed.clear()
@@ -78,7 +79,7 @@ internal class SportsScoreDelay {
                 // The first change after a gap: nothing from before it is shown any more, nor still waits.
                 // When the old version was recorded says nothing: right after a start the saved scores can get here after [resumed].
                 val back = resumed[ev.leagueId]
-                if (last != null && back != null && now - back.at in 0..RESUMED_MS && back.used.add(ev.id)) list.clear()
+                if (!liveVideo && last != null && back != null && now - back.at in 0..RESUMED_MS && back.used.add(ev.id)) list.clear()
                 list.addLast(Snap(now, ev))
             }
             // The newest version old enough to show; older ones aren't needed any more.
@@ -112,7 +113,7 @@ internal class SportsScoreDelay {
         /** Choices in Sports settings, in seconds. */
         val CHOICES = listOf(0, 15, 30, 60, 120, 180, 300)
 
-        /** So long after a gap a change can still be from it; a later one is new, and its channel may be on by then. */
+        /** So long after a gap a change can still be from it; a later one is new. */
         private const val RESUMED_MS = 60_000L
 
         /**

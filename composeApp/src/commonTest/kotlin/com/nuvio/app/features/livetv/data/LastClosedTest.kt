@@ -1,9 +1,12 @@
 package com.nuvio.app.features.livetv.data
 
+import com.nuvio.app.features.livetv.record.LiveTvRecording
+import com.nuvio.app.features.livetv.record.RecordingStatus
 import com.nuvio.app.features.livetv.sports.SCORES_AFTER_VIDEO_MS
 import com.nuvio.app.features.livetv.sports.sportsScoresResumed
 import com.nuvio.app.features.player.PlayerKind
 import com.nuvio.app.features.player.delaysScores
+import com.nuvio.app.features.player.isFinishedRecording
 import kotlin.test.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
@@ -84,6 +87,26 @@ class LastClosedTest {
         assertFalse(closed(null).showsAtOnce(start + 4 * minute))
         // Catch-up, or a recording that still runs.
         assertFalse(closed(PlayerKind.OTHER).showsAtOnce(start + 4 * minute))
+    }
+
+    @Test
+    fun onlyAFinishedRecordingFromTheNetworkFolderLeavesTheScoresAlone() {
+        fun recording(id: String, status: RecordingStatus) = LiveTvRecording(
+            id = id, channelKey = "c", channelName = "Channel", channelLogo = null, title = "Game",
+            startedAtMs = start, stopAtMs = start + hour, status = status, dir = "net:$id",
+        )
+        val listed = listOf(
+            recording("done", RecordingStatus.DONE), recording("running", RecordingStatus.RECORDING),
+            recording("failed", RecordingStatus.FAILED),
+        )
+        fun holdsBack(videoId: String?) = delaysScores(PlayerKind.OTHER, isFinishedRecording(videoId, listed))
+        assertFalse(holdsBack("recording:done"))
+        assertTrue(holdsBack("recording:running"))
+        assertTrue(holdsBack("recording:failed"))
+        assertTrue(holdsBack("recording:gone"))
+        // Not a recording's id, whatever it is called.
+        assertTrue(holdsBack("done"))
+        assertTrue(holdsBack(null))
     }
 
     @Test
