@@ -24,12 +24,22 @@ private const val CARD_MIN_WAIT_MS = 5_000L
 internal fun sportsCardGameOn(ev: SportsEvent, now: Long): Boolean = ev.state == GameState.LIVE ||
     (ev.state == GameState.PRE && ev.hasTime && ev.startMs in (now - 60 * 60_000L)..(now + 10 * 60_000L))
 
-/** How old a card league's scores may get. */
-internal fun sportsCardReadEveryMs(gameOn: Boolean, playerOpen: Boolean): Long = when {
+/** How old a card league's scores may get. [onPage]: it's the one league of the page on screen, see [sportsPageLeagues]. */
+internal fun sportsCardReadEveryMs(gameOn: Boolean, playerOpen: Boolean, onPage: Boolean = false): Long = when {
     !gameOn -> 5 * 60_000L
+    onPage -> 10_000L
     playerOpen -> 20_000L
     else -> 30_000L
 }
+
+/**
+ * The leagues read as often as someone watching the page sees them change: the one of each page in
+ * front ([pages]) that shows a single league, while a game of it is on. Pages of many leagues (the
+ * start page, Today) stay at the usual pace: that would be dozens of requests more a minute.
+ * [refused]: ESPN turns the phone away. [covered]: a video lies over the page.
+ */
+internal fun sportsPageLeagues(pages: Collection<Set<String>>, refused: Boolean, covered: Boolean, gameOn: (String) -> Boolean): Set<String> =
+    if (refused || covered) emptySet() else pages.mapNotNullTo(HashSet()) { it.singleOrNull() }.filterTo(HashSet(), gameOn)
 
 /** The loop's wait: [usual], or shorter when a card league is due before that ([dueAt]: when each one is). */
 internal fun sportsCardWaitMs(usual: Long, dueAt: List<Long>, now: Long): Long {

@@ -26,6 +26,7 @@ import com.nuvio.app.features.livetv.model.filterOrSame
 import com.nuvio.app.features.livetv.parental.ParentalControls
 import com.nuvio.app.features.livetv.player.LiveTvPlayback
 import com.nuvio.app.features.player.PlayerWindow
+import com.nuvio.app.features.player.WindowKind
 import kotlinx.atomicfu.atomic
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -807,6 +808,8 @@ internal object SportsRepository {
 
     /** The leagues each Sports page on screen shows, see [showLeagues]. */
     private val pageLeagues = MutableStateFlow<Map<Any, Set<String>>>(emptyMap())
+    /** The leagues of each Sports page in front, see [pageInFront]. [pageLeagues] keeps a page that another one lies over. */
+    private val frontPages = MutableStateFlow<Map<Any, Set<String>>>(emptyMap())
     /** The leagues a page read is on or about to start with. Not the ones it only reads other days of: their scores are fresh. */
     private val pageReads = MutableStateFlow<Set<String>>(emptySet())
     /** Leagues the last page read couldn't get, with why; each is taken out once it's read. */
@@ -928,10 +931,20 @@ internal object SportsRepository {
         return wanted.filterTo(HashSet()) { SportsCatalog.league(it)?.espnPath != null }
     }
 
-    /** When a card league is due for its next read. */
-    private fun cardDueAt(d: LeagueData?, now: Long): Long {
+    /** The league on screen while its game is on, read like a card league but more often (see [sportsPageLeagues]). */
+    private fun pageLeaguesNow(now: Long): Set<String> {
+        val pages = frontPages.value.values
+        if (pages.isEmpty() || synchronized(pageLock) { leftAt != 0L }) return emptySet()
+        val data = leagueData.value
+        // The small window leaves the page to be seen; a player without it lies over it.
+        val covered = VideoPlaying.open.value > 0 && PlayerWindow.kind.value == WindowKind.NONE
+        return sportsPageLeagues(pages, feeds.espnRefused(now), covered) { id -> data[id]?.events.orEmpty().any { sportsCardGameOn(it, now) } }
+    }
+
+    /** When a card league, or the league on screen ([onPage]), is due for its next read. */
+    private fun cardDueAt(d: LeagueData?, now: Long, onPage: Boolean = false): Long {
         if (d == null) return 0L
-        val every = sportsCardReadEveryMs(d.events.any { sportsCardGameOn(it, now) }, cardLeagues.value.playerOpen)
+        val every = sportsCardReadEveryMs(d.events.any { sportsCardGameOn(it, now) }, cardLeagues.value.playerOpen, onPage)
         return maxOf(d.fetchedAt + every, d.retryAfter)
     }
 
@@ -1031,6 +1044,14 @@ internal object SportsRepository {
         pageLeagues.update { it + (page to ids) }
         askPage(SportsPageTrigger.OPENED, ids)
         return AutoCloseable { pageLeagues.update { it - page } }
+    }
+
+    /** A page showing [leagues] is in front, with no other page over it and the app not in the background, until the result is closed. */
+    internal fun pageInFront(leagues: Set<String>): AutoCloseable {
+        val ids = leagues.filterTo(LinkedHashSet()) { SportsCatalog.league(it)?.espnPath != null }
+        val page = Any()
+        frontPages.update { it + (page to ids) }
+        return AutoCloseable { frontPages.update { it - page } }
     }
 
     private fun shownLeagues(): Set<String> = pageLeagues.value.values.flatMapTo(LinkedHashSet()) { it }
@@ -1224,9 +1245,11 @@ internal object SportsRepository {
             val active = full || watching.value
             val requested = matchCenterLeagues.value.keys
             indexMaxAge = if (viewers.value > 0 || requested.isNotEmpty() || watching.value || SportsLive.picked.value != null) MINUTE else 5 * MINUTE
-            val cards = cardLeaguesNow(LiveTvClock.nowMs())
+            val readFrom = LiveTvClock.nowMs()
+            val onPage = pageLeaguesNow(readFrom)
+            val cards = cardLeaguesNow(readFrom) + onPage
             if (active || requested.isNotEmpty() || cards.isNotEmpty()) untilStopped(stopAfter) {
-                runCatching { updateOnce(LiveTvClock.nowMs(), requested, cards, onlyRequested = !active) }
+                runCatching { updateOnce(LiveTvClock.nowMs(), requested, cards, onPage, onlyRequested = !active) }
                 if (active) runCatching { updateRugbyLive(LiveTvClock.nowMs()) }
             }
             // Week, past and non-league requests can take minutes: the live-score round keeps its
@@ -1259,7 +1282,9 @@ internal object SportsRepository {
             }
             val usual = if (viewers.value > 0 || requested.isNotEmpty()) 10_000L else 30_000L
             val at = LiveTvClock.nowMs()
-            val wait = sportsCardWaitMs(usual, cardLeaguesNow(at).map { cardDueAt(leagueData.value[it], at) }, at)
+            val onPageNext = pageLeaguesNow(at)
+            val dueAt = (cardLeaguesNow(at) + onPageNext).map { cardDueAt(leagueData.value[it], at, it in onPageNext) }
+            val wait = sportsCardWaitMs(usual, dueAt, at)
             withTimeoutOrNull(wait) { kick.first { it != lastKick } }
         }
     }
@@ -1269,7 +1294,8 @@ internal object SportsRepository {
     /** Only the first score round (and slow ones) go in the report: a round runs every 30 seconds. */
     private var firstScoresReported = false
 
-    private suspend fun updateOnce(now: Long, requested: Set<String>, cards: Set<String>, onlyRequested: Boolean) {
+    /** [cards]: the score cards' leagues and [onPage], the league on screen. */
+    private suspend fun updateOnce(now: Long, requested: Set<String>, cards: Set<String>, onPage: Set<String>, onlyRequested: Boolean) {
         val s = settings.value
         val f = follows.value
         val viewing = viewers.value > 0
@@ -1315,7 +1341,7 @@ internal object SportsRepository {
         val due = allEspnLeagues().filter { l ->
             val d = data[l.id]
             if (d != null && now < d.retryAfter) return@filter false
-            val cardDue = l.id in cards && now >= cardDueAt(d, now)
+            val cardDue = l.id in cards && now >= cardDueAt(d, now, l.id in onPage)
             val missing = d?.missing.orEmpty().filterTo(HashSet()) { it in days }
             if (d != null && missing.isNotEmpty() && wantsDirect(l, d) && !feeds.espnRefused(now)) {
                 // A day is still to come: today (and the day of a game that's on) goes on at the usual pace, and that day is tried again by itself.

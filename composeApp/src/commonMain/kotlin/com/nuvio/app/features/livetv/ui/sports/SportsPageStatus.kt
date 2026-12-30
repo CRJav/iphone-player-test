@@ -23,6 +23,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nuvio.app.core.ui.LocalScreenActive
 import com.nuvio.app.core.ui.NuvioLoadingIndicator
@@ -45,6 +46,11 @@ internal fun SportsPageLeaguesEffect(leagues: Set<String>, active: Boolean = Loc
     DisposableEffect(leagues, active) {
         val shown = if (active) SportsRepository.showLeagues(leagues) else null
         onDispose { shown?.close() }
+    }
+    // A page that another one lies over stays composed; only this ends then, and in the background.
+    LifecycleStartEffect(leagues, active) {
+        val front = if (active) SportsRepository.pageInFront(leagues) else null
+        onStopOrDispose { front?.close() }
     }
 }
 

@@ -30,6 +30,28 @@ class SportsCardRefreshTest {
         assertEquals(20_000L, sportsCardReadEveryMs(gameOn = true, playerOpen = true))
         assertEquals(30_000L, sportsCardReadEveryMs(gameOn = true, playerOpen = false))
         assertEquals(5 * minute, sportsCardReadEveryMs(gameOn = false, playerOpen = true))
+        // The league on screen.
+        assertEquals(10_000L, sportsCardReadEveryMs(gameOn = true, playerOpen = false, onPage = true))
+        assertEquals(10_000L, sportsCardReadEveryMs(gameOn = true, playerOpen = true, onPage = true))
+        assertEquals(5 * minute, sportsCardReadEveryMs(gameOn = false, playerOpen = false, onPage = true))
+    }
+
+    @Test
+    fun onlyTheOneLeagueOnScreenWithAGameOnIsReadFaster() {
+        val live = setOf("football/nfl", "football/college-football")
+        fun leagues(vararg pages: Set<String>, refused: Boolean = false, covered: Boolean = false) =
+            sportsPageLeagues(pages.toList(), refused, covered) { it in live }
+        val college = setOf("football/college-football")
+        assertEquals(college, leagues(college))
+        // No game on, no page in front.
+        assertEquals(emptySet(), leagues(setOf("basketball/nba")))
+        assertEquals(emptySet(), leagues())
+        // The start page and Today show many leagues: they keep the usual pace.
+        assertEquals(emptySet(), leagues(live))
+        assertEquals(college, leagues(live, college))
+        // ESPN turns the phone away, or a video lies over the page.
+        assertEquals(emptySet(), leagues(college, refused = true))
+        assertEquals(emptySet(), leagues(college, covered = true))
     }
 
     @Test
@@ -38,6 +60,9 @@ class SportsCardRefreshTest {
         assertEquals(30_000L, sportsCardWaitMs(30_000L, listOf(now + 5 * minute), now))
         assertEquals(20_200L, sportsCardWaitMs(30_000L, listOf(now + 5 * minute, now + 20_000L), now))
         assertEquals(5_000L, sportsCardWaitMs(30_000L, listOf(0L), now))
+        // The league on screen was read 4 seconds ago: due 10 seconds after that read.
+        val dueAt = now - 4_000L + sportsCardReadEveryMs(gameOn = true, playerOpen = false, onPage = true)
+        assertEquals(6_200L, sportsCardWaitMs(10_000L, listOf(dueAt), now))
     }
 
     @Test
