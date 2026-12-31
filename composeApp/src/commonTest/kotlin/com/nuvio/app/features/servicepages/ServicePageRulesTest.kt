@@ -1,5 +1,6 @@
 package com.nuvio.app.features.servicepages
 
+import com.nuvio.app.features.collection.TmdbCollectionMediaType
 import com.nuvio.app.features.home.MetaPreview
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -52,6 +53,19 @@ class ServicePageRulesTest {
     }
 
     @Test
+    fun aPlaceWithoutATitleIsNeverOnTop() {
+        val nothing = "popular" to ServiceRowState.Hidden
+        val open = ServiceRowState.Ready(emptyList(), openPlaces = listOf(NetflixPlace(1, "One")))
+        assertEquals("tmdb:7", topCardOf(rows(nothing, "top10-films" to open, "top10-shows" to ready("tmdb:7")))?.id)
+        val films = ready("tmdb:5").copy(openPlaces = open.openPlaces)
+        assertEquals("tmdb:5", topCardOf(rows(nothing, "top10-films" to films))?.id, "the first certain one")
+        val none = rows(nothing, "top10-films" to open, "top10-shows" to open)
+        assertNull(topCardOf(none))
+        assertFalse(mayGetTopCard(none, emptySet()))
+        assertNull(topCardOf(rows(nothing, "top10-films" to open)), "the shows are still loading")
+    }
+
+    @Test
     fun eachTabHasATopCardOfItsOwnType() {
         fun ready(vararg titles: Pair<String, String>) =
             ServiceRowState.Ready(titles.map { (id, type) -> ServiceRowItem(MetaPreview(id = id, type = type, name = id)) })
@@ -68,6 +82,29 @@ class ServicePageRulesTest {
         assertEquals("tmdb:2", topCardOf(page.rowsOf(ServiceTab.HOME))?.id)
         assertEquals("tmdb:2", topCardOf(page.rowsOf(ServiceTab.MOVIES))?.id)
         assertEquals("tmdb:7", topCardOf(page.rowsOf(ServiceTab.SHOWS))?.id, "nothing popular is a show")
+    }
+
+    @Test
+    fun aGenreRowBeginsWithWhatIsNotAboveIt() {
+        val page = rows(
+            "popular" to ready("tmdb:1"),
+            "new" to ready("tmdb:2"),
+            "genre-movie-28" to ready("tmdb:3"),
+            "genre-movie-35" to ServiceRowState.Hidden,
+            "genre-movie-53" to ready("tmdb:4"),
+        )
+        val above = titlesAbove(page, "genre-movie-35")
+        assertEquals(setOf(1, 3).map { ServiceTitleKey(TmdbCollectionMediaType.MOVIE, TitleId.Tmdb(it)) }.toSet(), above)
+
+        val items = ready("tmdb:3", "other:1", "tmdb:movie:1", "tmdb:4", "tmdb:2").items
+        assertEquals(
+            listOf("other:1", "tmdb:4", "tmdb:2", "tmdb:3", "tmdb:movie:1"),
+            shownLast(items, above).map { it.title.id },
+        )
+        assertEquals(items, shownLast(items, emptySet()))
+        val film = ServiceRowItem(MetaPreview(id = "tmdb:1", type = "movie", name = "A"))
+        val show = ServiceRowItem(MetaPreview(id = "tmdb:1", type = "series", name = "A"))
+        assertEquals(listOf(show, film), shownLast(listOf(film, show), above), "a show isn't the film with its number")
     }
 
     @Test

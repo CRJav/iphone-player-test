@@ -5,6 +5,7 @@ import com.nuvio.app.core.ui.ScrollEvent
 import com.nuvio.app.core.ui.ScrollWatch
 import com.nuvio.app.features.addons.messageWithoutAddresses
 import com.nuvio.app.features.collection.TmdbCollectionMediaType
+import com.nuvio.app.features.collection.TmdbNamedTitle
 import com.nuvio.app.features.home.MetaPreview
 import com.nuvio.app.features.home.stableKey
 import com.nuvio.app.features.watchprogress.WatchProgressEntry
@@ -32,17 +33,24 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 
+/** A card of a row: a title, or in Netflix's Top 10 a [NetflixPlace] without one. */
+internal sealed interface ServiceRowEntry {
+    val rank: Int?
+
+    /** Unique within its row. */
+    val key: String
+}
+
 internal data class ServiceRowItem(
     val title: MetaPreview,
-    /** The place in the Top 10. Netflix's places keep their gaps when a title was left out. */
-    val rank: Int? = null,
+    /** The place in the Top 10. Netflix's have gaps, see [ServiceRowState.Ready.openPlaces]. */
+    override val rank: Int? = null,
     /** The season Netflix's list names. One show can be in it with two seasons. */
     val season: Int? = null,
     /** Set in Continue watching. */
     val progress: WatchProgressEntry? = null,
-) {
-    /** Unique within its row. */
-    val key: String
+) : ServiceRowEntry {
+    override val key: String
         get() = if (rank == null) title.stableKey() else "$rank:${title.stableKey()}"
 }
 
@@ -50,8 +58,26 @@ internal sealed interface ServiceRowState {
     /** Not asked for yet, or on its way. */
     data object Loading : ServiceRowState
 
-    /** Never empty. [seedTitle] is the watched title a "because you watched" row starts from. */
-    data class Ready(val items: List<ServiceRowItem>, val seedTitle: String? = null) : ServiceRowState
+    /**
+     * [items] are the row's titles, [seedTitle] is the watched title a "because you watched" row starts from. Never without
+     * a card, but in Netflix's Top 10 all of them can be [openPlaces]. No other row has any.
+     */
+    data class Ready(
+        val items: List<ServiceRowItem>,
+        val seedTitle: String? = null,
+        val openPlaces: List<NetflixPlace> = emptyList(),
+    ) : ServiceRowState {
+        /** Everything a Top 10 shows, by place. */
+        val entries: List<ServiceRowEntry>
+            get() = if (openPlaces.isEmpty()) {
+                items
+            } else {
+                buildList<ServiceRowEntry> {
+                    addAll(items)
+                    addAll(openPlaces)
+                }.sortedBy { it.rank }
+            }
+    }
 
     /** Empty or failed. */
     data object Hidden : ServiceRowState
@@ -197,7 +223,7 @@ internal class ServicePageLoader(
 
         /** What the row shows now, for the time until it has loaded again. */
         fun shown(now: Long): OldRow? {
-            val own = result?.takeIf { it.items.isNotEmpty() }?.let { OldRow(it, (validUntil ?: now) + ANSWER_AGE_MS) }
+            val own = result?.takeUnless { it.isEmpty }?.let { OldRow(it, (validUntil ?: now) + ANSWER_AGE_MS) }
             return (own ?: old)?.takeIf { now < it.until }
         }
     }
@@ -217,9 +243,13 @@ internal class ServicePageLoader(
         val validUntil: Long? = null,
         /** The titles of the history that TMDB has said aren't on the service. */
         val notOnService: Set<HistoryKey> = emptySet(),
+        /** See [ServiceRowState.Ready.openPlaces]. */
+        val openPlaces: List<NetflixPlace> = emptyList(),
     ) {
+        val isEmpty: Boolean get() = items.isEmpty() && openPlaces.isEmpty()
+
         fun toState(): ServiceRowState =
-            if (items.isEmpty()) ServiceRowState.Hidden else ServiceRowState.Ready(items, seedTitle)
+            if (isEmpty) ServiceRowState.Hidden else ServiceRowState.Ready(items, seedTitle, openPlaces)
     }
 
     /** [isRetry]: the user asks for what has failed, so nothing waits. */
@@ -324,7 +354,7 @@ internal class ServicePageLoader(
         // What it shows stays until the new one has loaded.
         if (!drop(page, load, history)) page.show(row.id, ServiceRowState.Loading)
         // Anything else waits until it is near the screen.
-        if (!isExpired && result != null && result.items.isNotEmpty()) startOnce(session, page, row, history)
+        if (!isExpired && result != null && !result.isEmpty) startOnce(session, page, row, history)
     }
 
     /** Ends [load], so that its row can load again. True when the row has titles to show until then. */
@@ -347,10 +377,16 @@ internal class ServicePageLoader(
         val load = Load(session, row, history, old = page.old.remove(row.id))
         page.loads[row.id] = load
         load.job = session.scope.launch {
-            val result = orNull { loadRow(load, page.service) } ?: RowResult(emptyList(), isComplete = false)
+            val loaded = orNull { loadRow(load, page.service) } ?: RowResult(emptyList(), isComplete = false)
             synchronized(lock) {
                 if (page.loads[row.id] === load) {
-                    val hasFailed = result.items.isEmpty() && !result.isComplete
+                    // Decided once, here: a row that is shown never changes its order because of another one.
+                    val result = if (row.kind == ServiceRowKind.GENRE) {
+                        loaded.copy(items = shownLast(loaded.items, titlesAbove(page.state.value.rows, row.id)))
+                    } else {
+                        loaded
+                    }
+                    val hasFailed = result.isEmpty && !result.isComplete
                     val old = if (hasFailed) oldTitles(page, load, result.notOnService) else null
                     load.endedAt = source.now()
                     load.result = result
@@ -440,7 +476,7 @@ internal class ServicePageLoader(
         val language = load.session.language
         source.keptNetflixTopTen(mediaType)?.let { kept ->
             kept.itemsAt(source.now(), language)?.let { items ->
-                return RowResult(items, validUntil = kept.readAt + NETFLIX_TOP_TEN_AGE_MS)
+                return RowResult(items, validUntil = kept.readAt + NETFLIX_TOP_TEN_AGE_MS, openPlaces = kept.places)
             }
         }
         val entries = shared(load, "netflix:${mediaType.value}") {
@@ -450,27 +486,41 @@ internal class ServicePageLoader(
             log.w { "Netflix's Top 10 (${mediaType.value}) can't be read" }
             return RowResult(emptyList(), isComplete = false)
         }
-        val popular = discover(load, popularOn(StreamingService.NETFLIX, mediaType)).await().orEmpty()
+        val popular = discover(load, popularOn(StreamingService.NETFLIX, mediaType)).await()
         val matches = coroutineScope {
-            entries.map { entry -> async { matchOnNetflix(load, mediaType, entry, popular) } }.awaitAll()
+            entries.map { entry -> async { matchOnNetflix(load, mediaType, entry, popular.orEmpty()) } }.awaitAll()
+        }.map { match ->
+            // The popular titles could have had it: without them nothing is known for certain.
+            if (popular == null && match.item == null) NetflixMatch(hasFailed = true) else match
         }
         val items = matches.mapNotNull { it.item }
+        // A failure isn't one of them: that match is asked for again.
+        val openPlaces = entries.zip(matches).filter { (_, match) -> match.item == null && !match.hasFailed }
+            .map { (entry, _) -> NetflixPlace(entry.rank, entry.name, entry.picture) }
         val isComplete = matches.none { it.hasFailed }
-        if (isComplete && items.isNotEmpty()) {
+        // Complete, so every place is in one of the two.
+        if (isComplete) {
             val readAt = synchronized(lock) { load.oldestAnswerAt } ?: source.now()
             source.keepNetflixTopTen(
                 mediaType,
-                KeptNetflixTopTen(readAt, language, items.mapNotNull { it.toKeptNetflixTitle() }),
+                KeptNetflixTopTen(
+                    readAt = readAt,
+                    language = language,
+                    titles = items.mapNotNull { it.toKeptNetflixTitle() },
+                    places = openPlaces,
+                    version = NETFLIX_TOP_TEN_VERSION,
+                ),
             )
         }
-        return RowResult(items, isComplete)
+        return RowResult(items, isComplete, openPlaces = openPlaces)
     }
 
     private data class NetflixMatch(val item: ServiceRowItem? = null, val hasFailed: Boolean = false)
 
     /**
-     * The one title on Netflix with exactly this name. With none, or more than one, the place stays empty. Also when a
-     * title of this name has just come out: it may be the one, and TMDB doesn't know yet that Netflix has it.
+     * The one title on Netflix with exactly this name. With none, or more than one, the place stays open. Also when a
+     * title of this name has just come out: it may be the one, and TMDB doesn't know yet that Netflix has it. The year
+     * doesn't decide between titles of the same name, because several of them can be from one year.
      */
     private suspend fun matchOnNetflix(
         load: Load,
@@ -478,15 +528,51 @@ internal class ServicePageLoader(
         entry: NetflixTopTenEntry,
         popular: List<MetaPreview>,
     ): NetflixMatch {
-        val found = shared(load, "search:${mediaType.value}:${comparableName(entry.name)}") {
-            source.search(mediaType, entry.name)
-        }.await() ?: return NetflixMatch(hasFailed = true)
+        val found = search(load, mediaType, entry.name).await() ?: return NetflixMatch(hasFailed = true)
         // Popular on Netflix, so it is there.
         val known = popular.filter { isSameName(entry.name, it.name) }.distinctBy { it.id }
         val others = found.filter { isSameName(entry.name, it.title.name, it.originalName) }
             .map { it.title }
             .distinctBy { it.id }
             .filter { other -> known.none { it.id == other.id } }
+        if (known.isEmpty() && others.isEmpty()) return matchWithoutOwner(load, mediaType, entry, found)
+        return onlyOneOnNetflix(load, mediaType, entry, known, others)
+    }
+
+    /**
+     * Netflix writes "Dr. Seuss' The Grinch" where TMDB has "The Grinch". The shorter name says less, so only a film
+     * counts that is from the same year as Netflix's.
+     */
+    private suspend fun matchWithoutOwner(
+        load: Load,
+        mediaType: TmdbCollectionMediaType,
+        entry: NetflixTopTenEntry,
+        found: List<TmdbNamedTitle>,
+    ): NetflixMatch {
+        if (mediaType != TmdbCollectionMediaType.MOVIE) return NetflixMatch()
+        val year = entry.year ?: return NetflixMatch()
+        val name = nameWithoutOwner(entry.name) ?: return NetflixMatch()
+        val isFromYear = { title: MetaPreview -> title.rawReleaseDate?.take(4)?.toIntOrNull() == year }
+        fun List<TmdbNamedTitle>.named() = filter { isSameName(name, it.title.name, it.originalName) }.map { it.title }
+        var named = found.named()
+        if (named.none(isFromYear)) {
+            named = named + (search(load, mediaType, name).await() ?: return NetflixMatch(hasFailed = true)).named()
+        }
+        val today = source.today()
+        // A recent one counts whatever its year, because it leaves the place open.
+        val candidates = named.distinctBy { it.id }.filter { isFromYear(it) || hasJustComeOut(it, today) }
+        return onlyOneOnNetflix(load, mediaType, entry, known = emptyList(), candidates, isFromYear)
+    }
+
+    /** The one title that [fits] among the [known] ones, which are on Netflix, and those of the [others] that are too. */
+    private suspend fun onlyOneOnNetflix(
+        load: Load,
+        mediaType: TmdbCollectionMediaType,
+        entry: NetflixTopTenEntry,
+        known: List<MetaPreview>,
+        others: List<MetaPreview>,
+        fits: (MetaPreview) -> Boolean = { true },
+    ): NetflixMatch {
         val checks = others.map { candidate ->
             val id = (TitleId.of(candidate.id) as? TitleId.Tmdb)?.id ?: return NetflixMatch()
             includedOn(load, mediaType, id)
@@ -497,7 +583,7 @@ internal class ServicePageLoader(
             services.includes(StreamingService.NETFLIX)
         }
         if (elsewhere.any { (title, _) -> hasJustComeOut(title, source.today()) }) return NetflixMatch()
-        val title = (known + onNetflix.map { (title, _) -> title }).singleOrNull() ?: return NetflixMatch()
+        val title = (known + onNetflix.map { (title, _) -> title }).filter(fits).singleOrNull() ?: return NetflixMatch()
         return NetflixMatch(ServiceRowItem(title, rank = entry.rank, season = entry.season))
     }
 
@@ -631,6 +717,9 @@ internal class ServicePageLoader(
 
     private fun discover(load: Load, query: ServiceQuery): Deferred<List<MetaPreview>?> =
         shared(load, query) { source.discover(query) }
+
+    private fun search(load: Load, mediaType: TmdbCollectionMediaType, name: String): Deferred<List<TmdbNamedTitle>?> =
+        shared(load, "search:${mediaType.value}:${comparableName(name)}") { source.search(mediaType, name) }
 
     private fun includedOn(load: Load, mediaType: TmdbCollectionMediaType, tmdbId: Int): Deferred<Set<Int>?> =
         shared(load, providersKey(mediaType, tmdbId)) { source.includedOn(mediaType, tmdbId) }

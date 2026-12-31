@@ -169,6 +169,14 @@ data class FolderDetailRoute(
         get() = servicePage != null
 }
 
+/** The app's search with a name to look for. No preferred tab: Back returns to the page it was opened from. */
+@Serializable
+data class SearchRoute(val query: String, override val title: String = "") : AppRoute {
+    /** Search draws its own header, here with Back. */
+    override val hidesNavigationBar: Boolean
+        get() = true
+}
+
 @Serializable
 data class StreamRoute(
     val launchId: Long,

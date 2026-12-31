@@ -2330,6 +2330,9 @@ internal fun MainAppContent(
                 entry<EntityBrowseRoute> { route ->
                     EntityDestination(route = route, navController = navController)
                 }
+                entry<SearchRoute> { route ->
+                    SearchDestination(route = route, navController = navController, onPosterLongClick = openPosterActions)
+                }
                 entry<StreamRoute> { route ->
                     StreamDestination(
                         route = route,

@@ -34,14 +34,30 @@ internal object TrailerExtractionPlatform {
         expectSuccess = false
     }
 
+    /** Knows nobody: it takes, keeps and sends no cookies. */
+    private val anonymousClient by lazy {
+        HttpClient(Darwin) {
+            engine {
+                configureSession {
+                    HTTPShouldSetCookies = false
+                    HTTPCookieStorage = null
+                }
+            }
+            install(HttpTimeout)
+            followRedirects = true
+            expectSuccess = false
+        }
+    }
+
     suspend fun performRequest(
         url: String,
         method: String,
         headers: Map<String, String>,
         body: String?,
         timeoutMillis: Long,
+        withCookies: Boolean = true,
     ): TrailerRequestResponse = withContext(Dispatchers.Default) {
-        val response = httpClient.request(url) {
+        val response = (if (withCookies) httpClient else anonymousClient).request(url) {
             this.method = when (method.uppercase()) {
                 "POST" -> HttpMethod.Post
                 "PUT" -> HttpMethod.Put

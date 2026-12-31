@@ -93,6 +93,7 @@ import com.nuvio.app.features.home.MetaPreview
 import com.nuvio.app.features.home.stableKey
 import com.nuvio.app.features.trailer.AutoTrailer
 import com.nuvio.app.features.trailer.AutoTrailers
+import com.nuvio.app.features.trailer.TrailerRequest
 import com.nuvio.app.features.trailer.TrailerSoundButton
 import com.nuvio.app.features.trailer.rememberAutoTrailer
 import kotlinx.coroutines.CoroutineScope
@@ -200,7 +201,9 @@ fun HomeHeroSection(
     val autoTrailer = rememberAutoTrailer(
         // Its own prefix: the film page still plays the trailer that was seen here.
         key = "home:$settledKey",
-        trailer = trailers[settledKey],
+        page = "Home",
+        // Only the one: Home soon shows the next film.
+        request = trailers[settledKey]?.let { TrailerRequest(listOf(it)) },
         played = remember(playedTrailers, settledKey) {
             playedTrailers.getOrPut(settledKey) { mutableStateOf(false) }
         },

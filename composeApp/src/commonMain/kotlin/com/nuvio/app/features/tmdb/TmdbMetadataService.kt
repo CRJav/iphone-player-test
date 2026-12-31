@@ -994,6 +994,7 @@ object TmdbMetadataService {
                         tmdbId = numericId,
                         mediaType = mediaType,
                         language = normalizedLanguage,
+                        originalLanguage = { details.await()?.originalLanguage },
                     )
                 } else {
                     emptyList()
@@ -1328,6 +1329,7 @@ object TmdbMetadataService {
         tmdbId: Int,
         mediaType: String,
         language: String,
+        originalLanguage: suspend () -> String?,
     ): List<MetaTrailer> {
         val cacheKey = "$tmdbId:$mediaType:$language:trailers"
         trailerCache[cacheKey]?.let { return it }
@@ -1377,6 +1379,16 @@ object TmdbMetadataService {
                         )
                     }
                 }
+            }
+        }
+
+        if (allVideos.none { it.site.equals("YouTube", ignoreCase = true) && it.key.isNotBlank() }) {
+            originalVideoLanguages(originalLanguage(), asked = language)?.let { original ->
+                allVideos += fetchTmdbVideos(
+                    endpoint = "$mediaType/$tmdbId/videos",
+                    language = original.substringBefore(','),
+                    videoLanguages = original,
+                ).map { it.toMetaTrailer(seasonNumber = null, displayName = it.name) }
             }
         }
 
@@ -1439,10 +1451,12 @@ object TmdbMetadataService {
     private suspend fun fetchTmdbVideos(
         endpoint: String,
         language: String,
+        videoLanguages: String? = null,
     ): List<TmdbVideoResult> {
         val response = fetch<TmdbVideosResponse>(
             endpoint = endpoint,
-            query = mapOf("language" to language),
+            query = mapOf("language" to language) +
+                (videoLanguages?.let { mapOf("include_video_language" to it) } ?: emptyMap()),
         )
         return response?.results.orEmpty()
     }
@@ -1920,6 +1934,19 @@ internal data class TmdbVideoResult(
     @SerialName("published_at") val publishedAt: String? = null,
     @SerialName("iso_639_1") val iso6391: String? = null,
 )
+
+/**
+ * The languages of a second request for a title's videos when the first, for the languages [asked], brought no trailer:
+ * TMDB leaves out what is in any other. Null when the original language was among them or isn't known.
+ */
+internal fun originalVideoLanguages(originalLanguage: String?, asked: String): String? {
+    val original = originalLanguage?.trim()?.lowercase()?.takeIf { it.length == 2 && it != NO_LANGUAGE } ?: return null
+    if (asked.split(',').any { it.substringBefore('-').equals(original, ignoreCase = true) }) return null
+    // TMDB's own code for Cantonese, whose videos are often filed as Chinese.
+    return if (original == "cn") "zh,cn" else original
+}
+
+private const val NO_LANGUAGE = "xx"
 
 internal fun TmdbVideoResult.toMetaTrailer(
     seasonNumber: Int?,

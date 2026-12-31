@@ -8,7 +8,7 @@ import com.nuvio.app.features.addons.httpGetText
 import com.nuvio.app.features.addons.messageWithoutAddresses
 import com.nuvio.app.features.collection.TmdbCollectionMediaType
 import com.nuvio.app.features.details.MetaTrailer
-import com.nuvio.app.features.details.selectHeroTrailer
+import com.nuvio.app.features.details.heroTrailersInOrder
 import com.nuvio.app.features.home.MetaPreview
 import com.nuvio.app.features.tmdb.TmdbImagesResponse
 import com.nuvio.app.features.tmdb.TmdbMovieReleaseDatesResponse
@@ -18,11 +18,14 @@ import com.nuvio.app.features.tmdb.TmdbTvContentRatingsResponse
 import com.nuvio.app.features.tmdb.TmdbVideosResponse
 import com.nuvio.app.features.tmdb.buildImageUrl
 import com.nuvio.app.features.tmdb.buildTmdbUrl
+import com.nuvio.app.features.tmdb.originalVideoLanguages
 import com.nuvio.app.features.tmdb.selectBestLocalizedImagePath
 import com.nuvio.app.features.tmdb.selectMovieAgeRating
 import com.nuvio.app.features.tmdb.selectTvAgeRating
 import com.nuvio.app.features.tmdb.tmdbImageLanguages
 import com.nuvio.app.features.tmdb.toMetaTrailer
+import com.nuvio.app.features.trailer.MAX_TRAILERS
+import com.nuvio.app.features.trailer.yearOf
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
 import kotlinx.coroutines.CancellationException
@@ -50,8 +53,15 @@ internal data class ServiceCardDetails(
     val certification: String? = null,
     val genres: List<String> = emptyList(),
     val overview: String? = null,
-    val trailer: MetaTrailer? = null,
-)
+    /** The best one first, see [cardTrailers]. */
+    val trailers: List<MetaTrailer> = emptyList(),
+    val originalLanguage: String? = null,
+    val originalName: String? = null,
+    /** Of the first release. */
+    val year: Int? = null,
+) {
+    val trailer: MetaTrailer? get() = trailers.firstOrNull()
+}
 
 /** The card details of the active profile. See [ServiceCardStore]. */
 internal object ServiceCardRepository {
@@ -198,7 +208,27 @@ private suspend fun fetchServiceCard(
         ),
     )
     val details = parseServiceCard(body, mediaType, language)
-    return if (AppFeaturePolicy.youTubeTrailerPlaybackEnabled) details else details.copy(trailer = null)
+    if (!AppFeaturePolicy.youTubeTrailerPlaybackEnabled) return details.copy(trailers = emptyList())
+    if (details.trailers.isNotEmpty()) return details
+    val original = originalVideoLanguages(details.originalLanguage, asked = tmdbImageLanguages(language)) ?: return details
+    val trailers = try {
+        parseCardTrailers(
+            httpGetText(
+                buildTmdbUrl(
+                    endpoint = "${mediaType.value}/$tmdbId/videos",
+                    apiKey = TmdbSettingsRepository.effectiveApiKey(),
+                    query = mapOf("language" to original.substringBefore(','), "include_video_language" to original),
+                ),
+            ),
+            language,
+        )
+    } catch (error: CancellationException) {
+        throw error
+    } catch (_: Exception) {
+        // The card can do without; its other details are there.
+        return details
+    }
+    return details.copy(trailers = trailers)
 }
 
 internal fun serviceCardQuery(mediaType: TmdbCollectionMediaType, language: String): Map<String, String> {
@@ -236,24 +266,34 @@ internal fun parseServiceCard(
         },
         genres = answer.genres.mapNotNull { it.name?.trim()?.takeIf(String::isNotBlank) },
         overview = answer.overview?.trim()?.takeIf(String::isNotBlank),
-        trailer = cardTrailer(
-            videos = answer.videos?.results.orEmpty().map { it.toMetaTrailer(seasonNumber = null, displayName = it.name) },
-            languageCode = language.substringBefore('-'),
-        ),
+        trailers = cardTrailers(answer.videos, language),
+        originalLanguage = answer.originalLanguage?.trim()?.takeIf(String::isNotBlank),
+        originalName = (if (isShow) answer.originalShowName else answer.originalTitle)?.trim()?.takeIf(String::isNotBlank),
+        year = yearOf(if (isShow) answer.firstAirDate else answer.releaseDate),
     )
 }
 
-/** The best one in the user's language, else in English, else in any. */
-private fun cardTrailer(videos: List<MetaTrailer>, languageCode: String): MetaTrailer? =
-    selectHeroTrailer(videos.filter { it.iso6391.equals(languageCode, ignoreCase = true) })
-        ?: selectHeroTrailer(videos.filter { it.iso6391.equals("en", ignoreCase = true) })
-        ?: selectHeroTrailer(videos)
+/** Throws when [body] isn't TMDB's list of a title's videos. */
+internal fun parseCardTrailers(body: String, language: String): List<MetaTrailer> =
+    cardTrailers(cardJson.decodeFromString<TmdbVideosResponse>(body), language)
+
+/** Those in the user's language, then in English, then in any; each time the best one first. No more than are ever tried. */
+private fun cardTrailers(answer: TmdbVideosResponse?, language: String): List<MetaTrailer> {
+    val videos = answer?.results.orEmpty().map { it.toMetaTrailer(seasonNumber = null, displayName = it.name) }
+    fun of(languageCode: String) = heroTrailersInOrder(videos.filter { it.iso6391.equals(languageCode, ignoreCase = true) })
+    return (of(language.substringBefore('-')) + of("en") + heroTrailersInOrder(videos)).distinctBy { it.key }.take(MAX_TRAILERS)
+}
 
 @Serializable
 private data class TmdbCardResponse(
     val overview: String? = null,
     val runtime: Int? = null,
     @SerialName("number_of_seasons") val numberOfSeasons: Int? = null,
+    @SerialName("original_language") val originalLanguage: String? = null,
+    @SerialName("original_title") val originalTitle: String? = null,
+    @SerialName("original_name") val originalShowName: String? = null,
+    @SerialName("release_date") val releaseDate: String? = null,
+    @SerialName("first_air_date") val firstAirDate: String? = null,
     val genres: List<TmdbNamedItem> = emptyList(),
     val images: TmdbImagesResponse? = null,
     val videos: TmdbVideosResponse? = null,

@@ -2,6 +2,7 @@ package com.nuvio.app.features.servicepages
 
 import com.nuvio.app.features.collection.TmdbCollectionMediaType.MOVIE
 import com.nuvio.app.features.collection.TmdbCollectionMediaType.TV
+import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -15,6 +16,13 @@ internal fun netflixTable(titles: List<String>, ranks: List<Int> = titles.indice
         "<tr><td class=\"title\" data-uia=\"top10-table-row-title\"><span class=\"rank\">" +
             rank.toString().padStart(2, '0') + "</span><img class=\"x2\" src=\"/a.jpg\" alt=\"\"/><button>$title</button></td>" +
             "<td data-uia=\"top10-table-row-weeks\">4</td></tr>"
+    }
+
+/** An invented piece of the data behind the page, as the text of its script has it. */
+internal fun netflixData(vararg years: Pair<String, Any?>): String =
+    years.joinToString(",", "<script>netflix.data = JSON.parse('{", "}');</script>") { (title, year) ->
+        "\"top10Video\":{\"__typename\":\"V\",\"title\":\"$title\",\"videoId\":7,\"shortSynopsis\":\"A title.\"," +
+            "\"releaseYear\":$year,\"parentShow\":null},\"displayVideo\":{\"releaseYear\":1999}"
     }
 
 /** From https://www.netflix.com/tudum/top10/united-states on 2026-12-29: the head and the first five rows, broken into lines and closed. */
@@ -47,8 +55,69 @@ class NetflixTopTenTest {
             "One Last Shot",
             "Ray Gunn",
         )
-        val expected = names.mapIndexed { index, name -> NetflixTopTenEntry(index + 1, name) }
-        assertEquals(expected, parseNetflixTopTen(REAL_TABLE, MOVIE))
+        val list = assertNotNull(parseNetflixTopTen(REAL_TABLE, MOVIE))
+        assertEquals(names.mapIndexed { index, name -> NetflixTopTenEntry(index + 1, name) }, list.map { it.copy(picture = null) })
+        val pictures = list.mapNotNull { it.picture }.distinct()
+        assertEquals(5, pictures.size)
+        assertTrue(pictures.all { it.startsWith("https://dnm.nflximg.net/api/v6/") && ".jpg?r=" in it })
+    }
+
+    @Test
+    fun onlyNetflixsOwnPictureHostIsUsed() {
+        for (address in listOf("https://dnm.nflximg.net/a.jpg?r=1", "https://nflximg.net/a")) {
+            assertEquals(address, netflixPicture(address))
+        }
+        val others = listOf(
+            "",
+            "/a.jpg",
+            "http://dnm.nflximg.net/a.jpg",
+            "https://example.com/dnm.nflximg.net/a.jpg",
+            "https://notnflximg.net/a.jpg",
+            "https://dnm.nflximg.net.example.com/a.jpg",
+            "https://example.com?.nflximg.net/a.jpg",
+            "https://example.com\\.nflximg.net/a.jpg",
+            "javascript:https://dnm.nflximg.net/a.jpg",
+        )
+        for (address in others) assertNull(netflixPicture(address), address)
+        assertEquals(List(5) { null }, parseNetflixTopTen(netflixTable(five), MOVIE)?.map { it.picture }, "the list is good without")
+    }
+
+    @Test
+    fun theYearIsReadHoweverItsTextIsEscaped() {
+        val name = "Ann&#x27;s &quot;Big&quot; Day"
+        val table = netflixTable(listOf(name, "Two", "Three", "Four", "Five"))
+        val json = """"top10Video":{"title":"Ann's \"Big\" Day","shortSynopsis":"A \"title\" of 1990","releaseYear":2018}"""
+        fun escaped(text: String) = text.replace("\\", "\\\\").replace("\"", "\\\"")
+        val forms = listOf(
+            json,
+            json.replace("\\", "\\\\").replace("'", "\\'"),
+            escaped(json),
+            escaped(escaped(json)),
+            json.replace("\\", "\\\\").replace("\"", "\\x22").replace("'", "\\x27"),
+            json.replace("\\", "\\\\").replace("\"", "\\u0022").replace("'", "\\u0027"),
+        )
+        for (form in forms) {
+            val list = assertNotNull(parseNetflixTopTen(table + form, MOVIE), form)
+            assertEquals(listOf(2018, null, null, null, null), list.map { it.year }, form)
+        }
+    }
+
+    @Test
+    fun aYearThatIsNotCertainIsLeftOut() {
+        val table = netflixTable(five)
+        val data = netflixData("TWO" to 2001, "Four" to 2004, "Two" to 2001, "Four" to 2005, "Five" to null, "Three é" to "20x4")
+        assertEquals(listOf(null, 2001, null, null, null), parseNetflixTopTen(table + data, MOVIE)?.map { it.year })
+        for (broken in listOf("top10Video", "\"top10Video\":{\"title\":\"TWO", data.take(60), data.replace("}", ""))) {
+            assertEquals(List(5) { null }, parseNetflixTopTen(table + broken, MOVIE)?.map { it.year }, broken)
+        }
+        assertEquals(List(5) { null }, parseNetflixTopTen(table + data, TV)?.map { it.year }, "a show's isn't needed")
+    }
+
+    @Test
+    fun onlyAnOwnerInFrontIsTakenAway() {
+        assertEquals("The Grinch", nameWithoutOwner("Dr. Seuss’ The Grinch"))
+        assertEquals("Joe's Trip", nameWithoutOwner("TYLER PERRY'S Joe's Trip"))
+        for (name in listOf("The Grinch", "One Last Shot", "'s Gravenhage", "The Boss's", "")) assertNull(nameWithoutOwner(name))
     }
 
     @Test
@@ -89,11 +158,30 @@ class NetflixTopTenTest {
     @Test
     fun aKeptListLastsOneDayAndOneLanguage() {
         val item = KeptNetflixTitle(rank = 3, season = 2, id = "tmdb:7", type = "series", name = "Seven")
-        val kept = KeptNetflixTopTen(readAt = 1_000L, language = "en", titles = listOf(item))
+        val kept = KeptNetflixTopTen(readAt = 1_000L, language = "en", titles = listOf(item), version = NETFLIX_TOP_TEN_VERSION)
         assertEquals(item, kept.itemsAt(1_000L, "en")?.single()?.toKeptNetflixTitle())
         assertNotNull(kept.itemsAt(1_000L + NETFLIX_TOP_TEN_AGE_MS - 1, "en"))
         assertNull(kept.itemsAt(1_000L + NETFLIX_TOP_TEN_AGE_MS, "en"))
         assertNull(kept.itemsAt(999L, "en"))
         assertNull(kept.itemsAt(1_000L, "de"))
+
+        val onlyPlaces = kept.copy(titles = emptyList(), places = listOf(NetflixPlace(1, "One")))
+        assertEquals(emptyList<ServiceRowItem>(), onlyPlaces.itemsAt(1_000L, "en"))
+        assertNull(onlyPlaces.copy(places = emptyList()).itemsAt(1_000L, "en"))
+    }
+
+    @Test
+    fun aListKeptByVersion15IsReadOnceMore() {
+        // As NetflixTopTenStore has it.
+        val json = Json { ignoreUnknownKeys = true }
+        val old = """{"readAt":1000,"language":"en","titles":[{"rank":3,"id":"tmdb:7","type":"movie","name":"Seven"}]}"""
+        val read = json.decodeFromString(KeptNetflixTopTen.serializer(), old)
+        assertEquals("Seven", read.titles.single().name)
+        assertNull(read.itemsAt(1_000L, "en"))
+
+        val new = read.copy(places = listOf(NetflixPlace(1, "One", "https://dnm.nflximg.net/a")), version = NETFLIX_TOP_TEN_VERSION)
+        val written = json.encodeToString(KeptNetflixTopTen.serializer(), new)
+        assertTrue("\"version\":2" in written, written)
+        assertEquals(new, json.decodeFromString(KeptNetflixTopTen.serializer(), written))
     }
 }

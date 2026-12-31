@@ -26,7 +26,6 @@ import com.nuvio.app.core.ui.DialogButtons
 import com.nuvio.app.core.ui.DialogSurface
 import com.nuvio.app.core.ui.NuvioToastController
 import com.nuvio.app.core.ui.NuvioTokens
-import com.nuvio.app.core.ui.ScrollWatch
 import com.nuvio.app.core.ui.nuvio
 import com.nuvio.app.features.livetv.model.LiveTvLoadReport
 import com.nuvio.app.features.livetv.model.ReportSettingsLines
@@ -45,13 +44,13 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * The Start-Up Report: what Live TV did since the app started (see [LiveTvLoadReport]), newest
  * lines at the bottom. "Copy short" fits one Discord message; "Copy all" and "Share" send the
- * whole report. The scrolls that were measured (see [ScrollWatch]) come after the lines.
+ * whole report. What was measured (see [LiveTvLoadReport.measured]) comes after the lines.
  */
 @Composable
 internal fun StartUpReportDialog(onDismiss: () -> Unit) {
     val tokens = MaterialTheme.nuvio
     val reportLines by LiveTvLoadReport.lines.collectAsStateWithLifecycle()
-    val lines = reportLines + remember { ScrollWatch.lines() }
+    val lines = reportLines + remember { LiveTvLoadReport.measured() }
     val clipboard = LocalClipboardManager.current
     val share = rememberReportSharer()
     val title = stringResource(Res.string.livetv_report_title)

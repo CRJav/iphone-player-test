@@ -2,6 +2,10 @@ package com.nuvio.app.features.trailer
 
 import com.nuvio.app.core.build.AppFeaturePolicy
 import com.nuvio.app.core.build.TrailerPlaybackMode
+import kotlin.time.Clock
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -93,4 +97,17 @@ internal object AutoTrailers {
 
     /** Null until iOS has told what the connection is. */
     val network = MutableStateFlow<TrailerNetwork?>(null)
+
+    val addresses = TrailerAddresses(
+        scope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
+        now = { Clock.System.now().toEpochMilliseconds() },
+        network = { network.value },
+        lookUp = { TrailerPlaybackResolver.lookUpForAvPlayer(it) },
+    )
+
+    val finder = TrailerFinder(
+        lookUp = { addresses.find(it) },
+        search = { TrailerPlaybackResolver.searchTrailers(it) },
+        mayUseYouTube = AppFeaturePolicy.youTubeTrailerPlaybackEnabled,
+    )
 }

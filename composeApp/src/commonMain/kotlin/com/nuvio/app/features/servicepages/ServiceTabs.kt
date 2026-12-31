@@ -33,6 +33,8 @@ internal fun ServicePageState.rowsOf(tab: ServiceTab): List<ServicePageRow> {
     return rows.filter { it.row.onlyMediaType == null || it.row.onlyMediaType == mediaType }.map { row ->
         val ready = row.state as? ServiceRowState.Ready ?: return@map row
         val items = ready.items.filter { historyMediaType(it.title.type) == mediaType }
-        row.copy(state = if (items.isEmpty()) ServiceRowState.Hidden else ready.copy(items = items))
+        // Only a Top 10 has open places, and it is all of one type.
+        val isEmpty = items.isEmpty() && ready.openPlaces.isEmpty()
+        row.copy(state = if (isEmpty) ServiceRowState.Hidden else ready.copy(items = items))
     }
 }

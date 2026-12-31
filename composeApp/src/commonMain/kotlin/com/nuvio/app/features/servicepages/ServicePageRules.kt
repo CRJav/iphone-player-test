@@ -6,10 +6,13 @@ import com.nuvio.app.features.home.stableKey
 /**
  * The title of the large card on top: the second one of the popular row, because that row stands right below and shows
  * its first one large as well. When it has nothing or is [closed], number one of the first Top 10. Null while a row that
- * comes first is still loading, so that the choice doesn't depend on which answer is faster.
+ * comes first is still loading, so that the choice doesn't depend on which answer is faster. A Top 10 without a certain
+ * title counts as one with nothing.
  */
 internal fun topCardOf(rows: List<ServicePageRow>, closed: Set<String> = emptySet()): MetaPreview? {
-    val row = topCardRows(rows).firstOrNull { it.state is ServiceRowState.Ready || it.isAwaited(closed) } ?: return null
+    val row = topCardRows(rows).firstOrNull {
+        (it.state as? ServiceRowState.Ready)?.items?.isNotEmpty() == true || it.isAwaited(closed)
+    } ?: return null
     val items = (row.state as? ServiceRowState.Ready)?.items ?: return null
     return (items.getOrNull(if (row.row.kind == ServiceRowKind.POPULAR) 1 else 0) ?: items.firstOrNull())?.title
 }
@@ -63,6 +66,19 @@ internal fun largeRowOf(rows: List<ServicePageRow>, kept: String?, closed: Set<S
             it.state != ServiceRowState.Hidden && it.row.id !in closed
     }.map { it.row.id }
     return kept?.takeIf { it in open } ?: open.firstOrNull()
+}
+
+/** The titles a genre row doesn't begin with: those the popular row and the genre rows above it show now. */
+internal fun titlesAbove(rows: List<ServicePageRow>, rowId: String): Set<ServiceTitleKey> =
+    rows.takeWhile { it.row.id != rowId }
+        .filter { it.row.kind == ServiceRowKind.POPULAR || it.row.kind == ServiceRowKind.GENRE }
+        .flatMap { (it.state as? ServiceRowState.Ready)?.items.orEmpty() }
+        .mapNotNullTo(mutableSetOf<ServiceTitleKey>()) { it.title.serviceTitleKey() }
+
+/** The same titles, but those [above] come last. Otherwise the order stays, and a title without a key isn't moved. */
+internal fun shownLast(items: List<ServiceRowItem>, above: Set<ServiceTitleKey>): List<ServiceRowItem> {
+    val (shown, others) = items.partition { item -> item.title.serviceTitleKey()?.let { it in above } == true }
+    return others + shown
 }
 
 private fun <T> List<List<T>>.interleaved(): List<T> =

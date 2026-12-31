@@ -23,10 +23,10 @@ actual object TrailerPlaybackResolver {
         return extractor.extractSingleUrl(youtubeUrl)
     }
 
-    actual suspend fun resolveForAvPlayer(youtubeUrl: String): TrailerPlaybackSource? {
-        if (youtubeUrl.isBlank()) return null
-        return extractor.extractAvPlayerSource(youtubeUrl)
-    }
+    internal actual suspend fun lookUpForAvPlayer(youtubeUrl: String): TrailerLookup =
+        extractor.lookUpForAvPlayer(youtubeUrl)
+
+    internal actual suspend fun searchTrailers(query: String): List<TrailerVideo>? = extractor.searchTrailers(query)
 
     actual suspend fun resolveProgressiveMp4FromYouTubeUrl(youtubeUrl: String): String? {
         if (youtubeUrl.isBlank()) return null

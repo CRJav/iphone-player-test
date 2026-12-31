@@ -51,6 +51,8 @@ internal class ServicePageScope(
     /** Where such a service tells where its cards are. */
     val places: ServiceCardPlaces,
     val onLongClick: (MetaPreview) -> Unit,
+    /** Opens the app's search with a name, for a card without a title. */
+    val onSearch: (name: String) -> Unit,
     /** Asks once more for what has failed. */
     val onRetry: () -> Unit,
     val onBack: () -> Unit,
@@ -75,6 +77,7 @@ internal fun ServicePageScreen(
     covered: Boolean,
     onBack: () -> Unit,
     onLongClick: (MetaPreview) -> Unit,
+    onSearch: (name: String) -> Unit,
     titlePage: @Composable (route: DetailRoute, onBack: () -> Unit, top: DetailTop) -> Unit,
 ) {
     val calm = remember { prefersReducedMotion() }
@@ -118,6 +121,7 @@ internal fun ServicePageScreen(
     val data = remember(page, details, today) { ServicePageData(page, details, today) }
     val latestCovered by rememberUpdatedState(covered)
     val latestOnLongClick by rememberUpdatedState(onLongClick)
+    val latestOnSearch by rememberUpdatedState(onSearch)
     val latestOnBack by rememberUpdatedState(onBack)
 
     Box(Modifier.fillMaxSize()) {
@@ -142,6 +146,7 @@ internal fun ServicePageScreen(
                     onOpenFrom = { rowId, itemKey, title, play -> layer.open(title, play, rowId, itemKey) },
                     places = places,
                     onLongClick = { latestOnLongClick(it) },
+                    onSearch = { latestOnSearch(it) },
                     onRetry = { retries++ },
                     onBack = { latestOnBack() },
                 )

@@ -29,6 +29,9 @@ internal fun mayPlayTrailer(conditions: TrailerConditions): Boolean = with(condi
         onScreen
 }
 
+/** So many of a title's trailers are tried at most. */
+internal const val MAX_TRAILERS = 3
+
 /** How a trailer stands towards the sound of other apps. */
 internal enum class TrailerSession {
     /** Muted: other sound goes on. */

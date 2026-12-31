@@ -181,6 +181,7 @@ import com.nuvio.app.features.tracking.providerId
 import com.nuvio.app.features.trailer.AutoTrailers
 import com.nuvio.app.features.trailer.TrailerPlaybackResolver
 import com.nuvio.app.features.trailer.TrailerPlaybackSource
+import com.nuvio.app.features.trailer.TrailerRequest
 import com.nuvio.app.features.trailer.rememberAutoTrailer
 import com.nuvio.app.features.watched.WatchedRepository
 import com.nuvio.app.features.watched.previousReleasedEpisodesBefore
@@ -792,11 +793,12 @@ internal fun MetaDetailsScreen(
                 var isLeavingDetails by remember(meta.id) { mutableStateOf(false) }
                 val isTopLeaving = top?.isLeaving == true
                 val mayTopPlay = top?.mayPlayTrailer != false
-                val heroTrailerCandidate = remember(meta.trailers) {
-                    selectHeroTrailer(
+                val heroTrailerCandidates = remember(meta.trailers) {
+                    heroTrailersInOrder(
                         meta.trailers.filter { AppFeaturePolicy.youTubeTrailerPlaybackEnabled || it.url != null },
                     )
                 }
+                val heroTrailerCandidate = heroTrailerCandidates.firstOrNull()
                 // With auto trailers (iOS) rememberAutoTrailer below does all of this under its own switch.
                 val heroTrailerPlaybackEnabled = AppFeaturePolicy.heroTrailerPlaybackSupported &&
                     !AutoTrailers.available &&
@@ -1191,7 +1193,15 @@ internal fun MetaDetailsScreen(
                 var phoneLayout by remember { mutableStateOf(false) }
                 val autoTrailer = rememberAutoTrailer(
                     key = meta.id,
-                    trailer = heroTrailerCandidate,
+                    page = "film page",
+                    request = remember(meta, heroTrailerCandidates, uiState.isLoading) {
+                        TrailerRequest(
+                            trailers = heroTrailerCandidates,
+                            // While it loads, TMDB's trailers may still come.
+                            title = if (uiState.isLoading) null else meta.trailerTitle(),
+                            isLoading = uiState.isLoading,
+                        )
+                    },
                     onScreen = {
                         deferredMetaWorkAllowed && phoneLayout && selectedTrailer == null &&
                             !isLeavingDetails && !isTopLeaving && mayTopPlay && !isHeroCollapsed.value

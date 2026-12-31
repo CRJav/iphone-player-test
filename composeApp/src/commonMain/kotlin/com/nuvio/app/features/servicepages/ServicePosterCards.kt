@@ -1,6 +1,7 @@
 package com.nuvio.app.features.servicepages
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.FlingBehavior
 import androidx.compose.foundation.gestures.ScrollableDefaults
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -9,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -58,14 +60,14 @@ import org.jetbrains.compose.resources.stringResource
 
 /** A plain row that scrolls sideways. [onScrolling] is told when it begins and ends to move. */
 @Composable
-internal fun ServiceSideRow(
-    items: List<ServiceRowItem>,
+internal fun <T : ServiceRowEntry> ServiceSideRow(
+    items: List<T>,
     gap: Int,
     onScrolling: (Boolean) -> Unit,
     listState: LazyListState = rememberLazyListState(),
     contentPadding: PaddingValues = PaddingValues(horizontal = 16.dp),
     flingBehavior: FlingBehavior = ScrollableDefaults.flingBehavior(),
-    card: @Composable (ServiceRowItem) -> Unit,
+    card: @Composable (T) -> Unit,
 ) {
     LaunchedEffect(listState) {
         try {
@@ -121,6 +123,63 @@ internal fun ServiceTopTenCard(
     onLongClick: () -> Unit,
 ) {
     val number = item.rank?.toString().orEmpty()
+    NumberedCard(number, style, onClick) { place ->
+        ServicePosterCard(
+            title = item.title,
+            style = style,
+            onClick = onClick,
+            onLongClick = onLongClick,
+            modifier = place,
+            description = if (number.isEmpty()) item.title.name else "$number, ${item.title.name}",
+        )
+    }
+}
+
+/**
+ * A place whose title isn't known for certain, with Netflix's own name and picture. Its picture is a wide one, so it is
+ * shown whole above the name. It has no menu, because there is no title to save.
+ */
+@Composable
+internal fun ServiceOpenPlaceCard(place: NetflixPlace, style: ServicePageStyle, onClick: () -> Unit) {
+    NumberedCard(place.rank.toString(), style, onClick) { modifier ->
+        Box(
+            modifier = modifier
+                .clip(RoundedCornerShape(style.cardRadius))
+                .background(style.card)
+                .clickable(onClick = onClick)
+                .semantics { contentDescription = "${place.rank}, ${place.name}" },
+        ) {
+            Column(Modifier.fillMaxSize().clearAndSetSemantics { }) {
+                if (place.picture != null) {
+                    AsyncImage(
+                        model = place.picture,
+                        contentDescription = null,
+                        modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f),
+                        contentScale = ContentScale.Crop,
+                    )
+                }
+                Box(Modifier.weight(1f).fillMaxWidth().padding(8.dp), contentAlignment = Alignment.Center) {
+                    Text(
+                        text = place.name,
+                        style = serviceTextStyle(15, FontWeight.Bold),
+                        color = style.text,
+                        maxLines = 4,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** The room of a card in the Top 10 with its [number]. [card] is drawn with the modifier it gets: its place and size. */
+@Composable
+private fun NumberedCard(
+    number: String,
+    style: ServicePageStyle,
+    onClick: () -> Unit,
+    card: @Composable (Modifier) -> Unit,
+) {
     val measurer = rememberTextMeasurer()
     val textStyle = serviceTextStyle(if (number.length > 1) 118 else 136, FontWeight.Black, lineHeight = 1f)
     Box(
@@ -141,14 +200,7 @@ internal fun ServiceTopTenCard(
                 }
             },
     ) {
-        ServicePosterCard(
-            title = item.title,
-            style = style,
-            onClick = onClick,
-            onLongClick = onLongClick,
-            modifier = Modifier.align(Alignment.TopEnd).width(106.dp).height(166.dp),
-            description = if (number.isEmpty()) item.title.name else "$number, ${item.title.name}",
-        )
+        card(Modifier.align(Alignment.TopEnd).width(106.dp).height(166.dp))
     }
 }
 

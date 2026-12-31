@@ -526,13 +526,61 @@ class ServicePageLoaderTest {
     }
 
     @Test
+    fun aNetflixPlaceWithoutACertainTitleIsShownWithNetflixsNameAndKept() = runTest {
+        val source = FakeSource()
+        source.page = netflixTable(listOf("A", "B &amp; C", "D", "E", "F"))
+            .replace("/a.jpg", "https://dnm.nflximg.net/a.jpg")
+        source.lists = { listOf(title(1, name = "A"), title(4, name = "E")) }
+        source.found = listOf("A", "B & C", "D", "E", "F").associateWith { emptyList<TmdbNamedTitle>() }
+        fun row() = assertIs<ServiceRowState.Ready>(
+            opened(loader(source), StreamingService.NETFLIX, "top10-films").single(),
+        )
+
+        val row = row()
+        assertEquals(listOf(1, 4), row.items.map { it.rank })
+        assertEquals(NetflixPlace(2, "B & C", "https://dnm.nflximg.net/a.jpg"), row.openPlaces.first())
+        assertEquals((1..5).toList(), row.entries.map { it.rank })
+        assertEquals(5, row.entries.map { it.key }.distinct().size)
+        source.asked.clear()
+        assertEquals(row, row(), "after a restart")
+        assertTrue(source.asked.isEmpty())
+    }
+
+    @Test
+    fun aNetflixListWithoutAnyCertainTitleIsShownAndKept() = runTest {
+        val source = FakeSource()
+        val names = listOf("A", "B", "C", "D", "E")
+        source.page = netflixTable(names)
+        source.found = names.associateWith { emptyList<TmdbNamedTitle>() }
+        repeat(2) {
+            val row = opened(loader(source), StreamingService.NETFLIX, "top10-films").single()
+            assertEquals(names, assertIs<ServiceRowState.Ready>(row).openPlaces.map { it.name })
+        }
+        assertEquals(1, source.asked.count { it == "netflix" })
+    }
+
+    @Test
+    fun withoutThePopularTitlesAMissingNetflixTitleIsAFailure() = runTest {
+        val source = FakeSource()
+        source.page = netflixTable(listOf("A", "B", "C", "D", "E"))
+        source.lists = { null }
+        source.found = listOf("A", "B", "C", "D").associateWith { emptyList<TmdbNamedTitle>() } +
+            ("E" to named(title(5, name = "E")))
+        source.providers = mapOf(5 to setOf(8))
+        val row = opened(loader(source), StreamingService.NETFLIX, "top10-films").single()
+        assertEquals(ServiceRowState.Ready(listOf(ServiceRowItem(title(5, name = "E"), rank = 5))), row)
+        assertTrue(source.kept.isEmpty())
+    }
+
+    @Test
     fun aNetflixListWithAFailedCheckIsNotKept() = runTest {
         val source = FakeSource()
         source.page = netflixTable(listOf("A", "B", "C", "D", "E"))
         source.lists = { listOf(title(1, name = "A")) }
         source.found = listOf("A", "B", "C", "D").associateWith { emptyList<TmdbNamedTitle>() }
-        val items = opened(loader(source), StreamingService.NETFLIX, "top10-films").single().items()
-        assertEquals(listOf(1), items.map { it.rank })
+        val row = opened(loader(source), StreamingService.NETFLIX, "top10-films").single()
+        assertEquals(listOf(1), row.items().map { it.rank })
+        assertEquals(listOf(2, 3, 4), assertIs<ServiceRowState.Ready>(row).openPlaces.map { it.rank }, "5 has failed")
         assertTrue(source.kept.isEmpty())
     }
 
@@ -563,6 +611,61 @@ class ServicePageLoaderTest {
         for (date in listOf("2026-10-29", "2027-01-06")) {
             assertEquals(both, ranks(title(2, name = "Same", date = date), providers = mapOf(2 to emptySet())), date)
         }
+    }
+
+    /** What stands at Netflix's first place for a film called "Ann's Big Day" when TMDB [found] these for a name. */
+    private fun TestScope.firstPlace(
+        source: FakeSource,
+        found: Map<String, List<MetaPreview>>,
+        providers: Map<Int, Set<Int>>,
+        year: Int? = 2018,
+    ): String? {
+        source.page = netflixTable(listOf("Ann&#x27;s Big Day", "B", "C", "D", "Other")) + netflixData("Ann\\'s Big Day" to year)
+        source.lists = { listOf(title(9, name = "Other")) }
+        source.found = listOf("B", "C", "D", "Other").associateWith { emptyList<TmdbNamedTitle>() } +
+            found.mapValues { (_, titles) -> named(*titles.toTypedArray()) }
+        source.providers = providers
+        return opened(loader(source), StreamingService.NETFLIX, "top10-films").single().items()
+            .firstOrNull { it.rank == 1 }?.title?.id
+    }
+
+    @Test
+    fun aFilmIsFoundWithoutItsOwnerByNameYearAndService() = runTest {
+        val full = "Ann's Big Day"
+        val right = title(1, name = "Big Day", date = "2018-11-08")
+        val older = title(2, name = "Big Day", date = "2000-11-08")
+        val onNetflix = mapOf(1 to setOf(8), 2 to setOf(8), 3 to setOf(8), 4 to setOf(9))
+
+        val source = FakeSource()
+        assertEquals("tmdb:1", firstPlace(source, mapOf(full to listOf(right, older)), onNetflix))
+        assertEquals(5, source.asked.count { it == "search" }, "the first search has it")
+        assertEquals(1, source.asked.count { it == "providers" }, "another year isn't asked for")
+        val shorter = FakeSource()
+        assertEquals("tmdb:1", firstPlace(shorter, mapOf(full to listOf(older), "Big Day" to listOf(older, right)), onNetflix))
+        assertEquals(6, shorter.asked.count { it == "search" })
+
+        fun place(vararg found: MetaPreview, providers: Map<Int, Set<Int>> = onNetflix, year: Int? = 2018) =
+            firstPlace(FakeSource(), mapOf(full to found.toList(), "Big Day" to emptyList()), providers, year)
+        assertEquals(null, place(right, year = null), "without a year")
+        assertEquals(null, place(right, year = 2019), "from another year")
+        assertEquals(null, place(right, providers = mapOf(1 to setOf(9))), "elsewhere")
+        assertEquals(null, place(right, title(3, name = "Big Day", date = "2018-01-01")), "two fit")
+        assertEquals("tmdb:1", place(right, title(4, name = "Big Day", date = "2018-01-01")), "the second is elsewhere")
+        assertEquals(null, place(right, title(4, name = "Big Day", date = "2026-12-01")), "a recent one may be it")
+        assertEquals(null, place(right, title(4, name = full, date = "1990-01-01")), "there is one with the whole name")
+        assertEquals("tmdb:3", place(right, title(3, name = full, date = "1990-01-01")), "the whole name comes first")
+    }
+
+    @Test
+    fun aFailedRequestForTheShorterNameIsAFailure() = runTest {
+        val full = "Ann's Big Day"
+        val right = title(1, name = "Big Day", date = "2018-11-08")
+        val searchFails = FakeSource()
+        assertEquals(null, firstPlace(searchFails, mapOf(full to emptyList()), emptyMap()))
+        assertTrue(searchFails.kept.isEmpty())
+        val checkFails = FakeSource()
+        assertEquals(null, firstPlace(checkFails, mapOf(full to listOf(right)), emptyMap()))
+        assertTrue(checkFails.kept.isEmpty())
     }
 
     @Test
@@ -952,6 +1055,28 @@ class ServicePageLoaderTest {
         assertEquals(emptySet(), TmdbWatchProvidersResponse(mapOf("US" to onlyToPayFor, "DE" to both)).includedIn("US"))
         assertEquals(setOf(8, 1, 2), TmdbWatchProvidersResponse(mapOf("US" to both)).includedIn("US"))
         assertEquals(emptySet(), TmdbWatchProvidersResponse().includedIn("US"))
+    }
+
+    @Test
+    fun aGenreRowPutsWhatStandsAboveItLastAndIsNeverReordered() = runTest {
+        val source = FakeSource()
+        source.lists = { query ->
+            when (query.genreIds) {
+                emptyList<Int>() -> if (query.mediaType == MOVIE) listOf(title(1), title(2)) else emptyList()
+                listOf(28) -> listOf(title(1), title(3), title(2), title(4))
+                listOf(35) -> listOf(title(4), title(1), title(5), title(6))
+                else -> listOf(title(6), title(5), title(7))
+            }
+        }
+        val loader = loader(source)
+        fun ids(row: String) = opened(loader, StreamingService.NETFLIX, row).single().items().map { it.title.id }
+
+        assertEquals(listOf("tmdb:6", "tmdb:5", "tmdb:7"), ids("genre-movie-53"), "nothing above it has loaded")
+        assertEquals(listOf("tmdb:1", "tmdb:2"), ids("popular"))
+        assertEquals(listOf("tmdb:3", "tmdb:4", "tmdb:1", "tmdb:2"), ids("genre-movie-28"))
+        assertEquals(listOf("tmdb:5", "tmdb:6", "tmdb:4", "tmdb:1"), ids("genre-movie-35"), "the row below doesn't count")
+        assertEquals(listOf("tmdb:6", "tmdb:5", "tmdb:7"), ids("genre-movie-53"), "it is shown already")
+        assertEquals(5, source.asked.size, "two for the popular row and one for each genre")
     }
 
     @Test

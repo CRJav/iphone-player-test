@@ -10,6 +10,7 @@ import androidx.compose.material.icons.rounded.VolumeOff
 import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
@@ -30,11 +31,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
-import com.nuvio.app.core.build.AppFeaturePolicy
-import com.nuvio.app.features.details.MetaTrailer
-import com.nuvio.app.features.details.youtubePlaybackUrl
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.first
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.trailer_sound_off
 import nuvio.composeapp.generated.resources.trailer_sound_on
@@ -47,7 +46,9 @@ private const val SETTLE_MS = 1_000L
  * three callbacks to [ready] and [end]; the still picture stays on top until [showing].
  */
 @Stable
-internal class AutoTrailer(played: MutableState<Boolean>) {
+internal class AutoTrailer(played: MutableState<Boolean>, page: String) {
+    internal val watch = TrailerWatch(page)
+
     var source by mutableStateOf<TrailerPlaybackSource?>(null)
         private set
 
@@ -65,12 +66,28 @@ internal class AutoTrailer(played: MutableState<Boolean>) {
 
     fun ready() {
         if (source == null) return
+        watch.shows()
         // Also when the page is left halfway: it does not start again on the way back.
         over = true
         showing = true
     }
 
     fun end() {
+        source?.takeIf { !showing }?.let {
+            watch.gaveNoPicture()
+            // It may be why.
+            AutoTrailers.addresses.drop(it.videoUrl)
+        }
+        close()
+    }
+
+    /** Something no longer allows it. */
+    internal fun stop() {
+        watch.left()
+        close()
+    }
+
+    private fun close() {
         source = null
         showing = false
         over = true
@@ -83,29 +100,19 @@ internal class AutoTrailer(played: MutableState<Boolean>) {
 }
 
 /**
- * Finds and starts [trailer] a moment after everything allows it, and ends it as soon as something no longer does. Nothing
- * is asked of the network before that. [key]: the title; [played]: remembers that its trailer had its turn; [onScreen] is
- * read continuously, so it may read state.
+ * What [mayPlayTrailer] says now; [onScreen] is the page's own part of it. The answer reads state, but the VPN is no
+ * Compose state, so it is to be asked again before and after everything that takes a while.
  */
 @Composable
-internal fun rememberAutoTrailer(
-    key: String,
-    trailer: MetaTrailer?,
-    played: MutableState<Boolean> = rememberSaveable(key) { mutableStateOf(false) },
-    onScreen: () -> Boolean,
-): AutoTrailer {
-    val state = remember(key, played) { AutoTrailer(played) }
-    if (!AutoTrailers.available) return state
-
+internal fun rememberMayPlayTrailer(onScreen: () -> Boolean): () -> Boolean {
     remember { AutoTrailerSettings.load() }
     val choices by AutoTrailerSettings.choices.collectAsState()
     val network by AutoTrailers.network.collectAsState()
     val playerActive by AutoTrailers.stage.playerActive.collectAsState()
     val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
     val latestOnScreen by rememberUpdatedState(onScreen)
-
-    LaunchedEffect(state, trailer?.key, trailer?.url) {
-        fun mayPlay() = trailer != null && mayPlayTrailer(
+    return {
+        mayPlayTrailer(
             TrailerConditions(
                 switchedOn = choices.enabled,
                 alsoOnMobileData = choices.onMobileData,
@@ -117,33 +124,60 @@ internal fun rememberAutoTrailer(
                 onScreen = latestOnScreen(),
             ),
         )
+    }
+}
+
+/**
+ * Finds and starts what [request] offers a moment after everything allows it, and ends it as soon as something no longer does. Nothing
+ * is asked of the network before that. [key]: the title; [page]: its name in the report; [played]: remembers that its
+ * trailer had its turn; [stillMs]: the moment, counted from when everything else allowed it, or null for [SETTLE_MS] from
+ * when the trailer is known too; [onScreen] is read continuously, so it may read state.
+ */
+@Composable
+internal fun rememberAutoTrailer(
+    key: String,
+    page: String,
+    request: TrailerRequest?,
+    played: MutableState<Boolean> = rememberSaveable(key) { mutableStateOf(false) },
+    stillMs: Long? = null,
+    onScreen: () -> Boolean,
+): AutoTrailer {
+    val state = remember(key, played) { AutoTrailer(played, page) }
+    if (!AutoTrailers.available) return state
+
+    val mayPlay by rememberUpdatedState(rememberMayPlayTrailer(onScreen))
+
+    val latestRequest by rememberUpdatedState(request)
+    val best = request?.trailers?.firstOrNull()
+    val hasSomething = best != null || request?.title != null
+
+    LaunchedEffect(state, best?.key, best?.url, hasSomething) {
         snapshotFlow { mayPlay() }.collectLatest { may ->
+            state.watch.stands(may)
             if (!may) {
-                if (state.source != null) state.end()
+                if (state.source != null) state.stop()
                 return@collectLatest
             }
-            if (trailer == null || state.over || state.source != null) return@collectLatest
+            if (!hasSomething || state.over || state.source != null) return@collectLatest
+            state.watch.known()
             state.searching = true
             try {
-                delay(SETTLE_MS)
-                // The VPN is no Compose state, so it is asked again before and after the lookup.
+                delay(if (stillMs == null) SETTLE_MS else stillMs - state.watch.stillMs)
                 if (!mayPlay()) return@collectLatest
-                val found = findTrailer(trailer)
-                if (found == null) state.end() else if (mayPlay()) state.start(found)
+                state.watch.asks()
+                val found = AutoTrailers.finder.find(latestRequest?.trailers.orEmpty(), mayGoOn = { mayPlay() }) {
+                    snapshotFlow { latestRequest }.first { it?.isLoading != true }?.title
+                }
+                if (!mayPlay()) return@collectLatest
+                state.watch.answered(found)
+                if (found.source == null) state.end() else state.start(found.source)
             } finally {
                 state.searching = false
             }
         }
     }
+    DisposableEffect(state) { onDispose { state.watch.left() } }
     return state
-}
-
-private suspend fun findTrailer(trailer: MetaTrailer): TrailerPlaybackSource? {
-    trailer.url?.takeIf { it.isNotBlank() }?.let { url ->
-        return if (avPlayerMayOpen(url)) TrailerPlaybackSource(videoUrl = url) else null
-    }
-    if (!AppFeaturePolicy.youTubeTrailerPlaybackEnabled) return null
-    return TrailerPlaybackResolver.resolveForAvPlayer(trailer.youtubePlaybackUrl())
 }
 
 /** The speaker on a trailer, 44 dp. */

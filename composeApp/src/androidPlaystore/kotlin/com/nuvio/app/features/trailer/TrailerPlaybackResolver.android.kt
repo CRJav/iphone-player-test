@@ -10,7 +10,9 @@ actual object TrailerPlaybackResolver {
 
     actual suspend fun resolveSingleUrlFromYouTubeUrl(youtubeUrl: String): String? = null
 
-    actual suspend fun resolveForAvPlayer(youtubeUrl: String): TrailerPlaybackSource? = null
+    internal actual suspend fun lookUpForAvPlayer(youtubeUrl: String): TrailerLookup = TrailerLookup(isCertain = true)
+
+    internal actual suspend fun searchTrailers(query: String): List<TrailerVideo>? = null
 
     actual suspend fun resolveProgressiveMp4FromYouTubeUrl(youtubeUrl: String): String? = null
 

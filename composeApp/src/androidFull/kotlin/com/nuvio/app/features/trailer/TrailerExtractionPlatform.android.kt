@@ -40,12 +40,15 @@ internal object TrailerExtractionPlatform {
         .followSslRedirects(true)
         .build()
 
+    /** [withCookies] changes nothing here: this client never keeps any. */
+    @Suppress("UNUSED_PARAMETER")
     suspend fun performRequest(
         url: String,
         method: String,
         headers: Map<String, String>,
         body: String?,
         timeoutMillis: Long,
+        withCookies: Boolean = true,
     ): TrailerRequestResponse = withContext(Dispatchers.IO) {
         val requestBuilder = Request.Builder()
             .url(url)

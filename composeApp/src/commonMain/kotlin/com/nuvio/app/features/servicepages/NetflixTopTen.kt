@@ -6,7 +6,28 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
 /** One line of Netflix's weekly US Top 10. [name] is without the season, [season] is set when Netflix names one. */
-internal data class NetflixTopTenEntry(val rank: Int, val name: String, val season: Int? = null)
+internal data class NetflixTopTenEntry(
+    val rank: Int,
+    val name: String,
+    val season: Int? = null,
+    /** When a film came out, as far as Netflix's page says it for certain. */
+    val year: Int? = null,
+    /** The address of its picture, see [netflixPicture]. */
+    val picture: String? = null,
+)
+
+/**
+ * A place of Netflix's Top 10 whose title isn't known for certain: only what Netflix says about it. It is no title, so it
+ * has no id and stands apart from [ServiceRowState.Ready.items]: nothing that shows, loads or opens titles can meet it.
+ */
+@Serializable
+internal data class NetflixPlace(
+    override val rank: Int,
+    val name: String,
+    val picture: String? = null,
+) : ServiceRowEntry {
+    override val key: String get() = "place:$rank"
+}
 
 internal fun netflixTopTenAddress(mediaType: TmdbCollectionMediaType): String = when (mediaType) {
     TmdbCollectionMediaType.MOVIE -> "https://www.netflix.com/tudum/top10/united-states"
@@ -29,8 +50,71 @@ internal fun parseNetflixTopTen(page: String, mediaType: TmdbCollectionMediaType
     }
     val sorted = entries.sortedBy { it.rank }
     val isWhole = sorted.size >= MIN_ENTRIES && sorted.map { it.rank } == (1..sorted.size).toList()
-    return sorted.takeIf { isWhole }
+    if (!isWhole) return null
+    if (mediaType != TmdbCollectionMediaType.MOVIE) return sorted
+    val years = netflixYears(page)
+    return sorted.map { it.copy(year = years[comparableName(it.name)]) }
 }
+
+/**
+ * The years in the data behind the page, by [comparableName]. It holds an object for each title, some of them twice, as
+ * JSON inside a script text. A name with two different years has none. Only a short piece is looked at each time.
+ */
+private fun netflixYears(page: String): Map<String, Int> {
+    val years = mutableMapOf<String, MutableSet<Int>>()
+    var position = page.indexOf(VIDEO_DATA)
+    while (position >= 0) {
+        val start = position + VIDEO_DATA.length
+        val piece = page.substring(start, minOf(start + VIDEO_DATA_LENGTH, page.length))
+        // Up to the end of the object: what follows belongs to something else.
+        val video = piece.substringAfter('{', "").substringBefore('}', "")
+        val name = scriptField(video, "title")?.let(::scriptText)
+        val year = scriptField(video, "releaseYear")?.toIntOrNull()?.takeIf { it in FILM_YEARS }
+        if (name != null && year != null) years.getOrPut(comparableName(name)) { mutableSetOf() } += year
+        position = page.indexOf(VIDEO_DATA, start)
+    }
+    return years.mapNotNull { (name, found) -> found.singleOrNull()?.let { name to it } }.toMap()
+}
+
+/**
+ * The value of [name] in a piece of JSON, still written as it is there. Its quotes can be escaped in several ways and more
+ * than once, but in one piece they are all written like the ones around [name]. One inside a text has a backslash more.
+ */
+private fun scriptField(json: String, name: String): String? {
+    var at = json.indexOf(name)
+    while (at >= 0) {
+        val quote = quoteBefore(json, at)
+        val end = at + name.length
+        if (quote != null && json.startsWith(quote, end)) {
+            val rest = json.substring(end + quote.length).trimStart()
+            if (rest.startsWith(':')) {
+                val value = rest.drop(1).trimStart()
+                if (!value.startsWith(quote)) return value.takeWhile { it.isLetterOrDigit() }
+                var close = value.indexOf(quote, quote.length)
+                while (close > 0 && value[close - 1] == '\\') close = value.indexOf(quote, close + 1)
+                return if (close < 0) null else value.substring(quote.length, close)
+            }
+        }
+        at = json.indexOf(name, end)
+    }
+    return null
+}
+
+/** The quote that ends right before [end], with all its backslashes. */
+private fun quoteBefore(json: String, end: Int): String? {
+    val sign = QUOTE_SIGNS.firstOrNull { json.startsWith(it, end - it.length) } ?: return null
+    var start = end - sign.length
+    while (start > 0 && json[start - 1] == '\\') start--
+    return json.substring(start, end)
+}
+
+/** Every escape becomes its character, however many backslashes stand before it. */
+private fun scriptText(text: String): String = decodeHtmlEntities(
+    text.replace(SCRIPT_ESCAPE) { match ->
+        val code = match.groupValues[1].ifEmpty { match.groupValues[2] }
+        if (code.isEmpty()) match.groupValues[3] else code.toInt(16).toChar().toString()
+    },
+)
 
 private fun parseTitleCell(cell: String, mediaType: TmdbCollectionMediaType): NetflixTopTenEntry? {
     val rank = RANK.find(cell)?.groupValues?.get(1)?.toIntOrNull() ?: return null
@@ -39,10 +123,19 @@ private fun parseTitleCell(cell: String, mediaType: TmdbCollectionMediaType): Ne
     val end = cell.indexOf("</button>", start).takeIf { it >= 0 } ?: return null
     val title = decodeHtmlEntities(cell.substring(start + 1, end).replace(TAG, "")).trim()
     if (title.isEmpty()) return null
-    if (mediaType == TmdbCollectionMediaType.MOVIE) return NetflixTopTenEntry(rank, title)
+    val picture = PICTURE.find(cell)?.let { netflixPicture(decodeHtmlEntities(it.groupValues[1])) }
+    if (mediaType == TmdbCollectionMediaType.MOVIE) return NetflixTopTenEntry(rank, title, picture = picture)
     val season = SEASON.find(title)
     val name = title.replace(SEASON, "").replace(LIMITED_SERIES, "").trim().ifEmpty { return null }
-    return NetflixTopTenEntry(rank, name, season?.groupValues?.get(1)?.toIntOrNull())
+    return NetflixTopTenEntry(rank, name, season?.groupValues?.get(1)?.toIntOrNull(), picture = picture)
+}
+
+/** [address] when it is a secure one on Netflix's own picture host, else null. */
+internal fun netflixPicture(address: String): String? {
+    val host = address.substringAfter("https://", "").substringBefore('/')
+    val isNetflixs = (host == PICTURE_HOST || host.endsWith(".$PICTURE_HOST")) &&
+        host.all { it in 'a'..'z' || it in '0'..'9' || it == '.' || it == '-' }
+    return address.takeIf { it.startsWith("https://") && isNetflixs }
 }
 
 /** Every entity once, so that `&amp;lt;` stays the text `&lt;`. Unknown ones stay as they are and match no title. */
@@ -81,6 +174,10 @@ internal fun isSameName(name: String, title: String, originalName: String? = nul
         (comparableName(title) == wanted || originalName?.let(::comparableName) == wanted)
 }
 
+/** "The Grinch" for "Dr. Seuss' The Grinch": what comes after the first owner in front. Null when there is none. */
+internal fun nameWithoutOwner(name: String): String? =
+    OWNER.matchEntire(name.replace(SINGLE_QUOTES, "'").trim())?.groupValues?.get(1)
+
 /** The kept list of films or of shows, already matched to TMDB. [readAt] is when the oldest answer in it was asked for. */
 @Serializable
 internal data class KeptNetflixTopTen(
@@ -88,11 +185,20 @@ internal data class KeptNetflixTopTen(
     /** The names in it are in this language. */
     val language: String,
     val titles: List<KeptNetflixTitle>,
+    /** The places without a certain title. Apart from [titles], because version 15 of the app would take them for titles. */
+    val places: List<NetflixPlace> = emptyList(),
+    /** What a list without one has: the default isn't written, so it must stay the oldest. */
+    val version: Int = 1,
 ) {
-    /** Null once the list is a day old: an old list must not pass for this week's. */
-    fun itemsAt(now: Long, language: String): List<ServiceRowItem>? =
-        titles.map(KeptNetflixTitle::toItem)
-            .takeIf { it.isNotEmpty() && language == this.language && now - readAt in 0 until NETFLIX_TOP_TEN_AGE_MS }
+    /**
+     * Null once the list is a day old: an old list must not pass for this week's. Also for a list of another [version],
+     * so that it is read once more. Empty when only [places] are known.
+     */
+    fun itemsAt(now: Long, language: String): List<ServiceRowItem>? {
+        val isGood = version == NETFLIX_TOP_TEN_VERSION && (titles.isNotEmpty() || places.isNotEmpty()) &&
+            language == this.language && now - readAt in 0 until NETFLIX_TOP_TEN_AGE_MS
+        return if (isGood) titles.map(KeptNetflixTitle::toItem) else null
+    }
 }
 
 @Serializable
@@ -155,12 +261,25 @@ internal object NetflixTopTenStore {
         NetflixTopTenStorage.savePayload(mediaType.value, json.encodeToString(KeptNetflixTopTen.serializer(), list))
 }
 
+/** 1: without the places that have no certain title. */
+internal const val NETFLIX_TOP_TEN_VERSION = 2
+
 internal const val NETFLIX_TOP_TEN_AGE_MS = 24L * 60L * 60L * 1000L
 
 private const val TITLE_CELL = "data-uia=\"top10-table-row-title\""
 private const val MIN_ENTRIES = 5
 private const val MAX_ENTRIES = 10
+private const val VIDEO_DATA = "top10Video"
+
+/** An object has about 350 characters, most of them the description. */
+private const val VIDEO_DATA_LENGTH = 4_000
+private val FILM_YEARS = 1880..2100
+private val QUOTE_SIGNS = listOf("\"", "x22", "u0022", "&quot;")
+private val SCRIPT_ESCAPE = Regex("""\\+(?:x([0-9a-fA-F]{2})|u([0-9a-fA-F]{4})|(.))""")
+private val OWNER = Regex("""\S.*?(?:'s|s')\s+(\S.*)""", RegexOption.IGNORE_CASE)
 private val RANK = Regex("""<span\b[^>]*\bclass="[^"]*\brank\b[^"]*"[^>]*>\s*(\d{1,2})\s*</span>""")
+private val PICTURE = Regex("""<img\b[^>]*\bsrc="([^"]*)"""")
+private const val PICTURE_HOST = "nflximg.net"
 private val TAG = Regex("<[^>]*>")
 private val SEASON = Regex(""":\s*Season\s+(\d+)\s*$""", RegexOption.IGNORE_CASE)
 private val LIMITED_SERIES = Regex(""":\s*Limited Series\s*$""", RegexOption.IGNORE_CASE)

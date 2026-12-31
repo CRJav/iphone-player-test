@@ -75,4 +75,12 @@ class ServiceLabelsAndTabsTest {
         assertEquals(ServiceRowState.Ready(listOf(film), "Seed"), state(ServiceTab.MOVIES, "because-1"))
         assertEquals(ready(film, show), state(ServiceTab.HOME, "popular"))
     }
+
+    @Test
+    fun aTopTenOfOpenPlacesStaysOnItsTabAndRanksNoTitle() {
+        val open = ServiceRowState.Ready(emptyList(), openPlaces = listOf(NetflixPlace(1, "One")))
+        val page = page("top10-films" to open)
+        assertEquals(open, page.rowsOf(ServiceTab.MOVIES).single { it.row.id == "top10-films" }.state)
+        assertEquals(0, page.topTenRanks().size)
+    }
 }

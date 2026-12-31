@@ -16,6 +16,7 @@ import com.nuvio.app.features.collection.CollectionRepository
 import com.nuvio.app.features.collection.FolderDetailRepository
 import com.nuvio.app.features.collection.FolderDetailScreen
 import com.nuvio.app.features.home.HomeCatalogSection
+import com.nuvio.app.features.search.SearchScreen
 import com.nuvio.app.features.servicepages.LocalSavesToMyList
 import com.nuvio.app.features.servicepages.ServicePageScreen
 import com.nuvio.app.features.servicepages.StreamingService
@@ -27,6 +28,7 @@ import com.nuvio.app.navigation.CollectionsRoute
 import com.nuvio.app.navigation.FolderDetailRoute
 import com.nuvio.app.navigation.NuvioNavigator
 import com.nuvio.app.navigation.PartyRoute
+import com.nuvio.app.navigation.SearchRoute
 import com.nuvio.app.navigation.SettingsPageRoute
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.party_title
@@ -183,6 +185,7 @@ internal fun FolderDestination(
                 covered = covered,
                 onBack = onBack,
                 onLongClick = { onPosterLongClick(PosterActionTarget(preview = it, fromServicePage = true)) },
+                onSearch = { name -> navController.navigate(SearchRoute(query = name)) { launchSingleTop = true } },
                 titlePage = { titleRoute, closeTitle, top ->
                     TitlePage(
                         route = titleRoute,
@@ -209,5 +212,21 @@ internal fun FolderDestination(
         onCatalogClick = onCatalogClick,
         onPosterClick = rememberOpenMeta(navController),
         onPosterLongClick = { meta -> onPosterLongClick(PosterActionTarget(preview = meta)) },
+    )
+}
+
+/** The app's search over the page that asked for [SearchRoute.query]. Its own tab keeps what was typed there. */
+@Composable
+internal fun SearchDestination(
+    route: SearchRoute,
+    navController: NuvioNavigator,
+    onPosterLongClick: (PosterActionTarget) -> Unit,
+) {
+    SearchScreen(
+        modifier = Modifier.fillMaxSize(),
+        onPosterClick = rememberOpenMeta(navController),
+        onPosterLongClick = { meta -> onPosterLongClick(PosterActionTarget(preview = meta)) },
+        initialQuery = route.query,
+        onBack = rememberGuardedPopBackStack(navController, route),
     )
 }

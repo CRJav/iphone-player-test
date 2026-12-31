@@ -284,16 +284,19 @@ private fun NetflixRows(
                             onLongClick = { scope.onLongClick(it.title) },
                         )
                         NetflixCards.TOP_TEN -> ServiceSideRow(
-                            items = ready.items,
+                            items = remember(ready) { ready.entries },
                             gap = 10,
                             onScrolling = { visit.setMoving(row.id, it) },
-                        ) { item ->
-                            ServiceTopTenCard(
-                                item = item,
-                                style = style,
-                                onClick = { scope.onOpen(item.title) },
-                                onLongClick = { scope.onLongClick(item.title) },
-                            )
+                        ) { entry ->
+                            when (entry) {
+                                is ServiceRowItem -> ServiceTopTenCard(
+                                    item = entry,
+                                    style = style,
+                                    onClick = { scope.onOpen(entry.title) },
+                                    onLongClick = { scope.onLongClick(entry.title) },
+                                )
+                                is NetflixPlace -> ServiceOpenPlaceCard(entry, style, onClick = { scope.onSearch(entry.name) })
+                            }
                         }
                         NetflixCards.CONTINUE -> ServiceSideRow(
                             items = ready.items,

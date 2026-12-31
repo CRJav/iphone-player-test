@@ -1,5 +1,6 @@
 package com.nuvio.app.features.servicepages
 
+import androidx.compose.foundation.lazy.LazyListItemInfo
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -17,12 +18,19 @@ import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.structuralEqualityPolicy
+import com.nuvio.app.core.build.AppFeaturePolicy
 import com.nuvio.app.core.ui.WatchTrailer
+import com.nuvio.app.features.details.youtubePlaybackUrl
 import com.nuvio.app.features.home.MetaPreview
 import com.nuvio.app.features.home.stableKey
 import com.nuvio.app.features.trailer.AutoTrailer
+import com.nuvio.app.features.trailer.AutoTrailers
+import com.nuvio.app.features.trailer.TrailerRequest
+import com.nuvio.app.features.trailer.TrailerTitle
 import com.nuvio.app.features.trailer.rememberAutoTrailer
+import com.nuvio.app.features.trailer.rememberMayPlayTrailer
 import kotlin.math.roundToInt
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 
@@ -236,13 +244,24 @@ internal fun ChooseServicePreview(
             val layout = listState.layoutInfo
             previewKey(
                 candidates = layout.visibleItemsInfo.filter { it.size > 0 && latestTitleOf(it.key) != null }
-                    .map { PreviewCandidate(it.key as String, it.offset, it.size) },
+                    .map { it.asCandidate() },
                 viewportStart = layout.viewportStartOffset,
                 viewportEnd = layout.viewportEndOffset,
                 isScrolling = false,
+                top = topEnd(
+                    first = layout.visibleItemsInfo.firstOrNull()?.takeIf { it.index == 0 }?.asCandidate(),
+                    padding = layout.beforeContentPadding,
+                    viewportStart = layout.viewportStartOffset,
+                ),
+                bottom = bottomEnd(
+                    last = layout.visibleItemsInfo.lastOrNull()?.takeIf { it.index == layout.totalItemsCount - 1 }?.asCandidate(),
+                    padding = layout.afterContentPadding,
+                    viewportEnd = layout.viewportEndOffset,
+                ),
             )
         }
     }
+    val service by remember(data) { derivedStateOf { data.page.service } }
     val itemKey = chosen
     val title = itemKey?.let(titleOf)
     val key = title?.let { "$itemKey:${it.stableKey()}" }
@@ -256,14 +275,67 @@ internal fun ChooseServicePreview(
     }
     val trailer = rememberAutoTrailer(
         key = "service:$key",
-        trailer = title?.let { data.detailsOf(it) }?.trailer,
+        page = service.title,
+        request = title?.let { shown ->
+            data.detailsOf(shown)?.let { TrailerRequest(it.trailers, TrailerTitle(shown.name, it.originalName, it.year, service.title)) }
+        },
         played = played,
+        stillMs = TRAILER_STILL_MILLIS,
         onScreen = { itemKey != null && chosen == itemKey },
     )
+    LookUpTrailersAhead(data, listState, allowed, isRowMoving, titleOf, chosen = { chosen })
     // Not in an effect: that would show and end every trailer a frame later.
     preview.set(itemKey.takeIf { title != null }, trailer)
     WatchTrailer { trailer.source != null }
 }
 
+/**
+ * While the page stands still, looks up where the trailers of the titles on the screen are, the [chosen] item's first, so
+ * that one starts sooner when its turn comes. Under the conditions of playing, and nothing begins while something moves.
+ */
+@Composable
+private fun LookUpTrailersAhead(
+    data: ServicePageData,
+    listState: LazyListState,
+    allowed: () -> Boolean,
+    isRowMoving: () -> Boolean,
+    titleOf: (itemKey: Any) -> MetaPreview?,
+    chosen: () -> String?,
+) {
+    if (!AutoTrailers.available || !AppFeaturePolicy.youTubeTrailerPlaybackEnabled) return
+    val mayPlay by rememberUpdatedState(rememberMayPlayTrailer(allowed))
+    val latestIsRowMoving by rememberUpdatedState(isRowMoving)
+    val latestTitleOf by rememberUpdatedState(titleOf)
+    val latestChosen by rememberUpdatedState(chosen)
+    LaunchedEffect(data, listState) {
+        fun isStill() = !listState.isScrollInProgress && !latestIsRowMoving()
+        fun videoUrls(): List<String> {
+            val items = listOfNotNull(latestChosen()) + listState.layoutInfo.visibleItemsInfo.filter { it.size > 0 }.map { it.key }
+            return items.distinct().mapNotNull { itemKey ->
+                val trailer = latestTitleOf(itemKey)?.serviceTitleKey()?.let { data.details[it] }?.trailer
+                trailer?.takeIf { it.url.isNullOrBlank() }?.youtubePlaybackUrl()
+            }.distinct()
+        }
+        snapshotFlow { mayPlay() }.collectLatest { may ->
+            if (!may) return@collectLatest
+            // What is under way ends with this scope: not by a scroll, but with the page or when playing isn't allowed.
+            coroutineScope {
+                snapshotFlow { isStill() }.collectLatest { still ->
+                    if (!still) return@collectLatest
+                    delay(CARD_STILL_MILLIS)
+                    snapshotFlow { videoUrls() }.collectLatest { videoUrls ->
+                        AutoTrailers.addresses.lookAhead(videoUrls, running = this@coroutineScope) { mayPlay() && isStill() }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun LazyListItemInfo.asCandidate() = PreviewCandidate(key.toString(), offset, size)
+
 private const val CARD_STILL_MILLIS = 250L
 private const val TOP_STILL_MILLIS = 250L
+
+/** Home and the title page wait longer: there the user hasn't just come to rest on a card. */
+private const val TRAILER_STILL_MILLIS = 300L

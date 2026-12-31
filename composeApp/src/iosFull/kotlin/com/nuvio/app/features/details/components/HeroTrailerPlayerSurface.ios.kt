@@ -28,6 +28,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
 import platform.AVFAudio.AVAudioSessionInterruptionNotification
 import platform.AVFAudio.AVAudioSessionSilenceSecondaryAudioHintNotification
 import platform.AVFoundation.*
@@ -44,6 +45,9 @@ import kotlin.coroutines.resume
 
 private const val POLL_MS = 100L
 private const val FIRST_PICTURE_LIMIT_MS = 15_000L
+
+/** YouTube breaks separate files off, and then the item only waits. Once for opening them and once for the picture. */
+private const val JOINED_LIMIT_MS = 4_000L
 private const val STALL_LIMIT_MS = 10_000L
 
 /**
@@ -213,6 +217,7 @@ private class IosTrailerPlayer(
     }
 
     private suspend fun watch(item: AVPlayerItem) {
+        val firstPictureLimitMs = if (sourceAudioUrl == null) FIRST_PICTURE_LIMIT_MS else JOINED_LIMIT_MS
         var ready = false
         var waitedMs = 0L
         while (!stopped) {
@@ -230,7 +235,7 @@ private class IosTrailerPlayer(
                 else -> waitedMs += POLL_MS
             }
             if (ready && waitedMs >= STALL_LIMIT_MS) return end()
-            if (!ready && waitedMs >= FIRST_PICTURE_LIMIT_MS) return fail()
+            if (!ready && waitedMs >= firstPictureLimitMs) return fail()
             delay(POLL_MS)
         }
     }
@@ -239,7 +244,9 @@ private class IosTrailerPlayer(
         val pictureUrl = NSURL.URLWithString(sourceUrl) ?: return null
         if (sourceAudioUrl == null) return AVPlayerItem.playerItemWithURL(pictureUrl)
         val soundUrl = NSURL.URLWithString(sourceAudioUrl) ?: return null
-        return joinedItem(AVURLAsset.URLAssetWithURL(pictureUrl, null), AVURLAsset.URLAssetWithURL(soundUrl, null))
+        return withTimeoutOrNull(JOINED_LIMIT_MS) {
+            joinedItem(AVURLAsset.URLAssetWithURL(pictureUrl, null), AVURLAsset.URLAssetWithURL(soundUrl, null))
+        }
     }
 
     /** Picture and sound that come as two files, as one item. */
@@ -257,7 +264,8 @@ private class IosTrailerPlayer(
         return AVPlayerItem.playerItemWithAsset(joined)
     }
 
-    private suspend fun AVURLAsset.awaitTracks() = suspendCancellableCoroutine { continuation ->
+    private suspend fun AVURLAsset.awaitTracks() = suspendCancellableCoroutine<Unit> { continuation ->
+        continuation.invokeOnCancellation { cancelLoading() }
         loadValuesAsynchronouslyForKeys(listOf("tracks", "duration")) { continuation.resume(Unit) }
     }
 
