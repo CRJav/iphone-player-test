@@ -2,7 +2,9 @@ package com.nuvio.app.features.servicepages
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class PreviewChoiceTest {
     private fun choose(vararg rows: PreviewCandidate, start: Int = 0, end: Int = 1000, isScrolling: Boolean = false) =
@@ -119,5 +121,114 @@ class PreviewChoiceTest {
         assertEquals(listOf("row"), centersInView(items, 0, 1000))
         assertEquals(listOf("row", "next"), centersInView(items, 0, 1051))
         assertEquals(listOf("top"), centersInView(listOf(PreviewCandidate("top", -290, 580)), 0, 800))
+    }
+
+    private val space = FreeSpace(0, 600)
+
+    private fun picture(item: String, top: Int, bottom: Int) = PagePicture(PictureKey(item, "t"), PicturePlace(top, bottom))
+
+    private fun page(vararg pictures: PagePicture, top: ListEnd? = null, bottom: ListEnd? = null) =
+        PicturePage(pictures.toList(), space, topItem = "top", top = top, bottom = bottom)
+
+    @Test
+    fun onlyThePictureCountsNotTheTextUnderIt() {
+        // The item reaches to 666, its picture to 574.
+        val place = picturePlace(itemOffset = 324, itemSize = 342, inset = 60, height = 190)
+        assertEquals(PicturePlace(384, 574), place)
+        assertTrue(space.showsWhole(PicturePlace(384, 574)))
+        assertNull(picturePlace(324, 0, 60, 190), "a closed row")
+        assertNull(picturePlace(324, 200, 60, 190), "a closing row")
+    }
+
+    @Test
+    fun whatTheBarOrTheBottomCoversIsNotWhole() {
+        assertTrue(space.showsWhole(PicturePlace(-1, 189)))
+        assertFalse(space.showsWhole(PicturePlace(-2, 188)))
+        assertTrue(space.showsWhole(PicturePlace(411, 601)))
+        assertFalse(space.showsWhole(PicturePlace(412, 602)))
+        assertFalse(space.shows(PicturePlace(-190, 0)))
+        assertFalse(space.shows(PicturePlace(600, 790)))
+    }
+
+    @Test
+    fun aPictureHigherThanTheSpaceIsWholeWhenItFillsIt() {
+        assertTrue(space.showsWhole(PicturePlace(-50, 650)))
+        assertFalse(space.showsWhole(PicturePlace(20, 720)))
+    }
+
+    @Test
+    fun aWholePictureComesBeforeANearerCutOne() {
+        // The first is higher and cut, its middle nearer to the middle of the space.
+        assertEquals("b", page(picture("a", -80, 400), picture("b", 405, 595)).best()?.item)
+        assertEquals("a", page(picture("a", -80, 400), picture("b", 460, 650)).best()?.item)
+        assertNull(page(picture("a", -200, 0), picture("b", 600, 800)).best())
+        assertEquals("a", page(picture("b", 350, 450), picture("a", 150, 250)).best()?.item, "the upper one of two")
+    }
+
+    @Test
+    fun atTheVeryTopTheLargeCardGoesFirst() {
+        val top = ListEnd(0, 500)
+        val pictures = arrayOf(picture("top", 4, 484), picture("a", 300, 490))
+        assertEquals("top", page(*pictures, top = top).best()?.item)
+        assertEquals("a", page(*pictures, top = top).best(skip = setOf(PictureKey("top", "t")))?.item)
+        assertEquals("top", page(picture("top", 4, 700), picture("a", 300, 490), top = top).best()?.item, "also when it is cut")
+    }
+
+    @Test
+    fun theNextOneIsWholeOrHasItsMiddleInTheSpace() {
+        val first = setOf(PictureKey("a", "t"))
+        assertEquals("c", page(picture("a", 200, 390), picture("b", -80, 110), picture("c", 405, 595)).best(first, asNext = true)?.item)
+        assertEquals("b", page(picture("a", 200, 390), picture("b", 460, 650)).best(first, asNext = true)?.item)
+        assertNull(page(picture("a", 200, 390), picture("b", 560, 750)).best(first, asNext = true))
+        assertEquals("b", page(picture("a", 200, 390), picture("b", 560, 750)).best(first)?.item)
+    }
+
+    private class Item(val key: String, val size: Int, val inset: Int = 60, val picture: Int = 190)
+
+    /** Like [chosenOnTheWay], for the pictures of Netflix's page: whose turn it is at each scroll position. */
+    private fun pictureTurns(items: List<Item>, height: Int, skip: Set<PictureKey> = emptySet()): List<String> {
+        val bar = 140
+        val below = 130
+        val end = height - bar
+        val furthest = (items.sumOf { it.size } + bar + below - height).coerceAtLeast(0)
+        return turns(
+            (0..furthest).mapNotNull { scrolled ->
+                var offset = -scrolled
+                val places = items.map { item -> PreviewCandidate(item.key, offset, item.size).also { offset += item.size } }
+                val seen = places.indices.filter { places[it].offset < end && places[it].offset + places[it].size > -bar }
+                PicturePage(
+                    pictures = seen.filter { items[it].picture > 0 }.mapNotNull { i ->
+                        picturePlace(places[i].offset, places[i].size, items[i].inset, items[i].picture)
+                            ?.let { PagePicture(PictureKey(items[i].key, "t"), it) }
+                    },
+                    space = FreeSpace(0, end - 80),
+                    topItem = "top",
+                    top = topEnd(places.first().takeIf { 0 in seen }, bar, -bar),
+                    bottom = bottomEnd(places.last().takeIf { places.lastIndex in seen }, below, end),
+                ).best(skip)?.item
+            },
+        )
+    }
+
+    @Test
+    fun everyPictureGetsItsTurnAlsoOnATallScreen() {
+        val card = Item("top", 488, inset = 4, picture = 480)
+        fun wide(key: String) = Item(key, 346)
+        fun posters(key: String) = Item(key, 260, picture = 0)
+        val lists = listOf(
+            listOf(card) + ('a'..'g').map { wide("$it") },
+            listOf(card, posters("-1"), wide("a"), posters("-2"), wide("b"), wide("c"), wide("d"), posters("-3")),
+            listOf(Item("-none", 0, picture = 0)) + ('a'..'f').map { wide("$it") },
+            listOf(card, wide("a"), wide("b")),
+        )
+        for (items in lists) {
+            val playing = items.filter { it.picture > 0 }.map { it.key }
+            for (height in listOf(400, 667, 852, 956, 1366)) {
+                assertEquals(playing, pictureTurns(items, height), "$playing in $height")
+                // The large card has no trailer.
+                assertEquals(playing - "top", pictureTurns(items, height, setOf(PictureKey("top", "t"))), "$playing in $height")
+            }
+        }
+        assertEquals(listOf("top") + ('a'..'g').map { "$it" }, pictureTurns(lists.first(), 2400))
     }
 }

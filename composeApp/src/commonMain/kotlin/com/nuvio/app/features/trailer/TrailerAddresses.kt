@@ -81,6 +81,12 @@ internal class TrailerAddresses(
         }
     }
 
+    /** Whether there is something to play for [videoUrl] without asking anyone. Starts nothing. */
+    fun isKnown(videoUrl: String): Boolean = synchronized(lock) {
+        val lookup = usable(videoUrl)?.lookup
+        lookup?.playlist != null || lookup?.files != null
+    }
+
     /**
      * [address] could not be played. A playlist is looked up anew the next time. Files are not offered again while the
      * answer is kept: a new lookup would only bring the same ones under another address.

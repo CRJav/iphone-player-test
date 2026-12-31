@@ -192,7 +192,7 @@ internal fun RequestTopDetails(scope: ServicePageScope, wanted: () -> List<MetaP
 
 /**
  * The one preview of a page: the item of the list it belongs to, null when there is none now, and its trailer.
- * [ChooseServicePreview] fills it.
+ * [ChooseServicePreview] fills it, on Netflix's page [ChooseNetflixPreview].
  */
 @Stable
 internal class ServicePreview {
@@ -294,7 +294,7 @@ internal fun ChooseServicePreview(
  * that one starts sooner when its turn comes. Under the conditions of playing, and nothing begins while something moves.
  */
 @Composable
-private fun LookUpTrailersAhead(
+internal fun LookUpTrailersAhead(
     data: ServicePageData,
     listState: LazyListState,
     allowed: () -> Boolean,
@@ -332,10 +332,10 @@ private fun LookUpTrailersAhead(
     }
 }
 
-private fun LazyListItemInfo.asCandidate() = PreviewCandidate(key.toString(), offset, size)
+internal fun LazyListItemInfo.asCandidate() = PreviewCandidate(key.toString(), offset, size)
 
 private const val CARD_STILL_MILLIS = 250L
 private const val TOP_STILL_MILLIS = 250L
 
 /** Home and the title page wait longer: there the user hasn't just come to rest on a card. */
-private const val TRAILER_STILL_MILLIS = 300L
+internal const val TRAILER_STILL_MILLIS = 300L

@@ -1,0 +1,217 @@
+package com.nuvio.app.features.servicepages
+
+import androidx.compose.foundation.lazy.LazyListItemInfo
+import androidx.compose.foundation.lazy.LazyListLayoutInfo
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.nuvio.app.core.ui.WatchTrailer
+import com.nuvio.app.core.ui.nuvioSafeBottomPadding
+import com.nuvio.app.features.home.MetaPreview
+import com.nuvio.app.features.home.stableKey
+import com.nuvio.app.features.trailer.AutoTrailer
+import com.nuvio.app.features.trailer.AutoTrailers
+import com.nuvio.app.features.trailer.TrailerRequest
+import com.nuvio.app.features.trailer.TrailerTitle
+import com.nuvio.app.features.trailer.rememberAutoTrailer
+import com.nuvio.app.features.trailer.rememberMayPlayTrailer
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.first
+
+/** Where the pictures are in their items and what covers the list's bottom, in px. */
+private data class PictureInsets(
+    val topItem: String,
+    val top: Int,
+    val topHeight: Int,
+    val wide: Int,
+    val wideHeight: Int,
+    val covered: Int,
+) {
+    fun placeOf(item: LazyListItemInfo): PicturePlace? =
+        if (item.key == topItem) {
+            picturePlace(item.offset, item.size, top, topHeight)
+        } else {
+            picturePlace(item.offset, item.size, wide, wideHeight)
+        }
+
+    fun freeSpace(layout: LazyListLayoutInfo) = FreeSpace(
+        top = layout.viewportStartOffset + layout.beforeContentPadding,
+        bottom = layout.viewportEndOffset - covered,
+    )
+}
+
+/** The trailer of [choice] as the page was composed last. */
+private data class ChosenTrailer(val choice: PictureChoice?, val trailer: AutoTrailer, val hasRequest: Boolean) {
+    fun progress(preview: ServicePreview): TrailerProgress {
+        val isOnPage = choice != null && preview.of(choice.key.item) === trailer
+        return TrailerProgress(choice, trailerStep(trailer, isOnPage, hasRequest))
+    }
+}
+
+private sealed interface PageMotion {
+    /** The list or a row with a wide card. */
+    data object Moves : PageMotion
+
+    /** Only a row that plays nothing. */
+    data object Waits : PageMotion
+    data class Rests(val page: PicturePage, val progress: TrailerProgress) : PageMotion
+}
+
+/**
+ * Netflix's own [ChooseServicePreview]: [PictureTurn] says whose turn it is, by where the pictures are. [topItem] is the
+ * item of the large card, [topHeight] the height of its picture; the other items with a title are [wideRows].
+ */
+@Composable
+internal fun ChooseNetflixPreview(
+    preview: ServicePreview,
+    data: ServicePageData,
+    listState: LazyListState,
+    topItem: String,
+    topHeight: Dp,
+    wideRows: Map<String, WideRowState>,
+    allowed: () -> Boolean,
+    isRowMoving: () -> Boolean,
+    titleOf: (itemKey: Any) -> MetaPreview?,
+) {
+    val latestData by rememberUpdatedState(data)
+    val latestWideRows by rememberUpdatedState(wideRows)
+    val latestAllowed by rememberUpdatedState(allowed)
+    val latestIsRowMoving by rememberUpdatedState(isRowMoving)
+    val latestTitleOf by rememberUpdatedState(titleOf)
+    val covered = nuvioSafeBottomPadding()
+    val insets by rememberUpdatedState(
+        with(LocalDensity.current) {
+            PictureInsets(
+                topItem = topItem,
+                top = CARD_MARGIN.roundToPx(),
+                topHeight = topHeight.roundToPx(),
+                wide = SERVICE_ROW_TITLE_HEIGHT.roundToPx() + CARD_MARGIN.roundToPx(),
+                wideHeight = WIDE_ROW_CARD_HEIGHT.dp.roundToPx(),
+                covered = covered.roundToPx(),
+            )
+        },
+    )
+    val turn = remember(listState) { PictureTurn() }
+    val choice = turn.choice
+
+    fun titleAt(key: PictureKey): MetaPreview? = latestTitleOf(key.item)?.takeIf { it.stableKey() == key.title }
+
+    fun page(): PicturePage {
+        val layout = listState.layoutInfo
+        val items = layout.visibleItemsInfo
+        return PicturePage(
+            pictures = items.mapNotNull { item ->
+                val title = latestTitleOf(item.key) ?: return@mapNotNull null
+                insets.placeOf(item)?.let { PagePicture(PictureKey(item.key.toString(), title.stableKey()), it) }
+            },
+            space = insets.freeSpace(layout),
+            topItem = insets.topItem,
+            top = topEnd(
+                first = items.firstOrNull()?.takeIf { it.index == 0 }?.asCandidate(),
+                padding = layout.beforeContentPadding,
+                viewportStart = layout.viewportStartOffset,
+            ),
+            bottom = bottomEnd(
+                last = items.lastOrNull()?.takeIf { it.index == layout.totalItemsCount - 1 }?.asCandidate(),
+                padding = layout.afterContentPadding,
+                viewportEnd = layout.viewportEndOffset,
+            ),
+        )
+    }
+
+    fun isPlaced(itemKey: String, inSpace: FreeSpace.(PicturePlace) -> Boolean): Boolean {
+        val layout = listState.layoutInfo
+        val place = layout.visibleItemsInfo.firstOrNull { it.key == itemKey }?.let { insets.placeOf(it) }
+        return place != null && insets.freeSpace(layout).inSpace(place)
+    }
+
+    val service by remember(data) { derivedStateOf { data.page.service } }
+    // Null when another title has come into its place.
+    val title by remember(turn, choice) { derivedStateOf { choice?.let { titleAt(it.key) } } }
+    val request = title?.let { shown ->
+        data.detailsOf(shown)?.let { details ->
+            if (choice?.isNext == true) {
+                // Its first trailer or nothing: no search.
+                TrailerRequest(details.trailers.take(1))
+            } else {
+                TrailerRequest(details.trailers, TrailerTitle(shown.name, details.originalName, details.year, service.title))
+            }
+        }
+    }
+    // The page's own part of whether it may play. Not from the layout: this is asked together with the VPN.
+    val isOnPage = { choice != null && preview.of(choice.key.item) != null }
+    val trailer = rememberAutoTrailer(
+        key = "service:${choice?.key}",
+        page = service.title,
+        request = request,
+        // Of this turn alone, so what comes late from another one changes nothing here.
+        played = remember(turn, choice) { mutableStateOf(choice?.isOver == true) },
+        // The page has been still for long enough when the turn passes on.
+        stillMs = if (choice?.isNext == true) 0L else TRAILER_STILL_MILLIS,
+        onScreen = isOnPage,
+    )
+    val mayShow by remember(turn, choice, trailer) {
+        derivedStateOf {
+            choice != null && title != null && latestAllowed() && (
+                // Without a movement it can leave the screen too: the phone is turned, or a row opens above it.
+                !listState.isScrollInProgress && !latestIsRowMoving() && isPlaced(choice.key.item) { shows(it) } ||
+                    goesOnWhileMoving(
+                        isShowing = trailer.showing,
+                        isOwnRowMoving = { latestWideRows[choice.key.item]?.isScrollInProgress == true },
+                        isListMoving = { listState.isScrollInProgress },
+                        isWhole = { isPlaced(choice.key.item) { showsWhole(it) } },
+                    )
+                )
+        }
+    }
+    // Not in an effect: that would show and end every trailer a frame later.
+    preview.set(choice?.key?.item.takeIf { mayShow }, trailer)
+
+    val chosen by rememberUpdatedState(ChosenTrailer(choice, trailer, hasRequest = request != null))
+    // The turn changes only here and below, never while composing: what is composed depends on it.
+    LaunchedEffect(turn) {
+        snapshotFlow<PageMotion> {
+            when {
+                listState.isScrollInProgress || latestWideRows.values.any { it.isScrollInProgress } -> PageMotion.Moves
+                latestIsRowMoving() -> PageMotion.Waits
+                else -> PageMotion.Rests(page(), chosen.progress(preview))
+            }
+        }.collect { motion ->
+            when (motion) {
+                PageMotion.Moves -> turn.moved()
+                PageMotion.Waits -> Unit
+                is PageMotion.Rests -> turn.rests(motion.page, motion.progress)
+            }
+        }
+    }
+    if (AutoTrailers.available) {
+        val mayPlay by rememberUpdatedState(rememberMayPlayTrailer(isOnPage))
+        LaunchedEffect(turn, trailer) {
+            if (choice == null || choice.isNext || choice.isOver) return@LaunchedEffect
+            snapshotFlow { mayPlay() && !trailer.over }.collectLatest { isWaiting ->
+                if (!isWaiting) return@collectLatest
+                passOnWhenSlow(awaitAddress = { snapshotFlow { trailer.source != null }.first { it } }) {
+                    !listState.isScrollInProgress && !latestIsRowMoving() &&
+                        turn.passOn(choice, page(), chosen.progress(preview)) { next ->
+                            titleAt(next)?.serviceTitleKey()?.let { latestData.details[it] }?.trailer
+                                ?.let { AutoTrailers.isKnown(it) } == true
+                        }
+                }
+            }
+        }
+    }
+    LookUpTrailersAhead(data, listState, allowed, isRowMoving, titleOf, chosen = { turn.choice?.key?.item })
+    WatchTrailer { trailer.source != null }
+}
+
+/** Above and below every card that plays. */
+private val CARD_MARGIN = 4.dp

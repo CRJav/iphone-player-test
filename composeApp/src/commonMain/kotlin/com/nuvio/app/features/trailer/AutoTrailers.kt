@@ -2,6 +2,8 @@ package com.nuvio.app.features.trailer
 
 import com.nuvio.app.core.build.AppFeaturePolicy
 import com.nuvio.app.core.build.TrailerPlaybackMode
+import com.nuvio.app.features.details.MetaTrailer
+import com.nuvio.app.features.details.youtubePlaybackUrl
 import kotlin.time.Clock
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -110,4 +112,11 @@ internal object AutoTrailers {
         search = { TrailerPlaybackResolver.searchTrailers(it) },
         mayUseYouTube = AppFeaturePolicy.youTubeTrailerPlaybackEnabled,
     )
+
+    /** Whether [finder] would have an address for [trailer] at once. Starts nothing. */
+    fun isKnown(trailer: MetaTrailer): Boolean {
+        val direct = trailer.url?.takeIf { it.isNotBlank() }
+        if (direct != null) return avPlayerMayOpen(direct)
+        return AppFeaturePolicy.youTubeTrailerPlaybackEnabled && addresses.isKnown(trailer.youtubePlaybackUrl())
+    }
 }

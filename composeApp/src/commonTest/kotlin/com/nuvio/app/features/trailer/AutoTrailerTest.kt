@@ -72,4 +72,38 @@ class AutoTrailerTest {
         assertTrue(trailer.over)
         assertEquals(emptyList(), dropped)
     }
+
+    @Test
+    fun withoutAFirstPictureItHasMissed() {
+        trailer.giveUp()
+        assertTrue(trailer.missed)
+        val other = AutoTrailer(mutableStateOf(false), "x", dropAddress = {})
+        other.start(source)
+        assertFalse(other.missed)
+        other.failed()
+        assertTrue(other.missed)
+    }
+
+    @Test
+    fun stoppedItHasNotMissed() {
+        trailer.start(source)
+        trailer.stop()
+        assertFalse(trailer.missed)
+        trailer.start(source)
+        trailer.ready()
+        trailer.stop()
+        assertFalse(trailer.missed)
+    }
+
+    @Test
+    fun afterItsPictureNothingIsAMiss() {
+        trailer.start(source)
+        trailer.ready()
+        trailer.failed()
+        trailer.giveUp()
+        assertFalse(trailer.missed)
+        val hadItsTurn = AutoTrailer(mutableStateOf(true), "x", dropAddress = {})
+        hadItsTurn.giveUp()
+        assertFalse(hadItsTurn.missed)
+    }
 }

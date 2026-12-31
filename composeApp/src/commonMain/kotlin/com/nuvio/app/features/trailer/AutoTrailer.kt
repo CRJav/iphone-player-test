@@ -70,6 +70,10 @@ internal class AutoTrailer(
     var over by played
         private set
 
+    /** Nothing came before a first picture: not found or not playable. One that was only stopped hasn't missed. */
+    var missed by mutableStateOf(false)
+        private set
+
     fun ready() {
         if (source == null) return
         watch.shows()
@@ -89,6 +93,7 @@ internal class AutoTrailer(
     fun giveUp() {
         if (source != null && !showing) watch.gaveNoPicture()
         close()
+        if (!over) missed = true
         over = true
     }
 

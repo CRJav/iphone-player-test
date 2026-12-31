@@ -242,4 +242,33 @@ class TrailerAddressesTest {
         assertEquals(time + ADDRESS_UNSURE_MS, unsure.keepUntil(time))
         assertEquals(end - ADDRESS_REST_MS, unsure.keepUntil(late))
     }
+
+    @Test
+    fun askingWhetherAnAddressIsKnownStartsNothing() = runTest {
+        val addresses = addresses()
+        assertFalse(addresses.isKnown("a"))
+        runCurrent()
+        assertEquals(emptyList(), asked)
+
+        hold("a", "files", "none")
+        val waiter = async { addresses.find("a") }
+        runCurrent()
+        assertFalse(addresses.isKnown("a"), "still under way")
+        gates.getValue("a").complete(playlist("hls:a"))
+        waiter.await()
+        assertTrue(addresses.isKnown("a"))
+        gates.getValue("files").complete(onlyFiles("file:a"))
+        gates.getValue("none").complete(TrailerLookup(isCertain = true))
+        addresses.find("files")
+        addresses.find("none")
+        assertTrue(addresses.isKnown("files"))
+        assertFalse(addresses.isKnown("none"))
+
+        network = TrailerNetwork(mobileData = true, lowDataMode = false)
+        assertFalse(addresses.isKnown("a"))
+        network = TrailerNetwork(mobileData = false, lowDataMode = false)
+        time += ADDRESS_KEEP_MS
+        assertFalse(addresses.isKnown("a"))
+        assertEquals(listOf("a", "files", "none"), asked)
+    }
 }
