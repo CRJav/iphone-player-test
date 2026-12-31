@@ -139,12 +139,13 @@ private class IosTrailerPlayer(
             stop(byPlayer)
             onEnded()
         }
+        // Neither a player that is open nor a refused audio session says anything against the address: no error.
         if (turn == null) {
             stopped = true
-            onError()
+            onEnded()
             return
         }
-        if (!IosTrailerAudio.quiet()) return fail()
+        if (!IosTrailerAudio.quiet()) return end()
         HeroTrailerAudioState.sound.trailerStarts(IosTrailerAudio.otherAudioPlaying())
         // A call, or music that takes the sound: never fight for it.
         observe(AVAudioSessionInterruptionNotification) { end() }
@@ -176,6 +177,7 @@ private class IosTrailerPlayer(
         onEnded()
     }
 
+    /** The address can't be played. */
     private fun fail() {
         if (stopped) return
         stop(byPlayer = false)
@@ -184,7 +186,10 @@ private class IosTrailerPlayer(
 
     private suspend fun play() {
         val item = makeItem() ?: return fail()
-        observe(AVPlayerItemDidPlayToEndTimeNotification, item) { end() }
+        observe(AVPlayerItemDidPlayToEndTimeNotification, item) {
+            // At its end without ever a picture: the address is no good.
+            if (layer.readyForDisplay) end() else fail()
+        }
         player.replaceCurrentItemWithPlayerItem(item)
         val sound = HeroTrailerAudioState.sound.sound
         applySound(sound.value)

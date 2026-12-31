@@ -118,8 +118,8 @@ internal fun PreviewSurface(trailer: AutoTrailer?, modifier: Modifier) {
         muted = false,
         modifier = modifier,
         onReady = trailer::ready,
-        onEnded = trailer::end,
-        onError = trailer::end,
+        onEnded = trailer::stop,
+        onError = trailer::failed,
     )
 }
 

@@ -21,11 +21,17 @@ data class SearchUiState(
 )
 
 /**
- * Whether the state that holds the results of [stateQuery] says nothing yet about a screen's [query]. Case doesn't count,
- * as in the repository's request key: "Foo" after "foo" keeps the state of "foo".
+ * Whether the results of [stateQuery] are not those of a screen's [query]. Case doesn't count, as in the repository's
+ * request key: "Foo" after "foo" keeps the state of "foo". Never for an empty [query]: it wants no results.
  */
+internal fun areResultsOfAnotherQuery(query: String, stateQuery: String): Boolean {
+    val wanted = query.trim().lowercase()
+    return wanted.isNotEmpty() && stateQuery.lowercase() != wanted
+}
+
+/** Whether the state that holds the results of [stateQuery] says nothing yet about a screen's [query], which isn't empty. */
 internal fun isStateOfAnotherSearch(query: String, lastRequestedQuery: String?, stateQuery: String): Boolean =
-    lastRequestedQuery != query || stateQuery.lowercase() != query.lowercase()
+    lastRequestedQuery != query || areResultsOfAnotherQuery(query, stateQuery)
 
 enum class DiscoverEmptyStateReason {
     NoActiveAddons,

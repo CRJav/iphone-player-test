@@ -87,7 +87,7 @@ internal class DetailTopState(
 
     /**
      * Null while leaving. While its `source` is there, put a `HeroTrailerPlayerSurface` with it below the picture, with
-     * `playWhenReady = true`, `onReady = trailer::ready` and `trailer::end` for the end and for an error. Fade the
+     * `playWhenReady = true`, `onReady = trailer::ready`, `onEnded = trailer::stop` and `onError = trailer::failed`. Fade the
      * picture out once `showing`. On iOS the video lies behind the canvas and shows through a hole: no layer around the
      * surface may have an alpha of its own, so the picture has 1 minus the trailer's alpha.
      */

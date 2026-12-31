@@ -7,8 +7,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.currentStateAsState
+import com.nuvio.app.core.ui.LocalScreenActive
 import com.nuvio.app.features.collection.CollectionEditorPage
 import com.nuvio.app.features.collection.CollectionEditorScreen
 import com.nuvio.app.features.collection.CollectionManagementScreen
@@ -215,18 +220,24 @@ internal fun FolderDestination(
     )
 }
 
-/** The app's search over the page that asked for [SearchRoute.query]. Its own tab keeps what was typed there. */
+/**
+ * The app's search over the page that asked for [SearchRoute.query]. Its own tab keeps what was typed there. On iOS this page
+ * stays composed while another one covers it, and is not active then.
+ */
 @Composable
 internal fun SearchDestination(
     route: SearchRoute,
     navController: NuvioNavigator,
     onPosterLongClick: (PosterActionTarget) -> Unit,
 ) {
-    SearchScreen(
-        modifier = Modifier.fillMaxSize(),
-        onPosterClick = rememberOpenMeta(navController),
-        onPosterLongClick = { meta -> onPosterLongClick(PosterActionTarget(preview = meta)) },
-        initialQuery = route.query,
-        onBack = rememberGuardedPopBackStack(navController, route),
-    )
+    val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+    CompositionLocalProvider(LocalScreenActive provides lifecycleState.isAtLeast(Lifecycle.State.STARTED)) {
+        SearchScreen(
+            modifier = Modifier.fillMaxSize(),
+            onPosterClick = rememberOpenMeta(navController),
+            onPosterLongClick = { meta -> onPosterLongClick(PosterActionTarget(preview = meta)) },
+            initialQuery = route.query,
+            onBack = rememberGuardedPopBackStack(navController, route),
+        )
+    }
 }

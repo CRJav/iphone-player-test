@@ -326,7 +326,7 @@ internal fun HomeHeroSection(
                         enabled = onItemClick != null,
                         onClickLabel = stringResource(Res.string.home_view_details),
                     ) {
-                        // Not end(): a tap says nothing against the address, which the film page wants next.
+                        // Not failed(): a tap says nothing against the address, which the film page wants next.
                         if (autoTrailer.source != null) autoTrailer.stop()
                         onItemClick?.invoke(currentItem)
                     },
@@ -344,8 +344,8 @@ internal fun HomeHeroSection(
                             Modifier.fillMaxSize()
                         },
                         onReady = autoTrailer::ready,
-                        onEnded = autoTrailer::end,
-                        onError = autoTrailer::end,
+                        onEnded = autoTrailer::stop,
+                        onError = autoTrailer::failed,
                     )
                 }
 
@@ -564,7 +564,7 @@ private suspend fun awaitHeroTurnEnd(films: Int, pagerState: PagerState, trailer
             else -> HomeHeroTrailer.None
         }
         if (turn.isOver(start.elapsedNow().inWholeMilliseconds, phase, swiping = !pagerState.isAtRest)) {
-            if (phase != HomeHeroTrailer.None) current.end()
+            if (phase != HomeHeroTrailer.None) current.giveUp()
             return
         }
         delay(HERO_TRAILER_CHECK_MS)

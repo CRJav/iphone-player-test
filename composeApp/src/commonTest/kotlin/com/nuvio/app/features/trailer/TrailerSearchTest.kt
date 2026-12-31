@@ -94,6 +94,21 @@ class TrailerSearchTest {
     }
 
     @Test
+    fun theNextYearIsNoNamesake() {
+        fun chosen(otherYear: Int) = chooseTrailerVideos(
+            listOf(
+                TrailerVideo("a", "Lion Land Official Trailer", "Someone", 100),
+                TrailerVideo("b", "Lion Land ($otherYear) Official Trailer", "Someone", 100),
+            ),
+            TrailerTitle("Lion Land", year = 2019),
+        ).map { it.id }
+        assertEquals(listOf("a"), chosen(2020))
+        assertEquals(listOf("a"), chosen(2018))
+        assertEquals(emptyList(), chosen(2021))
+        assertEquals(emptyList(), chosen(2017))
+    }
+
+    @Test
     fun aYearInTheNameIsNoNamesake() {
         val video = TrailerVideo("a", "Blade Runner 2049 - Official Trailer", "Someone", 100)
         assertEquals(listOf(video), chooseTrailerVideos(listOf(video), TrailerTitle("Blade Runner 2049", year = 2017)))

@@ -6,6 +6,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlin.math.abs
 
 /** The title a trailer is searched for on YouTube when none of TMDB's can be played. */
 internal data class TrailerTitle(
@@ -87,12 +88,15 @@ internal fun chooseTrailerVideos(videos: List<TrailerVideo>, title: TrailerTitle
         .distinctBy { it.id }
 }
 
-/** Nothing but the year it names is wrong. When the year of [title] isn't known, nothing says which one is the other. */
+/**
+ * Nothing but the year it names is wrong, and by [NAMESAKE_YEARS] or more. When the year of [title] isn't known, nothing says
+ * which one is the other.
+ */
 private fun TrailerVideo.isOfNamesake(title: TrailerTitle): Boolean {
     // One that fits may have a year in its name, such as "Blade Runner 2049".
     if (title.year == null || trailerFit(this, title) != null) return false
     return titleWords(this.title).mapNotNull { word -> word.text.takeIf(YEAR::matches)?.toInt() }
-        .any { year -> year != title.year && trailerFit(this, title.copy(year = year)) != null }
+        .any { year -> abs(year - title.year) >= NAMESAKE_YEARS && trailerFit(this, title.copy(year = year)) != null }
 }
 
 /** How sure it is. A film made anew has the same name and often the same studio, so the year tells more than those. */
@@ -215,6 +219,9 @@ private fun List<TitleWord>.isOtherPart(at: Int): Boolean {
 
 private const val MAX_DEPTH = 24
 private const val MAX_VIDEOS = 30
+
+/** The next year may be the same film: first at a festival, then in the cinemas, or later in the US. */
+private const val NAMESAKE_YEARS = 2 // was 1
 private val TRAILER_SECONDS = 45..240
 private val YEAR = Regex("(?:19|20)[0-9]{2}")
 private val SEASON = Regex("s([0-9]{1,2})(?:e[0-9]{1,3})?")

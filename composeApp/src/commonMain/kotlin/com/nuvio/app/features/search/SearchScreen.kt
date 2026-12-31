@@ -166,7 +166,15 @@ fun SearchScreen(
         SearchRepository.refreshDiscover(addonsUiState.addons)
     }
 
-    ScreenActivityEffect(query, addonRefreshKey, homeCatalogSettingsUiState.hideUnreleasedContent) { screenActive ->
+    // Two search screens share the repository. When the other one used it meanwhile, this one asks again. After its own search
+    // the key changes back, and the repository answers that repeat with what it has.
+    val hasResultsOfAnotherQuery = areResultsOfAnotherQuery(query, uiState.query)
+    ScreenActivityEffect(
+        query,
+        addonRefreshKey,
+        homeCatalogSettingsUiState.hideUnreleasedContent,
+        hasResultsOfAnotherQuery,
+    ) { screenActive ->
         if (!screenActive) return@ScreenActivityEffect
         val normalizedQuery = query.trim()
         if (normalizedQuery.isBlank()) {

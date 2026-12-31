@@ -1381,8 +1381,13 @@ internal fun MetaDetailsScreen(
                             heroTrailerReady = true
                         }
                     }
-                    val onHeroTrailerFinished: () -> Unit = {
-                        if (AutoTrailers.available) autoTrailer.end()
+                    val onHeroTrailerEnded: () -> Unit = {
+                        if (AutoTrailers.available) autoTrailer.stop()
+                        heroTrailerReady = false
+                        heroTrailerFinished = true
+                    }
+                    val onHeroTrailerError: () -> Unit = {
+                        if (AutoTrailers.available) autoTrailer.failed()
                         heroTrailerReady = false
                         heroTrailerFinished = true
                     }
@@ -1436,7 +1441,7 @@ internal fun MetaDetailsScreen(
                                     heroGradientColor = heroGradientColor,
                                     onBackdropLoaded = onBackdropLoaded,
                                     onHeroTrailerReady = onHeroTrailerReady,
-                                    onHeroTrailerFinished = onHeroTrailerFinished,
+                                    onHeroTrailerFinished = onHeroTrailerEnded,
                                 )
                             } else when (backgroundMode) {
                                 MetaScreenBackgroundMode.Normal -> Unit
@@ -1572,8 +1577,8 @@ internal fun MetaDetailsScreen(
                                                 onBackdropLoaded = onBackdropLoaded,
                                                 onHeroTrailerMuteToggle = HeroTrailerAudioState::toggleMuted,
                                                 onHeroTrailerReady = onHeroTrailerReady,
-                                                onHeroTrailerEnded = onHeroTrailerFinished,
-                                                onHeroTrailerError = onHeroTrailerFinished,
+                                                onHeroTrailerEnded = onHeroTrailerEnded,
+                                                onHeroTrailerError = onHeroTrailerError,
                                             )
                                         }
                                     }

@@ -49,6 +49,15 @@ class SearchRequestStateTest {
     }
 
     @Test
+    fun `a screen asks again while the results are of another query`() {
+        assertTrue(areResultsOfAnotherQuery("foo", stateQuery = "bar"))
+        assertTrue(areResultsOfAnotherQuery("foo", stateQuery = ""), "cleared by the other screen")
+        assertFalse(areResultsOfAnotherQuery("foo", stateQuery = "foo"))
+        assertFalse(areResultsOfAnotherQuery(" Foo ", stateQuery = "foo"), "its own search ends the asking")
+        assertFalse(areResultsOfAnotherQuery(" ", stateQuery = "bar"), "an empty field takes nothing from the other screen")
+    }
+
+    @Test
     fun `preferred discover catalog is restored ahead of current fallback`() {
         val fallback = discoverCatalog(key = "fallback", type = "movie")
         val preferred = discoverCatalog(key = "preferred", type = "series")

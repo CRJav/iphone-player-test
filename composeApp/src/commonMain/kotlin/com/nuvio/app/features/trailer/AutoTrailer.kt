@@ -44,10 +44,15 @@ private const val SETTLE_MS = 1_000L
 
 /**
  * One title's trailer that plays by itself. While [source] is there, show `HeroTrailerPlayerSurface` with it and hand its
- * three callbacks to [ready] and [end]; the still picture stays on top until [showing].
+ * three callbacks to [ready], [stop] when it ended and [failed] for an error; the still picture stays on top until [showing].
+ * [dropAddress] forgets an address that could not be played.
  */
 @Stable
-internal class AutoTrailer(played: MutableState<Boolean>, page: String) {
+internal class AutoTrailer(
+    played: MutableState<Boolean>,
+    page: String,
+    private val dropAddress: (address: String) -> Unit = { AutoTrailers.addresses.drop(it) },
+) {
     internal val watch = TrailerWatch(page)
 
     var source by mutableStateOf<TrailerPlaybackSource?>(null)
@@ -73,17 +78,24 @@ internal class AutoTrailer(played: MutableState<Boolean>, page: String) {
         showing = true
     }
 
-    fun end() {
-        source?.takeIf { !showing }?.let {
-            watch.gaveNoPicture()
-            // It may be why.
-            AutoTrailers.addresses.drop(it.videoUrl)
-        }
+    /** The player could not play it. Without a picture its address may be why, so that isn't used again. */
+    fun failed() {
+        val address = source?.takeIf { !showing }?.videoUrl
+        giveUp()
+        address?.let(dropAddress)
+    }
+
+    /** Nothing was found, or it took too long: the page goes on without it. That says nothing against its address. */
+    fun giveUp() {
+        if (source != null && !showing) watch.gaveNoPicture()
         close()
         over = true
     }
 
-    /** Something no longer allows it. Before its first picture it has not had its turn: [start] works again. */
+    /**
+     * It ended, or something no longer allows it: another trailer, a player, the page. Before its first picture it has not
+     * had its turn: [start] works again.
+     */
     internal fun stop() {
         watch.left()
         if (showing) over = true
@@ -96,7 +108,7 @@ internal class AutoTrailer(played: MutableState<Boolean>, page: String) {
     }
 
     internal fun start(found: TrailerPlaybackSource) {
-        // Ended while it was looked for: the page did not want to wait any longer.
+        // Given up while it was looked for: the page did not want to wait any longer.
         if (!over) source = found
     }
 }
@@ -175,7 +187,7 @@ internal fun rememberAutoTrailer(
                 }
                 if (!mayPlay()) return@collectLatest
                 state.watch.answered(found)
-                if (found.source == null) state.end() else state.start(found.source)
+                if (found.source == null) state.giveUp() else state.start(found.source)
             } finally {
                 state.searching = false
             }

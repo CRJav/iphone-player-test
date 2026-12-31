@@ -9,7 +9,8 @@ import kotlin.test.assertTrue
 
 class AutoTrailerTest {
     private val source = TrailerPlaybackSource("https://example.com/a")
-    private val trailer = AutoTrailer(mutableStateOf(false), "x")
+    private val dropped = mutableListOf<String>()
+    private val trailer = AutoTrailer(mutableStateOf(false), "x", dropAddress = { dropped += it })
 
     @Test
     fun stoppedBeforeItsPictureItMayStartAgain() {
@@ -19,6 +20,7 @@ class AutoTrailerTest {
         assertFalse(trailer.over)
         trailer.start(source)
         assertEquals(source, trailer.source)
+        assertEquals(emptyList(), dropped, "a player or another trailer says nothing against the address")
     }
 
     @Test
@@ -34,10 +36,40 @@ class AutoTrailerTest {
     }
 
     @Test
-    fun endedWhileItWasLookedForItIsOver() {
-        trailer.end()
+    fun givenUpWhileItWasLookedForItIsOver() {
+        trailer.giveUp()
         assertTrue(trailer.over)
         trailer.start(source)
         assertNull(trailer.source)
+    }
+
+    @Test
+    fun givenUpBeforeItsPictureItIsOverAndKeepsItsAddress() {
+        trailer.start(source)
+        trailer.giveUp()
+        assertNull(trailer.source)
+        assertTrue(trailer.over)
+        assertEquals(emptyList(), dropped)
+    }
+
+    @Test
+    fun failedBeforeItsPictureItIsOverAndDropsItsAddress() {
+        trailer.start(source)
+        trailer.failed()
+        assertNull(trailer.source)
+        assertTrue(trailer.over)
+        assertEquals(listOf(source.videoUrl), dropped)
+        trailer.failed()
+        assertEquals(1, dropped.size)
+    }
+
+    @Test
+    fun failedAfterItsPictureItKeepsItsAddress() {
+        trailer.start(source)
+        trailer.ready()
+        trailer.failed()
+        assertFalse(trailer.showing)
+        assertTrue(trailer.over)
+        assertEquals(emptyList(), dropped)
     }
 }
