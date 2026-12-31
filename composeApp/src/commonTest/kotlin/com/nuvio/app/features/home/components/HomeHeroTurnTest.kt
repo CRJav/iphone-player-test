@@ -24,12 +24,28 @@ class HomeHeroTurnTest {
     }
 
     @Test
-    fun `waits for the lookup up to the limit`() {
+    fun `waits for the lookup but stays fifteen seconds in all at most`() {
         turn.stays(0, None)
         turn.stays(3_000, Coming)
         turn.stays(8_000, Coming)
-        turn.stays(12_999, Coming)
-        turn.movesOn(13_000, Coming)
+        turn.stays(14_999, Coming)
+        turn.movesOn(15_000, Coming)
+    }
+
+    @Test
+    fun `a long lookup that finds nothing moves on at once`() {
+        turn.stays(100, Coming)
+        turn.stays(11_900, Coming)
+        turn.movesOn(12_000, None)
+    }
+
+    @Test
+    fun `a swipe that ends the lookup gives the film its full time again`() {
+        turn.stays(100, Coming)
+        turn.stays(12_000, None, swiping = true)
+        turn.stays(13_000, Coming)
+        turn.stays(26_999, Coming)
+        turn.movesOn(27_000, Coming)
     }
 
     @Test

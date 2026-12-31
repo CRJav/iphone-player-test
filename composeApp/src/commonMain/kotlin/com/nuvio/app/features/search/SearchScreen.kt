@@ -197,11 +197,11 @@ fun SearchScreen(
             }
     }
 
-    ScreenActivityEffect(query, lastRequestedQuery, uiState.isLoading, uiState.sections) { screenActive ->
+    ScreenActivityEffect(query, lastRequestedQuery, uiState.query, uiState.isLoading, uiState.sections) { screenActive ->
         if (!screenActive) return@ScreenActivityEffect
         val normalizedQuery = query.trim()
         if (normalizedQuery.isBlank()) return@ScreenActivityEffect
-        if (lastRequestedQuery != normalizedQuery) return@ScreenActivityEffect
+        if (isStateOfAnotherSearch(normalizedQuery, lastRequestedQuery, uiState.query)) return@ScreenActivityEffect
         if (uiState.isLoading || uiState.sections.isEmpty()) return@ScreenActivityEffect
         SearchHistoryRepository.recordSearch(normalizedQuery)
     }
@@ -344,7 +344,8 @@ fun SearchScreen(
                 )
             } else {
                 val normalizedQuery = query.trim()
-                val isWaitingForSearch = normalizedQuery.isNotBlank() && lastRequestedQuery != normalizedQuery
+                val isWaitingForSearch = normalizedQuery.isNotBlank() &&
+                    isStateOfAnotherSearch(normalizedQuery, lastRequestedQuery, uiState.query)
                 liveTvSearchSections(normalizedQuery, liveTvSettings, beforeCatalog = true)
                 when {
                     isWaitingForSearch -> {

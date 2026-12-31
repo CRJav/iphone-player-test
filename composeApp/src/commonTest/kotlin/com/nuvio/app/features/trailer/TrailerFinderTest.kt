@@ -113,6 +113,25 @@ class TrailerFinderTest {
     }
 
     @Test
+    fun aSearchWithoutAnAnswerIsNotNothingToPlay() = runTest {
+        assertEquals("nothing to play", finder().find(listOf(trailer("a"))) { title }.note)
+        videos = null
+        assertEquals("no answer", finder().find(listOf(trailer("a"))) { title }.note)
+
+        videos = listOf(found("s1"))
+        answers["s1"] = TrailerLookup()
+        assertEquals("no answer", find("a").note, "the found video's lookup was unsure")
+        playable("s1")
+        assertEquals("found by search", find("a").note)
+        queries.clear()
+        answers["s1"] = TrailerLookup()
+        assertEquals("no answer", find("a").note, "the remembered one's too")
+        answers["s1"] = TrailerLookup(isCertain = true)
+        assertEquals("nothing to play", find("a").note)
+        assertEquals(emptyList(), queries)
+    }
+
+    @Test
     fun withoutATitleOrYouTubeNothingIsSearchedFor() = runTest {
         assertEquals("nothing to play", finder.find(listOf(trailer("a"))) { null }.note)
         assertNull(finder(mayUseYouTube = false).find(listOf(trailer("a"))) { title }.source)

@@ -87,7 +87,6 @@ import com.nuvio.app.core.ui.heroStretchZoom
 import com.nuvio.app.core.ui.centeredVerticalBarPadding
 import com.nuvio.app.core.ui.withVerticalBar
 import com.nuvio.app.features.details.HeroTrailerAudioState
-import com.nuvio.app.features.details.MetaTrailer
 import com.nuvio.app.features.details.components.HeroTrailerPlayerSurface
 import com.nuvio.app.features.home.MetaPreview
 import com.nuvio.app.features.home.stableKey
@@ -146,7 +145,7 @@ internal data class HomeHeroLayout(
 )
 
 @Composable
-fun HomeHeroSection(
+internal fun HomeHeroSection(
     items: List<MetaPreview>,
     modifier: Modifier = Modifier,
     viewportHeight: Dp? = null,
@@ -157,7 +156,7 @@ fun HomeHeroSection(
     showMdbListRatings: Boolean = false,
     ratingOrder: List<String> = emptyList(),
     /** By the item's stable key. */
-    trailers: Map<String, MetaTrailer> = emptyMap(),
+    trailers: Map<String, TrailerRequest> = emptyMap(),
     /** Which of them had their turn; kept by the page, because this section is gone while it is scrolled out. */
     playedTrailers: MutableMap<String, MutableState<Boolean>> = remember { mutableMapOf() },
     /** Something lies over the page. */
@@ -202,8 +201,7 @@ fun HomeHeroSection(
         // Its own prefix: the film page still plays the trailer that was seen here.
         key = "home:$settledKey",
         page = "Home",
-        // Only the one: Home soon shows the next film.
-        request = trailers[settledKey]?.let { TrailerRequest(listOf(it)) },
+        request = trailers[settledKey],
         played = remember(playedTrailers, settledKey) {
             playedTrailers.getOrPut(settledKey) { mutableStateOf(false) }
         },
@@ -328,7 +326,8 @@ fun HomeHeroSection(
                         enabled = onItemClick != null,
                         onClickLabel = stringResource(Res.string.home_view_details),
                     ) {
-                        if (autoTrailer.source != null) autoTrailer.end()
+                        // Not end(): a tap says nothing against the address, which the film page wants next.
+                        if (autoTrailer.source != null) autoTrailer.stop()
                         onItemClick?.invoke(currentItem)
                     },
             ) {

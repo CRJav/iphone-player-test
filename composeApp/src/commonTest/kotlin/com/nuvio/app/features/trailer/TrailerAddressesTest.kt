@@ -3,6 +3,7 @@ package com.nuvio.app.features.trailer
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
@@ -28,7 +29,10 @@ class TrailerAddressesTest {
     private fun playlist(address: String) =
         TrailerLookup(playlist = TrailerPlaybackSource(videoUrl = address), client = "visionos", isCertain = true)
 
-    private fun TestScope.addresses() = TrailerAddresses(
+    private fun onlyFiles(address: String) =
+        TrailerLookup(files = TrailerPlaybackSource(videoUrl = address), client = "android", isCertain = true)
+
+    private fun TestScope.addresses(beforeAnswer: () -> Unit = {}) = TrailerAddresses(
         scope = CoroutineScope(SupervisorJob() + StandardTestDispatcher(testScheduler)),
         now = { time },
         network = { network },
@@ -36,7 +40,10 @@ class TrailerAddressesTest {
             asked += video
             var isDone = false
             try {
-                (gates[video]?.await() ?: playlist("hls:$video")).also { isDone = true }
+                (gates[video]?.await() ?: playlist("hls:$video")).also {
+                    isDone = true
+                    beforeAnswer()
+                }
             } finally {
                 if (!isDone) cancelled += video
             }
@@ -96,7 +103,62 @@ class TrailerAddressesTest {
     }
 
     @Test
-    fun onlyACertainAnswerIsKept() = runTest {
+    fun anAnswerThatComesAsTheLastOneLeavesIsNotLeftBehind() = runTest {
+        var waiter: Job? = null
+        val addresses = addresses(beforeAnswer = { waiter?.cancel() })
+        waiter = launch { addresses.find("a") }
+        runCurrent()
+        assertEquals(emptyList(), cancelled, "it was answered")
+        waiter = null
+        addresses.find("a")
+        assertEquals(listOf("a", "a"), asked)
+    }
+
+    @Test
+    fun filesThatCouldNotBePlayedAreNotTriedAgain() = runTest {
+        hold("a")
+        gates.getValue("a").complete(onlyFiles("file:a"))
+        val addresses = addresses()
+        assertEquals("file:a", addresses.find("a").lookup.files?.videoUrl)
+        addresses.drop("file:a")
+        assertEquals(TrailerLookup(client = "android", isCertain = true), addresses.find("a").lookup)
+        time += ADDRESS_KEEP_MS - 1
+        addresses.find("a")
+        assertEquals(listOf("a"), asked)
+        time += 1
+        assertEquals("file:a", addresses.find("a").lookup.files?.videoUrl)
+    }
+
+    @Test
+    fun anotherPathForgetsEveryAddress() = runTest {
+        val addresses = addresses()
+        addresses.pathIs("wifi 1")
+        addresses.find("a")
+        addresses.pathIs("wifi 1")
+        addresses.find("a")
+        assertEquals(listOf("a"), asked)
+        addresses.pathIs("wifi 2")
+        addresses.find("a")
+        assertEquals(listOf("a", "a"), asked)
+    }
+
+    @Test
+    fun anAnswerFromTheOldPathIsGivenButNotKept() = runTest {
+        hold("a")
+        val addresses = addresses()
+        addresses.pathIs("wifi 1")
+        val waiter = async { addresses.find("a") }
+        runCurrent()
+        addresses.pathIs("wifi 2")
+        gates.getValue("a").complete(playlist("hls:old"))
+        assertEquals("hls:old", waiter.await().lookup.playlist?.videoUrl)
+        gates.clear()
+        assertEquals("hls:a", addresses.find("a").lookup.playlist?.videoUrl)
+        assertEquals(listOf("a", "a"), asked)
+    }
+
+    @Test
+    fun anUnsureAnswerIsKeptOnlyForAMoment() = runTest {
         val addresses = addresses()
         hold("unsure", "none")
         gates.getValue("unsure").complete(TrailerLookup())
@@ -105,6 +167,13 @@ class TrailerAddressesTest {
             addresses.find("unsure")
             addresses.find("none")
         }
+        assertEquals(listOf("unsure", "none"), asked)
+        time += ADDRESS_UNSURE_MS - 1
+        addresses.find("unsure")
+        assertEquals(listOf("unsure", "none"), asked)
+        time += 1
+        addresses.find("unsure")
+        addresses.find("none")
         assertEquals(listOf("unsure", "none", "unsure"), asked)
     }
 
@@ -169,5 +238,8 @@ class TrailerAddressesTest {
         val late = end - ADDRESS_REST_MS - 1
         assertEquals(end - ADDRESS_REST_MS, lookup.keepUntil(late))
         assertFalse(lookup.keepUntil(end) > end)
+        val unsure = onlyFiles("https://r1.example/videoplayback?expire=1798743385").copy(isCertain = false)
+        assertEquals(time + ADDRESS_UNSURE_MS, unsure.keepUntil(time))
+        assertEquals(end - ADDRESS_REST_MS, unsure.keepUntil(late))
     }
 }

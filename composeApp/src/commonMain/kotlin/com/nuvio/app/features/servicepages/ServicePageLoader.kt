@@ -554,10 +554,9 @@ internal class ServicePageLoader(
         val name = nameWithoutOwner(entry.name) ?: return NetflixMatch()
         val isFromYear = { title: MetaPreview -> title.rawReleaseDate?.take(4)?.toIntOrNull() == year }
         fun List<TmdbNamedTitle>.named() = filter { isSameName(name, it.title.name, it.originalName) }.map { it.title }
-        var named = found.named()
-        if (named.none(isFromYear)) {
-            named = named + (search(load, mediaType, name).await() ?: return NetflixMatch(hasFailed = true)).named()
-        }
+        // Also when the whole name's search has one of the year: the shorter name's may know a second one.
+        val shorter = search(load, mediaType, name).await() ?: return NetflixMatch(hasFailed = true)
+        val named = found.named() + shorter.named()
         val today = source.today()
         // A recent one counts whatever its year, because it leaves the place open.
         val candidates = named.distinctBy { it.id }.filter { isFromYear(it) || hasJustComeOut(it, today) }

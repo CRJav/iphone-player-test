@@ -10,8 +10,9 @@ internal enum class HomeHeroTrailer {
 }
 
 /**
- * How long the top of Home stays on one film. Without a trailer [HERO_AUTO_SCROLL_INTERVAL_MS], as always. It waits for a
- * trailer that is looked up, but not forever, and for one that plays; then the picture is seen again for a moment.
+ * How long the top of Home stays on one film. Without a trailer [HERO_AUTO_SCROLL_INTERVAL_MS], as always. While a trailer
+ * is looked up it stays longer, but no more than [HERO_TRAILER_WAIT_LIMIT_MS] in all; when nothing is found after the usual
+ * time it moves on at once. It also waits for a trailer that plays; then the picture is seen again for a moment.
  */
 internal class HomeHeroTurn(private val films: Int) {
     private var stillSinceMs = 0L
@@ -34,13 +35,13 @@ internal class HomeHeroTurn(private val films: Int) {
         if (films <= 1) return false
         return when (trailer) {
             HomeHeroTrailer.Playing -> false
-            HomeHeroTrailer.Coming -> nowMs - trailerSinceMs >= HERO_TRAILER_WAIT_LIMIT_MS
+            HomeHeroTrailer.Coming -> nowMs - stillSinceMs >= HERO_TRAILER_WAIT_LIMIT_MS
             HomeHeroTrailer.None -> nowMs - stillSinceMs >= HERO_AUTO_SCROLL_INTERVAL_MS &&
                 (!played || nowMs - trailerSinceMs >= HERO_AFTER_TRAILER_MS)
         }
     }
 }
 
-/** From the start of the lookup to the first picture. */
-internal const val HERO_TRAILER_WAIT_LIMIT_MS = 10_000L
+/** From when the film came to rest to the trailer's first picture: as long as all attempts to find one may take. */
+internal const val HERO_TRAILER_WAIT_LIMIT_MS = 15_000L // was 10_000, from the start of the lookup
 internal const val HERO_AFTER_TRAILER_MS = 2_000L

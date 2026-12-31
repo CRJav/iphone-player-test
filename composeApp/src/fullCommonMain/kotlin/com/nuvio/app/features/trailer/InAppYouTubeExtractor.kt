@@ -261,7 +261,7 @@ class InAppYouTubeExtractor {
         }
         // A playlist that can't be read now may be there the next time.
         if (found.manifestUrls.isNotEmpty()) isCertain = false
-        val manifest = bestManifestOf(found.manifestUrls)
+        val manifest = bestManifestOf(found.manifestUrls, withCookies = false)
         val playlist = selectSingleUrlManifest(manifest)?.let { TrailerPlaybackSource(videoUrl = it) }
         if (playlist != null) return TrailerLookup(playlist = playlist, client = manifest?.client, isCertain = true)
 
@@ -460,7 +460,7 @@ class InAppYouTubeExtractor {
             return null
         }
 
-        val bestManifest = bestManifestOf(manifestUrls)
+        val bestManifest = bestManifestOf(manifestUrls, withCookies = true)
         val bestProgressive = pickPreferredVideo(progressive, preferredVideoHeight, preferredVideoCodec)
         if (singleUrl) {
             if (progressiveMp4Only) {
@@ -608,11 +608,11 @@ class InAppYouTubeExtractor {
         }
     }
 
-    private suspend fun bestManifestOf(manifestUrls: List<Triple<String, Int, String>>): ManifestCandidate? {
+    private suspend fun bestManifestOf(manifestUrls: List<Triple<String, Int, String>>, withCookies: Boolean): ManifestCandidate? {
         var bestManifest: ManifestCandidate? = null
         for ((clientKey, priority, manifestUrl) in manifestUrls) {
             try {
-                val variant = parseHlsManifest(manifestUrl) ?: continue
+                val variant = parseHlsManifest(manifestUrl, withCookies) ?: continue
                 val candidate = ManifestCandidate(
                     client = clientKey,
                     priority = priority,
@@ -706,13 +706,14 @@ class InAppYouTubeExtractor {
         return parsed as? JsonObject ?: JsonObject(emptyMap())
     }
 
-    private suspend fun parseHlsManifest(manifestUrl: String): ManifestBestVariant? {
+    private suspend fun parseHlsManifest(manifestUrl: String, withCookies: Boolean): ManifestBestVariant? {
         val response = TrailerExtractionPlatform.performRequest(
             url = manifestUrl,
             method = "GET",
             headers = TrailerExtractionPlatform.defaultHeaders,
             body = null,
             timeoutMillis = TRAILER_REQUEST_TIMEOUT_MS,
+            withCookies = withCookies,
         )
         if (!response.ok) {
             throw IllegalStateException("Failed to fetch HLS manifest (${response.status})")

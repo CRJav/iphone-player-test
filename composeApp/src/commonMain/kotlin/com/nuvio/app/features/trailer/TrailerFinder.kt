@@ -55,31 +55,42 @@ internal class TrailerFinder(
                 }
             }
             val wanted = if (mayUseYouTube) title() else null
-            wanted?.let { searchFor(it, known = trailers.map { trailer -> trailer.youtubePlaybackUrl() }, mayGoOn) }
-                ?.let { return@withTimeoutOrNull it }
+            if (wanted != null) {
+                val result = searchFor(wanted, known = trailers.map { it.youtubePlaybackUrl() }, mayGoOn)
+                if (result.found != null) return@withTimeoutOrNull result.found
+                if (!result.isCertain) isCertain = false
+            }
             TrailerFound(null, note = if (isCertain) "nothing to play" else "no answer")
         }
         return found?.takeIf { it.source != null } ?: files ?: found ?: TrailerFound(null, note = "no answer")
     }
 
-    private suspend fun searchFor(title: TrailerTitle, known: List<String>, mayGoOn: () -> Boolean): TrailerFound? {
-        if (!mayGoOn()) return null
-        if (title in searched) return searched[title]?.let { lookUp(it).playlistAs(BY_SEARCH) }
-        val videos = search(trailerQuery(title)) ?: return null
+    /** [isCertain]: that nothing was [found] is not for want of an answer. */
+    private class SearchResult(val found: TrailerFound?, val isCertain: Boolean)
+
+    private suspend fun searchFor(title: TrailerTitle, known: List<String>, mayGoOn: () -> Boolean): SearchResult {
+        val noAnswer = SearchResult(found = null, isCertain = false)
+        if (!mayGoOn()) return noAnswer
+        if (title in searched) {
+            val videoUrl = searched[title] ?: return SearchResult(found = null, isCertain = true)
+            val address = lookUp(videoUrl)
+            return SearchResult(address.playlistAs(BY_SEARCH), address.lookup.isCertain)
+        }
+        val videos = search(trailerQuery(title)) ?: return noAnswer
         val videoUrls = chooseTrailerVideos(videos, title).map { "https://www.youtube.com/watch?v=${it.id}" }.filter { it !in known }
         var isCertain = true
         for (videoUrl in videoUrls.take(MAX_TRAILERS)) {
-            if (!mayGoOn()) return null
+            if (!mayGoOn()) return noAnswer
             val address = lookUp(videoUrl)
             val found = address.playlistAs(BY_SEARCH)
             if (found != null) {
                 remember(title, videoUrl)
-                return found
+                return SearchResult(found, isCertain = true)
             }
             if (!address.lookup.isCertain) isCertain = false
         }
         if (isCertain) remember(title, null)
-        return null
+        return SearchResult(found = null, isCertain = isCertain)
     }
 
     private fun TrailerAddress.playlistAs(note: String): TrailerFound? =

@@ -16,7 +16,7 @@ internal data class TrailerAddress(val lookup: TrailerLookup, val ahead: Boolean
 /**
  * The trailers' addresses that were looked up lately, by the video's page. One lookup per video: whoever asks while it is
  * under way or kept gets the same one, and it ends when nobody waits for it any more. An address belongs to the network
- * it was found in: YouTube ties it to the IP address. [now] is the clock of the day, in ms.
+ * it was found in: YouTube ties it to the IP address, see also [pathIs]. [now] is the clock of the day, in ms.
  */
 internal class TrailerAddresses(
     private val scope: CoroutineScope,
@@ -27,7 +27,7 @@ internal class TrailerAddresses(
     private class Entry(val network: TrailerNetwork?, val ahead: Boolean, val answer: Deferred<TrailerLookup>) {
         var waiting = 0
 
-        /** These come with the answer. */
+        /** These come with the answer, once it is kept. */
         var lookup: TrailerLookup? = null
         var from = 0L
         var until = 0L
@@ -36,6 +36,7 @@ internal class TrailerAddresses(
     private val lock = SynchronizedObject()
     private val entries = linkedMapOf<String, Entry>()
     private val slots = Semaphore(MAX_AHEAD)
+    private var path: String? = null
 
     suspend fun find(videoUrl: String, ahead: Boolean = false): TrailerAddress {
         val entry = synchronized(lock) {
@@ -45,12 +46,17 @@ internal class TrailerAddresses(
         }
         try {
             val lookup = entry.answer.await()
-            synchronized(lock) { keep(videoUrl, entry, lookup) }
-            return TrailerAddress(lookup, entry.ahead)
+            val kept = synchronized(lock) {
+                keep(videoUrl, entry, lookup)
+                // Without what was dropped since.
+                entry.lookup ?: lookup
+            }
+            return TrailerAddress(kept, entry.ahead)
         } finally {
             synchronized(lock) {
                 entry.waiting--
-                if (entry.waiting == 0 && !entry.answer.isCompleted) {
+                // Also when the answer came while the last one left: nobody has kept it.
+                if (entry.waiting == 0 && entry.lookup == null) {
                     entry.answer.cancel()
                     if (entries[videoUrl] === entry) entries.remove(videoUrl)
                 }
@@ -75,11 +81,29 @@ internal class TrailerAddresses(
         }
     }
 
-    /** [address] could not be played. */
+    /**
+     * [address] could not be played. A playlist is looked up anew the next time. Files are not offered again while the
+     * answer is kept: a new lookup would only bring the same ones under another address.
+     */
     fun drop(address: String) {
         synchronized(lock) {
             val videoUrl = entries.entries.firstOrNull { it.value.lookup?.playlist?.videoUrl == address }?.key
             if (videoUrl != null) entries.remove(videoUrl)
+            entries.values.forEach { entry ->
+                val lookup = entry.lookup
+                if (lookup?.files?.videoUrl == address) entry.lookup = lookup.copy(files = null)
+            }
+        }
+    }
+
+    /**
+     * [path] stands for the phone's way to the internet. Another one means another IP address, also where [network] stays
+     * equal: from one Wi-Fi to the next, or with a VPN. Everything is forgotten then; who waits still gets their answer.
+     */
+    fun pathIs(path: String) {
+        synchronized(lock) {
+            if (path != this.path) entries.clear()
+            this.path = path
         }
     }
 
@@ -126,12 +150,12 @@ internal class TrailerAddresses(
 
 /**
  * YouTube's addresses live for six hours. An hour is enough for a visit, and leaves one that begins to play then its time.
- * What isn't certain is not kept at all.
+ * What isn't certain is kept only for a moment, so that not every stop at a card asks YouTube again.
  */
 internal fun TrailerLookup.keepUntil(now: Long): Long {
-    if (playlist == null && !isCertain) return now
-    val end = (playlist ?: files)?.videoUrl?.let(::addressEnd) ?: return now + ADDRESS_KEEP_MS
-    return minOf(now + ADDRESS_KEEP_MS, end - ADDRESS_REST_MS)
+    val keepMs = if (playlist == null && !isCertain) ADDRESS_UNSURE_MS else ADDRESS_KEEP_MS
+    val end = (playlist ?: files)?.videoUrl?.let(::addressEnd) ?: return now + keepMs
+    return minOf(now + keepMs, end - ADDRESS_REST_MS)
 }
 
 /** When YouTube's [address] stops working, in ms; it says so itself, as ".../expire/1798743385/..." or "expire=...". */
@@ -140,6 +164,7 @@ internal fun addressEnd(address: String): Long? =
 
 private val EXPIRE = Regex("[/?&]expire[/=](\\d{9,11})(?!\\d)")
 internal const val ADDRESS_KEEP_MS = 60 * 60_000L
+internal const val ADDRESS_UNSURE_MS = 2 * 60_000L // was 0
 
 /** Longer than a trailer runs. */
 internal const val ADDRESS_REST_MS = 15 * 60_000L

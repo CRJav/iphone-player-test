@@ -10,13 +10,14 @@ import com.nuvio.app.features.details.MetaDetails
 import com.nuvio.app.features.details.MetaDetailsRepository
 import com.nuvio.app.features.details.MetaExternalRating
 import com.nuvio.app.features.details.MetaScreenSettingsRepository
-import com.nuvio.app.features.details.MetaTrailer
-import com.nuvio.app.features.details.selectHeroTrailer
+import com.nuvio.app.features.details.heroTrailersInOrder
+import com.nuvio.app.features.details.trailerTitle
 import com.nuvio.app.features.mdblist.MdbListMetadataService
 import com.nuvio.app.features.mdblist.MdbListSettings
 import com.nuvio.app.features.mdblist.MdbListSettingsRepository
 import com.nuvio.app.features.tmdb.TmdbSettingsRepository
 import com.nuvio.app.features.trailer.AutoTrailers
+import com.nuvio.app.features.trailer.TrailerRequest
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -37,8 +38,8 @@ internal data class HomeHeroState(
     val showImdbRating: Boolean,
     val showMdbListRatings: Boolean,
     val ratingOrder: List<String> = MdbListMetadataService.PROVIDER_PRIORITY_ORDER,
-    /** The trailers that may play by themselves, by [stableKey]. */
-    val trailers: Map<String, MetaTrailer> = emptyMap(),
+    /** What each film has to offer for a trailer that plays by itself, by [stableKey]. */
+    val trailers: Map<String, TrailerRequest> = emptyMap(),
 )
 
 internal data class HomeHeroMeta(
@@ -179,12 +180,16 @@ internal fun rememberHomeHeroState(items: List<MetaPreview>): HomeHeroState {
     )
 }
 
-/** Chosen as on the film page. */
-private fun heroTrailers(metas: Map<String, HomeHeroMeta>): Map<String, MetaTrailer> = buildMap {
+/** Chosen and searched for as on the film page. Nothing for a film whose details aren't there, or that has neither. */
+internal fun heroTrailers(
+    metas: Map<String, HomeHeroMeta>,
+    mayUseYouTube: Boolean = AppFeaturePolicy.youTubeTrailerPlaybackEnabled,
+): Map<String, TrailerRequest> = buildMap {
     metas.forEach { (key, meta) ->
-        val candidates = meta.details?.trailers.orEmpty()
-            .filter { AppFeaturePolicy.youTubeTrailerPlaybackEnabled || it.url != null }
-        selectHeroTrailer(candidates)?.let { put(key, it) }
+        val details = meta.details ?: return@forEach
+        val trailers = heroTrailersInOrder(details.trailers.filter { mayUseYouTube || it.url != null })
+        val title = if (mayUseYouTube) details.trailerTitle() else null
+        if (trailers.isNotEmpty() || title != null) put(key, TrailerRequest(trailers, title))
     }
 }
 

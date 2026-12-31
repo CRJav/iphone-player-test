@@ -39,6 +39,16 @@ class SearchRequestStateTest {
     }
 
     @Test
+    fun `a screen waits while the state holds the results of another search`() {
+        assertTrue(isStateOfAnotherSearch("foo", lastRequestedQuery = "foo", stateQuery = "bar"))
+        assertTrue(isStateOfAnotherSearch("foo", lastRequestedQuery = "foo", stateQuery = ""))
+        assertTrue(isStateOfAnotherSearch("foo", lastRequestedQuery = null, stateQuery = "foo"))
+        assertTrue(isStateOfAnotherSearch("Foo", lastRequestedQuery = "foo", stateQuery = "foo"))
+        assertFalse(isStateOfAnotherSearch("foo", lastRequestedQuery = "foo", stateQuery = "foo"))
+        assertFalse(isStateOfAnotherSearch("Foo", lastRequestedQuery = "Foo", stateQuery = "foo"), "the state is used again")
+    }
+
+    @Test
     fun `preferred discover catalog is restored ahead of current fallback`() {
         val fallback = discoverCatalog(key = "fallback", type = "movie")
         val preferred = discoverCatalog(key = "preferred", type = "series")
@@ -78,10 +88,11 @@ class SearchRequestStateTest {
 
         try {
             SearchRepository.reset()
-            SearchRepository.search(query = "movie", addons = listOf(pendingAddon))
+            SearchRepository.search(query = " Movie ", addons = listOf(pendingAddon))
             SearchRepository.refreshDiscover(addons = listOf(pendingAddon))
 
             assertTrue(SearchRepository.uiState.value.isLoading)
+            assertEquals("Movie", SearchRepository.uiState.value.query)
             assertEquals(null, SearchRepository.uiState.value.emptyStateReason)
             assertTrue(SearchRepository.discoverUiState.value.isLoading)
             assertEquals(null, SearchRepository.discoverUiState.value.emptyStateReason)
@@ -92,6 +103,7 @@ class SearchRequestStateTest {
             assertFalse(SearchRepository.uiState.value.isLoading)
             assertEquals(SearchEmptyStateReason.RequestFailed, SearchRepository.uiState.value.emptyStateReason)
             assertEquals("Timed out", SearchRepository.uiState.value.errorMessage)
+            assertEquals("movie", SearchRepository.uiState.value.query, "an empty state has its search too")
             assertFalse(SearchRepository.discoverUiState.value.isLoading)
             assertEquals(
                 DiscoverEmptyStateReason.RequestFailed,
@@ -140,6 +152,7 @@ class SearchRequestStateTest {
 
             assertFalse(SearchRepository.uiState.value.isLoading)
             assertEquals(SearchEmptyStateReason.NoSearchCatalogs, SearchRepository.uiState.value.emptyStateReason)
+            assertEquals("movie", SearchRepository.uiState.value.query)
             assertFalse(SearchRepository.discoverUiState.value.isLoading)
             assertEquals(
                 DiscoverEmptyStateReason.NoDiscoverCatalogs,

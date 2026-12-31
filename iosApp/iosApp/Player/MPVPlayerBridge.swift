@@ -2107,9 +2107,14 @@ enum NuvioPlayerRegistration {
         }
         // For trailers that play by themselves. A hotspot is "expensive" too, but it is Wi-Fi.
         NuvioPlayerRegistration.pathMonitor.pathUpdateHandler = { path in
+            // What tells this connection from another Wi-Fi or a VPN. Never logged.
+            var identity: [String] = ["\(path.status)", "\(path.supportsIPv4)", "\(path.supportsIPv6)"]
+            identity += path.availableInterfaces.map { $0.name }
+            identity += path.gateways.map { "\($0)" }
             AutoTrailers_iosKt.setIosTrailerNetwork(
                 mobileData: path.usesInterfaceType(.cellular) || (path.isExpensive && !path.usesInterfaceType(.wifi)),
-                lowDataMode: path.isConstrained
+                lowDataMode: path.isConstrained,
+                path: identity.joined(separator: " ")
             )
         }
         NuvioPlayerRegistration.pathMonitor.start(queue: .main)

@@ -85,7 +85,18 @@ class TrailerSearchTest {
             TrailerVideo("c", "Lion Land (1994) Trailer", "Someone", 100),
             TrailerVideo("d", "Lion Land (2019) Trailer", "Disney", 100),
         )
-        assertEquals(listOf("c", "b", "a"), chooseTrailerVideos(videos, TrailerTitle("Lion Land", year = 1994, service = "Disney+")).map { it.id })
+        val title = TrailerTitle("Lion Land", year = 1994, service = "Disney+")
+        fun chosen(videos: List<TrailerVideo>, title: TrailerTitle) = chooseTrailerVideos(videos, title).map { it.id }
+        assertEquals(listOf("c"), chosen(videos, title), "one without a year may be the namesake's")
+        assertEquals(listOf("c", "b", "a"), chosen(videos.filter { it.id != "d" }, title))
+        assertEquals(listOf("c", "b", "a"), chosen(videos.map { if (it.id == "d") it.copy(seconds = 5_000) else it }, title), "no trailer")
+        assertEquals(listOf("b"), chosen(videos, title.copy(year = null)))
+    }
+
+    @Test
+    fun aYearInTheNameIsNoNamesake() {
+        val video = TrailerVideo("a", "Blade Runner 2049 - Official Trailer", "Someone", 100)
+        assertEquals(listOf(video), chooseTrailerVideos(listOf(video), TrailerTitle("Blade Runner 2049", year = 2017)))
     }
 
     @Test

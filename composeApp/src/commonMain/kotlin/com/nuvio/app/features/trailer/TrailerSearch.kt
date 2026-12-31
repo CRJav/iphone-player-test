@@ -74,12 +74,26 @@ internal fun secondsOf(length: String): Int? {
     return if (parts.size in 2..3) parts.fold(0) { sum, part -> sum * 60 + part } else null
 }
 
-/** Those of [videos] that are surely a trailer of [title], those that name its year first, else in YouTube's order. */
-internal fun chooseTrailerVideos(videos: List<TrailerVideo>, title: TrailerTitle): List<TrailerVideo> =
-    videos.mapNotNull { video -> trailerFit(video, title)?.let { video to it } }
+/**
+ * Those of [videos] that are surely a trailer of [title], those that name its year first, else in YouTube's order. When one
+ * of them belongs to a namesake of another year, one without a year may too: then only those that name the year are left.
+ */
+internal fun chooseTrailerVideos(videos: List<TrailerVideo>, title: TrailerTitle): List<TrailerVideo> {
+    val hasNamesake = videos.any { it.isOfNamesake(title) }
+    return videos.mapNotNull { video -> trailerFit(video, title)?.let { video to it } }
+        .filter { (_, fit) -> !hasNamesake || fit == TrailerFit.WITH_YEAR }
         .sortedBy { (_, fit) -> fit.ordinal }
         .map { (video, _) -> video }
         .distinctBy { it.id }
+}
+
+/** Nothing but the year it names is wrong. When the year of [title] isn't known, nothing says which one is the other. */
+private fun TrailerVideo.isOfNamesake(title: TrailerTitle): Boolean {
+    // One that fits may have a year in its name, such as "Blade Runner 2049".
+    if (title.year == null || trailerFit(this, title) != null) return false
+    return titleWords(this.title).mapNotNull { word -> word.text.takeIf(YEAR::matches)?.toInt() }
+        .any { year -> year != title.year && trailerFit(this, title.copy(year = year)) != null }
+}
 
 /** How sure it is. A film made anew has the same name and often the same studio, so the year tells more than those. */
 internal enum class TrailerFit { WITH_YEAR, WITH_SERVICE, BY_NAME }

@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
+import com.nuvio.app.features.profiles.ProfileRepository
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
@@ -60,7 +61,7 @@ internal class AutoTrailer(played: MutableState<Boolean>, page: String) {
     var searching by mutableStateOf(false)
         internal set
 
-    /** Played, ended, failed or not there: nothing more comes for this title. */
+    /** Seen, ended, failed or not there: nothing more comes for this title. One that was stopped before its picture may come. */
     var over by played
         private set
 
@@ -79,18 +80,19 @@ internal class AutoTrailer(played: MutableState<Boolean>, page: String) {
             AutoTrailers.addresses.drop(it.videoUrl)
         }
         close()
+        over = true
     }
 
-    /** Something no longer allows it. */
+    /** Something no longer allows it. Before its first picture it has not had its turn: [start] works again. */
     internal fun stop() {
         watch.left()
+        if (showing) over = true
         close()
     }
 
     private fun close() {
         source = null
         showing = false
-        over = true
     }
 
     internal fun start(found: TrailerPlaybackSource) {
@@ -101,7 +103,8 @@ internal class AutoTrailer(played: MutableState<Boolean>, page: String) {
 
 /**
  * What [mayPlayTrailer] says now; [onScreen] is the page's own part of it. The answer reads state, but the VPN is no
- * Compose state, so it is to be asked again before and after everything that takes a while.
+ * Compose state, so it is to be asked again before and after everything that takes a while. A switch of the user's profile,
+ * which may switch the VPN on, is state.
  */
 @Composable
 internal fun rememberMayPlayTrailer(onScreen: () -> Boolean): () -> Boolean {
@@ -109,6 +112,7 @@ internal fun rememberMayPlayTrailer(onScreen: () -> Boolean): () -> Boolean {
     val choices by AutoTrailerSettings.choices.collectAsState()
     val network by AutoTrailers.network.collectAsState()
     val playerActive by AutoTrailers.stage.playerActive.collectAsState()
+    val profiles by ProfileRepository.state.collectAsState()
     val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
     val latestOnScreen by rememberUpdatedState(onScreen)
     return {
@@ -118,7 +122,8 @@ internal fun rememberMayPlayTrailer(onScreen: () -> Boolean): () -> Boolean {
                 alsoOnMobileData = choices.onMobileData,
                 network = network,
                 playerActive = playerActive || AutoTrailerPlatform.playerExpected(),
-                vpnProtected = AutoTrailerPlatform.vpnProtected(),
+                // The profile is read only so that a switch asks everything again: each may have its own VPN.
+                vpnProtected = profiles.activeProfile.let { AutoTrailerPlatform.vpnProtected() },
                 // Not merely started: a page that is being left or covered drops below this first.
                 inFront = lifecycle.isAtLeast(Lifecycle.State.RESUMED),
                 onScreen = latestOnScreen(),

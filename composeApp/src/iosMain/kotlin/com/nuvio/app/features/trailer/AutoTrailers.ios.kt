@@ -17,8 +17,13 @@ fun iosPlayerTakesAudio() = AutoTrailers.stage.playerStarts()
 
 fun iosPlayerGaveAudioBack() = AutoTrailers.stage.playerEnds()
 
-/** Called by Swift at every change of the connection. Main thread only. */
-fun setIosTrailerNetwork(mobileData: Boolean, lowDataMode: Boolean) {
+/**
+ * Called by Swift at every change of the connection. [path] tells one connection from another; it stays in memory and is
+ * never written anywhere. Main thread only.
+ */
+fun setIosTrailerNetwork(mobileData: Boolean, lowDataMode: Boolean, path: String) {
+    // First: whoever is woken by the network must not find an old address.
+    AutoTrailers.addresses.pathIs(path)
     AutoTrailers.network.value = TrailerNetwork(mobileData = mobileData, lowDataMode = lowDataMode)
 }
 

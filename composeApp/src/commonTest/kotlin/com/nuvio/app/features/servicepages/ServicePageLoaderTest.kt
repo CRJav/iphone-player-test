@@ -547,6 +547,27 @@ class ServicePageLoaderTest {
     }
 
     @Test
+    fun aKeptNetflixListOfAnOlderVersionIsReadOnceMore() = runTest {
+        val source = FakeSource()
+        val names = listOf("A", "B", "C", "D", "E")
+        source.kept[MOVIE] = KeptNetflixTopTen(
+            readAt = source.time,
+            language = "en",
+            titles = listOf(KeptNetflixTitle(rank = 1, id = "tmdb:7", type = "movie", name = "Old")),
+            version = 1,
+        )
+        source.page = netflixTable(names)
+        source.lists = { listOf(title(1, name = "A")) }
+        source.found = names.associateWith { emptyList<TmdbNamedTitle>() }
+        repeat(2) {
+            val row = opened(loader(source), StreamingService.NETFLIX, "top10-films").single()
+            assertEquals(listOf("tmdb:1"), row.items().map { it.title.id })
+        }
+        assertEquals(1, source.asked.count { it == "netflix" })
+        assertEquals(NETFLIX_TOP_TEN_VERSION, source.kept.getValue(MOVIE).version)
+    }
+
+    @Test
     fun aNetflixListWithoutAnyCertainTitleIsShownAndKept() = runTest {
         val source = FakeSource()
         val names = listOf("A", "B", "C", "D", "E")
@@ -637,12 +658,15 @@ class ServicePageLoaderTest {
         val onNetflix = mapOf(1 to setOf(8), 2 to setOf(8), 3 to setOf(8), 4 to setOf(9))
 
         val source = FakeSource()
-        assertEquals("tmdb:1", firstPlace(source, mapOf(full to listOf(right, older)), onNetflix))
-        assertEquals(5, source.asked.count { it == "search" }, "the first search has it")
+        assertEquals("tmdb:1", firstPlace(source, mapOf(full to listOf(right, older), "Big Day" to listOf(right)), onNetflix))
+        assertEquals(6, source.asked.count { it == "search" }, "both names are searched for")
         assertEquals(1, source.asked.count { it == "providers" }, "another year isn't asked for")
         val shorter = FakeSource()
         assertEquals("tmdb:1", firstPlace(shorter, mapOf(full to listOf(older), "Big Day" to listOf(older, right)), onNetflix))
         assertEquals(6, shorter.asked.count { it == "search" })
+        val second = title(3, name = "Big Day", date = "2018-01-01")
+        val both = mapOf(full to listOf(right), "Big Day" to listOf(second))
+        assertEquals(null, firstPlace(FakeSource(), both, onNetflix), "only the shorter name's search knows the second")
 
         fun place(vararg found: MetaPreview, providers: Map<Int, Set<Int>> = onNetflix, year: Int? = 2018) =
             firstPlace(FakeSource(), mapOf(full to found.toList(), "Big Day" to emptyList()), providers, year)
@@ -664,7 +688,7 @@ class ServicePageLoaderTest {
         assertEquals(null, firstPlace(searchFails, mapOf(full to emptyList()), emptyMap()))
         assertTrue(searchFails.kept.isEmpty())
         val checkFails = FakeSource()
-        assertEquals(null, firstPlace(checkFails, mapOf(full to listOf(right)), emptyMap()))
+        assertEquals(null, firstPlace(checkFails, mapOf(full to listOf(right), "Big Day" to emptyList()), emptyMap()))
         assertTrue(checkFails.kept.isEmpty())
     }
 

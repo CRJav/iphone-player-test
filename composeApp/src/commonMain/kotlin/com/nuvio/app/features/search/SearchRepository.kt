@@ -95,6 +95,7 @@ object SearchRepository {
             activeJob?.cancel()
             lastRequestKey = null
             _uiState.value = SearchUiState(
+                query = normalizedQuery,
                 isLoading = hasPendingAddonManifests,
                 emptyStateReason = when {
                     hasPendingAddonManifests -> null
@@ -114,6 +115,7 @@ object SearchRepository {
             activeJob?.cancel()
             lastRequestKey = null
             _uiState.value = SearchUiState(
+                query = normalizedQuery,
                 isLoading = hasPendingAddonManifests,
                 emptyStateReason = if (hasPendingAddonManifests) null else SearchEmptyStateReason.NoSearchCatalogs,
             )
@@ -152,7 +154,7 @@ object SearchRepository {
         lastRequestKey = requestKey
 
         activeJob?.cancel()
-        _uiState.value = SearchUiState(isLoading = true)
+        _uiState.value = SearchUiState(query = normalizedQuery, isLoading = true)
 
         activeJob = scope.launch {
             val resultChannel = Channel<IndexedSearchResult>(Channel.UNLIMITED)
@@ -192,6 +194,7 @@ object SearchRepository {
                     val sections = results.orderedSections()
                     if (sections.isNotEmpty()) {
                         _uiState.value = SearchUiState(
+                            query = normalizedQuery,
                             isLoading = true,
                             sections = sections,
                         )
@@ -208,6 +211,7 @@ object SearchRepository {
             val allFailed = completedResults.isNotEmpty() && completedResults.all { it.error != null }
 
             _uiState.value = SearchUiState(
+                query = normalizedQuery,
                 isLoading = sections.isEmpty() && hasPendingAddonManifests,
                 sections = sections,
                 emptyStateReason = when {

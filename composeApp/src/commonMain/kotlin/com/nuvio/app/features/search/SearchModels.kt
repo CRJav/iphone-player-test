@@ -12,11 +12,20 @@ enum class SearchEmptyStateReason {
 }
 
 data class SearchUiState(
+    /** Whose results these are: the search tab and a search over another page share them. Empty: nobody's. */
+    val query: String = "",
     val isLoading: Boolean = false,
     val sections: List<HomeCatalogSection> = emptyList(),
     val emptyStateReason: SearchEmptyStateReason? = null,
     val errorMessage: String? = null,
 )
+
+/**
+ * Whether the state that holds the results of [stateQuery] says nothing yet about a screen's [query]. Case doesn't count,
+ * as in the repository's request key: "Foo" after "foo" keeps the state of "foo".
+ */
+internal fun isStateOfAnotherSearch(query: String, lastRequestedQuery: String?, stateQuery: String): Boolean =
+    lastRequestedQuery != query || stateQuery.lowercase() != query.lowercase()
 
 enum class DiscoverEmptyStateReason {
     NoActiveAddons,

@@ -2,6 +2,7 @@ package com.nuvio.app.features.home
 
 import com.nuvio.app.features.details.MetaDetails
 import com.nuvio.app.features.details.MetaExternalRating
+import com.nuvio.app.features.details.MetaTrailer
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -73,5 +74,26 @@ class HomeHeroMetaRepositoryTest {
         assertEquals(ratings, merged.externalRatings)
         assertEquals("7.1", merged.imdbRating)
         assertEquals("52 min", merged.runtime)
+    }
+
+    @Test
+    fun `the top film offers all its trailers and a name to search for`() {
+        fun trailer(key: String, type: String) = MetaTrailer(id = key, key = key, name = key, site = "YouTube", type = type)
+        fun film(id: String, trailers: List<MetaTrailer> = emptyList()) =
+            HomeHeroMeta(details = MetaDetails(id = id, type = "movie", name = "Film", releaseInfo = "2026", trailers = trailers))
+        val metas = mapOf(
+            "both" to film("tt1", listOf(trailer("clip", "Clip"), trailer("main", "Trailer"))),
+            "only a name" to film("tt2"),
+            "own library" to film("library:3"),
+            "still loading" to HomeHeroMeta(),
+        )
+
+        val offered = heroTrailers(metas, mayUseYouTube = true)
+
+        assertEquals(setOf("both", "only a name"), offered.keys)
+        assertEquals(listOf("main", "clip"), offered["both"]?.trailers?.map { it.key })
+        assertEquals("Film", offered["both"]?.title?.name)
+        assertEquals(2026, offered["only a name"]?.title?.year)
+        assertEquals(emptyMap(), heroTrailers(metas, mayUseYouTube = false))
     }
 }
