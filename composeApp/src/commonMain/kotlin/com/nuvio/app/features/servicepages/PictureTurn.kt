@@ -22,6 +22,13 @@ internal data class PicturePlace(val top: Int, val bottom: Int) {
 internal fun picturePlace(itemOffset: Int, itemSize: Int, inset: Int, height: Int): PicturePlace? =
     PicturePlace(itemOffset + inset, itemOffset + inset + height).takeIf { inset + height <= itemSize + ROUNDING_PX }
 
+/**
+ * The large card fills its item but for the [margin] above and below. So its height comes from the layout: when the phone
+ * is turned, the page knows the new one a frame before the list. Null for an item without a card.
+ */
+internal fun topPicturePlace(itemOffset: Int, itemSize: Int, margin: Int): PicturePlace? =
+    PicturePlace(itemOffset + margin, itemOffset + itemSize - margin).takeIf { it.bottom > it.top }
+
 /** The part of the list that nothing covers. */
 internal data class FreeSpace(val top: Int, val bottom: Int) {
     val middle: Float get() = (top + bottom) / 2f

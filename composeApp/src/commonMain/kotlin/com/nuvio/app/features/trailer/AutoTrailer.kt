@@ -54,13 +54,15 @@ internal enum class TrailerMiss {
 /**
  * One title's trailer that plays by itself. While [source] is there, show `HeroTrailerPlayerSurface` with it and hand its
  * callbacks to [ready], [stop] when it ended, [failed] for an error and [timedOut]; the still picture stays on top until [showing].
- * [dropAddress] forgets an address that could not be played.
+ * [dropAddress] forgets an address that could not be played; `isCertain`: not only for want of time.
  */
 @Stable
 internal class AutoTrailer(
     played: MutableState<Boolean>,
     page: String,
-    private val dropAddress: (address: String) -> Unit = { AutoTrailers.addresses.drop(it) },
+    private val dropAddress: (address: String, isCertain: Boolean) -> Unit = { address, isCertain ->
+        AutoTrailers.addresses.drop(address, isCertain)
+    },
 ) {
     internal val watch = TrailerWatch(page)
 
@@ -100,7 +102,7 @@ internal class AutoTrailer(
     private fun notPlayed(why: TrailerMiss) {
         val address = source?.takeIf { !showing }?.videoUrl
         endWithout(why)
-        address?.let(dropAddress)
+        address?.let { dropAddress(it, why == TrailerMiss.CERTAIN) }
     }
 
     /** It took too long: the page goes on without it. That says nothing against its address. */

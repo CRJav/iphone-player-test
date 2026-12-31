@@ -10,7 +10,13 @@ import kotlin.test.assertTrue
 class AutoTrailerTest {
     private val source = TrailerPlaybackSource("https://example.com/a")
     private val dropped = mutableListOf<String>()
-    private val trailer = AutoTrailer(mutableStateOf(false), "x", dropAddress = { dropped += it })
+    private var droppedForCertain: Boolean? = null
+    private val trailer = AutoTrailer(mutableStateOf(false), "x", dropAddress = ::drop)
+
+    private fun drop(address: String, isCertain: Boolean) {
+        dropped += address
+        droppedForCertain = isCertain
+    }
 
     @Test
     fun stoppedBeforeItsPictureItMayStartAgain() {
@@ -74,7 +80,7 @@ class AutoTrailerTest {
     }
 
     private fun missAfter(end: AutoTrailer.() -> Unit): TrailerMiss? {
-        val other = AutoTrailer(mutableStateOf(false), "x", dropAddress = { dropped += it })
+        val other = AutoTrailer(mutableStateOf(false), "x", dropAddress = ::drop)
         other.start(source)
         assertNull(other.miss)
         other.end()
@@ -89,6 +95,7 @@ class AutoTrailerTest {
         assertEquals(TrailerMiss.CERTAIN, trailer.miss)
         assertEquals(TrailerMiss.CERTAIN, missAfter { failed() })
         assertEquals(listOf(source.videoUrl), dropped)
+        assertEquals(true, droppedForCertain)
     }
 
     @Test
@@ -99,6 +106,7 @@ class AutoTrailerTest {
         assertEquals(emptyList(), dropped)
         assertEquals(TrailerMiss.UNCERTAIN, missAfter { timedOut() })
         assertEquals(listOf(source.videoUrl), dropped, "the address may be why")
+        assertEquals(false, droppedForCertain)
     }
 
     @Test
@@ -119,7 +127,7 @@ class AutoTrailerTest {
         trailer.failed()
         trailer.giveUp()
         assertNull(trailer.miss)
-        val hadItsTurn = AutoTrailer(mutableStateOf(true), "x", dropAddress = {})
+        val hadItsTurn = AutoTrailer(mutableStateOf(true), "x", dropAddress = { _, _ -> })
         hadItsTurn.giveUp()
         assertNull(hadItsTurn.miss)
     }

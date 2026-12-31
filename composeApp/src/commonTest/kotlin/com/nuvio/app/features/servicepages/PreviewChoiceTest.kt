@@ -264,12 +264,30 @@ class PreviewChoiceTest {
     }
 
     @Test
+    fun theLargeCardIsAsHighAsTheListHasIt() {
+        // Turned upright: the page already wants 640, the list still has the item of 320.
+        assertNull(picturePlace(0, 320, inset = 4, height = 640))
+        assertEquals(PicturePlace(4, 316), topPicturePlace(0, 320, margin = 4))
+        assertEquals(PicturePlace(-96, 544), topPicturePlace(-100, 648, margin = 4))
+        assertNull(topPicturePlace(0, 0, margin = 4))
+    }
+
+    @Test
     fun inLandscapeTheLargeCardIsChosenAndGoesOnNearTheTop() {
         val low = FreeSpace(0, 225)
         val places = (0..8).map { PicturePlace(4 - it, 316 - it) }
+        fun best(scrolled: Int, below: PicturePlace, topItem: String? = "top"): String? {
+            val pictures = listOf("top" to places[scrolled], "row" to below)
+                .map { (item, place) -> PagePicture(PictureKey(item, "t"), place, hasTrailer = true) }
+            return PicturePage(pictures, low, topItem = topItem, top = ListEnd(scrolled, 460)).best()?.item
+        }
+        // At the very top also before one that is whole, which would have the turn otherwise.
+        val whole = PicturePlace(20, 210)
+        assertEquals("row", best(0, whole, topItem = null))
+        assertEquals("top", best(0, whole))
         places.forEachIndexed { scrolled, place ->
-            val picture = PagePicture(PictureKey("top", "t"), place, hasTrailer = true)
-            assertEquals("top", PicturePage(listOf(picture), low, topItem = "top", top = ListEnd(scrolled, 460)).best()?.item)
+            // Where the next row's picture really is.
+            assertEquals("top", best(scrolled, PicturePlace(380 - scrolled, 570 - scrolled)))
             places.forEach { assertTrue(low.keepsPlaying(it, low.share(place))) }
         }
     }

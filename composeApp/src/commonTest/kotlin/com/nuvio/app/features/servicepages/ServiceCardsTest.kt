@@ -250,6 +250,25 @@ class ServiceCardsTest {
     }
 
     @Test
+    fun afterAMovementOnlyTitlesWithoutATryLeftStayFailed() = runTest {
+        answer = { null }
+        val store = store()
+        store.request(title(1))
+        store.request(title(2))
+        advanceUntilIdle()
+        store.request(title(2))
+        advanceUntilIdle()
+        assertEquals(setOf(title(1).serviceTitleKey(), title(2).serviceTitleKey()), store.failed.value)
+        store.forgetFailedWithTriesLeft()
+        assertEquals(setOf(title(2).serviceTitleKey()), store.failed.value)
+        // The try that was left is still only one.
+        store.request(title(1))
+        advanceUntilIdle()
+        store.forgetFailedWithTriesLeft()
+        assertEquals(2, store.failed.value.size)
+    }
+
+    @Test
     fun clearingForgetsWhatFailed() = runTest {
         answer = { error("no answer") }
         val store = store()

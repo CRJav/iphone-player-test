@@ -37,8 +37,7 @@ private data class PictureInsets(
 ) {
     fun placeOf(item: LazyListItemInfo): PicturePlace? =
         if (item.key == topItem) {
-            // Its height from the layout itself: when the phone is turned, the page knows the new one a frame before the list.
-            (item.size - 2 * top).takeIf { it > 0 }?.let { picturePlace(item.offset, item.size, top, height = it) }
+            topPicturePlace(item.offset, item.size, margin = top)
         } else {
             picturePlace(item.offset, item.size, wide, wideHeight)
         }
@@ -191,7 +190,10 @@ internal fun ChooseNetflixPreview(
             }
         }.collect { motion ->
             when (motion) {
-                PageMotion.Moves -> turn.moved()
+                PageMotion.Moves -> {
+                    turn.moved()
+                    ServiceCardRepository.forgetFailedWithTriesLeft()
+                }
                 PageMotion.Waits -> Unit
                 is PageMotion.Rests -> turn.rests(motion.page, motion.progress)
             }

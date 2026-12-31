@@ -89,15 +89,18 @@ internal class TrailerAddresses(
 
     /**
      * [address] could not be played. A playlist is looked up anew the next time. Files are not offered again while the
-     * answer is kept: a new lookup would only bring the same ones under another address.
+     * answer is kept: a new lookup would only bring the same ones under another address. When that isn't [isCertain], the
+     * answer without them isn't either.
      */
-    fun drop(address: String) {
+    fun drop(address: String, isCertain: Boolean = true) {
         synchronized(lock) {
             val videoUrl = entries.entries.firstOrNull { it.value.lookup?.playlist?.videoUrl == address }?.key
             if (videoUrl != null) entries.remove(videoUrl)
             entries.values.forEach { entry ->
                 val lookup = entry.lookup
-                if (lookup?.files?.videoUrl == address) entry.lookup = lookup.copy(files = null)
+                if (lookup?.files?.videoUrl == address) {
+                    entry.lookup = lookup.copy(files = null, isCertain = lookup.isCertain && isCertain)
+                }
             }
         }
     }

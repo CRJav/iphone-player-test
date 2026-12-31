@@ -255,7 +255,7 @@ class PictureTurnTest {
 
     @Test
     fun aTrailerTellsHowFarItIs() {
-        fun trailer() = AutoTrailer(mutableStateOf(false), "x", dropAddress = {})
+        fun trailer() = AutoTrailer(mutableStateOf(false), "x", dropAddress = { _, _ -> })
         val source = TrailerPlaybackSource("https://example.com/a")
         val trailer = trailer()
         assertEquals(COMING, trailerStep(trailer, isOnPage = true, details = CardDetailsStep.COMING))

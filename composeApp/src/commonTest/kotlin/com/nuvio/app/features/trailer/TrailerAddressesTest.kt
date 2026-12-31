@@ -130,6 +130,17 @@ class TrailerAddressesTest {
     }
 
     @Test
+    fun filesThatOnlyTookTooLongLeaveNoCertainAnswer() = runTest {
+        hold("a")
+        gates.getValue("a").complete(onlyFiles("file:a"))
+        val addresses = addresses()
+        addresses.find("a")
+        addresses.drop("file:a", isCertain = false)
+        assertEquals(TrailerLookup(client = "android", isCertain = false), addresses.find("a").lookup)
+        assertEquals(listOf("a"), asked)
+    }
+
+    @Test
     fun anotherPathForgetsEveryAddress() = runTest {
         val addresses = addresses()
         addresses.pathIs("wifi 1")

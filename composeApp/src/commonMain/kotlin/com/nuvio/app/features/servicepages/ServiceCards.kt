@@ -78,6 +78,8 @@ internal object ServiceCardRepository {
 
     fun request(title: MetaPreview) = store.request(title)
 
+    fun forgetFailedWithTriesLeft() = store.forgetFailedWithTriesLeft()
+
     /** [ServicePageRepository] calls this and [clear] together with its own. */
     fun open() = store.open()
 
@@ -108,7 +110,7 @@ internal class ServiceCardStore(
     val details: StateFlow<Map<ServiceTitleKey, ServiceCardDetails>> = _details.asStateFlow()
     private val _failed = MutableStateFlow<Set<ServiceTitleKey>>(emptySet())
 
-    /** Those whose last request failed and that nobody has asked for since. */
+    /** Those whose last request failed and that nobody has asked for since. See [forgetFailedWithTriesLeft]. */
     val failed: StateFlow<Set<ServiceTitleKey>> = _failed.asStateFlow()
 
     private class Load {
@@ -125,6 +127,13 @@ internal class ServiceCardStore(
             val again = failures.filterValues { time - it.lastAt !in 0 until FAILURE_WAIT_MS }.keys
             failures.keys.removeAll(again)
             _failed.update { it - again }
+        }
+    }
+
+    /** The user goes on, so titles are asked for again: only those that have no try left stay [failed]. */
+    fun forgetFailedWithTriesLeft() {
+        synchronized(lock) {
+            _failed.update { titles -> titles.filterTo(mutableSetOf()) { (failures[it]?.count ?: 0) >= MAX_TRIES } }
         }
     }
 
