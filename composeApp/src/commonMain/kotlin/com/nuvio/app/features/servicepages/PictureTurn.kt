@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.nuvio.app.features.trailer.AutoTrailer
+import com.nuvio.app.features.trailer.TrailerMiss
 import kotlin.math.abs
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeoutOrNull
@@ -32,10 +33,22 @@ internal data class FreeSpace(val top: Int, val bottom: Int) {
         place.top >= top - ROUNDING_PX && place.bottom <= bottom + ROUNDING_PX ||
             place.top <= top + ROUNDING_PX && place.bottom >= bottom - ROUNDING_PX
 
+    /** How much of the picture is visible, or how much of the space it fills when it is higher than that. 0 to 1. */
+    fun share(place: PicturePlace): Float = if (shows(place)) overlap(place).toFloat() / fullOverlap(place) else 0f
+
+    /** Whether so much is visible that a trailer goes on which had [startShare] of its picture visible when it was chosen. */
+    fun keepsPlaying(place: PicturePlace, startShare: Float): Boolean =
+        shows(place) &&
+            overlap(place) >= minOf(KEEPS_PLAYING_SHARE, startShare) * fullOverlap(place) - KEEPS_PLAYING_TOLERANCE_PX
+
+    private fun overlap(place: PicturePlace): Int = minOf(place.bottom, bottom) - maxOf(place.top, top)
+    private fun fullOverlap(place: PicturePlace): Int = minOf(place.bottom - place.top, bottom - top)
+
     fun holdsMiddleOf(place: PicturePlace): Boolean = place.middle >= top && place.middle <= bottom
 }
 
-internal data class PagePicture(val key: PictureKey, val place: PicturePlace)
+/** [hasTrailer]: its details are there with at least one. Without, a search may still find one. */
+internal data class PagePicture(val key: PictureKey, val place: PicturePlace, val hasTrailer: Boolean)
 
 /** The page at rest. [topItem] is the item of the large card; [top] and [bottom] are the list's ends that are near. */
 internal data class PicturePage(
@@ -47,13 +60,22 @@ internal data class PicturePage(
 ) {
     val visible: List<PagePicture> get() = pictures.filter { space.shows(it.place) }
 
+    /** See [FreeSpace.share]. Null when the picture isn't there. */
+    fun shareOf(key: PictureKey): Float? = pictures.firstOrNull { it.key == key }?.let { space.share(it.place) }
+
+    /** See [FreeSpace.keepsPlaying]. */
+    fun keepsPlaying(choice: PictureChoice): Boolean =
+        pictures.any { it.key == choice.key && space.keepsPlaying(it.place, choice.startShare) }
+
     /**
      * The picture whose turn it is: at the very top the large card, else a whole one before a cut one, and of these the
-     * nearest to the [line], the upper one of two. [asNext]: a cut one only with its middle in the free space.
+     * nearest to the [line], the upper one of two. [asNext]: only one with a trailer, and a cut
+     * one only with its middle in the free space.
      */
     fun best(skip: Set<PictureKey> = emptySet(), asNext: Boolean = false): PictureKey? {
         val open = visible
-            .filter { it.key !in skip && (!asNext || space.showsWhole(it.place) || space.holdsMiddleOf(it.place)) }
+            .filter { it.key !in skip }
+            .filter { !asNext || it.hasTrailer && (space.showsWhole(it.place) || space.holdsMiddleOf(it.place)) }
             .sortedBy { it.place.top }
         if (open.isEmpty()) return null
         if (top != null && top.distance <= ROUNDING_PX) {
@@ -75,24 +97,44 @@ internal data class PicturePage(
 }
 
 /**
- * Whether the trailer goes on although something moves: only one that shows, as long as its picture is whole while the
- * list moves, and not when its own row is swiped. To let every movement end it again, put `false` in place of the one call.
+ * Whether the trailer whose turn it is may be on the page now. One that shows goes on, also while something moves, until
+ * its own row is swiped or too little of it is visible ([keepsPlaying]). One that is still to come only counts at rest. To
+ * let every movement end a trailer again, begin with `if (isMoving()) return false`.
+ *
+ * [isVisible] and [keepsPlaying] read the list's layout, so while something moves they are asked only for one that shows.
  */
-internal fun goesOnWhileMoving(
+internal fun mayBeOnPage(
     isShowing: Boolean,
+    isMoving: () -> Boolean,
     isOwnRowMoving: () -> Boolean,
-    isListMoving: () -> Boolean,
-    isWhole: () -> Boolean,
-): Boolean = isShowing && !isOwnRowMoving() && (!isListMoving() || isWhole())
+    isVisible: () -> Boolean,
+    keepsPlaying: () -> Boolean,
+): Boolean = if (isShowing) !isOwnRowMoving() && keepsPlaying() else !isMoving() && isVisible()
 
 /** One turn of one picture. Each is an object of its own, also when the same title gets another turn. */
 internal class PictureChoice(
     val key: PictureKey,
+    startShare: Float,
     /** It plays in place of one that has nothing to show, or not yet. */
     val isNext: Boolean = false,
     /** It has had its trailer: it only keeps the others still. */
     val isOver: Boolean = false,
-)
+) {
+    /** How much of it was visible at the last rest before its trailer showed, see [FreeSpace.keepsPlaying]. */
+    var startShare: Float = startShare
+        internal set
+}
+
+/** What is known of a title's details, which bring its trailers. */
+internal enum class CardDetailsStep { COMING, THERE, FAILED, NEVER }
+
+/** [title]: null when it is none that can be asked for. */
+internal fun cardDetailsStep(title: ServiceTitleKey?, hasDetails: Boolean, failed: Set<ServiceTitleKey>): CardDetailsStep = when {
+    hasDetails -> CardDetailsStep.THERE
+    title == null || title.id !is TitleId.Tmdb -> CardDetailsStep.NEVER
+    title in failed -> CardDetailsStep.FAILED
+    else -> CardDetailsStep.COMING
+}
 
 internal enum class TrailerStep {
     /** Its details, its address or its first picture are still to come. */
@@ -102,19 +144,25 @@ internal enum class TrailerStep {
     /** It has shown a picture. */
     FINISHED,
 
-    /** Nothing came. */
+    /** There is nothing to play. */
     MISSED,
+
+    /** Nothing came, but another time it may. */
+    NO_ANSWER,
 
     /** Something took its place before the first picture, or it hasn't been allowed to begin. */
     IDLE,
 }
 
-/** [isOnPage]: the page shows it now. [hasRequest]: the title's details are there. */
-internal fun trailerStep(trailer: AutoTrailer, isOnPage: Boolean, hasRequest: Boolean): TrailerStep = when {
-    trailer.missed -> TrailerStep.MISSED
+/** [isOnPage]: the page shows it now. */
+internal fun trailerStep(trailer: AutoTrailer, isOnPage: Boolean, details: CardDetailsStep): TrailerStep = when {
+    trailer.miss == TrailerMiss.CERTAIN -> TrailerStep.MISSED
+    trailer.miss == TrailerMiss.UNCERTAIN -> TrailerStep.NO_ANSWER
     trailer.showing && isOnPage -> TrailerStep.SHOWING
     trailer.over -> TrailerStep.FINISHED
-    !hasRequest || trailer.searching || trailer.source != null -> TrailerStep.COMING
+    details == CardDetailsStep.NEVER -> TrailerStep.MISSED
+    details == CardDetailsStep.FAILED -> TrailerStep.NO_ANSWER
+    details == CardDetailsStep.COMING || trailer.searching || trailer.source != null -> TrailerStep.COMING
     else -> TrailerStep.IDLE
 }
 
@@ -146,23 +194,27 @@ internal class PictureTurn {
     fun rests(page: PicturePage, progress: TrailerProgress) {
         val now = choice
         val step = stepOf(now, progress)
+        // The last step of a scroll has cut it too far: it ends now, and that the user has moved still counts then.
+        if (now != null && step == TrailerStep.SHOWING && !page.keepsPlaying(now)) return
         val isNewTurn = hasMoved || now == null
         hasMoved = false
         // Of one that played in place of another only the first trailer was tried: that says too little.
         if (now != null && !now.isNext && step == TrailerStep.MISSED) missed += now.key
         missed.retainAll(page.visible.mapTo(mutableSetOf()) { it.key })
+        // Until it shows the page may still shift, and what is visible then has to be enough.
+        if (now != null && step != TrailerStep.SHOWING) page.shareOf(now.key)?.let { now.startShare = it }
         when {
             step == TrailerStep.SHOWING -> Unit
             isNewTurn -> {
                 finished = now?.key?.takeIf { step == TrailerStep.FINISHED }
-                choose(page.best(missed))
+                choose(page.best(missed), page)
             }
             now == null || now.isNext || step == TrailerStep.FINISHED -> Unit
-            step == TrailerStep.MISSED -> nextAfter(now, page)?.let { choice = PictureChoice(it, isNext = true) }
+            step == TrailerStep.MISSED || step == TrailerStep.NO_ANSWER -> nextAfter(now, page)?.let { chooseNext(it, page) }
             // More of the page may have come meanwhile.
             else -> {
                 val best = page.best(missed)
-                if (best != now.key) choose(best)
+                if (best != now.key) choose(best, page)
             }
         }
     }
@@ -174,15 +226,19 @@ internal class PictureTurn {
     fun passOn(slow: PictureChoice, page: PicturePage, progress: TrailerProgress, isKnown: (PictureKey) -> Boolean): Boolean {
         if (choice !== slow || slow.isNext || hasMoved || stepOf(slow, progress) != TrailerStep.COMING) return false
         val next = nextAfter(slow, page)?.takeIf(isKnown) ?: return false
-        choice = PictureChoice(next, isNext = true)
+        chooseNext(next, page)
         return true
     }
 
     private fun nextAfter(first: PictureChoice, page: PicturePage): PictureKey? =
         page.best(skip = missed + setOfNotNull(first.key, finished), asNext = true)
 
-    private fun choose(key: PictureKey?) {
-        choice = key?.let { PictureChoice(it, isOver = it == finished) }
+    private fun choose(key: PictureKey?, page: PicturePage) {
+        choice = key?.let { PictureChoice(it, page.shareOf(it) ?: 0f, isOver = it == finished) }
+    }
+
+    private fun chooseNext(key: PictureKey, page: PicturePage) {
+        choice = PictureChoice(key, page.shareOf(key) ?: 0f, isNext = true)
     }
 
     /** What an earlier choice's trailer still tells says nothing about this one. */
@@ -219,3 +275,9 @@ internal const val NEXT_AFTER_MS = 4_000L
 /** The addresses are no state that tells of its changes. */
 private const val ASK_AGAIN_MS = 250L
 private const val ROUNDING_PX = 1
+
+/** A trailer goes on until less than this of its picture is visible. */
+internal const val KEEPS_PLAYING_SHARE = 0.75f
+
+/** So that no rounding in the layout ends it. */
+private const val KEEPS_PLAYING_TOLERANCE_PX = 4

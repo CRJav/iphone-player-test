@@ -1,10 +1,12 @@
 package com.nuvio.app.features.servicepages
 
 import androidx.compose.runtime.mutableStateOf
+import com.nuvio.app.features.collection.TmdbCollectionMediaType
 import com.nuvio.app.features.servicepages.TrailerStep.COMING
 import com.nuvio.app.features.servicepages.TrailerStep.FINISHED
 import com.nuvio.app.features.servicepages.TrailerStep.IDLE
 import com.nuvio.app.features.servicepages.TrailerStep.MISSED
+import com.nuvio.app.features.servicepages.TrailerStep.NO_ANSWER
 import com.nuvio.app.features.servicepages.TrailerStep.SHOWING
 import com.nuvio.app.features.trailer.AutoTrailer
 import com.nuvio.app.features.trailer.TrailerPlaybackSource
@@ -34,8 +36,14 @@ class PictureTurnTest {
     /** The same after a small scroll: now "c" is the best, then "b". */
     private val scrolled = page("a" to -150, "b" to 100, "c" to 390)
 
-    private fun page(vararg tops: Pair<String, Int>, titles: Map<String, String> = emptyMap()) = PicturePage(
-        pictures = tops.map { (item, top) -> PagePicture(PictureKey(item, titles[item] ?: "t"), PicturePlace(top, top + 190)) },
+    private fun page(
+        vararg tops: Pair<String, Int>,
+        titles: Map<String, String> = emptyMap(),
+        withoutTrailer: Set<String> = emptySet(),
+    ) = PicturePage(
+        pictures = tops.map { (item, top) ->
+            PagePicture(PictureKey(item, titles[item] ?: "t"), PicturePlace(top, top + 190), hasTrailer = item !in withoutTrailer)
+        },
         space = FreeSpace(0, 900),
     )
 
@@ -48,23 +56,33 @@ class PictureTurnTest {
         return turn.passOn(slow, page, TrailerProgress(slow, step), isKnown)
     }
 
-    private fun goesOn(showing: Boolean = true, ownRow: Boolean = false, list: Boolean = true, whole: Boolean = true) =
-        goesOnWhileMoving(showing, { ownRow }, { list }, { whole })
+    private fun isOnPage(
+        showing: Boolean = true,
+        moving: Boolean = true,
+        ownRow: Boolean = false,
+        visible: Boolean = true,
+        enough: Boolean = true,
+    ) = mayBeOnPage(showing, { moving }, { ownRow }, { visible }, { enough })
 
     @Test
-    fun onlyAShowingTrailerWithAWholePictureGoesOnInAScroll() {
-        assertTrue(goesOn())
-        assertFalse(goesOn(whole = false))
-        assertFalse(goesOn(ownRow = true))
-        assertFalse(goesOn(ownRow = true, list = false))
-        assertFalse(goesOn(showing = false))
-        // Another row is swiped: the picture may be a cut one.
-        assertTrue(goesOn(list = false, whole = false))
+    fun aShowingTrailerGoesOnWhileEnoughOfItIsVisible() {
+        for (moving in listOf(true, false)) {
+            assertTrue(isOnPage(moving = moving))
+            assertFalse(isOnPage(moving = moving, enough = false))
+        }
+        assertFalse(isOnPage(ownRow = true))
     }
 
     @Test
-    fun withoutAShowingTrailerNobodyAsksForTheLayout() {
-        assertFalse(goesOnWhileMoving(false, { error("row") }, { error("list") }, { error("layout") }))
+    fun oneThatIsStillToComeOnlyHasToBeVisibleAtRest() {
+        assertTrue(isOnPage(showing = false, moving = false, enough = false))
+        assertFalse(isOnPage(showing = false, moving = false, visible = false))
+        assertFalse(isOnPage(showing = false))
+    }
+
+    @Test
+    fun whileSomethingMovesOnlyAShowingTrailerAsksForTheLayout() {
+        assertFalse(mayBeOnPage(false, { true }, { error("row") }, { error("layout") }, { error("layout") }))
     }
 
     @Test
@@ -127,7 +145,7 @@ class PictureTurnTest {
     @Test
     fun whatIsNotComingIsNotSlow() {
         rests(still)
-        listOf(IDLE, SHOWING, FINISHED, MISSED).forEach { assertFalse(passOn(still, it), "$it") }
+        listOf(IDLE, SHOWING, FINISHED, MISSED, NO_ANSWER).forEach { assertFalse(passOn(still, it), "$it") }
         turn.moved()
         assertFalse(passOn(still), "something moves")
         assertEquals("b", item)
@@ -240,22 +258,26 @@ class PictureTurnTest {
         fun trailer() = AutoTrailer(mutableStateOf(false), "x", dropAddress = {})
         val source = TrailerPlaybackSource("https://example.com/a")
         val trailer = trailer()
-        assertEquals(COMING, trailerStep(trailer, isOnPage = true, hasRequest = false))
-        assertEquals(IDLE, trailerStep(trailer, isOnPage = true, hasRequest = true))
+        assertEquals(COMING, trailerStep(trailer, isOnPage = true, details = CardDetailsStep.COMING))
+        assertEquals(IDLE, trailerStep(trailer, isOnPage = true, details = CardDetailsStep.THERE))
         trailer.searching = true
-        assertEquals(COMING, trailerStep(trailer, isOnPage = true, hasRequest = true))
+        assertEquals(COMING, trailerStep(trailer, isOnPage = true, details = CardDetailsStep.THERE))
         trailer.searching = false
         trailer.start(source)
-        assertEquals(COMING, trailerStep(trailer, isOnPage = true, hasRequest = true))
+        assertEquals(COMING, trailerStep(trailer, isOnPage = true, details = CardDetailsStep.THERE))
         trailer.stop()
-        assertEquals(IDLE, trailerStep(trailer, isOnPage = true, hasRequest = true))
+        assertEquals(IDLE, trailerStep(trailer, isOnPage = true, details = CardDetailsStep.THERE))
         trailer.start(source)
         trailer.ready()
-        assertEquals(SHOWING, trailerStep(trailer, isOnPage = true, hasRequest = true))
-        assertEquals(FINISHED, trailerStep(trailer, isOnPage = false, hasRequest = true), "no longer allowed")
+        assertEquals(SHOWING, trailerStep(trailer, isOnPage = true, details = CardDetailsStep.THERE))
+        assertEquals(FINISHED, trailerStep(trailer, isOnPage = false, details = CardDetailsStep.THERE), "no longer allowed")
         trailer.stop()
-        assertEquals(FINISHED, trailerStep(trailer, isOnPage = true, hasRequest = true))
-        assertEquals(MISSED, trailerStep(trailer().also { it.giveUp() }, isOnPage = true, hasRequest = true))
+        assertEquals(FINISHED, trailerStep(trailer, isOnPage = true, details = CardDetailsStep.THERE))
+        assertEquals(NO_ANSWER, trailerStep(trailer().also { it.giveUp() }, isOnPage = true, details = CardDetailsStep.THERE))
+        val nothing = trailer().also { it.foundNothing(isCertain = true) }
+        assertEquals(MISSED, trailerStep(nothing, isOnPage = true, details = CardDetailsStep.THERE))
+        assertEquals(NO_ANSWER, trailerStep(trailer(), isOnPage = true, details = CardDetailsStep.FAILED))
+        assertEquals(MISSED, trailerStep(trailer(), isOnPage = true, details = CardDetailsStep.NEVER))
     }
 
     /** When a trailer whose address comes after [addressAt] ms passes its turn on, the next one's being known from [knownAt]. */
@@ -299,5 +321,116 @@ class PictureTurnTest {
     @Test
     fun afterBothItOnlyWaitsForTheNextAddress() = runTest {
         assertEquals(12_000L, passesOnAt(addressAt = 1_000, knownAt = 12_000))
+    }
+
+    @Test
+    fun afterASmallScrollTheOneThatPlaysStaysAlthoughAnotherPictureIsWhole() {
+        rests(still)
+        val playing = turn.choice
+        turn.moved()
+        val cut = page("a" to -290, "b" to -40, "c" to 250)
+        assertEquals("c", cut.best()?.item)
+        rests(cut, SHOWING)
+        assertSame(playing, turn.choice)
+    }
+
+    @Test
+    fun aScrollWhoseLastStepEndsTheTrailerStillCountsAsAMovement() {
+        rests(still)
+        val playing = turn.choice
+        turn.moved()
+        val cut = page("a" to -350, "b" to -100, "c" to 190)
+        rests(cut, SHOWING)
+        assertSame(playing, turn.choice)
+        rests(cut, FINISHED)
+        assertEquals("c", item)
+        assertFalse(turn.choice!!.isOver)
+    }
+
+    @Test
+    fun aTrailerThatEndsWithoutAMovementKeepsTheOthersStill() {
+        rests(still)
+        val playing = turn.choice
+        rests(still, SHOWING)
+        val shifted = page("a" to -350, "b" to -100, "c" to 190)
+        rests(shifted, SHOWING)
+        rests(shifted, FINISHED)
+        assertSame(playing, turn.choice)
+    }
+
+    @Test
+    fun aChoiceKnowsHowMuchOfItWasVisibleBeforeItShowed() {
+        rests(page("a" to -95))
+        val choice = assertNotNull(turn.choice)
+        assertEquals(0.5f, choice.startShare)
+        // The page shifts before the trailer is there, and again after that.
+        rests(page("a" to -114))
+        assertEquals(0.4f, choice.startShare)
+        rests(page("a" to 0), SHOWING)
+        assertEquals(0.4f, choice.startShare)
+        assertSame(choice, turn.choice)
+    }
+
+    @Test
+    fun withoutAnAnswerTheTurnPassesOnButTheTitleIsNotRemembered() {
+        rests(still)
+        rests(still, NO_ANSWER)
+        assertEquals("a", item)
+        rests(still, NO_ANSWER)
+        assertEquals("a", item, "once")
+        turn.moved()
+        rests(still)
+        assertEquals("b", item)
+    }
+
+    @Test
+    fun itPlaysWhenItsDetailsComeAfterAllInItsTurn() {
+        val alone = page("b" to 350)
+        rests(alone)
+        val choice = turn.choice
+        rests(alone, NO_ANSWER)
+        rests(alone, COMING)
+        rests(alone, SHOWING)
+        assertSame(choice, turn.choice)
+        assertFalse(choice!!.isOver)
+    }
+
+    @Test
+    fun theTurnPassesOnlyToATitleWithATrailer() {
+        rests(page("a" to 100, "b" to 350, "c" to 640, withoutTrailer = setOf("b")))
+        assertEquals("b", item, "a search may find one")
+        rests(page("a" to 100, "b" to 350, "c" to 640, withoutTrailer = setOf("a")), MISSED)
+        assertEquals("c", item)
+    }
+
+    @Test
+    fun aMissPassesTheTurnOnWhenTheOthersDetailsCome() {
+        val early = page("a" to 100, "b" to 350, "c" to 640, withoutTrailer = setOf("a", "b", "c"))
+        rests(early)
+        rests(early, MISSED)
+        assertEquals("b", item)
+        rests(still, MISSED)
+        assertEquals("a", item)
+    }
+
+    @Test
+    fun aSlowOneAsksForTheAddressOfTheBestWithATrailer() {
+        rests(still)
+        val asked = mutableListOf<String>()
+        val page = page("a" to 100, "b" to 350, "c" to 640, withoutTrailer = setOf("a"))
+        assertTrue(passOn(page) { asked.add(it.item) })
+        assertEquals(listOf("c"), asked)
+        assertEquals("c", item)
+    }
+
+    @Test
+    fun detailsThatCannotComeAreKnownAsSuch() {
+        val film = ServiceTitleKey(TmdbCollectionMediaType.MOVIE, TitleId.Tmdb(1))
+        val imdb = ServiceTitleKey(TmdbCollectionMediaType.MOVIE, TitleId.Imdb("tt1"))
+        assertEquals(CardDetailsStep.COMING, cardDetailsStep(film, hasDetails = false, failed = emptySet()))
+        assertEquals(CardDetailsStep.FAILED, cardDetailsStep(film, hasDetails = false, failed = setOf(film)))
+        assertEquals(CardDetailsStep.THERE, cardDetailsStep(film, hasDetails = true, failed = setOf(film)))
+        assertEquals(CardDetailsStep.NEVER, cardDetailsStep(imdb, hasDetails = false, failed = emptySet()))
+        assertEquals(CardDetailsStep.NEVER, cardDetailsStep(null, hasDetails = false, failed = emptySet()))
     }
 }

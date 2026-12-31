@@ -13,6 +13,8 @@ internal data class TrailerFound(
     val client: String? = null,
     /** Its address was asked for before its turn. */
     val ahead: Boolean = false,
+    /** Without a [source]: there is nothing to play. False when only an answer is missing. */
+    val isCertain: Boolean = false,
 )
 
 /**

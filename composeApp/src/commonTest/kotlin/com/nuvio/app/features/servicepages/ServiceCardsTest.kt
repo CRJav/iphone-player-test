@@ -219,4 +219,44 @@ class ServiceCardsTest {
         assertEquals("de,en,null", film["include_video_language"])
         assertEquals("videos,images,content_ratings", serviceCardQuery(TV, "de")["append_to_response"])
     }
+
+    @Test
+    fun aTitleIsFailedUntilItIsAskedForAgain() = runTest {
+        val key = title(1).serviceTitleKey()
+        answer = { null }
+        val store = store()
+        store.request(title(1))
+        assertTrue(store.failed.value.isEmpty(), "under way")
+        advanceUntilIdle()
+        assertEquals(setOf(key), store.failed.value)
+        store.request(title(1))
+        assertTrue(store.failed.value.isEmpty(), "under way again")
+        advanceUntilIdle()
+        store.request(title(1))
+        advanceUntilIdle()
+        assertEquals(listOf(1, 1), asked)
+        assertEquals(setOf(key), store.failed.value, "nobody tries any more")
+
+        store.open()
+        assertEquals(setOf(key), store.failed.value, "too early")
+        time += FAILURE_WAIT_MS
+        store.open()
+        assertTrue(store.failed.value.isEmpty())
+        answer = { ServiceCardDetails(overview = "About $it") }
+        store.request(title(1))
+        advanceUntilIdle()
+        assertTrue(store.failed.value.isEmpty())
+        assertEquals(1, store.details.value.size)
+    }
+
+    @Test
+    fun clearingForgetsWhatFailed() = runTest {
+        answer = { error("no answer") }
+        val store = store()
+        store.request(title(1))
+        advanceUntilIdle()
+        assertEquals(1, store.failed.value.size)
+        store.clear()
+        assertTrue(store.failed.value.isEmpty())
+    }
 }

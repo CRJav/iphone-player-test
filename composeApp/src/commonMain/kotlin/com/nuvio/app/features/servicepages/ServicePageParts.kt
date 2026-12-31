@@ -120,6 +120,7 @@ internal fun PreviewSurface(trailer: AutoTrailer?, modifier: Modifier) {
         onReady = trailer::ready,
         onEnded = trailer::stop,
         onError = trailer::failed,
+        onTimeout = trailer::timedOut,
     )
 }
 

@@ -42,9 +42,18 @@ import org.jetbrains.compose.resources.stringResource
 
 private const val SETTLE_MS = 1_000L
 
+/** Why nothing came before a first picture. */
+internal enum class TrailerMiss {
+    /** There is nothing to play, or it can't be played. */
+    CERTAIN,
+
+    /** It took too long, or an answer is missing: another time it may come. */
+    UNCERTAIN,
+}
+
 /**
  * One title's trailer that plays by itself. While [source] is there, show `HeroTrailerPlayerSurface` with it and hand its
- * three callbacks to [ready], [stop] when it ended and [failed] for an error; the still picture stays on top until [showing].
+ * callbacks to [ready], [stop] when it ended, [failed] for an error and [timedOut]; the still picture stays on top until [showing].
  * [dropAddress] forgets an address that could not be played.
  */
 @Stable
@@ -70,8 +79,8 @@ internal class AutoTrailer(
     var over by played
         private set
 
-    /** Nothing came before a first picture: not found or not playable. One that was only stopped hasn't missed. */
-    var missed by mutableStateOf(false)
+    /** Nothing came before a first picture. Null also for one that was only stopped. */
+    var miss by mutableStateOf<TrailerMiss?>(null)
         private set
 
     fun ready() {
@@ -83,17 +92,27 @@ internal class AutoTrailer(
     }
 
     /** The player could not play it. Without a picture its address may be why, so that isn't used again. */
-    fun failed() {
+    fun failed() = notPlayed(TrailerMiss.CERTAIN)
+
+    /** Like [failed], but the player only got no picture in time: the connection may be why. */
+    fun timedOut() = notPlayed(TrailerMiss.UNCERTAIN)
+
+    private fun notPlayed(why: TrailerMiss) {
         val address = source?.takeIf { !showing }?.videoUrl
-        giveUp()
+        endWithout(why)
         address?.let(dropAddress)
     }
 
-    /** Nothing was found, or it took too long: the page goes on without it. That says nothing against its address. */
-    fun giveUp() {
+    /** It took too long: the page goes on without it. That says nothing against its address. */
+    fun giveUp() = endWithout(TrailerMiss.UNCERTAIN)
+
+    internal fun foundNothing(isCertain: Boolean) =
+        endWithout(if (isCertain) TrailerMiss.CERTAIN else TrailerMiss.UNCERTAIN)
+
+    private fun endWithout(why: TrailerMiss) {
         if (source != null && !showing) watch.gaveNoPicture()
         close()
-        if (!over) missed = true
+        if (!over) miss = why
         over = true
     }
 
@@ -192,7 +211,7 @@ internal fun rememberAutoTrailer(
                 }
                 if (!mayPlay()) return@collectLatest
                 state.watch.answered(found)
-                if (found.source == null) state.giveUp() else state.start(found.source)
+                if (found.source == null) state.foundNothing(found.isCertain) else state.start(found.source)
             } finally {
                 state.searching = false
             }

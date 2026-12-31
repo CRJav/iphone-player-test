@@ -74,6 +74,7 @@ internal object ServiceCardRepository {
     )
 
     val details: StateFlow<Map<ServiceTitleKey, ServiceCardDetails>> = store.details
+    val failed: StateFlow<Set<ServiceTitleKey>> = store.failed
 
     fun request(title: MetaPreview) = store.request(title)
 
@@ -105,6 +106,10 @@ internal class ServiceCardStore(
     private val failures = mutableMapOf<ServiceTitleKey, Failures>()
     private val _details = MutableStateFlow<Map<ServiceTitleKey, ServiceCardDetails>>(emptyMap())
     val details: StateFlow<Map<ServiceTitleKey, ServiceCardDetails>> = _details.asStateFlow()
+    private val _failed = MutableStateFlow<Set<ServiceTitleKey>>(emptySet())
+
+    /** Those whose last request failed and that nobody has asked for since. */
+    val failed: StateFlow<Set<ServiceTitleKey>> = _failed.asStateFlow()
 
     private class Load {
         var job: Job? = null
@@ -117,7 +122,9 @@ internal class ServiceCardStore(
         synchronized(lock) {
             ownerNow()
             val time = now()
-            failures.values.removeAll { time - it.lastAt !in 0 until FAILURE_WAIT_MS }
+            val again = failures.filterValues { time - it.lastAt !in 0 until FAILURE_WAIT_MS }.keys
+            failures.keys.removeAll(again)
+            _failed.update { it - again }
         }
     }
 
@@ -135,6 +142,7 @@ internal class ServiceCardStore(
             if ((failures[key]?.count ?: 0) >= MAX_TRIES) return@synchronized
             val load = Load()
             loads[key] = load
+            _failed.update { it - key }
             load.job = scope.launch { fetchFor(load, key, tmdbId, language) }
             while (loads.size > MAX_CARDS) {
                 val oldest = loads.keys.first()
@@ -151,6 +159,7 @@ internal class ServiceCardStore(
             loads.clear()
             failures.clear()
             _details.value = emptyMap()
+            _failed.value = emptySet()
         }
     }
 
@@ -182,6 +191,7 @@ internal class ServiceCardStore(
             if (found == null) {
                 loads.remove(key)
                 failures[key] = Failures((failures[key]?.count ?: 0) + 1, lastAt = now())
+                _failed.update { it + key }
             } else {
                 _details.update { it + (key to found) }
                 ScrollWatch.note(ScrollEvent.DETAILS)

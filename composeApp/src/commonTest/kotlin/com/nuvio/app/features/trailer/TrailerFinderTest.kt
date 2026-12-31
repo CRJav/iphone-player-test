@@ -7,7 +7,9 @@ import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class TrailerFinderTest {
@@ -160,5 +162,15 @@ class TrailerFinderTest {
         assertEquals(TrailerFinder.FIND_LIMIT_MS, currentTime)
         assertEquals("no answer", find("slow").note)
         assertNull(finder.find(emptyList()) { awaitCancellation() }.source, "the page never finished loading")
+    }
+
+    @Test
+    fun onlyNothingToPlayIsCertain() = runTest {
+        assertTrue(finder().find(listOf(trailer("a"))) { title }.isCertain)
+        assertFalse(finder().find(listOf(trailer("slow"))) { title }.isCertain, "too late")
+        videos = null
+        val unanswered = finder().find(listOf(trailer("a"))) { title }
+        assertEquals("no answer", unanswered.note)
+        assertFalse(unanswered.isCertain)
     }
 }

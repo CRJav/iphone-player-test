@@ -73,26 +73,43 @@ class AutoTrailerTest {
         assertEquals(emptyList(), dropped)
     }
 
-    @Test
-    fun withoutAFirstPictureItHasMissed() {
-        trailer.giveUp()
-        assertTrue(trailer.missed)
-        val other = AutoTrailer(mutableStateOf(false), "x", dropAddress = {})
+    private fun missAfter(end: AutoTrailer.() -> Unit): TrailerMiss? {
+        val other = AutoTrailer(mutableStateOf(false), "x", dropAddress = { dropped += it })
         other.start(source)
-        assertFalse(other.missed)
-        other.failed()
-        assertTrue(other.missed)
+        assertNull(other.miss)
+        other.end()
+        assertNull(other.source)
+        assertTrue(other.over)
+        return other.miss
+    }
+
+    @Test
+    fun nothingToPlayAndAnErrorAreCertainMisses() {
+        trailer.foundNothing(isCertain = true)
+        assertEquals(TrailerMiss.CERTAIN, trailer.miss)
+        assertEquals(TrailerMiss.CERTAIN, missAfter { failed() })
+        assertEquals(listOf(source.videoUrl), dropped)
+    }
+
+    @Test
+    fun aMissingAnswerOrTooLongAWaitIsAnUncertainMiss() {
+        trailer.foundNothing(isCertain = false)
+        assertEquals(TrailerMiss.UNCERTAIN, trailer.miss)
+        assertEquals(TrailerMiss.UNCERTAIN, missAfter { giveUp() })
+        assertEquals(emptyList(), dropped)
+        assertEquals(TrailerMiss.UNCERTAIN, missAfter { timedOut() })
+        assertEquals(listOf(source.videoUrl), dropped, "the address may be why")
     }
 
     @Test
     fun stoppedItHasNotMissed() {
         trailer.start(source)
         trailer.stop()
-        assertFalse(trailer.missed)
+        assertNull(trailer.miss)
         trailer.start(source)
         trailer.ready()
         trailer.stop()
-        assertFalse(trailer.missed)
+        assertNull(trailer.miss)
     }
 
     @Test
@@ -101,9 +118,9 @@ class AutoTrailerTest {
         trailer.ready()
         trailer.failed()
         trailer.giveUp()
-        assertFalse(trailer.missed)
+        assertNull(trailer.miss)
         val hadItsTurn = AutoTrailer(mutableStateOf(true), "x", dropAddress = {})
         hadItsTurn.giveUp()
-        assertFalse(hadItsTurn.missed)
+        assertNull(hadItsTurn.miss)
     }
 }

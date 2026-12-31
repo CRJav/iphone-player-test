@@ -226,14 +226,11 @@ private fun NetflixRows(
     RequestRowsNear(scope, listState, rowIds)
     RequestCardDetails(scope, listState, isRowMoving, titleOf)
     val preview = remember(listState) { ServicePreview() }
-    // In landscape it has to leave room for a row below it.
-    val topHeight = minOf(style.topCardHeight, maxOf(scope.height * 0.8f, 300.dp))
     ChooseNetflixPreview(
         preview = preview,
         data = scope.data,
         listState = listState,
         topItem = TOP_CARD,
-        topHeight = topHeight,
         wideRows = wideRows,
         allowed = { scope.mayPreview },
         isRowMoving = isRowMoving,
@@ -245,6 +242,8 @@ private fun NetflixRows(
         ServiceNothingToShow(style, scope.onRetry, Modifier.padding(top = barHeight))
         return
     }
+    // In landscape it has to leave room for a row below it.
+    val topHeight = minOf(style.topCardHeight, maxOf(scope.height * 0.8f, 300.dp))
     LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxSize(),

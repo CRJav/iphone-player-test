@@ -67,10 +67,12 @@ actual fun HeroTrailerPlayerSurface(
     onReady: () -> Unit,
     onEnded: () -> Unit,
     onError: () -> Unit,
+    onTimeout: (() -> Unit)?,
 ) {
     val latestOnReady by rememberUpdatedState(onReady)
     val latestOnEnded by rememberUpdatedState(onEnded)
     val latestOnError by rememberUpdatedState(onError)
+    val latestOnTimeout by rememberUpdatedState(onTimeout ?: onError)
     val density = LocalDensity.current
     val trailer = remember(sourceUrl, sourceAudioUrl) {
         IosTrailerPlayer(
@@ -79,6 +81,7 @@ actual fun HeroTrailerPlayerSurface(
             onReady = { latestOnReady() },
             onEnded = { latestOnEnded() },
             onError = { latestOnError() },
+            onTimeout = { latestOnTimeout() },
         )
     }
     DisposableEffect(trailer) {
@@ -109,6 +112,7 @@ private class IosTrailerPlayer(
     private val onReady: () -> Unit,
     private val onEnded: () -> Unit,
     private val onError: () -> Unit,
+    private val onTimeout: () -> Unit,
 ) {
     private val player = AVPlayer()
     private val layer: AVPlayerLayer = AVPlayerLayer.playerLayerWithPlayer(player)
@@ -184,6 +188,13 @@ private class IosTrailerPlayer(
         onError()
     }
 
+    /** No picture in time. */
+    private fun timeOut() {
+        if (stopped) return
+        stop(byPlayer = false)
+        onTimeout()
+    }
+
     private suspend fun play() {
         val item = makeItem() ?: return fail()
         observe(AVPlayerItemDidPlayToEndTimeNotification, item) {
@@ -240,7 +251,7 @@ private class IosTrailerPlayer(
                 else -> waitedMs += POLL_MS
             }
             if (ready && waitedMs >= STALL_LIMIT_MS) return end()
-            if (!ready && waitedMs >= firstPictureLimitMs) return fail()
+            if (!ready && waitedMs >= firstPictureLimitMs) return timeOut()
             delay(POLL_MS)
         }
     }
@@ -249,9 +260,14 @@ private class IosTrailerPlayer(
         val pictureUrl = NSURL.URLWithString(sourceUrl) ?: return null
         if (sourceAudioUrl == null) return AVPlayerItem.playerItemWithURL(pictureUrl)
         val soundUrl = NSURL.URLWithString(sourceAudioUrl) ?: return null
-        return withTimeoutOrNull(JOINED_LIMIT_MS) {
+        var isAnswered = false
+        val item = withTimeoutOrNull(JOINED_LIMIT_MS) {
             joinedItem(AVURLAsset.URLAssetWithURL(pictureUrl, null), AVURLAsset.URLAssetWithURL(soundUrl, null))
+                .also { isAnswered = true }
         }
+        // Null can also mean that a track is missing: that is an error.
+        if (!isAnswered) timeOut()
+        return item
     }
 
     /** Picture and sound that come as two files, as one item. */

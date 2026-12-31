@@ -60,7 +60,7 @@ internal class TrailerFinder(
                 if (result.found != null) return@withTimeoutOrNull result.found
                 if (!result.isCertain) isCertain = false
             }
-            TrailerFound(null, note = if (isCertain) "nothing to play" else "no answer")
+            TrailerFound(null, note = if (isCertain) "nothing to play" else "no answer", isCertain = isCertain)
         }
         return found?.takeIf { it.source != null } ?: files ?: found ?: TrailerFound(null, note = "no answer")
     }

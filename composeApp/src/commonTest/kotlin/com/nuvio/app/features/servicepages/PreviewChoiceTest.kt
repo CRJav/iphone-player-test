@@ -125,7 +125,8 @@ class PreviewChoiceTest {
 
     private val space = FreeSpace(0, 600)
 
-    private fun picture(item: String, top: Int, bottom: Int) = PagePicture(PictureKey(item, "t"), PicturePlace(top, bottom))
+    private fun picture(item: String, top: Int, bottom: Int) =
+        PagePicture(PictureKey(item, "t"), PicturePlace(top, bottom), hasTrailer = true)
 
     private fun page(vararg pictures: PagePicture, top: ListEnd? = null, bottom: ListEnd? = null) =
         PicturePage(pictures.toList(), space, topItem = "top", top = top, bottom = bottom)
@@ -199,7 +200,7 @@ class PreviewChoiceTest {
                 PicturePage(
                     pictures = seen.filter { items[it].picture > 0 }.mapNotNull { i ->
                         picturePlace(places[i].offset, places[i].size, items[i].inset, items[i].picture)
-                            ?.let { PagePicture(PictureKey(items[i].key, "t"), it) }
+                            ?.let { PagePicture(PictureKey(items[i].key, "t"), it, hasTrailer = true) }
                     },
                     space = FreeSpace(0, end - 80),
                     topItem = "top",
@@ -230,5 +231,46 @@ class PreviewChoiceTest {
             }
         }
         assertEquals(listOf("top") + ('a'..'g').map { "$it" }, pictureTurns(lists.first(), 2400))
+    }
+
+    @Test
+    fun aTrailerGoesOnUntilAQuarterOfItsPictureIsCut() {
+        assertTrue(space.keepsPlaying(PicturePlace(-50, 150), startShare = 1f), "three quarters at the top")
+        assertFalse(space.keepsPlaying(PicturePlace(-60, 140), startShare = 1f))
+        assertTrue(space.keepsPlaying(PicturePlace(450, 650), startShare = 1f), "and at the bottom")
+        assertFalse(space.keepsPlaying(PicturePlace(460, 660), startShare = 1f))
+    }
+
+    @Test
+    fun ofAPictureHigherThanTheSpaceItCountsHowMuchItFills() {
+        assertEquals(1f, space.share(PicturePlace(-100, 900)))
+        assertEquals(0.75f, space.share(PicturePlace(150, 1150)))
+        assertTrue(space.keepsPlaying(PicturePlace(150, 1150), startShare = 1f))
+        assertFalse(space.keepsPlaying(PicturePlace(170, 1170), startShare = 1f))
+    }
+
+    @Test
+    fun aCutPictureThatWasChosenGoesOnUntilItIsCutFurther() {
+        val chosen = PicturePlace(-100, 100)
+        val share = space.share(chosen)
+        assertEquals(0.5f, share)
+        assertTrue(space.keepsPlaying(chosen, share))
+        assertTrue(space.keepsPlaying(PicturePlace(-103, 97), share), "a rounding")
+        assertFalse(space.keepsPlaying(PicturePlace(-110, 90), share))
+        // Of one that was hardly visible at least something has to be left.
+        assertTrue(space.keepsPlaying(PicturePlace(-198, 2), space.share(PicturePlace(-198, 2))))
+        assertFalse(space.keepsPlaying(PicturePlace(-200, 0), space.share(PicturePlace(-198, 2))))
+        assertEquals(0f, space.share(PicturePlace(-200, 0)))
+    }
+
+    @Test
+    fun inLandscapeTheLargeCardIsChosenAndGoesOnNearTheTop() {
+        val low = FreeSpace(0, 225)
+        val places = (0..8).map { PicturePlace(4 - it, 316 - it) }
+        places.forEachIndexed { scrolled, place ->
+            val picture = PagePicture(PictureKey("top", "t"), place, hasTrailer = true)
+            assertEquals("top", PicturePage(listOf(picture), low, topItem = "top", top = ListEnd(scrolled, 460)).best()?.item)
+            places.forEach { assertTrue(low.keepsPlaying(it, low.share(place))) }
+        }
     }
 }
